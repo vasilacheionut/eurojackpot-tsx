@@ -8,12 +8,13 @@ export const OfflineIndicator: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <div
+    <span
       role="status"
-      className="fixed bottom-20 md:bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-lg"
+      aria-label="Mod offline — se folosesc datele salvate local"
+      title="Mod offline — se folosesc datele salvate local"
+      className="min-h-[38px] min-w-[38px] p-1.5 rounded-xl border border-amber-400/60 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-300 inline-flex items-center justify-center shrink-0"
     >
-      <WifiOff className="w-3.5 h-3.5 shrink-0" />
-      <span>Mod offline — se folosesc datele salvate local</span>
-    </div>
+      <WifiOff className="w-4 h-4 shrink-0" />
+    </span>
   );
 };

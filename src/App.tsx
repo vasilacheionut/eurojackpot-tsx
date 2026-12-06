@@ -493,8 +493,9 @@ export default function App() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <PWAInstallButton />
+            <OfflineIndicator />
             <button
               type="button"
               onClick={() => setZoomOn((z) => !z)}
@@ -623,8 +624,6 @@ export default function App() {
         onClose={() => setIsFilterModalOpen(false)}
         onApply={(rules) => setAdvancedRules(rules)}
       />
-
-      <OfflineIndicator />
     </div>
   );
 }
