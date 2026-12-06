@@ -37,8 +37,8 @@ const STORAGE_KEY_THEME = 'ej_theme_v14';
 const STORAGE_KEY_ZOOM = 'ej_zoom_v14';
 const STORAGE_KEY_FILTERS = 'ej_filters_state_v14';
 const STORAGE_KEY_GENERATOR = 'ej_generator_state_v14';
-const DRAWS_URL = '/draws.json';
-const FALLBACK_DRAWS_URL = '/assets/aistudio/draws_f5e0ca9e.json';
+const DRAWS_URL = `${import.meta.env.BASE_URL}draws.json`;
+const FALLBACK_DRAWS_URL = `${import.meta.env.BASE_URL}assets/aistudio/draws_f5e0ca9e.json`;
 
 function parseDrawTimestamp(dateStr: string): number {
   const [dd, mm, yyyy] = dateStr.split('.').map(Number);
