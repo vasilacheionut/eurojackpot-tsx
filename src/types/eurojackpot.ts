@@ -27,6 +27,9 @@ export interface DrawMetrics {
   line1: number[];
   line2: number[];
   line3: number[];
+  digitCounts: number[];
+  distinctDigits: number;
+  totalDigits: number;
   mainInfo: NumberAnalysis[];
   euroInfo: NumberAnalysis[];
 }
@@ -47,7 +50,8 @@ export type AdvancedFilterRuleKey =
   | 'ii'
   | 'l1'
   | 'l2'
-  | 'l3';
+  | 'l3'
+  | 'distinctDigits';
 
 export interface FilterRule {
   op: FilterOperator;
@@ -78,6 +82,10 @@ export interface GeneratorConfig {
   l2Max: number;
   l3Min: number;
   l3Max: number;
+  minDistinctDigits: number;
+  maxDistinctDigits: number;
+  excludedDigits: number[];
+  requiredDigits: number[];
   excludeLatest: boolean;
   diverseSpread: boolean;
   poolText: string;

@@ -84,6 +84,7 @@ export const DEFAULT_ADVANCED_RULES: AdvancedFilterRules = {
   l1: { op: '>=', val: '', scope: 'any' },
   l2: { op: '>=', val: '', scope: 'any' },
   l3: { op: '>=', val: '', scope: 'any' },
+  distinctDigits: { op: '>=', val: '' },
 };
 
 export const DEFAULT_GENERATOR_CONFIG: GeneratorConfig = {
@@ -102,6 +103,10 @@ export const DEFAULT_GENERATOR_CONFIG: GeneratorConfig = {
   l2Max: 49,
   l3Min: 0,
   l3Max: 9,
+  minDistinctDigits: 0,
+  maxDistinctDigits: 10,
+  excludedDigits: [],
+  requiredDigits: [],
   excludeLatest: false,
   diverseSpread: true,
   poolText: '',
@@ -125,6 +130,32 @@ export function analyzeNumber(num: number): NumberAnalysis {
     category: `${p1}${p2}` as ParityCategory,
     digitDiff: Math.abs(c1 - c2),
   };
+}
+
+export function getSingularDigitCounts(mainNumbers: number[]): {
+  digitCounts: number[];
+  distinctDigits: number;
+  totalDigits: number;
+} {
+  const digitCounts = Array<number>(10).fill(0);
+  let totalDigits = 0;
+  for (const num of mainNumbers) {
+    if (num < 10) {
+      digitCounts[num]++;
+      totalDigits++;
+    } else {
+      const d1 = Math.floor(num / 10);
+      const d2 = num % 10;
+      digitCounts[d1]++;
+      digitCounts[d2]++;
+      totalDigits += 2;
+    }
+  }
+  let distinctDigits = 0;
+  for (let d = 0; d < 10; d++) {
+    if (digitCounts[d] > 0) distinctDigits++;
+  }
+  return { digitCounts, distinctDigits, totalDigits };
 }
 
 export function getDrawMetrics(draw: Draw): DrawMetrics {
@@ -153,6 +184,8 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
     line3.push(Math.abs(mainInfo[idx].c2 - mainInfo[idx + 1].c1));
   }
 
+  const { digitCounts, distinctDigits, totalDigits } = getSingularDigitCounts(main);
+
   return {
     culori,
     p,
@@ -166,6 +199,9 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
     line1,
     line2,
     line3,
+    digitCounts,
+    distinctDigits,
+    totalDigits,
     mainInfo,
     euroInfo,
   };
@@ -222,6 +258,7 @@ const RULE_LABELS: Record<AdvancedFilterRuleKey, string> = {
   l1: 'L1',
   l2: 'L2',
   l3: 'L3',
+  distinctDigits: 'Cifre 0–9',
 };
 
 export function formatAdvancedRuleLabel(
@@ -265,6 +302,8 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
     } else if (key === 'euroP') {
       const euroEvens = draw.euroNumbers.filter((n) => n % 2 === 0).length;
       if (!compareOp(euroEvens, op, num)) return false;
+    } else if (key === 'distinctDigits') {
+      if (!compareOp(m.distinctDigits, op, num)) return false;
     } else {
       if (!compareOp(m[key], op, num)) return false;
     }
@@ -382,7 +421,45 @@ export function matchesGeneratorFilters(
     if (edge < l3Min || edge > l3Max) return false;
   }
 
+  // Line 4: Singular digits 0-9 (no leading zero on 1-9, main numbers only)
+  const minDistinctDigits = config.minDistinctDigits ?? 0;
+  const maxDistinctDigits = config.maxDistinctDigits ?? 10;
+  const excludedDigits = config.excludedDigits ?? [];
+  const requiredDigits = config.requiredDigits ?? [];
+  if (
+    minDistinctDigits > 0 ||
+    maxDistinctDigits < 10 ||
+    excludedDigits.length > 0 ||
+    requiredDigits.length > 0
+  ) {
+    const { digitCounts, distinctDigits } = getSingularDigitCounts(sorted);
+    if (distinctDigits < minDistinctDigits || distinctDigits > maxDistinctDigits) {
+      return false;
+    }
+    for (const d of excludedDigits) {
+      if (digitCounts[d] > 0) return false;
+    }
+    for (const d of requiredDigits) {
+      if (digitCounts[d] === 0) return false;
+    }
+  }
+
   return true;
+}
+
+function getNumberDigitMask(n: number): number {
+  if (n < 10) return 1 << n;
+  return (1 << Math.floor(n / 10)) | (1 << (n % 10));
+}
+
+function popcount10(mask: number): number {
+  let c = 0;
+  let m = mask;
+  while (m > 0) {
+    c += m & 1;
+    m >>= 1;
+  }
+  return c;
 }
 
 function solveComboBacktracking(
@@ -400,8 +477,27 @@ function solveComboBacktracking(
   const l2Max = config.l2Max ?? 49;
   const l3Min = config.l3Min ?? 0;
   const l3Max = config.l3Max ?? 9;
+  const minDistinctDigits = config.minDistinctDigits ?? 0;
+  const maxDistinctDigits = config.maxDistinctDigits ?? 10;
 
-  if (l1Min > l1Max || l2Min > l2Max || l3Min > l3Max) return null;
+  if (
+    l1Min > l1Max ||
+    l2Min > l2Max ||
+    l3Min > l3Max ||
+    minDistinctDigits > maxDistinctDigits
+  ) {
+    return null;
+  }
+
+  let excludedMask = 0;
+  for (const d of config.excludedDigits ?? []) {
+    if (d >= 0 && d <= 9) excludedMask |= 1 << d;
+  }
+  let requiredMask = 0;
+  for (const d of config.requiredDigits ?? []) {
+    if (d >= 0 && d <= 9) requiredMask |= 1 << d;
+  }
+  if ((excludedMask & requiredMask) !== 0) return null;
 
   const minPP = config.minPP || 0;
   const minPI = config.minPI || 0;
@@ -429,13 +525,14 @@ function solveComboBacktracking(
     maxLow = 3;
   }
 
-  // Merge fixed numbers into candidate list cleanly and check fixed numbers pass l1
+  // Merge fixed numbers into candidate list cleanly and check fixed numbers pass l1 & excludedDigits
   const candidateSet = new Set<number>(candidates);
   for (const f of fixedNumbers) {
     candidateSet.add(f);
   }
   const eligible = Array.from(candidateSet)
     .filter((n) => {
+      if ((getNumberDigitMask(n) & excludedMask) !== 0) return false;
       const { digitDiff } = analyzeNumber(n);
       return digitDiff >= l1Min && digitDiff <= l1Max;
     })
@@ -448,7 +545,11 @@ function solveComboBacktracking(
   if (eligible.length < 5) return null;
 
   const infoMap = new Map<number, NumberAnalysis>();
-  for (const n of eligible) infoMap.set(n, analyzeNumber(n));
+  const maskMap = new Map<number, number>();
+  for (const n of eligible) {
+    infoMap.set(n, analyzeNumber(n));
+    maskMap.set(n, getNumberDigitMask(n));
+  }
 
   let steps = 0;
   const MAX_STEPS = maxSteps;
@@ -462,7 +563,8 @@ function solveComboBacktracking(
     cPP: number,
     cPI: number,
     cIP: number,
-    cII: number
+    cII: number,
+    digitMask: number
   ): number[] | null {
     if (steps >= MAX_STEPS) return null;
     steps++;
@@ -470,6 +572,11 @@ function solveComboBacktracking(
     const depth = picked.length;
     if (depth === 5) {
       if (fixedIdx < fixedNumbers.length) return null;
+      if ((requiredMask & ~digitMask) !== 0) return null;
+      const distinctCount = popcount10(digitMask);
+      if (distinctCount < minDistinctDigits || distinctCount > maxDistinctDigits) {
+        return null;
+      }
       const key = picked.join(',');
       if (generatedKeys.has(key) || historicalKeys.has(key)) return null;
       if (!matchesGeneratorFilters(picked, config)) return null;
@@ -534,6 +641,14 @@ function solveComboBacktracking(
         continue;
       }
 
+      const nextDigitMask = digitMask | maskMap.get(n)!;
+      const distinctDigitsNow = popcount10(nextDigitMask);
+      if (distinctDigitsNow > maxDistinctDigits) continue;
+      if (distinctDigitsNow + remAfter * 2 < minDistinctDigits) continue;
+      if (requiredMask !== 0 && popcount10(requiredMask & ~nextDigitMask) > remAfter * 2) {
+        continue;
+      }
+
       options.push(n);
     }
 
@@ -566,7 +681,8 @@ function solveComboBacktracking(
         cPP + (cat === 'PP' ? 1 : 0),
         cPI + (cat === 'PI' ? 1 : 0),
         cIP + (cat === 'IP' ? 1 : 0),
-        cII + (cat === 'II' ? 1 : 0)
+        cII + (cat === 'II' ? 1 : 0),
+        digitMask | maskMap.get(n)!
       );
       if (res) return res;
       picked.pop();
@@ -575,7 +691,7 @@ function solveComboBacktracking(
     return null;
   }
 
-  return dfs(0, 0, 0, 0, 0, 0, 0, 0);
+  return dfs(0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 export function countHistoricalMatches(

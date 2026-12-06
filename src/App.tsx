@@ -152,6 +152,22 @@ export default function App() {
         if (typeof saved.l2Max === 'number') merged.l2Max = saved.l2Max;
         if (typeof saved.l3Min === 'number') merged.l3Min = saved.l3Min;
         if (typeof saved.l3Max === 'number') merged.l3Max = saved.l3Max;
+        if (typeof saved.minDistinctDigits === 'number') {
+          merged.minDistinctDigits = saved.minDistinctDigits;
+        }
+        if (typeof saved.maxDistinctDigits === 'number') {
+          merged.maxDistinctDigits = saved.maxDistinctDigits;
+        }
+        if (Array.isArray(saved.excludedDigits)) {
+          merged.excludedDigits = saved.excludedDigits.filter(
+            (d: unknown): d is number => typeof d === 'number' && d >= 0 && d <= 9
+          );
+        }
+        if (Array.isArray(saved.requiredDigits)) {
+          merged.requiredDigits = saved.requiredDigits.filter(
+            (d: unknown): d is number => typeof d === 'number' && d >= 0 && d <= 9
+          );
+        }
         if (typeof saved.excludeLatest === 'boolean') {
           merged.excludeLatest = saved.excludeLatest;
         }

@@ -80,7 +80,11 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
       config.l2Min > 1 ||
       config.l2Max < 49 ||
       config.l3Min > 0 ||
-      config.l3Max < 9
+      config.l3Max < 9 ||
+      (config.minDistinctDigits ?? 0) > 0 ||
+      (config.maxDistinctDigits ?? 10) < 10 ||
+      (config.excludedDigits?.length ?? 0) > 0 ||
+      (config.requiredDigits?.length ?? 0) > 0
     );
   });
   const [btWindow, setBtWindow] = useState<number>(100);
@@ -136,7 +140,8 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
   const hasInvalidRanges =
     config.l1Min > config.l1Max ||
     config.l2Min > config.l2Max ||
-    config.l3Min > config.l3Max;
+    config.l3Min > config.l3Max ||
+    (config.minDistinctDigits ?? 0) > (config.maxDistinctDigits ?? 10);
 
   const activeAdvancedCount = useMemo(() => {
     let count = 0;
@@ -147,8 +152,34 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
     if (config.l1Min > 0 || config.l1Max < 9) count++;
     if (config.l2Min > 1 || config.l2Max < 49) count++;
     if (config.l3Min > 0 || config.l3Max < 9) count++;
+    if (
+      (config.minDistinctDigits ?? 0) > 0 ||
+      (config.maxDistinctDigits ?? 10) < 10 ||
+      (config.excludedDigits?.length ?? 0) > 0 ||
+      (config.requiredDigits?.length ?? 0) > 0
+    ) {
+      count++;
+    }
     return count;
   }, [config]);
+
+  const cycleSingularDigit = (digit: number) => {
+    const req = new Set(config.requiredDigits ?? []);
+    const exc = new Set(config.excludedDigits ?? []);
+    if (!req.has(digit) && !exc.has(digit)) {
+      req.add(digit);
+    } else if (req.has(digit)) {
+      req.delete(digit);
+      exc.add(digit);
+    } else {
+      exc.delete(digit);
+    }
+    onChangeConfig({
+      ...config,
+      requiredDigits: Array.from(req).sort((a, b) => a - b),
+      excludedDigits: Array.from(exc).sort((a, b) => a - b),
+    });
+  };
 
   const activePreset = useMemo(() => {
     if (
@@ -605,7 +636,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
             className="w-full min-h-[40px] flex items-center justify-between gap-2 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
           >
             <span>
-              Reguli 2D &amp; Linii 1–3
+              Reguli 2D &amp; Linii 1–4
               {activeAdvancedCount > 0 && (
                 <span className="ml-1.5 font-mono-num text-blue-600 dark:text-sky-400">
                   ({activeAdvancedCount} active)
@@ -774,6 +805,100 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                     className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   />
                 </div>
+
+                <div className="grid grid-cols-[1fr_72px_72px] items-center gap-2 text-xs">
+                  <span className="font-medium text-slate-700 dark:text-slate-300">
+                    Linia 4{' '}
+                    <span className="text-[11px] text-slate-400 font-mono-num">
+                      Cifre 0–9 (1–10)
+                    </span>
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={10}
+                    aria-label="Linia 4 cifre distincte minim"
+                    value={config.minDistinctDigits ?? 0}
+                    onChange={(e) =>
+                      onChangeConfig({
+                        ...config,
+                        minDistinctDigits: clampInt(e.target.value, 0, 10, 0),
+                      })
+                    }
+                    className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    max={10}
+                    aria-label="Linia 4 cifre distincte maxim"
+                    value={config.maxDistinctDigits ?? 10}
+                    onChange={(e) =>
+                      onChangeConfig({
+                        ...config,
+                        maxDistinctDigits: clampInt(e.target.value, 0, 10, 10),
+                      })
+                    }
+                    className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  />
+                </div>
+              </div>
+
+              {/* Singular Digits 0-9 Include / Exclude */}
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Filtru cifre singulare 0–9 (obligatorii / excluse)
+                  </span>
+                  {((config.requiredDigits?.length ?? 0) > 0 ||
+                    (config.excludedDigits?.length ?? 0) > 0) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChangeConfig({
+                          ...config,
+                          requiredDigits: [],
+                          excludedDigits: [],
+                        })
+                      }
+                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                    >
+                      Resetează cifre
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-5 min-[380px]:grid-cols-10 gap-1">
+                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => {
+                    const isReq = config.requiredDigits?.includes(digit);
+                    const isExc = config.excludedDigits?.includes(digit);
+                    return (
+                      <button
+                        key={`dig-filter-${digit}`}
+                        type="button"
+                        onClick={() => cycleSingularDigit(digit)}
+                        title={
+                          isReq
+                            ? `Cifra ${digit}: Obligatorie (click pentru Exclusă)`
+                            : isExc
+                              ? `Cifra ${digit}: Exclusă (click pentru Neutră)`
+                              : `Cifra ${digit}: Neutră (click pentru Obligatorie)`
+                        }
+                        className={`h-8 rounded-lg font-mono-num text-xs font-bold border transition-colors cursor-pointer ${
+                          isReq
+                            ? 'bg-emerald-600 border-emerald-600 text-white'
+                            : isExc
+                              ? 'bg-red-600/15 border-red-500/50 text-red-600 dark:text-red-400 line-through'
+                              : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#2a3b58] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
+                        }`}
+                      >
+                        {digit}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                  Apasă o cifră: Verde = obligatorie în variantă · Roșu tăiat = exclusă complet.
+                </p>
               </div>
             </div>
           )}

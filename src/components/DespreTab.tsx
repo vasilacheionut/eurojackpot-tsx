@@ -227,20 +227,42 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
           </div>
         </div>
 
-        {/* Step 6: Workflow in App */}
+        {/* Step 6: Row 5 - Line 4 Singular Digits 0-9 */}
+        <div className="py-4 space-y-2">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+            6. Linia 4 — Spectrul cifrelor singulare 0–9 (strict pe cele 5 principale)
+          </h3>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Sub fiecare variantă apare inventarul complet al cifrelor de la <code className="font-mono-num text-xs">0</code> la <code className="font-mono-num text-xs">9</code> extrase din cele 5 numere principale (fără <code className="font-mono-num text-xs">0</code> în față pentru numerele <code className="font-mono-num text-xs">1–9</code> și fără numerele Euro). Sub fiecare cifră vezi exact de câte ori apare în extragere, iar cifrele cu <code className="font-mono-num text-xs">0</code> indică cifrele absente din variantă.
+          </p>
+          <div className="text-xs font-mono-num text-emerald-700 dark:text-emerald-300 leading-relaxed">
+            Prezente ({m.distinctDigits}/10):{' '}
+            {m.digitCounts
+              .map((cnt, d) => (cnt > 0 ? `${d}(${cnt}×)` : null))
+              .filter(Boolean)
+              .join(' · ')}{' '}
+            | Lipsesc:{' '}
+            {m.digitCounts
+              .map((cnt, d) => (cnt === 0 ? String(d) : null))
+              .filter(Boolean)
+              .join(', ') || 'niciuna'}
+          </div>
+        </div>
+
+        {/* Step 7: Workflow in App */}
         <div className="pt-4 space-y-2">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
-            6. Cum aplici metoda în celelalte secțiuni
+            7. Cum aplici metoda în celelalte secțiuni
           </h3>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
             <li>
-              <strong className="text-slate-900 dark:text-white">Extrageri → Filtre:</strong> poți căuta din istoric doar extragerile care respectă simultan condiții pe <code className="font-mono-num text-xs">Culori</code>, <code className="font-mono-num text-xs">P / I</code>, clasele <code className="font-mono-num text-xs">PP / PI / IP / II</code> și valorile din <code className="font-mono-num text-xs">Linia 1 / 2 / 3</code>.
+              <strong className="text-slate-900 dark:text-white">Extrageri → Filtre:</strong> poți căuta din istoric doar extragerile care respectă simultan condiții pe <code className="font-mono-num text-xs">Culori</code>, <code className="font-mono-num text-xs">P / I</code>, clasele <code className="font-mono-num text-xs">PP / PI / IP / II</code> și valorile din <code className="font-mono-num text-xs">Linia 1 / 2 / 3 / 4</code>.
             </li>
             <li>
               <strong className="text-slate-900 dark:text-white">Matrice:</strong> vizualizezi frecvența numerelor 1–50 pe setul filtrat și gruparea lor după clasele <code className="font-mono-num text-xs">PP/PI/IP/II</code> și distanța internă <code className="font-mono-num text-xs">|c1 − c2|</code>.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Generator:</strong> creezi variante noi (cu sau fără o bază proprie de numere), filtrate după echilibru <code className="font-mono-num text-xs">P/I</code>, jumătăți și număr de culori, excluzând combinațiile deja extrase în istoric.
+              <strong className="text-slate-900 dark:text-white">Generator:</strong> creezi variante noi (cu sau fără o bază proprie de numere), filtrate după echilibru <code className="font-mono-num text-xs">P/I</code>, jumătăți, culori și cifre singulare <code className="font-mono-num text-xs">0–9</code>, excluzând combinațiile deja extrase în istoric.
             </li>
           </ul>
         </div>

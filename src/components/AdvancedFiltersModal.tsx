@@ -335,11 +335,12 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
           <section className="rounded-xl bg-slate-50 dark:bg-[#1b273d]/70 border border-slate-200 dark:border-[#26354f] p-3.5 space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Cele 3 linii de distanțe
+              Cele 4 linii (distanțe &amp; cifre 0–9)
             </h3>
             {renderRow('l1', 'Linia 1 (|c1 − c2|)', 0, 9, '0–9', true)}
             {renderRow('l2', 'Linia 2 (Alăturate)', 1, 49, '1–49', true)}
             {renderRow('l3', 'Linia 3 (Tranziții)', 0, 9, '0–9', true)}
+            {renderRow('distinctDigits', 'Linia 4 (Cifre 0–9 prezente)', 1, 10, '1–10')}
           </section>
         </div>
 

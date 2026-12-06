@@ -205,6 +205,50 @@ export const DrawCard: React.FC<DrawCardProps> = ({
         <span />
         <span />
       </div>
+
+      {/* Line 4: Singular Digits 0–9 Spectrum (5 main numbers only, no leading zero) */}
+      <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-1.5">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="font-semibold">Linia 4 · Cifre 0–9</span>
+          <span className="font-mono-num">
+            Prezente: <strong className="text-slate-800 dark:text-slate-200">{m.distinctDigits}/10</strong>
+            <span className="mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+            Lipsă: <strong className="text-slate-800 dark:text-slate-200">{10 - m.distinctDigits}</strong>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-10 gap-1 text-center">
+          {m.digitCounts.map((count, digit) => {
+            const isPresent = count > 0;
+            return (
+              <div
+                key={`d4-${digit}`}
+                title={
+                  isPresent
+                    ? `Cifra ${digit}: ${count} ${count === 1 ? 'apariție' : 'apariții'} în cele 5 numere principale`
+                    : `Cifra ${digit}: lipsește (0 apariții)`
+                }
+                className={`rounded-lg py-1 font-mono-num select-none transition-colors ${
+                  isPresent
+                    ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/35 dark:text-emerald-300'
+                    : 'bg-slate-100/80 border border-transparent text-slate-400 dark:bg-[#1a253a]/70 dark:text-slate-600'
+                }`}
+              >
+                <div className="text-[10px] leading-none font-semibold opacity-80">
+                  {digit}
+                </div>
+                <div
+                  className={`text-[11px] leading-tight mt-0.5 ${
+                    isPresent ? 'font-bold' : 'font-medium'
+                  }`}
+                >
+                  {count}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </article>
   );
 };

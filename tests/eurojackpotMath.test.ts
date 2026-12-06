@@ -14,6 +14,7 @@ import {
   evaluateEurojackpotTier,
   generateCombinations,
   getDrawMetrics,
+  getSingularDigitCounts,
   matchesAdvancedRules,
   matchesGeneratorFilters,
   parsePoolNumbers,
@@ -52,6 +53,10 @@ describe('analyzeNumber & getDrawMetrics', () => {
     assert.deepEqual(m.line1, [2, 3, 5, 4, 5]);
     assert.deepEqual(m.line2, [23, 2, 10, 13]);
     assert.deepEqual(m.line3, [0, 3, 4, 2]);
+    // Line 4: [2, 25, 27, 37, 50] -> digits without leading zero, main numbers only (ignore Euro [2, 11])
+    assert.deepEqual(m.digitCounts, [1, 0, 3, 1, 0, 2, 0, 2, 0, 0]);
+    assert.equal(m.distinctDigits, 5);
+    assert.equal(m.totalDigits, 9);
   });
 });
 
@@ -75,8 +80,15 @@ describe('matchesAdvancedRules', () => {
     const passAnyL2: AdvancedFilterRules = {
       ...DEFAULT_ADVANCED_RULES,
       l2: { op: '>=', val: '20', scope: 'any' }, // DEMO_DRAW line2 has 23
+      distinctDigits: { op: '=', val: '5' },
     };
     assert.equal(matchesAdvancedRules(DEMO_DRAW, passAnyL2), true);
+
+    const failDigits: AdvancedFilterRules = {
+      ...DEFAULT_ADVANCED_RULES,
+      distinctDigits: { op: '>=', val: '6' },
+    };
+    assert.equal(matchesAdvancedRules(DEMO_DRAW, failDigits), false);
   });
 });
 
@@ -231,6 +243,31 @@ describe('Combinatorial Generator Rules & Backtracking Solver', () => {
     assert.equal(matchesGeneratorFilters(DEMO_DRAW.mainNumbers, cloned), true);
 
     assert.deepEqual(parsePoolNumbers('50, 0, 51, 7; 7 12'), [7, 12, 50]);
+  });
+
+  it('enforces Line 4 singular digit bounds, required digits, and excluded digits', () => {
+    const digitCfg: GeneratorConfig = {
+      ...DEFAULT_GENERATOR_CONFIG,
+      count: 5,
+      minDistinctDigits: 5,
+      maxDistinctDigits: 6,
+      requiredDigits: [7, 9],
+      excludedDigits: [0, 4],
+    };
+
+    const { combos, relaxedCount } = generateCombinations(digitCfg, [DEMO_DRAW]);
+    assert.equal(combos.length, 5);
+    assert.equal(relaxedCount, 0);
+
+    for (const c of combos) {
+      assert.equal(matchesGeneratorFilters(c.mainNumbers, digitCfg), true);
+      const { digitCounts, distinctDigits } = getSingularDigitCounts(c.mainNumbers);
+      assert.ok(distinctDigits >= 5 && distinctDigits <= 6);
+      assert.equal(digitCounts[0], 0);
+      assert.equal(digitCounts[4], 0);
+      assert.ok(digitCounts[7] >= 1);
+      assert.ok(digitCounts[9] >= 1);
+    }
   });
 });
 
