@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta id="viewport-meta" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Eurojackpot PWA</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b1220">
+</head>
+<body class="theme-dark zoom-off">
+  <div id="fixed-top-stack" class="fixed-top-stack">
+    <header class="topbar">
+      <div class="topbar-title">Eurojackpot PWA</div>
+      <div class="topbar-actions">
+        <button id="btn-zoom" class="top-btn" type="button">Zoom: OFF</button>
+        <button id="btn-theme" class="top-btn" type="button">Temă: Întunecat</button>
+      </div>
+    </header>
+
+    <div id="summary-bar" class="summary-bar">
+      Se încarcă istoricul extragerilor...
+    </div>
+  </div>
+
+  <!-- Bara de filtrare atașată fix sub bara de sus la scroll (activă în tab-ul Extrageri) -->
+  <div id="extrageri-sticky-bar" class="extrageri-sticky-bar is-visible">
+    <div class="extrageri-sticky-inner">
+      <div class="filter-bar">
+        <select id="year-filter" aria-label="Filtrează după an">
+          <option value="all">Toți anii</option>
+        </select>
+        <input id="number-filter" type="number" min="1" max="50" placeholder="Nr. (1-50)">
+        <button id="btn-open-filters" type="button" class="secondary-btn filter-trigger-btn">Filtre</button>
+        <button id="btn-reset-filter" type="button" class="secondary-btn">Reset</button>
+      </div>
+      <div id="filtered-info" class="filtered-info"></div>
+    </div>
+  </div>
+
+  <!-- Dialog Filtre Avansate -->
+  <div id="filters-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="filters-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="filters-modal-title">Filtre Avansate Extrageri</h2>
+        <button id="btn-close-filters" type="button" class="modal-close-btn" aria-label="Închide">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="filter-group">
+          <div class="filter-group-title">Culori &amp; Paritate numere principale</div>
+
+          <div class="filter-rule-row">
+            <span class="rule-label">Culori (1–4)</span>
+            <select id="f-culori-op" class="op-select">
+              <option value=">=">&gt;=</option>
+              <option value="<=">&lt;=</option>
+            </select>
+            <input id="f-culori-val" type="number" min="1" max="4" placeholder="ex: 3" class="val-input">
+          </div>
+
+          <div class="filter-rule-row">
+            <span class="rule-label">P (Pare, 0–5)</span>
+            <select id="f-p-op" class="op-select">
+              <option value=">=">&gt;=</option>
+              <option value="<=">&lt;=</option>
+            </select>
+            <input id="f-p-val" type="number" min="0" max="5" placeholder="ex: 2" class="val-input">
+          </div>
+
+          <div class="filter-rule-row">
+            <span class="rule-label">I (Impare, 0–5)</span>
+            <select id="f-i-op" class="op-select">
+              <option value=">=">&gt;=</option>
+              <option value="<=">&lt;=</option>
+            </select>
+            <input id="f-i-val" type="number" min="0" max="5" placeholder="ex: 3" class="val-input">
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-group-title">Paritate cifre (0–5 numere)</div>
+
+          <div class="filter-rule-row">
+            <span class="rule-label"><span class="pill-cat cat-PP">PP</span></span>
+            <select id="f-pp-op" class="op-select">
+              <option value=">=">&gt;=</option>
+              <option value="<=">&lt;=</option>
+            </select>
+            <input id="f-pp-val" type="number" min="0" max="5" placeholder="ex: 1" class="val-input">
+          </div>
+
+          <div class="filter-rule-row">
+            <span class="rule-label"><span class="pill-cat cat-PI">PI</span></span>
+            <select id="f-pi-op" class="op-select">
+              <option value=">=">&gt;=</option>
+              <option value="<=">&lt;=</option>
+            </select>
+            <input id="f-pi-val" type="number" min="0" max="5" placeholder="ex: 1" class="val-input">
+          </div>
+
+          <div class="filter-rule-row">
+            <span class="rule-label"><span class="pill-cat cat-IP">IP</span></span>
+            <select id="f-ip-op" class="op-select">
+              <option value=">=">&gt;=</option>
+              <option value="<=">&lt;=</option>
+            </select>
+            <input id="f-ip-val" type="number" min="0" max="5" placeholder="ex: 1" class="val-input">
+          </div>
+
+          <div class="filter-rule-row">
+            <span class="rule-label"><span class="pill-cat cat-II">II</span></span>
+            <select id="f-ii-op" class="op-select">
+              <option value=">=">&gt;=</option>
+              <option value="<=">&lt;=</option>
+            </select>
+            <input id="f-ii-val" type="number" min="0" max="5" placeholder="ex: 1" class="val-input">
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-group-title">Cele 3 linii de sub numere (cel puțin o bilă)</div>
+
+          <div class="filter-rule-row">
+            <span class="rule-label">Linia 1 (<code>|c1−c2|</code>)</span>
+            <select id="f-l1-op" class="op-select">
+              <option value=">=">&gt;=</option>
+              <option value="<=">&lt;=</option>
+            </select>
+            <input id="f-l1-val" type="number" min="0" max="9" placeholder="0–9" class="val-input">
+          </div>
+
+          <div class="filter-rule-row">
+            <span class="rule-label">Linia 2 (Alăturate)</span>
+            <select id="f-l2-op" class="op-select">
+              <option value=">=">&gt;=</option>
+              <option value="<=">&lt;=</option>
+            </select>
+            <input id="f-l2-val" type="number" min="0" max="49" placeholder="0–49" class="val-input">
+          </div>
+
+          <div class="filter-rule-row">
+            <span class="rule-label">Linia 3 (Tranziții)</span>
+            <select id="f-l3-op" class="op-select">
+              <option value=">=">&gt;=</option>
+              <option value="<=">&lt;=</option>
+            </select>
+            <input id="f-l3-val" type="number" min="0" max="9" placeholder="0–9" class="val-input">
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-clear-modal-filters" type="button" class="secondary-btn">Curăță</button>
+        <button id="btn-apply-modal-filters" type="button" class="primary-btn">Aplică filtre</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="app-main">
+    <!-- TAB 1: EXTRAGERI -->
+    <section id="tab-extrageri" class="tab-view active">
+      <div id="draws-list" class="draws-list"></div>
+    </section>
+
+    <!-- TAB 2: GENERATOR -->
+    <section id="tab-generator" class="tab-view">
+      <div class="panel-card">
+        <h2>Generator Combinații &amp; Reducere</h2>
+        <p class="muted">Filtrează după tipare statistice frecvente și exclude combinațiile deja extrase în istoric.</p>
+
+        <div class="gen-grid">
+          <label class="gen-field">
+            <span>Variante:</span>
+            <select id="gen-count">
+              <option value="1">1</option>
+              <option value="3">3</option>
+              <option value="5" selected>5</option>
+              <option value="10">10</option>
+            </select>
+          </label>
+
+          <label class="gen-field">
+            <span>Filtru P/I:</span>
+            <select id="gen-pi-rule">
+              <option value="balanced" selected>Echilibrat (2P·3I / 3P·2I)</option>
+              <option value="2p3i">Doar 2P · 3I</option>
+              <option value="3p2i">Doar 3P · 2I</option>
+              <option value="any">Orice P/I</option>
+            </select>
+          </label>
+
+          <label class="gen-field">
+            <span>Jumătăți (1–25 / 26–50):</span>
+            <select id="gen-half-rule">
+              <option value="balanced" selected>Echilibrat (2+3 / 3+2)</option>
+              <option value="any">Orice</option>
+            </select>
+          </label>
+
+          <label class="gen-field">
+            <span>Culori (X/4):</span>
+            <select id="gen-colors-rule">
+              <option value="any" selected>Orice</option>
+              <option value="2">2/4 (Galben)</option>
+              <option value="3">3/4 (Albastru)</option>
+              <option value="4">4/4 (Roșu)</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="gen-pool-label">
+          <span>Bază numere reducere (opțional, 1–50, separate prin virgulă):</span>
+          <input id="gen-pool-input" type="text" placeholder="ex: 8, 17, 23, 35, 48">
+        </label>
+
+        <div class="gen-actions">
+          <button id="btn-generate" type="button" class="primary-btn">Generează</button>
+          <button id="btn-copy-generated" type="button" class="secondary-btn">Copiază</button>
+          <span id="gen-status" class="muted"></span>
+        </div>
+      </div>
+
+      <div id="generated-list" class="draws-list"></div>
+    </section>
+
+    <!-- TAB 3: MATRICE -->
+    <section id="tab-matrice" class="tab-view">
+      <div class="panel-card">
+        <div class="legend-header">
+          <h2>Panou 50 Numere (1–50)</h2>
+          <span id="matrix-scope-label" class="muted">Toate extragerile</span>
+        </div>
+        <p class="muted matrix-note">Frecvența de apariție (<code>×</code>) în setul de extrageri selectat.</p>
+        <div id="numbers-50-grid" class="numbers-50-grid"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="legend-header">
+          <h2>Legendă paritate cifre (PP / PI / IP / II)</h2>
+          <span class="muted">Numere 1–50</span>
+        </div>
+        <div id="parity-legend-grid" class="parity-legend-grid"></div>
+      </div>
+
+      <div class="panel-card">
+        <h2>Numere grupate după distanța dintre cifre <code>|c1 − c2|</code></h2>
+        <div id="digit-distance-groups" class="digit-distance-groups"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DESPRE -->
+    <section id="tab-despre" class="tab-view">
+      <div id="demo-card-container" class="draws-list"></div>
+
+      <div class="panel-card guide-card">
+        <h2>Explicații card, culori și distanțe</h2>
+
+        <ol class="guide-list">
+          <li>
+            <strong>Antetul cardului și tag-ul <code>Culori X/4</code>:</strong>
+            <ul>
+              <li>Arată data extragerii, anul, câte categorii de paritate pe cifre apar în cele 5 numere principale (<code>X/4</code>) și pastilele cu frecvența fiecărei categorii (ex: <code>2PP</code>, <code>1PI</code>, <code>2II</code>).</li>
+              <li>Sub antet apar două pastile rapide pentru cele 5 numere principale: par/impar (<code>P</code> / <code>I</code>) și jumătățile intervalului (<code>1–25</code> și <code>26–50</code>).</li>
+            </ul>
+          </li>
+
+          <li>
+            <strong>Rândul 1 — Bilele extrase (5 principale + <code>+</code> + 2 Euro):</strong>
+            <ul>
+              <li>Fiecare bilă este colorată după paritatea celor două cifre ale numărului (<code>P</code> = Par, <code>I</code> = Impar; pentru 1–9 se ia cifra zecilor ca <code>0</code>, care este pară):</li>
+              <li><span class="tag-pp">PP</span> (bleumarin): ambele cifre pare (ex: <code>2 → 02</code>, <code>20</code>, <code>28</code>, <code>46</code>).</li>
+              <li><span class="tag-pi">PI</span> (verde): prima cifră pară, a doua impară (ex: <code>25</code>, <code>27</code>, <code>41</code>).</li>
+              <li><span class="tag-ip">IP</span> (violet): prima cifră impară, a doua pară (ex: <code>12</code>, <code>34</code>, <code>50</code>).</li>
+              <li><span class="tag-ii">II</span> (roșu): ambele cifre impare (ex: <code>11</code>, <code>37</code>, <code>19</code>).</li>
+            </ul>
+          </li>
+
+          <li>
+            <strong>Rândul 2 — Distanța dintre cifrele fiecărui număr (<code>|c1 − c2|</code>):</strong>
+            <ul>
+              <li>Bila mov afișată sub fiecare număr principal reprezintă diferența absolută dintre cele două cifre ale acelui număr (ex: pentru <code>27</code> → <code>|2 − 7| = 5</code>; pentru <code>50</code> → <code>|5 − 0| = 5</code>; pentru <code>2 → 02</code> → <code>|0 − 2| = 2</code>).</li>
+              <li>Bilele teal (după <code>+</code>) reprezintă aceeași distanță <code>|c1 − c2|</code> pentru numerele Euro, diferențiate cromatic față de numerele principale.</li>
+            </ul>
+          </li>
+
+          <li>
+            <strong>Rândul 3 — Distanța dintre numerele alăturate (bile albastre / aurii):</strong>
+            <ul>
+              <li>Afișată între două numere consecutive pe orizontală, ca diferență absolută dintre ele: <code>|n₂ − n₁|</code>, <code>|n₃ − n₂|</code>, <code>|n₄ − n₃|</code>, <code>|n₅ − n₄|</code> (și analog pentru cele 2 numere Euro).</li>
+            </ul>
+          </li>
+
+          <li>
+            <strong>Rândul 4 — Tranziția între cifrele marginale (bile portocalii):</strong>
+            <ul>
+              <li>Afișată între două numere principale vecine și reprezintă diferența absolută dintre ultima cifră a numărului din stânga și prima cifră a numărului din dreapta (ex: între <code>25</code> și <code>27</code> → ultima cifră a lui <code>25</code> este <code>5</code>, prima cifră a lui <code>27</code> este <code>2</code> → <code>|5 − 2| = 3</code>).</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- TAB 5: JSON -->
+    <section id="tab-json" class="tab-view">
+      <div class="panel-card">
+        <h2>Date JSON &amp; Offline Storage</h2>
+        <p id="json-status" class="muted">Sursă activă: draws.json</p>
+        <div class="json-actions">
+          <button id="btn-reload-json" type="button" class="primary-btn">Reîncarcă draws.json</button>
+          <button id="btn-export-json" type="button" class="secondary-btn">Descarcă JSON</button>
+        </div>
+        <label class="file-upload-label">
+          Încarcă alt fișier <code>.json</code> local:
+          <input id="json-file-input" type="file" accept=".json,application/json">
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Meniu principal">
+    <button class="nav-btn active" data-tab="tab-extrageri" type="button">Extrageri</button>
+    <button class="nav-btn" data-tab="tab-generator" type="button">Generator</button>
+    <button class="nav-btn" data-tab="tab-matrice" type="button">Matrice</button>
+    <button class="nav-btn" data-tab="tab-despre" type="button">Despre</button>
+    <button class="nav-btn" data-tab="tab-json" type="button">JSON</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

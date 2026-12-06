@@ -1,0 +1,210 @@
+import React from 'react';
+import type { Draw } from '../types/eurojackpot';
+import { getDrawMetrics, PARITY_META } from '../utils/eurojackpotMath';
+import type { ParityCategory } from '../types/eurojackpot';
+
+interface DrawCardProps {
+  draw: Draw;
+  highlightedNumber?: number | null;
+  onSelectNumber?: (num: number) => void;
+}
+
+const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
+
+export const DrawCard: React.FC<DrawCardProps> = ({
+  draw,
+  highlightedNumber = null,
+  onSelectNumber,
+}) => {
+  const m = getDrawMetrics(draw);
+  const countsMap: Record<ParityCategory, number> = {
+    PP: m.pp,
+    PI: m.pi,
+    IP: m.ip,
+    II: m.ii,
+  };
+
+  const activeCategories = CATEGORIES.filter((cat) => countsMap[cat] > 0);
+  const culoriColorClass =
+    m.culori === 1
+      ? 'text-emerald-600 dark:text-emerald-400'
+      : m.culori === 2
+        ? 'text-amber-600 dark:text-amber-400'
+        : m.culori === 3
+          ? 'text-blue-600 dark:text-blue-400'
+          : 'text-red-600 dark:text-red-400';
+
+  const renderMainBall = (num: number, idx: number) => {
+    const info = m.mainInfo[idx];
+    const meta = PARITY_META[info.category];
+    const isHighlighted = highlightedNumber === num;
+    const baseCls = `w-[26px] h-[26px] min-[375px]:w-[30px] min-[375px]:h-[30px] sm:w-8 sm:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[11px] min-[375px]:text-[13px] sm:text-sm select-none transition-transform duration-150 ${meta.bgClass} ${
+      isHighlighted
+        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+        : ''
+    }`;
+
+    if (onSelectNumber) {
+      return (
+        <button
+          key={`main-${idx}`}
+          type="button"
+          onClick={() => onSelectNumber(num)}
+          title={`Filtrează după numărul ${num} (${info.category})`}
+          className={`${baseCls} cursor-pointer hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+        >
+          {num}
+        </button>
+      );
+    }
+
+    return (
+      <span key={`main-${idx}`} className={baseCls}>
+        {num}
+      </span>
+    );
+  };
+
+  return (
+    <article className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] px-3 py-3.5 sm:p-4 shadow-xs transition-colors overflow-hidden">
+      {/* Line 1: Date · P/I · Interval halves (single consistent row) */}
+      <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+        <span className="font-display font-bold text-sm min-[375px]:text-[15px] text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
+          {draw.date}
+        </span>
+        <span className="font-mono-num text-[11px] min-[375px]:text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+          {m.p}P · {m.i}I
+        </span>
+        <span className="font-mono-num text-[11px] min-[375px]:text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">
+          1–25: {m.lowCount} · 26–50: {m.highCount}
+        </span>
+      </div>
+
+      {/* Line 2: Culori X/4 · Parity category counts (single consistent row) */}
+      <div className="flex items-center justify-between gap-2 mt-1.5 pb-2.5 mb-3 border-b border-slate-100 dark:border-[#22304a] text-[11px] min-[375px]:text-xs font-semibold whitespace-nowrap overflow-x-auto">
+        <div className="flex items-center gap-2">
+          <span className={culoriColorClass}>Culori {m.culori}/4</span>
+          <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
+            ·
+          </span>
+          <span className="flex items-center gap-2 font-mono-num">
+            {activeCategories.map((cat) => (
+              <span
+                key={cat}
+                className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200"
+              >
+                <span
+                  className={`w-2 h-2 rounded-[2px] inline-block shrink-0 ${PARITY_META[cat].dotBgClass}`}
+                  aria-hidden="true"
+                />
+                <span>
+                  {countsMap[cat]}
+                  {cat}
+                </span>
+              </span>
+            ))}
+          </span>
+        </div>
+      </div>
+
+      {/* 13-Column Centered Analytical Ball Matrix */}
+      <div
+        className="grid w-full items-center justify-items-center gap-y-1.5"
+        style={{
+          gridTemplateColumns:
+            'minmax(0,1fr) minmax(0,0.48fr) minmax(0,1fr) minmax(0,0.48fr) minmax(0,1fr) minmax(0,0.48fr) minmax(0,1fr) minmax(0,0.48fr) minmax(0,1fr) minmax(0,0.34fr) minmax(0,1fr) minmax(0,0.48fr) minmax(0,1fr)',
+        }}
+      >
+        {/* Row 1: 5 Main Balls + '+' + 2 Euro Balls */}
+        {draw.mainNumbers.map((num, idx) => (
+          <React.Fragment key={`r1-${idx}`}>
+            {renderMainBall(num, idx)}
+            {idx < 4 && <span />}
+          </React.Fragment>
+        ))}
+        <span className="font-bold text-xs sm:text-sm text-slate-400 dark:text-slate-300 select-none">
+          +
+        </span>
+        <span
+          className={`w-[26px] h-[26px] min-[375px]:w-[30px] min-[375px]:h-[30px] sm:w-8 sm:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[11px] min-[375px]:text-[13px] sm:text-sm select-none ${PARITY_META[m.euroInfo[0].category].bgClass}`}
+        >
+          {draw.euroNumbers[0]}
+        </span>
+        <span />
+        <span
+          className={`w-[26px] h-[26px] min-[375px]:w-[30px] min-[375px]:h-[30px] sm:w-8 sm:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[11px] min-[375px]:text-[13px] sm:text-sm select-none ${PARITY_META[m.euroInfo[1].category].bgClass}`}
+        >
+          {draw.euroNumbers[1]}
+        </span>
+
+        {/* Row 2: Digit differences |c1 - c2| */}
+        {m.mainInfo.map((info, idx) => (
+          <React.Fragment key={`r2-${idx}`}>
+            <span
+              title={`Distanță cifre ${draw.mainNumbers[idx]}: |${info.c1} − ${info.c2}| = ${info.digitDiff}`}
+              className="w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800 select-none"
+            >
+              {info.digitDiff}
+            </span>
+            {idx < 4 && <span />}
+          </React.Fragment>
+        ))}
+        <span />
+        <span
+          title={`Distanță cifre Euro ${draw.euroNumbers[0]}: ${m.euroInfo[0].digitDiff}`}
+          className="w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800 select-none"
+        >
+          {m.euroInfo[0].digitDiff}
+        </span>
+        <span />
+        <span
+          title={`Distanță cifre Euro ${draw.euroNumbers[1]}: ${m.euroInfo[1].digitDiff}`}
+          className="w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800 select-none"
+        >
+          {m.euroInfo[1].digitDiff}
+        </span>
+
+        {/* Row 3: Adjacent number differences |n_{i+1} - n_i| */}
+        {m.line2.map((diff, idx) => (
+          <React.Fragment key={`r3-${idx}`}>
+            <span />
+            <span
+              title={`Distanță alăturată: |${draw.mainNumbers[idx + 1]} − ${draw.mainNumbers[idx]}| = ${diff}`}
+              className="w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800 select-none"
+            >
+              {diff}
+            </span>
+          </React.Fragment>
+        ))}
+        <span />
+        <span />
+        <span />
+        <span
+          title={`Distanță Euro: |${draw.euroNumbers[1]} − ${draw.euroNumbers[0]}| = ${Math.abs(draw.euroNumbers[1] - draw.euroNumbers[0])}`}
+          className="w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800 select-none"
+        >
+          {Math.abs(draw.euroNumbers[1] - draw.euroNumbers[0])}
+        </span>
+        <span />
+
+        {/* Row 4: Marginal digit transitions |c2_i - c1_{i+1}| */}
+        {m.line3.map((edgeDiff, idx) => (
+          <React.Fragment key={`r4-${idx}`}>
+            <span />
+            <span
+              title={`Tranziție marginală: |${m.mainInfo[idx].c2} − ${m.mainInfo[idx + 1].c1}| = ${edgeDiff}`}
+              className="w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800 select-none"
+            >
+              {edgeDiff}
+            </span>
+          </React.Fragment>
+        ))}
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+    </article>
+  );
+};

@@ -1,0 +1,250 @@
+import React, { useState } from 'react';
+import type { Draw } from '../types/eurojackpot';
+import {
+  DEMO_DRAW,
+  getDrawMetrics,
+  PARITY_META,
+} from '../utils/eurojackpotMath';
+import type { ParityCategory } from '../types/eurojackpot';
+import { DrawCard } from './DrawCard';
+
+interface DespreTabProps {
+  allDraws: Draw[];
+}
+
+const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
+
+function formatTwoDigits(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
+}
+
+export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
+  const latestDraw = allDraws[0] ?? DEMO_DRAW;
+  const classicDraw =
+    allDraws.find((d) => d.date === '12.12.2025') ?? DEMO_DRAW;
+
+  const [exampleMode, setExampleMode] = useState<'latest' | 'classic'>('latest');
+  const activeDraw = exampleMode === 'latest' ? latestDraw : classicDraw;
+  const m = getDrawMetrics(activeDraw);
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-[400px_1fr] gap-5 items-start">
+      {/* Left column: live example card + philosophy */}
+      <div className="space-y-4 lg:sticky lg:top-20">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Exemplu interactiv
+          </span>
+          <div className="inline-flex items-center p-1 rounded-xl bg-slate-200/70 dark:bg-[#1b273d]">
+            <button
+              type="button"
+              onClick={() => setExampleMode('latest')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                exampleMode === 'latest'
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Ultima ({latestDraw.date})
+            </button>
+            <button
+              type="button"
+              onClick={() => setExampleMode('classic')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                exampleMode === 'classic'
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Clasic (12.12.2025)
+            </button>
+          </div>
+        </div>
+
+        <DrawCard draw={activeDraw} />
+
+        <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 space-y-2">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+            Ideea sistemului
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            În loc să privești numerele doar ca valori izolate, metoda transformă fiecare extragere într-o{' '}
+            <strong className="text-slate-900 dark:text-white">
+              amprentă geometrică pe cifre și distanțe
+            </strong>
+            . Combinând paritatea pe ambele cifre cu cele trei straturi de distanțe, poți identifica tipare structurale recurente și poți filtra sau genera variante echilibrate.
+          </p>
+        </div>
+      </div>
+
+      {/* Right column: synchronized step-by-step guide */}
+      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-5 sm:p-6 shadow-xs divide-y divide-slate-100 dark:divide-[#22304a]">
+        <div className="pb-4 space-y-1">
+          <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
+            Cum se citește cardul și cum funcționează metoda
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Explicațiile de mai jos sunt calculate în timp real pentru cardul{' '}
+            <span className="font-mono-num font-semibold text-slate-700 dark:text-slate-200">
+              {activeDraw.date}
+            </span>
+            .
+          </p>
+        </div>
+
+        {/* Step 1: Card Header */}
+        <div className="py-4 space-y-2">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+            1. Antetul cardului — Echilibrul și diversitatea cromatică
+          </h3>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Prima linie sintetizează echilibrul clasic al celor 5 numere principale: data extragerii, raportul par/impar (
+            <code className="font-mono-num text-xs font-semibold text-slate-800 dark:text-slate-200">
+              {m.p}P · {m.i}I
+            </code>
+            ) și distribuția pe cele două jumătăți ale grilei 1–50 (
+            <code className="font-mono-num text-xs font-semibold text-slate-800 dark:text-slate-200">
+              1–25: {m.lowCount} · 26–50: {m.highCount}
+            </code>
+            ).
+          </p>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            A doua linie arată câte dintre cele 4 clase de paritate pe cifre apar în extragere (
+            <code className="font-mono-num text-xs font-semibold text-slate-800 dark:text-slate-200">
+              Culori {m.culori}/4
+            </code>
+            ) și numărul exact de bile din fiecare clasă prezentă.
+          </p>
+        </div>
+
+        {/* Step 2: Row 1 - 2D Digit Parity */}
+        <div className="py-4 space-y-3">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+            2. Rândul 1 — Paritatea 2D pe ambele cifre (PP, PI, IP, II)
+          </h3>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Fiecare număr este privit ca pereche de două cifre (<code className="font-mono-num text-xs">c1</code> zecile, <code className="font-mono-num text-xs">c2</code> unitățile; pentru <code className="font-mono-num text-xs">1–9</code> se consideră <code className="font-mono-num text-xs">c1 = 0</code>, cifră pară). Astfel rezultă patru culori structurale:
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
+            {CATEGORIES.map((cat) => {
+              const meta = PARITY_META[cat];
+              return (
+                <div
+                  key={cat}
+                  className="flex items-start gap-2.5 py-1"
+                >
+                  <span
+                    className={`px-2 py-0.5 rounded font-mono-num text-xs font-bold shrink-0 ${meta.bgClass}`}
+                  >
+                    {cat}
+                  </span>
+                  <div className="text-slate-600 dark:text-slate-300 leading-snug">
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      {meta.colorName} ({meta.label}):
+                    </span>{' '}
+                    {meta.description}.
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="text-xs font-mono-num text-slate-600 dark:text-slate-300 pt-1">
+            Pe exemplul {activeDraw.date}:{' '}
+            {activeDraw.mainNumbers
+              .map(
+                (n, idx) =>
+                  `${formatTwoDigits(n)} → ${m.mainInfo[idx].category}`
+              )
+              .join('  ·  ')}
+          </div>
+        </div>
+
+        {/* Step 3: Row 2 - Digit Diff */}
+        <div className="py-4 space-y-2">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+            3. Rândul 2 — Distanța internă |c1 − c2| (Linia 1 în filtre)
+          </h3>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Bila violet de sub fiecare număr principal (și bila teal pentru numerele Euro) măsoară diferența absolută dintre cele două cifre ale numărului respectiv — un indicator al „deschiderii” interne a numărului (de la <code className="font-mono-num text-xs">0</code> pentru duble precum <code className="font-mono-num text-xs">22</code> până la <code className="font-mono-num text-xs">9</code> pentru <code className="font-mono-num text-xs">09</code>).
+          </p>
+          <div className="text-xs font-mono-num text-violet-700 dark:text-violet-300 leading-relaxed">
+            Principale:{' '}
+            {activeDraw.mainNumbers
+              .map(
+                (n, idx) =>
+                  `${formatTwoDigits(n)}→|${m.mainInfo[idx].c1}−${m.mainInfo[idx].c2}|=${m.mainInfo[idx].digitDiff}`
+              )
+              .join(' · ')}{' '}
+            | Euro:{' '}
+            {activeDraw.euroNumbers
+              .map(
+                (n, idx) =>
+                  `${formatTwoDigits(n)}→|${m.euroInfo[idx].c1}−${m.euroInfo[idx].c2}|=${m.euroInfo[idx].digitDiff}`
+              )
+              .join(' · ')}
+          </div>
+        </div>
+
+        {/* Step 4: Row 3 - Adjacent Diff */}
+        <div className="py-4 space-y-2">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+            4. Rândul 3 — Pasul între numere alăturate |nᵢ₊₁ − nᵢ| (Linia 2 în filtre)
+          </h3>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Bilele albastre plasate între numerele principale consecutive (și bila aurie între cele două numere Euro) arată distanța numerică pe șirul sortat, evidențiind zonele compacte (<code className="font-mono-num text-xs">1–3</code>) față de salturile mari.
+          </p>
+          <div className="text-xs font-mono-num text-blue-700 dark:text-blue-300 leading-relaxed">
+            Principale:{' '}
+            {m.line2
+              .map(
+                (diff, idx) =>
+                  `|${activeDraw.mainNumbers[idx + 1]}−${activeDraw.mainNumbers[idx]}|=${diff}`
+              )
+              .join(' · ')}{' '}
+            | Euro: |{activeDraw.euroNumbers[1]}−{activeDraw.euroNumbers[0]}|=
+            {Math.abs(activeDraw.euroNumbers[1] - activeDraw.euroNumbers[0])}
+          </div>
+        </div>
+
+        {/* Step 5: Row 4 - Marginal Digit Transition */}
+        <div className="py-4 space-y-2">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+            5. Rândul 4 — Tranziția între cifrele marginale |c2ᵢ − c1ᵢ₊₁| (Linia 3 în filtre)
+          </h3>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Bilele portocalii leagă ultima cifră (<code className="font-mono-num text-xs">c2</code>) a unui număr de prima cifră (<code className="font-mono-num text-xs">c1</code>) a numărului următor. Această tranziție surprinde continuitatea cifrelor de-a lungul biletului (ex: valoare <code className="font-mono-num text-xs">0</code> când cifra finală se repetă ca cifră inițială a următorului număr).
+          </p>
+          <div className="text-xs font-mono-num text-orange-700 dark:text-orange-300 leading-relaxed">
+            Tranziții:{' '}
+            {m.line3
+              .map(
+                (edge, idx) =>
+                  `${formatTwoDigits(activeDraw.mainNumbers[idx])}→${formatTwoDigits(activeDraw.mainNumbers[idx + 1])}: |${m.mainInfo[idx].c2}−${m.mainInfo[idx + 1].c1}|=${edge}`
+              )
+              .join(' · ')}
+          </div>
+        </div>
+
+        {/* Step 6: Workflow in App */}
+        <div className="pt-4 space-y-2">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+            6. Cum aplici metoda în celelalte secțiuni
+          </h3>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+            <li>
+              <strong className="text-slate-900 dark:text-white">Extrageri → Filtre:</strong> poți căuta din istoric doar extragerile care respectă simultan condiții pe <code className="font-mono-num text-xs">Culori</code>, <code className="font-mono-num text-xs">P / I</code>, clasele <code className="font-mono-num text-xs">PP / PI / IP / II</code> și valorile din <code className="font-mono-num text-xs">Linia 1 / 2 / 3</code>.
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Matrice:</strong> vizualizezi frecvența numerelor 1–50 pe setul filtrat și gruparea lor după clasele <code className="font-mono-num text-xs">PP/PI/IP/II</code> și distanța internă <code className="font-mono-num text-xs">|c1 − c2|</code>.
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Generator:</strong> creezi variante noi (cu sau fără o bază proprie de numere), filtrate după echilibru <code className="font-mono-num text-xs">P/I</code>, jumătăți și număr de culori, excluzând combinațiile deja extrase în istoric.
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  );
+};

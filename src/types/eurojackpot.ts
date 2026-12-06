@@ -1,0 +1,123 @@
+export type ParityCategory = 'PP' | 'PI' | 'IP' | 'II';
+
+export interface Draw {
+  year: number;
+  date: string;
+  mainNumbers: number[];
+  euroNumbers: number[];
+}
+
+export interface NumberAnalysis {
+  c1: number;
+  c2: number;
+  category: ParityCategory;
+  digitDiff: number;
+}
+
+export interface DrawMetrics {
+  culori: number;
+  p: number;
+  i: number;
+  pp: number;
+  pi: number;
+  ip: number;
+  ii: number;
+  lowCount: number;
+  highCount: number;
+  line1: number[];
+  line2: number[];
+  line3: number[];
+  mainInfo: NumberAnalysis[];
+  euroInfo: NumberAnalysis[];
+}
+
+export type FilterOperator = '>=' | '<=' | '=';
+export type FilterScope = 'any' | 'all';
+
+export type AdvancedFilterRuleKey =
+  | 'culori'
+  | 'p'
+  | 'i'
+  | 'low'
+  | 'high'
+  | 'euroP'
+  | 'pp'
+  | 'pi'
+  | 'ip'
+  | 'ii'
+  | 'l1'
+  | 'l2'
+  | 'l3';
+
+export interface FilterRule {
+  op: FilterOperator;
+  val: string;
+  scope?: FilterScope;
+}
+
+export type AdvancedFilterRules = Record<AdvancedFilterRuleKey, FilterRule>;
+
+export type PIRule = 'balanced' | '2p3i' | '3p2i' | 'any';
+export type HalfRule = 'balanced' | 'any';
+export type ColorsRule = 'any' | '2' | '3' | '4' | '3or4';
+export type EuroRule = 'any' | '1p1i';
+
+export interface GeneratorConfig {
+  count: number;
+  piRule: PIRule;
+  halfRule: HalfRule;
+  colorsRule: ColorsRule;
+  euroRule: EuroRule;
+  minPP: number;
+  minPI: number;
+  minIP: number;
+  minII: number;
+  l1Min: number;
+  l1Max: number;
+  l2Min: number;
+  l2Max: number;
+  l3Min: number;
+  l3Max: number;
+  excludeLatest: boolean;
+  diverseSpread: boolean;
+  poolText: string;
+}
+
+export type TabId = 'extrageri' | 'generator' | 'matrice' | 'despre' | 'json';
+
+export type BacktestTier = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+
+export interface BacktestTierCount {
+  tier: BacktestTier;
+  label: string;
+  pattern: string;
+  count: number;
+}
+
+export interface BacktestHit {
+  date: string;
+  tier: BacktestTier;
+  pattern: string;
+  mainMatches: number;
+  euroMatches: number;
+  ticketMain: number[];
+  ticketEuro: number[];
+  actualMain: number[];
+  actualEuro: number[];
+}
+
+export interface BacktestResult {
+  drawsTested: number;
+  ticketsPerDraw: number;
+  totalTickets: number;
+  winningTickets: number;
+  drawsWithAnyPrize: number;
+  filterMatchDraws: number;
+  relaxedTickets: number;
+  tierCounts: BacktestTierCount[];
+  bestHit: BacktestHit | null;
+  topHits: BacktestHit[];
+  windowStartDate: string;
+  windowEndDate: string;
+}
+

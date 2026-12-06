@@ -1,0 +1,306 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { AdvancedFilterRules, Draw, GeneratorConfig } from '../src/types/eurojackpot.ts';
+import {
+  analyzeNumber,
+  buildConfigFromDraw,
+  buildOptimalConfigFromHistory,
+  DEFAULT_ADVANCED_RULES,
+  DEFAULT_GENERATOR_CONFIG,
+  DEMO_DRAW,
+  EUROJACKPOT_PRIZE_TIERS,
+  evaluateEurojackpotTier,
+  generateCombinations,
+  getDrawMetrics,
+  matchesAdvancedRules,
+  matchesGeneratorFilters,
+  parsePoolNumbers,
+  runHistoricalBacktest,
+  validateDrawsPayload,
+} from '../src/utils/eurojackpotMath.ts';
+
+function loadRealDraws(): Draw[] {
+  const drawsPath = path.resolve(process.cwd(), 'public/draws.json');
+  const raw = JSON.parse(fs.readFileSync(drawsPath, 'utf-8'));
+  const result = validateDrawsPayload(raw);
+  assert.equal(result.valid, true, result.error);
+  return result.draws;
+}
+
+describe('analyzeNumber & getDrawMetrics', () => {
+  it('classifies single-digit and two-digit numbers into PP/PI/IP/II accurately', () => {
+    assert.deepEqual(analyzeNumber(2), { c1: 0, c2: 2, category: 'PP', digitDiff: 2 });
+    assert.deepEqual(analyzeNumber(1), { c1: 0, c2: 1, category: 'PI', digitDiff: 1 });
+    assert.deepEqual(analyzeNumber(12), { c1: 1, c2: 2, category: 'IP', digitDiff: 1 });
+    assert.deepEqual(analyzeNumber(37), { c1: 3, c2: 7, category: 'II', digitDiff: 4 });
+    assert.deepEqual(analyzeNumber(50), { c1: 5, c2: 0, category: 'IP', digitDiff: 5 });
+  });
+
+  it('computes exact 2D metrics and Lines 1-3 for DEMO_DRAW', () => {
+    const m = getDrawMetrics(DEMO_DRAW);
+    assert.equal(m.culori, 4);
+    assert.equal(m.p, 2);
+    assert.equal(m.i, 3);
+    assert.equal(m.pp, 1);
+    assert.equal(m.pi, 2);
+    assert.equal(m.ip, 1);
+    assert.equal(m.ii, 1);
+    assert.equal(m.lowCount, 2);
+    assert.equal(m.highCount, 3);
+    assert.deepEqual(m.line1, [2, 3, 5, 4, 5]);
+    assert.deepEqual(m.line2, [23, 2, 10, 13]);
+    assert.deepEqual(m.line3, [0, 3, 4, 2]);
+  });
+});
+
+describe('matchesAdvancedRules', () => {
+  it('supports =, <=, >= operators and any/all scopes on Lines 1-3', () => {
+    const rulesAllL1: AdvancedFilterRules = {
+      ...DEFAULT_ADVANCED_RULES,
+      culori: { op: '=', val: '4' },
+      low: { op: '=', val: '2' },
+      euroP: { op: '=', val: '1' },
+      l1: { op: '>=', val: '2', scope: 'all' },
+    };
+    assert.equal(matchesAdvancedRules(DEMO_DRAW, rulesAllL1), true);
+
+    const failAllL2: AdvancedFilterRules = {
+      ...DEFAULT_ADVANCED_RULES,
+      l2: { op: '>=', val: '5', scope: 'all' }, // DEMO_DRAW line2 has 2
+    };
+    assert.equal(matchesAdvancedRules(DEMO_DRAW, failAllL2), false);
+
+    const passAnyL2: AdvancedFilterRules = {
+      ...DEFAULT_ADVANCED_RULES,
+      l2: { op: '>=', val: '20', scope: 'any' }, // DEMO_DRAW line2 has 23
+    };
+    assert.equal(matchesAdvancedRules(DEMO_DRAW, passAnyL2), true);
+  });
+});
+
+describe('Combinatorial Generator Rules & Backtracking Solver', () => {
+  it('enforces 2P3I, balanced halves, 4/4 colors, and Euro 1P1I', () => {
+    const cfg: GeneratorConfig = {
+      ...DEFAULT_GENERATOR_CONFIG,
+      count: 10,
+      piRule: '2p3i',
+      halfRule: 'balanced',
+      colorsRule: '4',
+      euroRule: '1p1i',
+      minPP: 1,
+      minPI: 1,
+      minIP: 1,
+      minII: 1,
+    };
+
+    const { combos, relaxedCount } = generateCombinations(cfg, [DEMO_DRAW]);
+    assert.equal(combos.length, 10);
+    assert.equal(relaxedCount, 0);
+
+    for (const combo of combos) {
+      assert.equal(combo.mainNumbers.length, 5);
+      assert.equal(new Set(combo.mainNumbers).size, 5);
+      assert.equal(matchesGeneratorFilters(combo.mainNumbers, cfg), true);
+
+      const m = getDrawMetrics(combo);
+      assert.equal(m.p, 2);
+      assert.equal(m.culori, 4);
+      assert.ok(m.lowCount === 2 || m.lowCount === 3);
+
+      const euroEvens = combo.euroNumbers.filter((n) => n % 2 === 0).length;
+      assert.equal(euroEvens, 1);
+    }
+  });
+
+  it('solves tight Line 1-3 bounds via backtracking without relaxing', () => {
+    const tightCfg: GeneratorConfig = {
+      ...DEFAULT_GENERATOR_CONFIG,
+      count: 5,
+      piRule: 'balanced',
+      halfRule: 'balanced',
+      colorsRule: '3',
+      l1Min: 1,
+      l1Max: 5,
+      l2Min: 3,
+      l2Max: 12,
+      l3Min: 0,
+      l3Max: 4,
+    };
+
+    const { combos, relaxedCount } = generateCombinations(tightCfg, [DEMO_DRAW]);
+    assert.equal(combos.length, 5);
+    assert.equal(relaxedCount, 0);
+    for (const combo of combos) {
+      assert.equal(matchesGeneratorFilters(combo.mainNumbers, tightCfg), true);
+    }
+  });
+
+  it('handles fixed numbers (1-4), reduced wheel (5+), excludeLatest, and locked variants', () => {
+    // Fixed numbers mode
+    const fixedCfg: GeneratorConfig = {
+      ...DEFAULT_GENERATOR_CONFIG,
+      count: 4,
+      piRule: 'any',
+      halfRule: 'any',
+      colorsRule: 'any',
+      l2Min: 1,
+      l2Max: 49,
+      poolText: '8, 17, 23',
+      excludeLatest: true,
+    };
+    const fixedRes = generateCombinations(fixedCfg, [DEMO_DRAW]);
+    assert.equal(fixedRes.fixedCount, 3);
+    assert.equal(fixedRes.poolCount, 0);
+    for (const c of fixedRes.combos) {
+      for (const f of [8, 17, 23]) {
+        assert.equal(c.mainNumbers.includes(f), true);
+      }
+      // Latest DEMO_DRAW numbers [2, 25, 27, 37, 50] must be excluded
+      for (const latestNum of DEMO_DRAW.mainNumbers) {
+        assert.equal(c.mainNumbers.includes(latestNum), false);
+      }
+    }
+
+    // Reduced wheel mode (7 numbers)
+    const wheelPool = [3, 9, 14, 22, 28, 35, 44];
+    const wheelCfg: GeneratorConfig = {
+      ...DEFAULT_GENERATOR_CONFIG,
+      count: 3,
+      piRule: 'any',
+      halfRule: 'any',
+      colorsRule: 'any',
+      l2Min: 1,
+      l2Max: 49,
+      poolText: wheelPool.join(', '),
+    };
+    const wheelRes = generateCombinations(wheelCfg, []);
+    assert.equal(wheelRes.poolCount, 7);
+    assert.equal(wheelRes.fixedCount, 0);
+    for (const c of wheelRes.combos) {
+      for (const n of c.mainNumbers) {
+        assert.equal(wheelPool.includes(n), true);
+      }
+    }
+
+    // Locked combo preservation & duplicate avoidance
+    const lockedCombo: Draw = {
+      year: 2026,
+      date: 'Varianta #1',
+      mainNumbers: [3, 9, 14, 22, 28],
+      euroNumbers: [1, 4],
+    };
+    const lockedRes = generateCombinations(wheelCfg, [], { 0: lockedCombo });
+    assert.deepEqual(lockedRes.combos[0].mainNumbers, lockedCombo.mainNumbers);
+    assert.notDeepEqual(lockedRes.combos[1].mainNumbers, lockedCombo.mainNumbers);
+  });
+
+  it('never generates an exact historical duplicate when matching rules allow fresh combos', () => {
+    const realDraws = loadRealDraws();
+    const historicalKeys = new Set(realDraws.map((d) => d.mainNumbers.join(',')));
+    const { combos } = generateCombinations(
+      { ...DEFAULT_GENERATOR_CONFIG, count: 10 },
+      realDraws
+    );
+    for (const c of combos) {
+      assert.equal(historicalKeys.has(c.mainNumbers.join(',')), false);
+    }
+  });
+
+  it('reports relaxedCount cleanly when constraints are mathematically impossible', () => {
+    const impossibleCfg: GeneratorConfig = {
+      ...DEFAULT_GENERATOR_CONFIG,
+      count: 2,
+      minPP: 3,
+      minPI: 3, // 3 + 3 > 5 main balls
+    };
+    const { combos, relaxedCount } = generateCombinations(impossibleCfg, []);
+    assert.equal(combos.length, 2);
+    assert.equal(relaxedCount, 2);
+  });
+
+  it('builds valid configs from history and reference draws, and parses pool text safely', () => {
+    const realDraws = loadRealDraws();
+    const opt = buildOptimalConfigFromHistory(realDraws, DEFAULT_GENERATOR_CONFIG);
+    assert.ok(opt.l1Min <= opt.l1Max);
+    assert.ok(opt.l2Min <= opt.l2Max);
+    assert.ok(opt.l3Min <= opt.l3Max);
+
+    const cloned = buildConfigFromDraw(DEMO_DRAW, DEFAULT_GENERATOR_CONFIG);
+    assert.equal(matchesGeneratorFilters(DEMO_DRAW.mainNumbers, cloned), true);
+
+    assert.deepEqual(parsePoolNumbers('50, 0, 51, 7; 7 12'), [7, 12, 50]);
+  });
+});
+
+describe('Eurojackpot Prize Tiers & Walk-Forward Backtest', () => {
+  it('maps all 12 official Eurojackpot match combinations accurately', () => {
+    assert.equal(EUROJACKPOT_PRIZE_TIERS.length, 12);
+    assert.equal(evaluateEurojackpotTier(5, 2), 1);
+    assert.equal(evaluateEurojackpotTier(5, 1), 2);
+    assert.equal(evaluateEurojackpotTier(5, 0), 3);
+    assert.equal(evaluateEurojackpotTier(4, 2), 4);
+    assert.equal(evaluateEurojackpotTier(4, 1), 5);
+    assert.equal(evaluateEurojackpotTier(3, 2), 6);
+    assert.equal(evaluateEurojackpotTier(4, 0), 7);
+    assert.equal(evaluateEurojackpotTier(2, 2), 8);
+    assert.equal(evaluateEurojackpotTier(3, 1), 9);
+    assert.equal(evaluateEurojackpotTier(3, 0), 10);
+    assert.equal(evaluateEurojackpotTier(1, 2), 11);
+    assert.equal(evaluateEurojackpotTier(2, 1), 12);
+
+    // Non-winning combinations
+    assert.equal(evaluateEurojackpotTier(2, 0), null);
+    assert.equal(evaluateEurojackpotTier(1, 1), null);
+    assert.equal(evaluateEurojackpotTier(0, 2), null);
+    assert.equal(evaluateEurojackpotTier(0, 0), null);
+  });
+
+  it('runs a consistent walk-forward backtest on real historical draws', () => {
+    const realDraws = loadRealDraws();
+    const cfg: GeneratorConfig = {
+      ...DEFAULT_GENERATOR_CONFIG,
+      piRule: 'balanced',
+      halfRule: 'balanced',
+      colorsRule: '3or4',
+      euroRule: '1p1i',
+    };
+
+    const res = runHistoricalBacktest(cfg, realDraws, {
+      windowSize: 60,
+      ticketsPerDraw: 5,
+    });
+
+    assert.equal(res.drawsTested, 60);
+    assert.equal(res.ticketsPerDraw, 5);
+    assert.equal(res.totalTickets, 300);
+    assert.equal(res.tierCounts.length, 12);
+    assert.equal(res.relaxedTickets, 0);
+
+    const sumTiers = res.tierCounts.reduce((acc, t) => acc + t.count, 0);
+    assert.equal(sumTiers, res.winningTickets);
+    assert.ok(res.drawsWithAnyPrize <= res.drawsTested);
+    assert.ok(res.drawsWithAnyPrize <= res.winningTickets);
+    assert.ok(res.filterMatchDraws >= 0 && res.filterMatchDraws <= res.drawsTested);
+
+    if (res.bestHit) {
+      assert.ok(res.topHits.length >= 1);
+      assert.equal(res.bestHit.tier, res.topHits[0].tier);
+    }
+  });
+});
+
+describe('validateDrawsPayload', () => {
+  it('rejects duplicate dates and invalid numbers cleanly', () => {
+    const dup = validateDrawsPayload({
+      draws: [DEMO_DRAW, DEMO_DRAW],
+    });
+    assert.equal(dup.valid, false);
+
+    const badRange = validateDrawsPayload({
+      draws: [{ ...DEMO_DRAW, mainNumbers: [1, 2, 3, 4, 51] }],
+    });
+    assert.equal(badRange.valid, false);
+  });
+});

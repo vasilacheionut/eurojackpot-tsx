@@ -1,0 +1,6 @@
+{
+  "name": "Lotto 5/50 Eurojackpot",
+  "description": "Analizor statistic Eurojackpot 5/50, matrice de paritate pe cifre, filtre avansate și generator de combinații.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

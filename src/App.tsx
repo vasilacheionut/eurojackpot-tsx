@@ -1,0 +1,630 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  CalendarDays,
+  Sparkles,
+  Grid3X3,
+  BookOpen,
+  Database,
+  Sun,
+  Moon,
+  ZoomIn,
+} from 'lucide-react';
+import type {
+  AdvancedFilterRuleKey,
+  AdvancedFilterRules,
+  Draw,
+  GeneratorConfig,
+  TabId,
+} from './types/eurojackpot';
+import {
+  DEFAULT_ADVANCED_RULES,
+  DEFAULT_GENERATOR_CONFIG,
+  generateCombinations,
+  matchesAdvancedRules,
+} from './utils/eurojackpotMath';
+import { ExtrageriTab } from './components/ExtrageriTab';
+import { GeneratorTab } from './components/GeneratorTab';
+import { MatriceTab } from './components/MatriceTab';
+import { DespreTab } from './components/DespreTab';
+import { JsonTab } from './components/JsonTab';
+import { AdvancedFiltersModal } from './components/AdvancedFiltersModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
+
+const STORAGE_KEY_DRAWS = 'ej_draws_cache_v14';
+const STORAGE_KEY_DRAWS_CUSTOM = 'ej_draws_custom_v14';
+const STORAGE_KEY_THEME = 'ej_theme_v14';
+const STORAGE_KEY_ZOOM = 'ej_zoom_v14';
+const STORAGE_KEY_FILTERS = 'ej_filters_state_v14';
+const STORAGE_KEY_GENERATOR = 'ej_generator_state_v14';
+const DRAWS_URL = '/draws.json';
+const FALLBACK_DRAWS_URL = '/assets/aistudio/draws_f5e0ca9e.json';
+
+function parseDrawTimestamp(dateStr: string): number {
+  const [dd, mm, yyyy] = dateStr.split('.').map(Number);
+  return Date.UTC(yyyy, mm - 1, dd);
+}
+
+const NAV_ITEMS: Array<{ id: TabId; label: string; Icon: React.FC<{ className?: string }> }> = [
+  { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
+  { id: 'generator', label: 'Generator', Icon: Sparkles },
+  { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
+  { id: 'despre', label: 'Despre', Icon: BookOpen },
+  { id: 'json', label: 'JSON', Icon: Database },
+];
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<TabId>('extrageri');
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_THEME) === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+  const [zoomOn, setZoomOn] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_ZOOM) === 'on';
+    } catch {
+      return false;
+    }
+  });
+
+  const [allDraws, setAllDraws] = useState<Draw[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [sourceLabel, setSourceLabel] = useState('Se încarcă draws.json...');
+
+  const [selectedYear, setSelectedYear] = useState<string>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
+      return typeof saved.year === 'string' ? saved.year : 'all';
+    } catch {
+      return 'all';
+    }
+  });
+  const [searchNumber, setSearchNumber] = useState<string>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
+      return typeof saved.number === 'string' ? saved.number : '';
+    } catch {
+      return '';
+    }
+  });
+  const [advancedRules, setAdvancedRules] = useState<AdvancedFilterRules>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
+      if (saved.modalRules && typeof saved.modalRules === 'object') {
+        const merged = { ...DEFAULT_ADVANCED_RULES };
+        (Object.keys(DEFAULT_ADVANCED_RULES) as AdvancedFilterRuleKey[]).forEach(
+          (key) => {
+            const item = saved.modalRules[key];
+            if (item && typeof item === 'object') {
+              merged[key] = {
+                ...DEFAULT_ADVANCED_RULES[key],
+                op:
+                  item.op === '=' || item.op === '<=' || item.op === '>='
+                    ? item.op
+                    : DEFAULT_ADVANCED_RULES[key].op,
+                val: typeof item.val === 'string' ? item.val : '',
+                ...(key === 'l1' || key === 'l2' || key === 'l3'
+                  ? { scope: item.scope === 'all' ? 'all' : 'any' }
+                  : {}),
+              };
+            }
+          }
+        );
+        return merged;
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_ADVANCED_RULES;
+  });
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+
+  const [generatorConfig, setGeneratorConfig] = useState<GeneratorConfig>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_GENERATOR) || '{}');
+      const merged = { ...DEFAULT_GENERATOR_CONFIG };
+      if (saved && typeof saved === 'object') {
+        if (typeof saved.count === 'number' && [1, 3, 5, 10].includes(saved.count)) {
+          merged.count = saved.count;
+        }
+        if (['balanced', '2p3i', '3p2i', 'any'].includes(saved.piRule)) {
+          merged.piRule = saved.piRule;
+        }
+        if (['balanced', 'any'].includes(saved.halfRule)) {
+          merged.halfRule = saved.halfRule;
+        }
+        if (['any', '2', '3', '4', '3or4'].includes(saved.colorsRule)) {
+          merged.colorsRule = saved.colorsRule;
+        }
+        if (['any', '1p1i'].includes(saved.euroRule)) {
+          merged.euroRule = saved.euroRule;
+        }
+        if (typeof saved.minPP === 'number') merged.minPP = saved.minPP;
+        if (typeof saved.minPI === 'number') merged.minPI = saved.minPI;
+        if (typeof saved.minIP === 'number') merged.minIP = saved.minIP;
+        if (typeof saved.minII === 'number') merged.minII = saved.minII;
+        if (typeof saved.l1Min === 'number') merged.l1Min = saved.l1Min;
+        if (typeof saved.l1Max === 'number') merged.l1Max = saved.l1Max;
+        if (typeof saved.l2Min === 'number') merged.l2Min = saved.l2Min;
+        if (typeof saved.l2Max === 'number') merged.l2Max = saved.l2Max;
+        if (typeof saved.l3Min === 'number') merged.l3Min = saved.l3Min;
+        if (typeof saved.l3Max === 'number') merged.l3Max = saved.l3Max;
+        if (typeof saved.excludeLatest === 'boolean') {
+          merged.excludeLatest = saved.excludeLatest;
+        }
+        if (typeof saved.diverseSpread === 'boolean') {
+          merged.diverseSpread = saved.diverseSpread;
+        }
+        if (typeof saved.poolText === 'string') merged.poolText = saved.poolText;
+      }
+      return merged;
+    } catch {
+      return DEFAULT_GENERATOR_CONFIG;
+    }
+  });
+  const [generatedCombos, setGeneratedCombos] = useState<Draw[]>([]);
+  const [lockedCombos, setLockedCombos] = useState<Record<number, Draw>>({});
+  const [genStatusMessage, setGenStatusMessage] = useState('');
+
+  // Sync theme on <html> and meta theme-color
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0b1220' : '#f8fafc');
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY_THEME, theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  // Sync zoom gesture mode on <body> and viewport meta
+  useEffect(() => {
+    document.body.classList.toggle('zoom-on', zoomOn);
+    document.body.classList.toggle('zoom-off', !zoomOn);
+    const metaViewport = document.getElementById('viewport-meta');
+    if (metaViewport) {
+      metaViewport.setAttribute(
+        'content',
+        zoomOn
+          ? 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes'
+          : 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'
+      );
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY_ZOOM, zoomOn ? 'on' : 'off');
+    } catch {
+      // ignore
+    }
+  }, [zoomOn]);
+
+  // Persist filters
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_FILTERS,
+        JSON.stringify({
+          year: selectedYear,
+          number: searchNumber,
+          modalRules: advancedRules,
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }, [selectedYear, searchNumber, advancedRules]);
+
+  // Persist generator config
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_GENERATOR, JSON.stringify(generatorConfig));
+    } catch {
+      // ignore
+    }
+  }, [generatorConfig]);
+
+  const runGeneratorWithDraws = useCallback(
+    (cfg: GeneratorConfig, drawsData: Draw[], lockedMap?: Record<number, Draw>) => {
+      const { combos, poolCount, fixedCount, relaxedCount } = generateCombinations(
+        cfg,
+        drawsData,
+        lockedMap
+      );
+      setGeneratedCombos(combos);
+      const poolNote =
+        poolCount > 0
+          ? ` · Bază: ${poolCount} nr.`
+          : fixedCount > 0
+          ? ` · Fixe: ${fixedCount} nr.`
+          : '';
+      const relaxedNote =
+        relaxedCount > 0
+          ? ` · ${relaxedCount} variantă relaxată (tipar imposibil strict)`
+          : '';
+      setGenStatusMessage(
+        `${combos.length} variante${poolNote} · Fără duplicate din istoric${relaxedNote}`
+      );
+    },
+    []
+  );
+
+  const handleChangeGeneratorConfig = useCallback((next: GeneratorConfig) => {
+    setGeneratorConfig(next);
+    setLockedCombos((prev) => {
+      const pruned: Record<number, Draw> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        const idx = Number(k);
+        if (idx < next.count) pruned[idx] = v;
+      }
+      return pruned;
+    });
+  }, []);
+
+  const handleToggleLock = useCallback(
+    (index: number) => {
+      setLockedCombos((prev) => {
+        const next = { ...prev };
+        if (next[index]) {
+          delete next[index];
+        } else if (generatedCombos[index]) {
+          next[index] = generatedCombos[index];
+        }
+        return next;
+      });
+    },
+    [generatedCombos]
+  );
+
+  const handleRegenerateOne = useCallback(
+    (index: number) => {
+      if (lockedCombos[index]) return;
+      const keepMap: Record<number, Draw> = {};
+      generatedCombos.forEach((combo, idx) => {
+        if (idx !== index) keepMap[idx] = combo;
+      });
+      runGeneratorWithDraws(generatorConfig, allDraws, keepMap);
+    },
+    [lockedCombos, generatedCombos, generatorConfig, allDraws, runGeneratorWithDraws]
+  );
+
+  const loadDraws = useCallback(
+    async (forceNetwork = false) => {
+      setIsLoading(true);
+      try {
+        if (!forceNetwork) {
+          try {
+            const isCustom =
+              localStorage.getItem(STORAGE_KEY_DRAWS_CUSTOM) === '1';
+            const cached = localStorage.getItem(STORAGE_KEY_DRAWS);
+            if (isCustom && cached) {
+              const draws: Draw[] = JSON.parse(cached);
+              if (Array.isArray(draws) && draws.length > 0) {
+                setAllDraws(draws);
+                setSourceLabel(
+                  `Bază personalizată local (${draws.length} extrageri salvate offline)`
+                );
+                runGeneratorWithDraws(generatorConfig, draws);
+                return;
+              }
+            }
+          } catch {
+            // ignore and fall back to network fetch
+          }
+        }
+
+        const fetchOpts = forceNetwork ? { cache: 'reload' as RequestCache } : undefined;
+        let res = await fetch(DRAWS_URL, fetchOpts);
+        if (!res.ok) {
+          res = await fetch(FALLBACK_DRAWS_URL, fetchOpts);
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const draws: Draw[] = Array.isArray(data.draws) ? data.draws : [];
+        setAllDraws(draws);
+        setSourceLabel(
+          `Sursă activă: draws.json (${draws.length} extrageri salvate offline în localStorage)`
+        );
+        try {
+          localStorage.setItem(STORAGE_KEY_DRAWS, JSON.stringify(draws));
+          localStorage.removeItem(STORAGE_KEY_DRAWS_CUSTOM);
+        } catch {
+          // ignore quota error
+        }
+        runGeneratorWithDraws(generatorConfig, draws);
+      } catch (err) {
+        try {
+          const cached = localStorage.getItem(STORAGE_KEY_DRAWS);
+          if (cached) {
+            const draws: Draw[] = JSON.parse(cached);
+            setAllDraws(draws);
+            setSourceLabel(
+              `Mod offline: încărcat din localStorage (${draws.length} extrageri)`
+            );
+            runGeneratorWithDraws(generatorConfig, draws);
+          } else {
+            setSourceLabel('Eroare la încărcarea draws.json.');
+            if (forceNetwork) throw err;
+          }
+        } catch {
+          setSourceLabel('Eroare la încărcarea draws.json.');
+          if (forceNetwork) throw err;
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  useEffect(() => {
+    loadDraws(false);
+  }, [loadDraws]);
+
+  const availableYears = useMemo(() => {
+    return Array.from(new Set(allDraws.map((d) => d.year))).sort((a, b) => b - a);
+  }, [allDraws]);
+
+  const filteredDraws = useMemo(() => {
+    const parsedNum = parseInt(searchNumber, 10);
+    return allDraws.filter((draw) => {
+      const matchYear =
+        selectedYear === 'all' || String(draw.year) === selectedYear;
+      const matchNum =
+        Number.isNaN(parsedNum) || draw.mainNumbers.includes(parsedNum);
+      const matchAdv = matchesAdvancedRules(draw, advancedRules);
+      return matchYear && matchNum && matchAdv;
+    });
+  }, [allDraws, selectedYear, searchNumber, advancedRules]);
+
+  const handleResetFilters = () => {
+    setSelectedYear('all');
+    setSearchNumber('');
+    setAdvancedRules(DEFAULT_ADVANCED_RULES);
+    try {
+      localStorage.removeItem(STORAGE_KEY_FILTERS);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleTabChange = (tab: TabId) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleFilterFromMatrix = (num: number) => {
+    setSearchNumber(String(num));
+    setActiveTab('extrageri');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSendToGenerator = (nums: number[]) => {
+    const nextConfig: GeneratorConfig = {
+      ...generatorConfig,
+      poolText: [...nums].sort((a, b) => a - b).join(', '),
+    };
+    setGeneratorConfig(nextConfig);
+    setLockedCombos({});
+    runGeneratorWithDraws(nextConfig, allDraws);
+    setActiveTab('generator');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleImportDraws = (draws: Draw[], fileName: string) => {
+    setAllDraws(draws);
+    setSourceLabel(`Importat local: ${draws.length} extrageri (${fileName})`);
+    try {
+      localStorage.setItem(STORAGE_KEY_DRAWS, JSON.stringify(draws));
+      localStorage.setItem(STORAGE_KEY_DRAWS_CUSTOM, '1');
+    } catch {
+      // ignore
+    }
+    runGeneratorWithDraws(generatorConfig, draws);
+  };
+
+  const handleAddDraw = (draw: Draw) => {
+    const nextDraws = [draw, ...allDraws].sort(
+      (a, b) => parseDrawTimestamp(b.date) - parseDrawTimestamp(a.date)
+    );
+    setAllDraws(nextDraws);
+    setSourceLabel(
+      `Bază actualizată local (${nextDraws.length} extrageri · ultima: ${nextDraws[0]?.date})`
+    );
+    try {
+      localStorage.setItem(STORAGE_KEY_DRAWS, JSON.stringify(nextDraws));
+      localStorage.setItem(STORAGE_KEY_DRAWS_CUSTOM, '1');
+    } catch {
+      // ignore
+    }
+    runGeneratorWithDraws(generatorConfig, nextDraws, lockedCombos);
+  };
+
+  const handleSelectYearFromJson = (year: string) => {
+    setSelectedYear(year);
+    setActiveTab('extrageri');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const matrixScopeLabel =
+    selectedYear === 'all'
+      ? `Toate (${filteredDraws.length})`
+      : `Anul ${selectedYear} (${filteredDraws.length})`;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
+      {/* Top Bar (3-zone contract: Wordmark — Single-line Nav — Primary utility action) */}
+      <header className="sticky top-0 z-30 h-[54px] md:h-16 bg-white/90 dark:bg-[#0b1220]/90 backdrop-blur-md border-b border-slate-200 dark:border-[#26354f]">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 md:gap-8">
+          <button
+            type="button"
+            onClick={() => handleTabChange('extrageri')}
+            className="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Eurojackpot 5/50
+          </button>
+
+          <nav
+            aria-label="Navigație principală"
+            className="hidden md:flex items-center gap-6 h-full"
+          >
+            {NAV_ITEMS.map(({ id, label }) => {
+              const isActive = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleTabChange(id)}
+                  className={`h-full inline-flex items-center text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'border-blue-600 text-blue-600 dark:border-sky-400 dark:text-sky-400'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton />
+            <button
+              type="button"
+              onClick={() => setZoomOn((z) => !z)}
+              aria-label={zoomOn ? 'Dezactivează zoom pe mobil' : 'Activează zoom pe mobil'}
+              title={zoomOn ? 'Zoom: ON' : 'Zoom: OFF'}
+              className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-mono-num font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                zoomOn
+                  ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
+                  : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              <ZoomIn className="w-3.5 h-3.5 shrink-0" />
+              <span>{zoomOn ? 'ON' : 'OFF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              aria-label={theme === 'dark' ? 'Comută la tema luminoasă' : 'Comută la tema întunecată'}
+              title={theme === 'dark' ? 'Tema luminoasă' : 'Tema întunecată'}
+              className="min-h-[38px] min-w-[38px] p-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-800 dark:text-slate-100 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4 text-amber-400" />
+              ) : (
+                <Moon className="w-4 h-4 text-slate-700" />
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 md:pb-10">
+        {activeTab === 'extrageri' && (
+          <ExtrageriTab
+            allDraws={allDraws}
+            filteredDraws={filteredDraws}
+            availableYears={availableYears}
+            selectedYear={selectedYear}
+            searchNumber={searchNumber}
+            advancedRules={advancedRules}
+            isLoading={isLoading}
+            onYearChange={setSelectedYear}
+            onNumberChange={setSearchNumber}
+            onOpenAdvancedModal={() => setIsFilterModalOpen(true)}
+            onRemoveAdvancedRule={(key) =>
+              setAdvancedRules((prev) => ({
+                ...prev,
+                [key]: { ...DEFAULT_ADVANCED_RULES[key] },
+              }))
+            }
+            onResetFilters={handleResetFilters}
+          />
+        )}
+
+        {activeTab === 'generator' && (
+          <GeneratorTab
+            allDraws={allDraws}
+            config={generatorConfig}
+            generatedCombos={generatedCombos}
+            lockedIndices={lockedCombos}
+            statusMessage={genStatusMessage}
+            onChangeConfig={handleChangeGeneratorConfig}
+            onGenerate={() =>
+              runGeneratorWithDraws(generatorConfig, allDraws, lockedCombos)
+            }
+            onToggleLock={handleToggleLock}
+            onRegenerateOne={handleRegenerateOne}
+          />
+        )}
+
+        {activeTab === 'matrice' && (
+          <MatriceTab
+            filteredDraws={filteredDraws}
+            scopeLabel={matrixScopeLabel}
+            onFilterByNumber={handleFilterFromMatrix}
+            onSendToGenerator={handleSendToGenerator}
+          />
+        )}
+
+        {activeTab === 'despre' && <DespreTab allDraws={allDraws} />}
+
+        {activeTab === 'json' && (
+          <JsonTab
+            allDraws={allDraws}
+            sourceLabel={sourceLabel}
+            onReloadNetwork={() => loadDraws(true)}
+            onImportDraws={handleImportDraws}
+            onAddDraw={handleAddDraw}
+            onSelectYear={handleSelectYearFromJson}
+          />
+        )}
+      </main>
+
+      {/* Mobile Bottom Tab Bar (Thumb Zone) */}
+      <nav
+        aria-label="Meniu mobil"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[60px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#26354f] grid grid-cols-5 items-center"
+      >
+        {NAV_ITEMS.map(({ id, label, Icon }) => {
+          const isActive = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => handleTabChange(id)}
+              className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                isActive
+                  ? 'text-blue-600 dark:text-sky-400'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <AdvancedFiltersModal
+        isOpen={isFilterModalOpen}
+        initialRules={advancedRules}
+        allDraws={allDraws}
+        selectedYear={selectedYear}
+        searchNumber={searchNumber}
+        onClose={() => setIsFilterModalOpen(false)}
+        onApply={(rules) => setAdvancedRules(rules)}
+      />
+
+      <OfflineIndicator />
+    </div>
+  );
+}

@@ -1,0 +1,1161 @@
+import type {
+  AdvancedFilterRuleKey,
+  AdvancedFilterRules,
+  BacktestHit,
+  BacktestResult,
+  BacktestTier,
+  BacktestTierCount,
+  Draw,
+  DrawMetrics,
+  FilterOperator,
+  FilterRule,
+  FilterScope,
+  GeneratorConfig,
+  NumberAnalysis,
+  ParityCategory,
+} from '../types/eurojackpot';
+
+export const PARITY_META: Record<
+  ParityCategory,
+  {
+    code: ParityCategory;
+    label: string;
+    colorName: string;
+    description: string;
+    bgClass: string;
+    textClass: string;
+    borderClass: string;
+    dotBgClass: string;
+  }
+> = {
+  PP: {
+    code: 'PP',
+    label: 'Par · Par',
+    colorName: 'Bleumarin',
+    description: 'Ambele cifre pare (ex: 02, 20, 28, 46)',
+    bgClass: 'bg-blue-600 text-white',
+    textClass: 'text-blue-600 dark:text-blue-400',
+    borderClass: 'border-blue-500/30',
+    dotBgClass: 'bg-blue-600',
+  },
+  PI: {
+    code: 'PI',
+    label: 'Par · Impar',
+    colorName: 'Verde',
+    description: 'Prima cifră pară, a doua impară (ex: 01, 25, 47)',
+    bgClass: 'bg-emerald-600 text-white',
+    textClass: 'text-emerald-600 dark:text-emerald-400',
+    borderClass: 'border-emerald-500/30',
+    dotBgClass: 'bg-emerald-600',
+  },
+  IP: {
+    code: 'IP',
+    label: 'Impar · Par',
+    colorName: 'Violet',
+    description: 'Prima cifră impară, a doua pară (ex: 12, 34, 50)',
+    bgClass: 'bg-purple-600 text-white',
+    textClass: 'text-purple-600 dark:text-purple-400',
+    borderClass: 'border-purple-500/30',
+    dotBgClass: 'bg-purple-600',
+  },
+  II: {
+    code: 'II',
+    label: 'Impar · Impar',
+    colorName: 'Roșu',
+    description: 'Ambele cifre impare (ex: 11, 19, 37)',
+    bgClass: 'bg-red-600 text-white',
+    textClass: 'text-red-600 dark:text-red-400',
+    borderClass: 'border-red-500/30',
+    dotBgClass: 'bg-red-600',
+  },
+};
+
+export const DEFAULT_ADVANCED_RULES: AdvancedFilterRules = {
+  culori: { op: '>=', val: '' },
+  p: { op: '>=', val: '' },
+  i: { op: '>=', val: '' },
+  low: { op: '>=', val: '' },
+  high: { op: '>=', val: '' },
+  euroP: { op: '>=', val: '' },
+  pp: { op: '>=', val: '' },
+  pi: { op: '>=', val: '' },
+  ip: { op: '>=', val: '' },
+  ii: { op: '>=', val: '' },
+  l1: { op: '>=', val: '', scope: 'any' },
+  l2: { op: '>=', val: '', scope: 'any' },
+  l3: { op: '>=', val: '', scope: 'any' },
+};
+
+export const DEFAULT_GENERATOR_CONFIG: GeneratorConfig = {
+  count: 5,
+  piRule: 'balanced',
+  halfRule: 'balanced',
+  colorsRule: '3or4',
+  euroRule: 'any',
+  minPP: 0,
+  minPI: 0,
+  minIP: 0,
+  minII: 0,
+  l1Min: 0,
+  l1Max: 9,
+  l2Min: 1,
+  l2Max: 49,
+  l3Min: 0,
+  l3Max: 9,
+  excludeLatest: false,
+  diverseSpread: true,
+  poolText: '',
+};
+
+export const DEMO_DRAW: Draw = {
+  year: 2025,
+  date: '12.12.2025',
+  mainNumbers: [2, 25, 27, 37, 50],
+  euroNumbers: [2, 11],
+};
+
+export function analyzeNumber(num: number): NumberAnalysis {
+  const c1 = Math.floor(num / 10);
+  const c2 = num % 10;
+  const p1 = c1 % 2 === 0 ? 'P' : 'I';
+  const p2 = c2 % 2 === 0 ? 'P' : 'I';
+  return {
+    c1,
+    c2,
+    category: `${p1}${p2}` as ParityCategory,
+    digitDiff: Math.abs(c1 - c2),
+  };
+}
+
+export function getDrawMetrics(draw: Draw): DrawMetrics {
+  const main = draw.mainNumbers;
+  const euro = draw.euroNumbers;
+  const mainInfo = main.map(analyzeNumber);
+  const euroInfo = euro.map(analyzeNumber);
+
+  const counts: Record<ParityCategory, number> = { PP: 0, PI: 0, IP: 0, II: 0 };
+  for (const info of mainInfo) {
+    counts[info.category]++;
+  }
+
+  const culori = Object.values(counts).filter((c) => c > 0).length;
+  const p = main.filter((n) => n % 2 === 0).length;
+  const i = main.length - p;
+  const lowCount = main.filter((n) => n <= 25).length;
+  const highCount = main.length - lowCount;
+
+  const line1 = mainInfo.map((info) => info.digitDiff);
+  const line2: number[] = [];
+  const line3: number[] = [];
+
+  for (let idx = 0; idx < 4; idx++) {
+    line2.push(Math.abs(main[idx + 1] - main[idx]));
+    line3.push(Math.abs(mainInfo[idx].c2 - mainInfo[idx + 1].c1));
+  }
+
+  return {
+    culori,
+    p,
+    i,
+    pp: counts.PP,
+    pi: counts.PI,
+    ip: counts.IP,
+    ii: counts.II,
+    lowCount,
+    highCount,
+    line1,
+    line2,
+    line3,
+    mainInfo,
+    euroInfo,
+  };
+}
+
+function compareOp(actual: number, op: FilterOperator, target: number): boolean {
+  if (op === '=') return actual === target;
+  return op === '<=' ? actual <= target : actual >= target;
+}
+
+export function getActiveRuleEntries(
+  rules: AdvancedFilterRules
+): Array<
+  [
+    AdvancedFilterRuleKey,
+    { op: FilterOperator; num: number; scope: FilterScope }
+  ]
+> {
+  const active: Array<
+    [
+      AdvancedFilterRuleKey,
+      { op: FilterOperator; num: number; scope: FilterScope }
+    ]
+  > = [];
+  (Object.keys(DEFAULT_ADVANCED_RULES) as AdvancedFilterRuleKey[]).forEach((key) => {
+    const rule = rules[key];
+    const raw = rule?.val?.trim();
+    if (raw) {
+      const num = Number(raw);
+      if (!Number.isNaN(num)) {
+        const op: FilterOperator =
+          rule.op === '=' || rule.op === '<=' || rule.op === '>='
+            ? rule.op
+            : '>=';
+        const scope: FilterScope = rule.scope === 'all' ? 'all' : 'any';
+        active.push([key, { op, num, scope }]);
+      }
+    }
+  });
+  return active;
+}
+
+const RULE_LABELS: Record<AdvancedFilterRuleKey, string> = {
+  culori: 'Culori',
+  p: 'P',
+  i: 'I',
+  low: '1–25',
+  high: '26–50',
+  euroP: 'Euro P',
+  pp: 'PP',
+  pi: 'PI',
+  ip: 'IP',
+  ii: 'II',
+  l1: 'L1',
+  l2: 'L2',
+  l3: 'L3',
+};
+
+export function formatAdvancedRuleLabel(
+  key: AdvancedFilterRuleKey,
+  rule: FilterRule
+): string {
+  const base = RULE_LABELS[key];
+  const isLine = key === 'l1' || key === 'l2' || key === 'l3';
+  const scopeTag = isLine ? (rule.scope === 'all' ? ' (Toate)' : ' (≥1)') : '';
+  return `${base}${scopeTag} ${rule.op} ${rule.val.trim()}`;
+}
+
+export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): boolean {
+  const entries = getActiveRuleEntries(rules);
+  if (entries.length === 0) return true;
+
+  const m = getDrawMetrics(draw);
+  for (const [key, { op, num, scope }] of entries) {
+    if (key === 'l1') {
+      const pass =
+        scope === 'all'
+          ? m.line1.every((v) => compareOp(v, op, num))
+          : m.line1.some((v) => compareOp(v, op, num));
+      if (!pass) return false;
+    } else if (key === 'l2') {
+      const pass =
+        scope === 'all'
+          ? m.line2.every((v) => compareOp(v, op, num))
+          : m.line2.some((v) => compareOp(v, op, num));
+      if (!pass) return false;
+    } else if (key === 'l3') {
+      const pass =
+        scope === 'all'
+          ? m.line3.every((v) => compareOp(v, op, num))
+          : m.line3.some((v) => compareOp(v, op, num));
+      if (!pass) return false;
+    } else if (key === 'low') {
+      if (!compareOp(m.lowCount, op, num)) return false;
+    } else if (key === 'high') {
+      if (!compareOp(m.highCount, op, num)) return false;
+    } else if (key === 'euroP') {
+      const euroEvens = draw.euroNumbers.filter((n) => n % 2 === 0).length;
+      if (!compareOp(euroEvens, op, num)) return false;
+    } else {
+      if (!compareOp(m[key], op, num)) return false;
+    }
+  }
+  return true;
+}
+
+export function parsePoolNumbers(rawText: string): number[] {
+  if (!rawText.trim()) return [];
+  const parts = rawText.split(/[\s,;]+/);
+  const seen = new Set<number>();
+  for (const p of parts) {
+    const n = parseInt(p, 10);
+    if (!Number.isNaN(n) && n >= 1 && n <= 50) {
+      seen.add(n);
+    }
+  }
+  return Array.from(seen).sort((a, b) => a - b);
+}
+
+function pickUniqueRandom(k: number, candidates: number[]): number[] {
+  const copy = [...candidates];
+  const picked: number[] = [];
+  while (picked.length < k && copy.length > 0) {
+    const idx = Math.floor(Math.random() * copy.length);
+    picked.push(copy.splice(idx, 1)[0]);
+  }
+  return picked.sort((a, b) => a - b);
+}
+
+function pickEuroNumbers(euroRule: GeneratorConfig['euroRule']): number[] {
+  const allEuro = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  if (euroRule === '1p1i') {
+    const evens = [2, 4, 6, 8, 10, 12];
+    const odds = [1, 3, 5, 7, 9, 11];
+    const a = evens[Math.floor(Math.random() * evens.length)];
+    const b = odds[Math.floor(Math.random() * odds.length)];
+    return [a, b].sort((x, y) => x - y);
+  }
+  return pickUniqueRandom(2, allEuro);
+}
+
+function pickFromCandidates(
+  k: number,
+  fixedNumbers: number[],
+  candidates: number[]
+): number[] {
+  if (fixedNumbers.length > 0 && fixedNumbers.length < k) {
+    const set = new Set<number>(fixedNumbers);
+    const remainingPool = candidates.filter((n) => !set.has(n));
+    const needed = k - set.size;
+    const extra = pickUniqueRandom(needed, remainingPool);
+    for (const n of extra) set.add(n);
+    // Fallback if remainingPool was smaller than needed
+    if (set.size < k) {
+      for (let n = 1; n <= 50 && set.size < k; n++) {
+        set.add(n);
+      }
+    }
+    return Array.from(set).sort((a, b) => a - b);
+  }
+  return pickUniqueRandom(k, candidates);
+}
+
+export function matchesGeneratorFilters(
+  mainCombo: number[],
+  config: GeneratorConfig
+): boolean {
+  const sorted = [...mainCombo].sort((a, b) => a - b);
+  const evens = sorted.filter((n) => n % 2 === 0).length;
+  if (config.piRule === 'balanced' && !(evens === 2 || evens === 3)) return false;
+  if (config.piRule === '2p3i' && evens !== 2) return false;
+  if (config.piRule === '3p2i' && evens !== 3) return false;
+
+  const low = sorted.filter((n) => n <= 25).length;
+  if (config.halfRule === 'balanced' && !(low === 2 || low === 3)) return false;
+
+  const info = sorted.map(analyzeNumber);
+  const counts: Record<ParityCategory, number> = { PP: 0, PI: 0, IP: 0, II: 0 };
+  for (const item of info) {
+    counts[item.category]++;
+  }
+
+  const distinctColors = Object.values(counts).filter((c) => c > 0).length;
+  if (config.colorsRule === '3or4') {
+    if (distinctColors !== 3 && distinctColors !== 4) return false;
+  } else if (config.colorsRule !== 'any') {
+    const targetColors = parseInt(config.colorsRule, 10);
+    if (distinctColors !== targetColors) return false;
+  }
+
+  if (counts.PP < (config.minPP || 0)) return false;
+  if (counts.PI < (config.minPI || 0)) return false;
+  if (counts.IP < (config.minIP || 0)) return false;
+  if (counts.II < (config.minII || 0)) return false;
+
+  // Line 1: |c1 - c2|
+  const l1Min = config.l1Min ?? 0;
+  const l1Max = config.l1Max ?? 9;
+  for (const item of info) {
+    if (item.digitDiff < l1Min || item.digitDiff > l1Max) return false;
+  }
+
+  // Line 2: adjacent diffs & Line 3: marginal transitions
+  const l2Min = config.l2Min ?? 1;
+  const l2Max = config.l2Max ?? 49;
+  const l3Min = config.l3Min ?? 0;
+  const l3Max = config.l3Max ?? 9;
+
+  for (let i = 0; i < 4; i++) {
+    const adj = sorted[i + 1] - sorted[i];
+    if (adj < l2Min || adj > l2Max) return false;
+
+    const edge = Math.abs(info[i].c2 - info[i + 1].c1);
+    if (edge < l3Min || edge > l3Max) return false;
+  }
+
+  return true;
+}
+
+function solveComboBacktracking(
+  candidates: number[],
+  fixedNumbers: number[],
+  config: GeneratorConfig,
+  historicalKeys: Set<string>,
+  generatedKeys: Set<string>,
+  usedFreq: Map<number, number>,
+  maxSteps = 35000
+): number[] | null {
+  const l1Min = config.l1Min ?? 0;
+  const l1Max = config.l1Max ?? 9;
+  const l2Min = config.l2Min ?? 1;
+  const l2Max = config.l2Max ?? 49;
+  const l3Min = config.l3Min ?? 0;
+  const l3Max = config.l3Max ?? 9;
+
+  if (l1Min > l1Max || l2Min > l2Max || l3Min > l3Max) return null;
+
+  const minPP = config.minPP || 0;
+  const minPI = config.minPI || 0;
+  const minIP = config.minIP || 0;
+  const minII = config.minII || 0;
+  if (minPP + minPI + minIP + minII > 5) return null;
+
+  let minEvens = 0;
+  let maxEvens = 5;
+  if (config.piRule === 'balanced') {
+    minEvens = 2;
+    maxEvens = 3;
+  } else if (config.piRule === '2p3i') {
+    minEvens = 2;
+    maxEvens = 2;
+  } else if (config.piRule === '3p2i') {
+    minEvens = 3;
+    maxEvens = 3;
+  }
+
+  let minLow = 0;
+  let maxLow = 5;
+  if (config.halfRule === 'balanced') {
+    minLow = 2;
+    maxLow = 3;
+  }
+
+  // Merge fixed numbers into candidate list cleanly and check fixed numbers pass l1
+  const candidateSet = new Set<number>(candidates);
+  for (const f of fixedNumbers) {
+    candidateSet.add(f);
+  }
+  const eligible = Array.from(candidateSet)
+    .filter((n) => {
+      const { digitDiff } = analyzeNumber(n);
+      return digitDiff >= l1Min && digitDiff <= l1Max;
+    })
+    .sort((a, b) => a - b);
+
+  const eligibleSet = new Set(eligible);
+  for (const f of fixedNumbers) {
+    if (!eligibleSet.has(f)) return null;
+  }
+  if (eligible.length < 5) return null;
+
+  const infoMap = new Map<number, NumberAnalysis>();
+  for (const n of eligible) infoMap.set(n, analyzeNumber(n));
+
+  let steps = 0;
+  const MAX_STEPS = maxSteps;
+  const picked: number[] = [];
+
+  function dfs(
+    startIdx: number,
+    fixedIdx: number,
+    evens: number,
+    lows: number,
+    cPP: number,
+    cPI: number,
+    cIP: number,
+    cII: number
+  ): number[] | null {
+    if (steps >= MAX_STEPS) return null;
+    steps++;
+
+    const depth = picked.length;
+    if (depth === 5) {
+      if (fixedIdx < fixedNumbers.length) return null;
+      const key = picked.join(',');
+      if (generatedKeys.has(key) || historicalKeys.has(key)) return null;
+      if (!matchesGeneratorFilters(picked, config)) return null;
+      return [...picked];
+    }
+
+    const remSlots = 5 - depth;
+    const nextFixed =
+      fixedIdx < fixedNumbers.length ? fixedNumbers[fixedIdx] : Infinity;
+
+    const options: number[] = [];
+    for (let i = startIdx; i < eligible.length; i++) {
+      const n = eligible[i];
+      if (n > nextFixed) break; // cannot skip a required fixed number
+      if (eligible.length - i < remSlots) break;
+
+      if (depth > 0) {
+        const prev = picked[depth - 1];
+        const diff = n - prev;
+        if (diff < l2Min) continue;
+        if (diff > l2Max) break; // eligible is sorted ascending
+
+        const prevInfo = infoMap.get(prev)!;
+        const currInfo = infoMap.get(n)!;
+        const edge = Math.abs(prevInfo.c2 - currInfo.c1);
+        if (edge < l3Min || edge > l3Max) continue;
+      }
+
+      const nextEvens = evens + (n % 2 === 0 ? 1 : 0);
+      const nextLows = lows + (n <= 25 ? 1 : 0);
+      const remAfter = remSlots - 1;
+      if (nextEvens > maxEvens || nextEvens + remAfter < minEvens) continue;
+      if (nextLows > maxLow || nextLows + remAfter < minLow) continue;
+
+      const cat = infoMap.get(n)!.category;
+      const nPP = cPP + (cat === 'PP' ? 1 : 0);
+      const nPI = cPI + (cat === 'PI' ? 1 : 0);
+      const nIP = cIP + (cat === 'IP' ? 1 : 0);
+      const nII = cII + (cat === 'II' ? 1 : 0);
+      const needed =
+        Math.max(0, minPP - nPP) +
+        Math.max(0, minPI - nPI) +
+        Math.max(0, minIP - nIP) +
+        Math.max(0, minII - nII);
+      if (needed > remAfter) continue;
+
+      const distinctNow =
+        (nPP > 0 ? 1 : 0) +
+        (nPI > 0 ? 1 : 0) +
+        (nIP > 0 ? 1 : 0) +
+        (nII > 0 ? 1 : 0);
+      if (config.colorsRule === '2' && (distinctNow > 2 || distinctNow + remAfter < 2)) {
+        continue;
+      }
+      if (config.colorsRule === '3' && (distinctNow > 3 || distinctNow + remAfter < 3)) {
+        continue;
+      }
+      if (config.colorsRule === '4' && distinctNow + remAfter < 4) {
+        continue;
+      }
+      if (config.colorsRule === '3or4' && distinctNow + remAfter < 3) {
+        continue;
+      }
+
+      options.push(n);
+    }
+
+    if (options.length === 0) return null;
+
+    // Randomized ordering, gently favoring less-used numbers when diverseSpread is on
+    if (config.diverseSpread) {
+      options.sort((a, b) => {
+        const fa = usedFreq.get(a) ?? 0;
+        const fb = usedFreq.get(b) ?? 0;
+        if (fa !== fb) return fa - fb;
+        return Math.random() - 0.5;
+      });
+    } else {
+      for (let i = options.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [options[i], options[j]] = [options[j], options[i]];
+      }
+    }
+
+    for (const n of options) {
+      const idxInEligible = eligible.indexOf(n);
+      const cat = infoMap.get(n)!.category;
+      picked.push(n);
+      const res = dfs(
+        idxInEligible + 1,
+        n === nextFixed ? fixedIdx + 1 : fixedIdx,
+        evens + (n % 2 === 0 ? 1 : 0),
+        lows + (n <= 25 ? 1 : 0),
+        cPP + (cat === 'PP' ? 1 : 0),
+        cPI + (cat === 'PI' ? 1 : 0),
+        cIP + (cat === 'IP' ? 1 : 0),
+        cII + (cat === 'II' ? 1 : 0)
+      );
+      if (res) return res;
+      picked.pop();
+    }
+
+    return null;
+  }
+
+  return dfs(0, 0, 0, 0, 0, 0, 0, 0);
+}
+
+export function countHistoricalMatches(
+  config: GeneratorConfig,
+  historicalDraws: Draw[]
+): number {
+  let matches = 0;
+  for (const d of historicalDraws) {
+    if (!matchesGeneratorFilters(d.mainNumbers, config)) continue;
+    if (config.euroRule === '1p1i') {
+      const euroEvens = d.euroNumbers.filter((n) => n % 2 === 0).length;
+      if (euroEvens !== 1) continue;
+    }
+    matches++;
+  }
+  return matches;
+}
+
+export function getSuggestedPool(
+  mode: 'top15' | 'hot30' | 'due15',
+  historicalDraws: Draw[]
+): number[] {
+  if (!historicalDraws.length) return [];
+
+  if (mode === 'due15') {
+    const lastSeen = Array<number>(51).fill(Infinity);
+    historicalDraws.forEach((d, idx) => {
+      for (const n of d.mainNumbers) {
+        if (lastSeen[n] === Infinity) lastSeen[n] = idx;
+      }
+    });
+    return Array.from({ length: 50 }, (_, i) => i + 1)
+      .sort((a, b) => lastSeen[b] - lastSeen[a])
+      .slice(0, 15)
+      .sort((a, b) => a - b);
+  }
+
+  const slice = mode === 'hot30' ? historicalDraws.slice(0, 30) : historicalDraws;
+  const freq = Array<number>(51).fill(0);
+  for (const d of slice) {
+    for (const n of d.mainNumbers) {
+      freq[n]++;
+    }
+  }
+  return Array.from({ length: 50 }, (_, i) => i + 1)
+    .sort((a, b) => freq[b] - freq[a] || a - b)
+    .slice(0, 15)
+    .sort((a, b) => a - b);
+}
+
+export function buildOptimalConfigFromHistory(
+  historicalDraws: Draw[],
+  baseConfig: GeneratorConfig
+): GeneratorConfig {
+  if (!historicalDraws.length) {
+    return {
+      ...baseConfig,
+      piRule: 'balanced',
+      halfRule: 'balanced',
+      colorsRule: '3or4',
+      euroRule: '1p1i',
+      minPP: 0,
+      minPI: 0,
+      minIP: 0,
+      minII: 0,
+      l1Min: 0,
+      l1Max: 7,
+      l2Min: 1,
+      l2Max: 22,
+      l3Min: 0,
+      l3Max: 6,
+    };
+  }
+
+  const allL1: number[] = [];
+  const allL2: number[] = [];
+  const allL3: number[] = [];
+
+  for (const draw of historicalDraws) {
+    const m = getDrawMetrics(draw);
+    allL1.push(...m.line1);
+    allL2.push(...m.line2);
+    allL3.push(...m.line3);
+  }
+
+  allL1.sort((a, b) => a - b);
+  allL2.sort((a, b) => a - b);
+  allL3.sort((a, b) => a - b);
+
+  const p = (arr: number[], q: number) =>
+    arr[Math.min(arr.length - 1, Math.max(0, Math.floor(arr.length * q)))];
+
+  return {
+    ...baseConfig,
+    piRule: 'balanced',
+    halfRule: 'balanced',
+    colorsRule: '3or4',
+    euroRule: '1p1i',
+    minPP: 0,
+    minPI: 0,
+    minIP: 0,
+    minII: 0,
+    l1Min: p(allL1, 0.02),
+    l1Max: p(allL1, 0.94),
+    l2Min: Math.max(1, p(allL2, 0.03)),
+    l2Max: p(allL2, 0.92),
+    l3Min: p(allL3, 0.02),
+    l3Max: p(allL3, 0.94),
+  };
+}
+
+export function buildConfigFromDraw(
+  draw: Draw,
+  baseConfig: GeneratorConfig
+): GeneratorConfig {
+  const m = getDrawMetrics(draw);
+  const piRule: GeneratorConfig['piRule'] =
+    m.p === 2 ? '2p3i' : m.p === 3 ? '3p2i' : 'any';
+  const halfRule: GeneratorConfig['halfRule'] =
+    m.lowCount === 2 || m.lowCount === 3 ? 'balanced' : 'any';
+  const colorsRule: GeneratorConfig['colorsRule'] =
+    m.culori === 2 || m.culori === 3 || m.culori === 4
+      ? (String(m.culori) as GeneratorConfig['colorsRule'])
+      : 'any';
+  const euroEvens = draw.euroNumbers.filter((n) => n % 2 === 0).length;
+  const euroRule: GeneratorConfig['euroRule'] = euroEvens === 1 ? '1p1i' : 'any';
+
+  return {
+    ...baseConfig,
+    piRule,
+    halfRule,
+    colorsRule,
+    euroRule,
+    minPP: m.pp,
+    minPI: m.pi,
+    minIP: m.ip,
+    minII: m.ii,
+    l1Min: Math.min(...m.line1),
+    l1Max: Math.max(...m.line1),
+    l2Min: Math.min(...m.line2),
+    l2Max: Math.max(...m.line2),
+    l3Min: Math.min(...m.line3),
+    l3Max: Math.max(...m.line3),
+  };
+}
+
+export function analyzeGeneratedBatch(
+  combos: Draw[],
+  historicalDraws: Draw[]
+): {
+  uniqueMainCount: number;
+  uniqueEuroCount: number;
+  maxHistOverlap: number;
+} {
+  const uniqueMain = new Set<number>();
+  const uniqueEuro = new Set<number>();
+  let maxHistOverlap = 0;
+
+  const histSets = historicalDraws.map((d) => new Set(d.mainNumbers));
+
+  for (const combo of combos) {
+    for (const n of combo.mainNumbers) uniqueMain.add(n);
+    for (const e of combo.euroNumbers) uniqueEuro.add(e);
+
+    for (const hSet of histSets) {
+      let overlap = 0;
+      for (const n of combo.mainNumbers) {
+        if (hSet.has(n)) overlap++;
+      }
+      if (overlap > maxHistOverlap) maxHistOverlap = overlap;
+      if (maxHistOverlap === 5) break;
+    }
+  }
+
+  return {
+    uniqueMainCount: uniqueMain.size,
+    uniqueEuroCount: uniqueEuro.size,
+    maxHistOverlap,
+  };
+}
+
+export interface GenerateOptions {
+  precomputedHistoricalKeys?: Set<string>;
+  latestMainNumbers?: number[];
+  maxBacktrackSteps?: number;
+}
+
+export function generateCombinations(
+  config: GeneratorConfig,
+  historicalDraws: Draw[],
+  lockedMap?: Record<number, Draw>,
+  options?: GenerateOptions
+): { combos: Draw[]; poolCount: number; fixedCount: number; relaxedCount: number } {
+  const historicalKeys =
+    options?.precomputedHistoricalKeys ??
+    new Set(
+      historicalDraws.map((d) =>
+        [...d.mainNumbers].sort((a, b) => a - b).join(',')
+      )
+    );
+
+  const pool = parsePoolNumbers(config.poolText);
+  const fixedNumbers = pool.length > 0 && pool.length < 5 ? pool : [];
+  const latestSource =
+    options?.latestMainNumbers ??
+    (historicalDraws.length > 0 ? historicalDraws[0].mainNumbers : []);
+  const latestSet =
+    config.excludeLatest && latestSource.length > 0
+      ? new Set(latestSource)
+      : new Set<number>();
+
+  let candidates: number[];
+  if (pool.length >= 5) {
+    // When using a reduced wheel, exclude latest only if enough remain (>= 5)
+    const filtered = pool.filter((n) => !latestSet.has(n));
+    candidates = filtered.length >= 5 ? filtered : pool;
+  } else {
+    const fixedSet = new Set(fixedNumbers);
+    candidates = Array.from({ length: 50 }, (_, i) => i + 1).filter(
+      (n) => !latestSet.has(n) || fixedSet.has(n)
+    );
+  }
+
+  const results: Draw[] = [];
+  const generatedKeys = new Set<string>();
+  const usedFreq = new Map<number, number>();
+  let relaxedCount = 0;
+
+  // Register locked combos first so newly generated variants avoid duplicating them
+  if (lockedMap) {
+    for (let i = 0; i < config.count; i++) {
+      const locked = lockedMap[i];
+      if (locked) {
+        generatedKeys.add([...locked.mainNumbers].sort((a, b) => a - b).join(','));
+        for (const n of locked.mainNumbers) {
+          usedFreq.set(n, (usedFreq.get(n) ?? 0) + 1);
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < config.count; i++) {
+    if (lockedMap && lockedMap[i]) {
+      results.push({
+        ...lockedMap[i],
+        date: `Varianta #${i + 1}`,
+      });
+      continue;
+    }
+
+    let main: number[] = [];
+    let found = false;
+
+    // 1. Fast randomized sampling (pick lowest-overlap candidate if diverseSpread is enabled)
+    let bestCandidate: number[] | null = null;
+    let bestOverlapScore = Infinity;
+    const sampleLimit = config.diverseSpread ? 1200 : 1000;
+
+    for (let guard = 0; guard < sampleLimit; guard++) {
+      const candidate = pickFromCandidates(5, fixedNumbers, candidates);
+      const comboKey = candidate.join(',');
+      if (generatedKeys.has(comboKey) || historicalKeys.has(comboKey)) continue;
+      if (!matchesGeneratorFilters(candidate, config)) continue;
+
+      if (!config.diverseSpread) {
+        bestCandidate = candidate;
+        found = true;
+        break;
+      }
+
+      const overlapScore = candidate.reduce(
+        (acc, n) => acc + (usedFreq.get(n) ?? 0),
+        0
+      );
+      if (overlapScore < bestOverlapScore) {
+        bestOverlapScore = overlapScore;
+        bestCandidate = candidate;
+        if (overlapScore === 0) {
+          found = true;
+          break;
+        }
+      }
+      // Accept early after scanning 40 valid matches
+      if (guard > 250 && bestCandidate) {
+        found = true;
+        break;
+      }
+    }
+
+    if (bestCandidate) {
+      main = bestCandidate;
+      found = true;
+    }
+
+    // 2. Exact constructive backtracking solver if random sampling struggled (e.g. tight Line 2/3 or small pool)
+    if (!found) {
+      const solved = solveComboBacktracking(
+        candidates,
+        fixedNumbers,
+        config,
+        historicalKeys,
+        generatedKeys,
+        usedFreq,
+        options?.maxBacktrackSteps ?? 35000
+      );
+      if (solved) {
+        main = solved;
+        found = true;
+      }
+    }
+
+    // 3. Last-resort relaxed fallback if constraints are mathematically impossible
+    if (!found) {
+      relaxedCount++;
+      let fallbackGuard = 0;
+      do {
+        fallbackGuard++;
+        main = pickFromCandidates(5, fixedNumbers, candidates);
+      } while (
+        (generatedKeys.has(main.join(',')) || historicalKeys.has(main.join(','))) &&
+        fallbackGuard < 200
+      );
+    }
+
+    generatedKeys.add(main.join(','));
+    for (const n of main) {
+      usedFreq.set(n, (usedFreq.get(n) ?? 0) + 1);
+    }
+
+    const euro = pickEuroNumbers(config.euroRule);
+    results.push({
+      year: new Date().getFullYear(),
+      date: `Varianta #${i + 1}`,
+      mainNumbers: main,
+      euroNumbers: euro,
+    });
+  }
+
+  return {
+    combos: results,
+    poolCount: pool.length >= 5 ? pool.length : 0,
+    fixedCount: fixedNumbers.length,
+    relaxedCount,
+  };
+}
+
+export function validateDrawsPayload(payload: unknown): {
+  valid: boolean;
+  draws: Draw[];
+  error?: string;
+} {
+  if (!payload || typeof payload !== 'object' || !Array.isArray((payload as { draws?: unknown }).draws)) {
+    return { valid: false, draws: [], error: 'Structură JSON invalidă: lipsește lista "draws".' };
+  }
+
+  const rawDraws = (payload as { draws: unknown[] }).draws;
+  if (rawDraws.length === 0) {
+    return { valid: false, draws: [], error: 'Lista "draws" este goală.' };
+  }
+
+  const seenDates = new Set<string>();
+  const validated: Draw[] = [];
+
+  for (const item of rawDraws) {
+    if (!item || typeof item !== 'object') {
+      return { valid: false, draws: [], error: 'Element invalid în lista de extrageri.' };
+    }
+    const d = item as Record<string, unknown>;
+    const dt = String(d.date ?? '').trim();
+    if (!/^\d{2}\.\d{2}\.\d{4}$/.test(dt)) {
+      return { valid: false, draws: [], error: `Format de dată invalid: "${dt}" (așteptat ZZ.LL.AAAA).` };
+    }
+    if (seenDates.has(dt)) {
+      return { valid: false, draws: [], error: `Dată duplicat detectată: ${dt}.` };
+    }
+    seenDates.add(dt);
+
+    const calYear = parseInt(dt.slice(-4), 10);
+    const year = Number(d.year) || calYear;
+    if (year !== calYear) {
+      return { valid: false, draws: [], error: `An nepotrivit pentru data ${dt}: ${year}.` };
+    }
+
+    const mainNums = d.mainNumbers;
+    if (
+      !Array.isArray(mainNums) ||
+      mainNums.length !== 5 ||
+      new Set(mainNums).size !== 5 ||
+      mainNums.some((n) => typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 50)
+    ) {
+      return { valid: false, draws: [], error: `Numere principale invalide la data ${dt}.` };
+    }
+
+    const euroNums = d.euroNumbers;
+    if (
+      !Array.isArray(euroNums) ||
+      euroNums.length !== 2 ||
+      new Set(euroNums).size !== 2 ||
+      euroNums.some((n) => typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 12)
+    ) {
+      return { valid: false, draws: [], error: `Numere Euro invalide la data ${dt}.` };
+    }
+
+    validated.push({
+      year,
+      date: dt,
+      mainNumbers: [...(mainNums as number[])].sort((a, b) => a - b),
+      euroNumbers: [...(euroNums as number[])].sort((a, b) => a - b),
+    });
+  }
+
+  return { valid: true, draws: validated };
+}
+
+export const EUROJACKPOT_PRIZE_TIERS: Array<{
+  tier: BacktestTier;
+  main: number;
+  euro: number;
+  label: string;
+  pattern: string;
+}> = [
+  { tier: 1, main: 5, euro: 2, label: 'Cat. 1 (Jackpot)', pattern: '5 + 2' },
+  { tier: 2, main: 5, euro: 1, label: 'Cat. 2', pattern: '5 + 1' },
+  { tier: 3, main: 5, euro: 0, label: 'Cat. 3', pattern: '5 + 0' },
+  { tier: 4, main: 4, euro: 2, label: 'Cat. 4', pattern: '4 + 2' },
+  { tier: 5, main: 4, euro: 1, label: 'Cat. 5', pattern: '4 + 1' },
+  { tier: 6, main: 3, euro: 2, label: 'Cat. 6', pattern: '3 + 2' },
+  { tier: 7, main: 4, euro: 0, label: 'Cat. 7', pattern: '4 + 0' },
+  { tier: 8, main: 2, euro: 2, label: 'Cat. 8', pattern: '2 + 2' },
+  { tier: 9, main: 3, euro: 1, label: 'Cat. 9', pattern: '3 + 1' },
+  { tier: 10, main: 3, euro: 0, label: 'Cat. 10', pattern: '3 + 0' },
+  { tier: 11, main: 1, euro: 2, label: 'Cat. 11', pattern: '1 + 2' },
+  { tier: 12, main: 2, euro: 1, label: 'Cat. 12', pattern: '2 + 1' },
+];
+
+export function evaluateEurojackpotTier(
+  mainMatches: number,
+  euroMatches: number
+): BacktestTier | null {
+  for (const def of EUROJACKPOT_PRIZE_TIERS) {
+    if (def.main === mainMatches && def.euro === euroMatches) {
+      return def.tier;
+    }
+  }
+  return null;
+}
+
+export function runHistoricalBacktest(
+  config: GeneratorConfig,
+  historicalDraws: Draw[],
+  options?: {
+    windowSize?: number;
+    ticketsPerDraw?: number;
+  }
+): BacktestResult {
+  const totalAvailable = historicalDraws.length;
+  const requestedWindow = options?.windowSize ?? 100;
+  const drawsTested =
+    requestedWindow <= 0
+      ? totalAvailable
+      : Math.min(totalAvailable, requestedWindow);
+  const ticketsPerDraw = Math.max(1, Math.min(10, options?.ticketsPerDraw ?? config.count));
+
+  const tierMap = new Map<BacktestTier, BacktestTierCount>();
+  for (const def of EUROJACKPOT_PRIZE_TIERS) {
+    tierMap.set(def.tier, {
+      tier: def.tier,
+      label: def.label,
+      pattern: def.pattern,
+      count: 0,
+    });
+  }
+
+  if (drawsTested === 0) {
+    return {
+      drawsTested: 0,
+      ticketsPerDraw,
+      totalTickets: 0,
+      winningTickets: 0,
+      drawsWithAnyPrize: 0,
+      filterMatchDraws: 0,
+      relaxedTickets: 0,
+      tierCounts: Array.from(tierMap.values()),
+      bestHit: null,
+      topHits: [],
+      windowStartDate: '',
+      windowEndDate: '',
+    };
+  }
+
+  // historicalDraws is sorted newest-first ([0] newest .. [N-1] oldest).
+  // Walk chronologically from oldest draw in test window up to newest (0),
+  // maintaining strictly prior draws in priorKeys to prevent look-ahead bias.
+  const priorKeys = new Set<string>();
+  for (let i = totalAvailable - 1; i >= drawsTested; i--) {
+    priorKeys.add([...historicalDraws[i].mainNumbers].sort((a, b) => a - b).join(','));
+  }
+
+  const simConfig: GeneratorConfig = { ...config, count: ticketsPerDraw };
+  let winningTickets = 0;
+  let drawsWithAnyPrize = 0;
+  let filterMatchDraws = 0;
+  let relaxedTickets = 0;
+  const allHits: BacktestHit[] = [];
+
+  for (let idx = drawsTested - 1; idx >= 0; idx--) {
+    const draw = historicalDraws[idx];
+
+    const mainFilterMatch = matchesGeneratorFilters(draw.mainNumbers, simConfig);
+    const euroFilterMatch =
+      simConfig.euroRule !== '1p1i' ||
+      draw.euroNumbers.filter((n) => n % 2 === 0).length === 1;
+    if (mainFilterMatch && euroFilterMatch) {
+      filterMatchDraws++;
+    }
+
+    const prevDraw = idx + 1 < totalAvailable ? historicalDraws[idx + 1] : undefined;
+    const { combos, relaxedCount } = generateCombinations(simConfig, [], undefined, {
+      precomputedHistoricalKeys: priorKeys,
+      latestMainNumbers: prevDraw?.mainNumbers ?? [],
+      maxBacktrackSteps: 6000,
+    });
+    relaxedTickets += relaxedCount;
+
+    const actualMainSet = new Set(draw.mainNumbers);
+    const actualEuroSet = new Set(draw.euroNumbers);
+    let drawWon = false;
+
+    for (const ticket of combos) {
+      let mainMatches = 0;
+      for (const n of ticket.mainNumbers) {
+        if (actualMainSet.has(n)) mainMatches++;
+      }
+      let euroMatches = 0;
+      for (const e of ticket.euroNumbers) {
+        if (actualEuroSet.has(e)) euroMatches++;
+      }
+
+      const tier = evaluateEurojackpotTier(mainMatches, euroMatches);
+      if (tier !== null) {
+        winningTickets++;
+        drawWon = true;
+        const entry = tierMap.get(tier)!;
+        entry.count++;
+
+        const def = EUROJACKPOT_PRIZE_TIERS.find((t) => t.tier === tier)!;
+        allHits.push({
+          date: draw.date,
+          tier,
+          pattern: def.pattern,
+          mainMatches,
+          euroMatches,
+          ticketMain: ticket.mainNumbers,
+          ticketEuro: ticket.euroNumbers,
+          actualMain: draw.mainNumbers,
+          actualEuro: draw.euroNumbers,
+        });
+      }
+    }
+
+    if (drawWon) drawsWithAnyPrize++;
+
+    priorKeys.add([...draw.mainNumbers].sort((a, b) => a - b).join(','));
+  }
+
+  allHits.sort((a, b) => a.tier - b.tier);
+
+  return {
+    drawsTested,
+    ticketsPerDraw,
+    totalTickets: drawsTested * ticketsPerDraw,
+    winningTickets,
+    drawsWithAnyPrize,
+    filterMatchDraws,
+    relaxedTickets,
+    tierCounts: Array.from(tierMap.values()),
+    bestHit: allHits[0] ?? null,
+    topHits: allHits.slice(0, 8),
+    windowStartDate: historicalDraws[drawsTested - 1]?.date ?? '',
+    windowEndDate: historicalDraws[0]?.date ?? '',
+  };
+}
+
