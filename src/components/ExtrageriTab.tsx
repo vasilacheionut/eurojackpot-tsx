@@ -9,6 +9,7 @@ import {
   formatAdvancedRuleLabel,
   getActiveRuleEntries,
   parsePoolNumbers,
+  type SearchMatchMode,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
 
@@ -18,10 +19,12 @@ interface ExtrageriTabProps {
   availableYears: number[];
   selectedYear: string;
   searchNumber: string;
+  searchMatchMode: SearchMatchMode;
   advancedRules: AdvancedFilterRules;
   isLoading: boolean;
   onYearChange: (year: string) => void;
   onNumberChange: (numStr: string) => void;
+  onSearchMatchModeChange: (mode: SearchMatchMode) => void;
   onOpenAdvancedModal: () => void;
   onRemoveAdvancedRule: (key: AdvancedFilterRuleKey) => void;
   onResetFilters: () => void;
@@ -35,10 +38,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   availableYears,
   selectedYear,
   searchNumber,
+  searchMatchMode,
   advancedRules,
   isLoading,
   onYearChange,
   onNumberChange,
+  onSearchMatchModeChange,
   onOpenAdvancedModal,
   onRemoveAdvancedRule,
   onResetFilters,
@@ -153,6 +158,45 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
             <span>Reset</span>
           </button>
         </div>
+
+        {searchedNums.length >= 2 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#22304a] text-xs">
+            <span className="text-slate-500 dark:text-slate-400 font-medium">
+              Testare{' '}
+              <strong className="font-mono-num text-slate-800 dark:text-slate-200">
+                {searchedNums.length}
+              </strong>{' '}
+              numere (indiferent de ordine):
+            </span>
+            <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f]">
+              {(
+                [
+                  ...(searchedNums.length <= 5
+                    ? [{ id: 'all' as SearchMatchMode, label: 'Toate' }]
+                    : []),
+                  ...(searchedNums.length >= 3
+                    ? [{ id: 'min3' as SearchMatchMode, label: '≥3' }]
+                    : []),
+                  { id: 'min2' as SearchMatchMode, label: '≥2' },
+                  { id: 'any' as SearchMatchMode, label: '≥1' },
+                ] as Array<{ id: SearchMatchMode; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onSearchMatchModeChange(opt.id)}
+                  className={`min-h-[30px] px-2.5 rounded-lg text-xs font-mono-num font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    searchMatchMode === opt.id
+                      ? 'bg-white dark:bg-[#131c2e] text-blue-600 dark:text-sky-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {activeAdvCount > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">

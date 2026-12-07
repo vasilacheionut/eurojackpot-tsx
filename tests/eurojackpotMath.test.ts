@@ -19,6 +19,7 @@ import {
   getSingularDigitCounts,
   matchesAdvancedRules,
   matchesGeneratorFilters,
+  matchesSearchNumbers,
   normalizeGeneratorConfig,
   parsePoolNumbers,
   runHistoricalBacktest,
@@ -132,6 +133,68 @@ describe('matchesAdvancedRules', () => {
       }),
       false
     );
+  });
+
+  it('filters individual sorted main ball positions (bila1-bila5) and Euro positions (euro1-euro2)', () => {
+    // DEMO_DRAW: mainNumbers = [2, 25, 27, 37, 50], euroNumbers = [2, 11]
+    assert.equal(
+      matchesAdvancedRules(DEMO_DRAW, {
+        ...DEFAULT_ADVANCED_RULES,
+        bila1: { op: '>=', val: '1' },
+        bila2: { op: '>=', val: '10' },
+        bila3: { op: '>=', val: '20' },
+        bila4: { op: '>=', val: '30' },
+        bila5: { op: '>=', val: '40' },
+        euro1: { op: '>=', val: '1' },
+        euro2: { op: '>=', val: '10' },
+      }),
+      true
+    );
+
+    assert.equal(
+      matchesAdvancedRules(DEMO_DRAW, {
+        ...DEFAULT_ADVANCED_RULES,
+        bila1: { op: '=', val: '2' },
+        bila5: { op: '<=', val: '50' },
+        euro2: { op: '=', val: '11' },
+      }),
+      true
+    );
+
+    assert.equal(
+      matchesAdvancedRules(DEMO_DRAW, {
+        ...DEFAULT_ADVANCED_RULES,
+        bila1: { op: '>=', val: '5' },
+      }),
+      false
+    );
+
+    assert.equal(
+      matchesAdvancedRules(DEMO_DRAW, {
+        ...DEFAULT_ADVANCED_RULES,
+        euro2: { op: '<=', val: '9' },
+      }),
+      false
+    );
+  });
+
+  it('matches multi-number lucky searches regardless of input order across all/min3/min2/any', () => {
+    // Out-of-order 3 hits from DEMO_DRAW [2, 25, 27, 37, 50]
+    const unordered3 = parsePoolNumbers('50, 2, 27');
+    assert.deepEqual(unordered3, [2, 27, 50]);
+    assert.equal(matchesSearchNumbers(DEMO_DRAW, unordered3, 'all'), true);
+
+    // Out-of-order 5 lucky numbers where 3 hit (2, 25, 50) and 2 miss (7, 44)
+    const lucky5 = parsePoolNumbers('44, 50, 7, 2, 25');
+    assert.equal(matchesSearchNumbers(DEMO_DRAW, lucky5, 'all'), false);
+    assert.equal(matchesSearchNumbers(DEMO_DRAW, lucky5, 'min3'), true);
+    assert.equal(matchesSearchNumbers(DEMO_DRAW, lucky5, 'min2'), true);
+    assert.equal(matchesSearchNumbers(DEMO_DRAW, lucky5, 'any'), true);
+
+    // Only 1 hit (27) out of 4
+    const luckyOneHit = parsePoolNumbers('49, 27, 8, 12');
+    assert.equal(matchesSearchNumbers(DEMO_DRAW, luckyOneHit, 'min2'), false);
+    assert.equal(matchesSearchNumbers(DEMO_DRAW, luckyOneHit, 'any'), true);
   });
 });
 

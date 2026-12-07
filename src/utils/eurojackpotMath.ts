@@ -81,6 +81,13 @@ export const DEFAULT_ADVANCED_RULES: AdvancedFilterRules = {
   pi: { op: '>=', val: '' },
   ip: { op: '>=', val: '' },
   ii: { op: '>=', val: '' },
+  bila1: { op: '>=', val: '' },
+  bila2: { op: '>=', val: '' },
+  bila3: { op: '>=', val: '' },
+  bila4: { op: '>=', val: '' },
+  bila5: { op: '>=', val: '' },
+  euro1: { op: '>=', val: '' },
+  euro2: { op: '>=', val: '' },
   l1: { op: '>=', val: '', scope: 'any' },
   l2: { op: '>=', val: '', scope: 'any' },
   l3: { op: '>=', val: '', scope: 'any' },
@@ -276,6 +283,13 @@ const RULE_LABELS: Record<AdvancedFilterRuleKey, string> = {
   pi: 'PI',
   ip: 'IP',
   ii: 'II',
+  bila1: 'Bila 1',
+  bila2: 'Bila 2',
+  bila3: 'Bila 3',
+  bila4: 'Bila 4',
+  bila5: 'Bila 5',
+  euro1: 'Euro 1',
+  euro2: 'Euro 2',
   l1: 'L1',
   l2: 'L2',
   l3: 'L3',
@@ -328,6 +342,20 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
     } else if (key === 'euroP') {
       const euroEvens = draw.euroNumbers.filter((n) => n % 2 === 0).length;
       if (!compareOp(euroEvens, op, num)) return false;
+    } else if (key === 'bila1') {
+      if (!compareOp(draw.mainNumbers[0], op, num)) return false;
+    } else if (key === 'bila2') {
+      if (!compareOp(draw.mainNumbers[1], op, num)) return false;
+    } else if (key === 'bila3') {
+      if (!compareOp(draw.mainNumbers[2], op, num)) return false;
+    } else if (key === 'bila4') {
+      if (!compareOp(draw.mainNumbers[3], op, num)) return false;
+    } else if (key === 'bila5') {
+      if (!compareOp(draw.mainNumbers[4], op, num)) return false;
+    } else if (key === 'euro1') {
+      if (!compareOp(draw.euroNumbers[0], op, num)) return false;
+    } else if (key === 'euro2') {
+      if (!compareOp(draw.euroNumbers[1], op, num)) return false;
     } else if (key === 'distinctDigits') {
       if (!compareOp(m.distinctDigits, op, num)) return false;
     } else if (key === 'containsDigit') {
@@ -344,7 +372,7 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
 
 export function parsePoolNumbers(rawText: string): number[] {
   if (!rawText.trim()) return [];
-  const parts = rawText.split(/[\s,;]+/);
+  const parts = rawText.split(/[\s,;.\-/]+/);
   const seen = new Set<number>();
   for (const p of parts) {
     const n = parseInt(p, 10);
@@ -353,6 +381,27 @@ export function parsePoolNumbers(rawText: string): number[] {
     }
   }
   return Array.from(seen).sort((a, b) => a - b);
+}
+
+export type SearchMatchMode = 'all' | 'min3' | 'min2' | 'any';
+
+export function matchesSearchNumbers(
+  draw: Draw,
+  searchNums: number[],
+  mode: SearchMatchMode = 'all'
+): boolean {
+  if (searchNums.length === 0) return true;
+  if (searchNums.length === 1) {
+    return draw.mainNumbers.includes(searchNums[0]);
+  }
+  let hits = 0;
+  for (const n of searchNums) {
+    if (draw.mainNumbers.includes(n)) hits++;
+  }
+  if (mode === 'any') return hits >= 1;
+  if (mode === 'min2') return hits >= Math.min(2, searchNums.length);
+  if (mode === 'min3') return hits >= Math.min(3, searchNums.length);
+  return hits === searchNums.length;
 }
 
 function pickUniqueRandom(k: number, candidates: number[]): number[] {

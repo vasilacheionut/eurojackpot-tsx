@@ -25,8 +25,10 @@ import {
   formatPresetDefaultName,
   generateCombinations,
   matchesAdvancedRules,
+  matchesSearchNumbers,
   normalizeGeneratorConfig,
   parsePoolNumbers,
+  type SearchMatchMode,
 } from './utils/eurojackpotMath';
 import { ExtrageriTab } from './components/ExtrageriTab';
 import { GeneratorTab } from './components/GeneratorTab';
@@ -95,6 +97,16 @@ export default function App() {
       return typeof saved.number === 'string' ? saved.number : '';
     } catch {
       return '';
+    }
+  });
+  const [searchMatchMode, setSearchMatchMode] = useState<SearchMatchMode>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
+      return ['all', 'min3', 'min2', 'any'].includes(saved.matchMode)
+        ? saved.matchMode
+        : 'all';
+    } catch {
+      return 'all';
     }
   });
   const [advancedRules, setAdvancedRules] = useState<AdvancedFilterRules>(() => {
@@ -246,13 +258,14 @@ export default function App() {
         JSON.stringify({
           year: selectedYear,
           number: searchNumber,
+          matchMode: searchMatchMode,
           modalRules: advancedRules,
         })
       );
     } catch {
       // ignore
     }
-  }, [selectedYear, searchNumber, advancedRules]);
+  }, [selectedYear, searchNumber, searchMatchMode, advancedRules]);
 
   // Persist generator config
   useEffect(() => {
@@ -448,22 +461,32 @@ export default function App() {
     return Array.from(new Set(allDraws.map((d) => d.year))).sort((a, b) => b - a);
   }, [allDraws]);
 
+  const handleNumberChange = useCallback(
+    (nextVal: string) => {
+      setSearchNumber(nextVal);
+      const count = parsePoolNumbers(nextVal).length;
+      if (count > 5 && searchMatchMode === 'all') {
+        setSearchMatchMode('min2');
+      }
+    },
+    [searchMatchMode]
+  );
+
   const filteredDraws = useMemo(() => {
     const searchNums = parsePoolNumbers(searchNumber);
     return allDraws.filter((draw) => {
       const matchYear =
         selectedYear === 'all' || String(draw.year) === selectedYear;
-      const matchNum =
-        searchNums.length === 0 ||
-        searchNums.every((n) => draw.mainNumbers.includes(n));
+      const matchNum = matchesSearchNumbers(draw, searchNums, searchMatchMode);
       const matchAdv = matchesAdvancedRules(draw, advancedRules);
       return matchYear && matchNum && matchAdv;
     });
-  }, [allDraws, selectedYear, searchNumber, advancedRules]);
+  }, [allDraws, selectedYear, searchNumber, searchMatchMode, advancedRules]);
 
   const handleResetFilters = () => {
     setSelectedYear('all');
     setSearchNumber('');
+    setSearchMatchMode('all');
     setAdvancedRules(DEFAULT_ADVANCED_RULES);
     try {
       localStorage.removeItem(STORAGE_KEY_FILTERS);
@@ -658,10 +681,12 @@ export default function App() {
             availableYears={availableYears}
             selectedYear={selectedYear}
             searchNumber={searchNumber}
+            searchMatchMode={searchMatchMode}
             advancedRules={advancedRules}
             isLoading={isLoading}
             onYearChange={setSelectedYear}
-            onNumberChange={setSearchNumber}
+            onNumberChange={handleNumberChange}
+            onSearchMatchModeChange={setSearchMatchMode}
             onOpenAdvancedModal={() => setIsFilterModalOpen(true)}
             onRemoveAdvancedRule={(key) =>
               setAdvancedRules((prev) => ({
@@ -749,6 +774,7 @@ export default function App() {
         allDraws={allDraws}
         selectedYear={selectedYear}
         searchNumber={searchNumber}
+        searchMatchMode={searchMatchMode}
         onClose={() => setIsFilterModalOpen(false)}
         onApply={(rules) => setAdvancedRules(rules)}
       />
