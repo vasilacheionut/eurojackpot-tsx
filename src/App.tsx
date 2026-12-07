@@ -513,16 +513,16 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
       {/* Top Bar (3-zone contract: Wordmark — Single-line Nav — Primary utility action) */}
-      <header className="sticky top-0 z-30 h-[54px] md:h-16 bg-white/90 dark:bg-[#0b1220]/90 backdrop-blur-md border-b border-slate-200 dark:border-[#26354f]">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 md:gap-8">
+      <header className="sticky top-0 z-30 h-[42px] md:h-16 bg-white/90 dark:bg-[#0b1220]/90 backdrop-blur-md border-b border-slate-200 dark:border-[#26354f]">
+        <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-3 md:gap-8">
           <button
             type="button"
             onClick={handleGoHome}
             aria-label="Acasă — Reîncarcă extragerile"
             title="Acasă — Resetează filtrele și reîncarcă extragerile"
-            className="min-h-[38px] min-w-[38px] p-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            className="h-[30px] w-[30px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
-            <Home className="w-4 h-4" />
+            <Home className="w-3.5 h-3.5 md:w-4 md:h-4" />
           </button>
 
           <nav
@@ -556,13 +556,13 @@ export default function App() {
               onClick={() => setZoomOn((z) => !z)}
               aria-label={zoomOn ? 'Dezactivează zoom pe mobil' : 'Activează zoom pe mobil'}
               title={zoomOn ? 'Zoom: ON' : 'Zoom: OFF'}
-              className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-mono-num font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`h-[30px] px-2 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] md:text-xs font-mono-num font-bold inline-flex items-center gap-1 md:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 zoomOn
                   ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
               }`}
             >
-              <ZoomIn className="w-3.5 h-3.5 shrink-0" />
+              <ZoomIn className="w-3 h-3 md:w-3.5 md:h-3.5 shrink-0" />
               <span>{zoomOn ? 'ON' : 'OFF'}</span>
             </button>
             <button
@@ -570,12 +570,12 @@ export default function App() {
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               aria-label={theme === 'dark' ? 'Comută la tema luminoasă' : 'Comută la tema întunecată'}
               title={theme === 'dark' ? 'Tema luminoasă' : 'Tema întunecată'}
-              className="min-h-[38px] min-w-[38px] p-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-800 dark:text-slate-100 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              className="h-[30px] w-[30px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-800 dark:text-slate-100 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
             >
               {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-amber-400" />
+                <Sun className="w-3.5 h-3.5 md:w-4 md:h-4 text-amber-400" />
               ) : (
-                <Moon className="w-4 h-4 text-slate-700" />
+                <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-700" />
               )}
             </button>
           </div>
