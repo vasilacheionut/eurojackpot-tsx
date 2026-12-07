@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
   Sparkles,
@@ -8,6 +8,7 @@ import {
   Sun,
   Moon,
   ZoomIn,
+  ZoomOut,
   Home,
 } from 'lucide-react';
 import type {
@@ -182,24 +183,58 @@ export default function App() {
     }
   }, [theme]);
 
-  // Sync zoom gesture mode on <body> and viewport meta
+  const prevZoomRef = useRef(zoomOn);
+
+  // Sync zoom gesture mode on <body> and viewport meta; reset to minimum scale (1.0) when OFF
   useEffect(() => {
     document.body.classList.toggle('zoom-on', zoomOn);
     document.body.classList.toggle('zoom-off', !zoomOn);
     const metaViewport = document.getElementById('viewport-meta');
+    let rafId = 0;
+
     if (metaViewport) {
-      metaViewport.setAttribute(
-        'content',
-        zoomOn
-          ? 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes'
-          : 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'
-      );
+      if (zoomOn) {
+        metaViewport.setAttribute(
+          'content',
+          'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes'
+        );
+      } else {
+        const wasOn = prevZoomRef.current;
+        if (wasOn) {
+          // Briefly allow scale update so mobile browsers snap active pinch-zoom back down to 1.0 (minim)
+          metaViewport.setAttribute(
+            'content',
+            'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0001, user-scalable=yes'
+          );
+          rafId = window.requestAnimationFrame(() => {
+            metaViewport.setAttribute(
+              'content',
+              'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no'
+            );
+            if (window.scrollX !== 0) {
+              window.scrollTo({ left: 0 });
+            }
+          });
+        } else {
+          metaViewport.setAttribute(
+            'content',
+            'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no'
+          );
+        }
+      }
     }
+
+    prevZoomRef.current = zoomOn;
+
     try {
       localStorage.setItem(STORAGE_KEY_ZOOM, zoomOn ? 'on' : 'off');
     } catch {
       // ignore
     }
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [zoomOn]);
 
   // Persist filters
@@ -578,16 +613,22 @@ export default function App() {
             <button
               type="button"
               onClick={() => setZoomOn((z) => !z)}
-              aria-label={zoomOn ? 'Dezactivează zoom pe mobil' : 'Activează zoom pe mobil'}
-              title={zoomOn ? 'Zoom: ON' : 'Zoom: OFF'}
-              className={`h-[30px] px-2 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] md:text-xs font-mono-num font-bold inline-flex items-center gap-1 md:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              aria-label={zoomOn ? 'Dezactivează zoom și revino la minim' : 'Activează zoom pe mobil'}
+              title={zoomOn ? 'Zoom: ON (gesturi active)' : 'Zoom: OFF (minim 1×)'}
+              className={`h-[30px] px-2 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] md:text-xs font-mono-num font-bold inline-flex items-center justify-center gap-1 md:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 zoomOn
                   ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
               }`}
             >
-              <ZoomIn className="w-3 h-3 md:w-3.5 md:h-3.5 shrink-0" />
-              <span>{zoomOn ? 'ON' : 'OFF'}</span>
+              {zoomOn ? (
+                <ZoomIn className="w-3 h-3 md:w-3.5 md:h-3.5 shrink-0" />
+              ) : (
+                <ZoomOut className="w-3 h-3 md:w-3.5 md:h-3.5 shrink-0" />
+              )}
+              <span className="inline-block w-[3ch] text-center">
+                {zoomOn ? 'ON' : 'OFF'}
+              </span>
             </button>
             <button
               type="button"
