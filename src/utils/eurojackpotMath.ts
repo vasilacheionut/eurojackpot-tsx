@@ -85,6 +85,7 @@ export const DEFAULT_ADVANCED_RULES: AdvancedFilterRules = {
   l2: { op: '>=', val: '', scope: 'any' },
   l3: { op: '>=', val: '', scope: 'any' },
   distinctDigits: { op: '>=', val: '' },
+  containsDigit: { op: '=', val: '' },
 };
 
 export const DEFAULT_GENERATOR_CONFIG: GeneratorConfig = {
@@ -259,6 +260,7 @@ const RULE_LABELS: Record<AdvancedFilterRuleKey, string> = {
   l2: 'L2',
   l3: 'L3',
   distinctDigits: 'Cifre 0–9',
+  containsDigit: 'Conține cifra',
 };
 
 export function formatAdvancedRuleLabel(
@@ -304,6 +306,8 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
       if (!compareOp(euroEvens, op, num)) return false;
     } else if (key === 'distinctDigits') {
       if (!compareOp(m.distinctDigits, op, num)) return false;
+    } else if (key === 'containsDigit') {
+      if (num < 0 || num > 9 || m.digitCounts[num] === 0) return false;
     } else {
       if (!compareOp(m[key], op, num)) return false;
     }

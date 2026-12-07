@@ -8,6 +8,7 @@ import {
   Sun,
   Moon,
   ZoomIn,
+  Home,
 } from 'lucide-react';
 import type {
   AdvancedFilterRuleKey,
@@ -415,8 +416,28 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleGoHome = () => {
+    handleResetFilters();
+    setActiveTab('extrageri');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      void loadDraws(true).catch(() => {
+        // fallback to cached draws handled inside loadDraws
+      });
+    }
+  };
+
   const handleFilterFromMatrix = (num: number) => {
     setSearchNumber(String(num));
+    setActiveTab('extrageri');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleFilterByDigit = (digit: number) => {
+    setAdvancedRules((prev) => ({
+      ...prev,
+      containsDigit: { op: '=', val: String(digit) },
+    }));
     setActiveTab('extrageri');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -425,6 +446,22 @@ export default function App() {
     const nextConfig: GeneratorConfig = {
       ...generatorConfig,
       poolText: [...nums].sort((a, b) => a - b).join(', '),
+    };
+    setGeneratorConfig(nextConfig);
+    setLockedCombos({});
+    runGeneratorWithDraws(nextConfig, allDraws);
+    setActiveTab('generator');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSendDigitsToGenerator = (
+    requiredDigits: number[],
+    excludedDigits: number[]
+  ) => {
+    const nextConfig: GeneratorConfig = {
+      ...generatorConfig,
+      requiredDigits: [...requiredDigits].sort((a, b) => a - b),
+      excludedDigits: [...excludedDigits].sort((a, b) => a - b),
     };
     setGeneratorConfig(nextConfig);
     setLockedCombos({});
@@ -480,10 +517,12 @@ export default function App() {
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 md:gap-8">
           <button
             type="button"
-            onClick={() => handleTabChange('extrageri')}
-            className="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={handleGoHome}
+            aria-label="Acasă — Reîncarcă extragerile"
+            title="Acasă — Resetează filtrele și reîncarcă extragerile"
+            className="min-h-[38px] min-w-[38px] p-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
-            Eurojackpot 5/50
+            <Home className="w-4 h-4" />
           </button>
 
           <nav
@@ -589,6 +628,8 @@ export default function App() {
             scopeLabel={matrixScopeLabel}
             onFilterByNumber={handleFilterFromMatrix}
             onSendToGenerator={handleSendToGenerator}
+            onFilterByDigit={handleFilterByDigit}
+            onSendDigitsToGenerator={handleSendDigitsToGenerator}
           />
         )}
 

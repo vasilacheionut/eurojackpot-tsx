@@ -4,6 +4,7 @@ import type { Draw, ParityCategory } from '../types/eurojackpot';
 import {
   analyzeNumber,
   getDrawMetrics,
+  getSingularDigitCounts,
   PARITY_META,
 } from '../utils/eurojackpotMath';
 
@@ -12,6 +13,8 @@ interface MatriceTabProps {
   scopeLabel: string;
   onFilterByNumber: (num: number) => void;
   onSendToGenerator: (nums: number[]) => void;
+  onFilterByDigit: (digit: number) => void;
+  onSendDigitsToGenerator: (requiredDigits: number[], excludedDigits: number[]) => void;
 }
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
@@ -24,10 +27,16 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   scopeLabel,
   onFilterByNumber,
   onSendToGenerator,
+  onFilterByDigit,
+  onSendDigitsToGenerator,
 }) => {
   const [highlightMode, setHighlightMode] = useState<HighlightMode>('default');
   const [interactionMode, setInteractionMode] = useState<InteractionMode>('filter');
   const [selectedForGen, setSelectedForGen] = useState<number[]>([]);
+
+  const [digitHighlightMode, setDigitHighlightMode] = useState<HighlightMode>('default');
+  const [digitInteractionMode, setDigitInteractionMode] = useState<InteractionMode>('filter');
+  const [digitModes, setDigitModes] = useState<Record<number, 'required' | 'excluded'>>({});
 
   const stats = useMemo(() => {
     const freq = Array<number>(51).fill(0);
@@ -47,8 +56,30 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     const line2Buckets = { b1_5: 0, b6_10: 0, b11_15: 0, b16_25: 0, b26p: 0 };
     const line3Buckets = { b0_2: 0, b3_5: 0, b6_9: 0 };
 
+    const digitFreq = Array<number>(10).fill(0);
+    const digitDrawPresence = Array<number>(10).fill(0);
+    const digitLastSeen = Array<number>(10).fill(Infinity);
+    const distinctDigitsBuckets = { le4: 0, d5: 0, d6: 0, d7: 0, ge8: 0 };
+    let totalDistinctDigitsSum = 0;
+
     filteredDraws.forEach((d, idx) => {
       const m = getDrawMetrics(d);
+
+      totalDistinctDigitsSum += m.distinctDigits;
+      if (m.distinctDigits <= 4) distinctDigitsBuckets.le4++;
+      else if (m.distinctDigits === 5) distinctDigitsBuckets.d5++;
+      else if (m.distinctDigits === 6) distinctDigitsBuckets.d6++;
+      else if (m.distinctDigits === 7) distinctDigitsBuckets.d7++;
+      else distinctDigitsBuckets.ge8++;
+
+      for (let dig = 0; dig <= 9; dig++) {
+        const cnt = m.digitCounts[dig] ?? 0;
+        if (cnt > 0) {
+          digitFreq[dig] += cnt;
+          digitDrawPresence[dig]++;
+          if (digitLastSeen[dig] === Infinity) digitLastSeen[dig] = idx;
+        }
+      }
 
       culoriCounts[m.culori] = (culoriCounts[m.culori] ?? 0) + 1;
       parityDrawTotals.PP += m.pp;
@@ -134,6 +165,26 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       digitBuckets[digitDiff].push({ n, category });
     }
 
+    const all10Digits = Array.from({ length: 10 }, (_, i) => i);
+    const top3HotDigits = new Set(
+      [...all10Digits].sort((a, b) => digitFreq[b] - digitFreq[a] || a - b).slice(0, 3)
+    );
+    const top3DueDigits = new Set(
+      [...all10Digits]
+        .sort((a, b) => {
+          const ga = digitLastSeen[a] === Infinity ? 99999 : digitLastSeen[a];
+          const gb = digitLastSeen[b] === Infinity ? 99999 : digitLastSeen[b];
+          return gb - ga || a - b;
+        })
+        .slice(0, 3)
+    );
+    const hottestDigit = [...all10Digits].sort((a, b) => digitFreq[b] - digitFreq[a] || a - b)[0];
+    const mostDueDigit = [...all10Digits].sort((a, b) => {
+      const ga = digitLastSeen[a] === Infinity ? 99999 : digitLastSeen[a];
+      const gb = digitLastSeen[b] === Infinity ? 99999 : digitLastSeen[b];
+      return gb - ga || a - b;
+    })[0];
+
     return {
       freq,
       lastSeen,
@@ -153,6 +204,15 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       mostDueNum,
       parityGroups,
       digitBuckets,
+      digitFreq,
+      digitDrawPresence,
+      digitLastSeen,
+      distinctDigitsBuckets,
+      totalDistinctDigitsSum,
+      top3HotDigits,
+      top3DueDigits,
+      hottestDigit,
+      mostDueDigit,
     };
   }, [filteredDraws]);
 
@@ -168,6 +228,39 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     );
   };
 
+  const handleDigitClick = (digit: number) => {
+    if (digitInteractionMode === 'filter') {
+      onFilterByDigit(digit);
+      return;
+    }
+    setDigitModes((prev) => {
+      const current = prev[digit];
+      const next = { ...prev };
+      if (!current) next[digit] = 'required';
+      else if (current === 'required') next[digit] = 'excluded';
+      else delete next[digit];
+      return next;
+    });
+  };
+
+  const requiredDigitsList = useMemo(
+    () =>
+      Object.entries(digitModes)
+        .filter(([, mode]) => mode === 'required')
+        .map(([d]) => Number(d))
+        .sort((a, b) => a - b),
+    [digitModes]
+  );
+
+  const excludedDigitsList = useMemo(
+    () =>
+      Object.entries(digitModes)
+        .filter(([, mode]) => mode === 'excluded')
+        .map(([d]) => Number(d))
+        .sort((a, b) => a - b),
+    [digitModes]
+  );
+
   const totalDraws = Math.max(1, filteredDraws.length);
   const optimalColorsPct =
     filteredDraws.length > 0
@@ -178,8 +271,21 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         ).toFixed(1)
       : '0.0';
 
+  const avgDistinctDigits =
+    filteredDraws.length > 0
+      ? (stats.totalDistinctDigitsSum / totalDraws).toFixed(1)
+      : '0.0';
+
   const latestMainSet = useMemo(
     () => new Set(filteredDraws[0]?.mainNumbers ?? []),
+    [filteredDraws]
+  );
+
+  const latestDigitCounts = useMemo(
+    () =>
+      filteredDraws[0]
+        ? getSingularDigitCounts(filteredDraws[0].mainNumbers).digitCounts
+        : Array<number>(10).fill(0),
     [filteredDraws]
   );
 
@@ -393,6 +499,277 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             );
           })}
         </div>
+      </section>
+
+      {/* Singular Digits 0-9 Matrix (Line 4) */}
+      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+                Matrice Cifre 0–9 (Linia 4)
+              </h2>
+              <span className="text-xs font-semibold font-mono-num text-slate-500 dark:text-slate-400">
+                · {scopeLabel}
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Strict pe cele 5 numere principale (fără <span className="font-mono-num font-semibold">0</span> în față): apariții (<span className="font-mono-num font-semibold">×</span>), prezență (<span className="font-mono-num font-semibold">%</span>) și absență (<span className="font-mono-num font-semibold">−N</span>).
+            </p>
+          </div>
+
+          {filteredDraws.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+              <span className="text-slate-500 dark:text-slate-400">
+                Lider:{' '}
+                <strong className="font-mono-num text-amber-600 dark:text-amber-400">
+                  Cifra {stats.hottestDigit} ({stats.digitFreq[stats.hottestDigit]}×)
+                </strong>
+              </span>
+              <span className="text-slate-500 dark:text-slate-400">
+                Cea mai absentă:{' '}
+                <strong className="font-mono-num text-sky-600 dark:text-sky-400">
+                  Cifra {stats.mostDueDigit} (
+                  {stats.digitLastSeen[stats.mostDueDigit] === Infinity
+                    ? '0×'
+                    : stats.digitLastSeen[stats.mostDueDigit] === 0
+                    ? 'Acum'
+                    : `−${stats.digitLastSeen[stats.mostDueDigit]}`}
+                  )
+                </strong>
+              </span>
+              <span className="text-slate-500 dark:text-slate-400">
+                Medie prezente:{' '}
+                <strong className="font-mono-num text-emerald-600 dark:text-emerald-400">
+                  {avgDistinctDigits}/10
+                </strong>
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Controls Strip */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+          <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d]">
+            <button
+              type="button"
+              onClick={() => setDigitInteractionMode('filter')}
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+                digitInteractionMode === 'filter'
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Filtrează</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDigitInteractionMode('select')}
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+                digitInteractionMode === 'select'
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Pt. Generator</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setDigitHighlightMode((m) => (m === 'hot' ? 'default' : 'hot'))
+              }
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+                digitHighlightMode === 'hot'
+                  ? 'border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-500/60'
+                  : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
+              }`}
+            >
+              <Flame className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Top 3 Fierbinți</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setDigitHighlightMode((m) => (m === 'due' ? 'default' : 'due'))
+              }
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+                digitHighlightMode === 'due'
+                  ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                  : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Top 3 Absente</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Selection Bar when in Generator Select Mode */}
+        {digitInteractionMode === 'select' && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+            <div className="text-xs text-slate-600 dark:text-slate-300">
+              {requiredDigitsList.length === 0 && excludedDigitsList.length === 0 ? (
+                <span>
+                  Apasă o cifră pentru <strong className="text-emerald-600 dark:text-emerald-400">Obligatorie (+)</strong>, încă o dată pentru <strong className="text-red-600 dark:text-red-400">Exclusă (×)</strong>.
+                </span>
+              ) : (
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {requiredDigitsList.length > 0 && (
+                    <span>
+                      Obligatorii (+):{' '}
+                      <strong className="font-mono-num text-emerald-600 dark:text-emerald-400">
+                        {requiredDigitsList.join(', ')}
+                      </strong>
+                    </span>
+                  )}
+                  {excludedDigitsList.length > 0 && (
+                    <span>
+                      Excluse (×):{' '}
+                      <strong className="font-mono-num text-red-600 dark:text-red-400">
+                        {excludedDigitsList.join(', ')}
+                      </strong>
+                    </span>
+                  )}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {(requiredDigitsList.length > 0 || excludedDigitsList.length > 0) && (
+                <button
+                  type="button"
+                  onClick={() => setDigitModes({})}
+                  className="min-h-[38px] px-2.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Golește</span>
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={requiredDigitsList.length === 0 && excludedDigitsList.length === 0}
+                onClick={() => onSendDigitsToGenerator(requiredDigitsList, excludedDigitsList)}
+                className="min-h-[38px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  Trimite în Generator ({requiredDigitsList.length + excludedDigitsList.length})
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 10-Digit Grid */}
+        <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 sm:gap-2">
+          {Array.from({ length: 10 }, (_, d) => d).map((dig) => {
+            const count = stats.digitFreq[dig];
+            const presenceDraws = stats.digitDrawPresence[dig];
+            const presencePct =
+              filteredDraws.length > 0
+                ? Math.round((presenceDraws / totalDraws) * 100)
+                : 0;
+            const gap = stats.digitLastSeen[dig];
+            const mode = digitInteractionMode === 'select' ? digitModes[dig] : undefined;
+            const isRequired = mode === 'required';
+            const isExcluded = mode === 'excluded';
+            const isHot = digitHighlightMode === 'hot' && stats.top3HotDigits.has(dig);
+            const isDue = digitHighlightMode === 'due' && stats.top3DueDigits.has(dig);
+            const isDimmed =
+              (digitHighlightMode === 'hot' && !stats.top3HotDigits.has(dig)) ||
+              (digitHighlightMode === 'due' && !stats.top3DueDigits.has(dig));
+            const isLatest = latestDigitCounts[dig] > 0;
+            const gapText =
+              gap === Infinity ? '—' : gap === 0 ? 'Acum' : `−${gap}`;
+
+            return (
+              <button
+                key={dig}
+                type="button"
+                aria-pressed={digitInteractionMode === 'select' ? Boolean(mode) : undefined}
+                onClick={() => handleDigitClick(dig)}
+                title={`Cifra ${dig} · ${count} apariții în ${presenceDraws} extrageri (${presencePct}%) · ${
+                  gap === 0
+                    ? 'prezentă în ultima extragere'
+                    : gap === Infinity
+                    ? 'absentă în selecție'
+                    : `absentă de ${gap} extrageri`
+                }`}
+                className={`rounded-xl border p-1.5 sm:p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                  isRequired
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 ring-2 ring-emerald-500/35'
+                    : isExcluded
+                    ? 'bg-red-50 dark:bg-red-950/60 border-red-500 ring-2 ring-red-500/35'
+                    : isHot
+                    ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-400 dark:border-amber-600/70'
+                    : isDue
+                    ? 'bg-sky-50/80 dark:bg-sky-950/30 border-sky-400 dark:border-sky-600/70'
+                    : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#26354f] hover:-translate-y-0.5'
+                } ${isDimmed ? 'opacity-40' : ''}`}
+              >
+                <span
+                  className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-xs font-bold ${
+                    isRequired
+                      ? 'bg-emerald-600 text-white'
+                      : isExcluded
+                      ? 'bg-red-600 text-white line-through'
+                      : dig % 2 === 0
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-emerald-600 text-white'
+                  }`}
+                >
+                  {dig}
+                </span>
+                <span className="font-mono-num text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight mt-0.5">
+                  {count}×
+                </span>
+                <span className="font-mono-num text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                  {presencePct}%
+                </span>
+                <span
+                  className={`font-mono-num text-[10px] leading-tight ${
+                    isLatest
+                      ? 'font-bold text-emerald-600 dark:text-emerald-400'
+                      : 'text-slate-400 dark:text-slate-400'
+                  }`}
+                >
+                  {gapText}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Distinct Digits Distribution Strip */}
+        {filteredDraws.length > 0 && (
+          <div className="pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-1.5">
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Cifre distincte 0–9 pe extragere
+            </span>
+            <div className="grid grid-cols-5 gap-2 text-center text-xs">
+              {[
+                { label: '≤4 cifre', val: stats.distinctDigitsBuckets.le4 },
+                { label: '5 cifre', val: stats.distinctDigitsBuckets.d5 },
+                { label: '6 cifre', val: stats.distinctDigitsBuckets.d6 },
+                { label: '7 cifre', val: stats.distinctDigitsBuckets.d7 },
+                { label: '8+ cifre', val: stats.distinctDigitsBuckets.ge8 },
+              ].map((b) => (
+                <div key={b.label}>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {b.label}
+                  </div>
+                  <div className="font-mono-num font-bold text-slate-900 dark:text-white">
+                    {((b.val / totalDraws) * 100).toFixed(1)}%
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Euro 1-12 Panel + Structural Distributions */}

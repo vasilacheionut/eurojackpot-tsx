@@ -89,6 +89,30 @@ describe('matchesAdvancedRules', () => {
       distinctDigits: { op: '>=', val: '6' },
     };
     assert.equal(matchesAdvancedRules(DEMO_DRAW, failDigits), false);
+
+    // DEMO_DRAW mainNumbers = [2, 25, 27, 37, 50], euroNumbers = [2, 11]
+    assert.equal(
+      matchesAdvancedRules(DEMO_DRAW, {
+        ...DEFAULT_ADVANCED_RULES,
+        containsDigit: { op: '=', val: '0' },
+      }),
+      true
+    );
+    assert.equal(
+      matchesAdvancedRules(DEMO_DRAW, {
+        ...DEFAULT_ADVANCED_RULES,
+        containsDigit: { op: '=', val: '2' },
+      }),
+      true
+    );
+    // Digit '1' is only in Euro 11, NOT in the 5 main numbers -> must be false
+    assert.equal(
+      matchesAdvancedRules(DEMO_DRAW, {
+        ...DEFAULT_ADVANCED_RULES,
+        containsDigit: { op: '=', val: '1' },
+      }),
+      false
+    );
   });
 });
 

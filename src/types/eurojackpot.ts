@@ -51,7 +51,8 @@ export type AdvancedFilterRuleKey =
   | 'l1'
   | 'l2'
   | 'l3'
-  | 'distinctDigits';
+  | 'distinctDigits'
+  | 'containsDigit';
 
 export interface FilterRule {
   op: FilterOperator;

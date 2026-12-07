@@ -341,6 +341,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
             {renderRow('l2', 'Linia 2 (Alăturate)', 1, 49, '1–49', true)}
             {renderRow('l3', 'Linia 3 (Tranziții)', 0, 9, '0–9', true)}
             {renderRow('distinctDigits', 'Linia 4 (Cifre 0–9 prezente)', 1, 10, '1–10')}
+            {renderRow('containsDigit', 'Conține cifra (0–9)', 0, 9, '0–9')}
           </section>
         </div>
 
