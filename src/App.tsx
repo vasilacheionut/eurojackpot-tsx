@@ -537,7 +537,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
       {/* Top Bar (3-zone contract: Wordmark — Single-line Nav — Primary utility action) */}
-      <header className="sticky top-0 z-30 h-[42px] md:h-16 bg-white/90 dark:bg-[#0b1220]/90 backdrop-blur-md border-b border-slate-200 dark:border-[#26354f]">
+      <header className="sticky top-0 z-30 h-[42px] md:h-16 bg-white/90 dark:bg-[#0b1220]/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-3 md:gap-8">
           <button
             type="button"
