@@ -99,11 +99,28 @@ export interface GeneratorConfig {
   poolText: string;
 }
 
+export type SearchMatchMode = 'all' | 'min5' | 'min4' | 'min3' | 'min2' | 'any';
+
 export interface SavedGeneratorPreset {
   id: string;
   name: string;
   createdAt: string;
   config: GeneratorConfig;
+}
+
+export interface SavedNumberListPreset {
+  id: string;
+  name: string;
+  createdAt: string;
+  numbers: number[];
+  matchMode: SearchMatchMode;
+}
+
+export interface SavedFilterPreset {
+  id: string;
+  name: string;
+  createdAt: string;
+  rules: AdvancedFilterRules;
 }
 
 export type TabId = 'extrageri' | 'generator' | 'matrice' | 'despre' | 'json';

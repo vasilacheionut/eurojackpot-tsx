@@ -16,7 +16,9 @@ import type {
   AdvancedFilterRules,
   Draw,
   GeneratorConfig,
+  SavedFilterPreset,
   SavedGeneratorPreset,
+  SavedNumberListPreset,
   TabId,
 } from './types/eurojackpot';
 import {
@@ -26,7 +28,9 @@ import {
   generateCombinations,
   matchesAdvancedRules,
   matchesSearchNumbers,
+  normalizeAdvancedRules,
   normalizeGeneratorConfig,
+  normalizeSearchMatchMode,
   parsePoolNumbers,
   type SearchMatchMode,
 } from './utils/eurojackpotMath';
@@ -46,6 +50,8 @@ const STORAGE_KEY_ZOOM = 'ej_zoom_v14';
 const STORAGE_KEY_FILTERS = 'ej_filters_state_v14';
 const STORAGE_KEY_GENERATOR = 'ej_generator_state_v14';
 const STORAGE_KEY_GENERATOR_PRESETS = 'ej_generator_presets_v14';
+const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
+const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
 const DRAWS_URL = `${import.meta.env.BASE_URL}draws.json`;
 const FALLBACK_DRAWS_URL = `${import.meta.env.BASE_URL}assets/aistudio/draws_f5e0ca9e.json`;
 
@@ -102,9 +108,7 @@ export default function App() {
   const [searchMatchMode, setSearchMatchMode] = useState<SearchMatchMode>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return ['all', 'min3', 'min2', 'any'].includes(saved.matchMode)
-        ? saved.matchMode
-        : 'all';
+      return normalizeSearchMatchMode(saved.matchMode);
     } catch {
       return 'all';
     }
@@ -113,26 +117,7 @@ export default function App() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
       if (saved.modalRules && typeof saved.modalRules === 'object') {
-        const merged = { ...DEFAULT_ADVANCED_RULES };
-        (Object.keys(DEFAULT_ADVANCED_RULES) as AdvancedFilterRuleKey[]).forEach(
-          (key) => {
-            const item = saved.modalRules[key];
-            if (item && typeof item === 'object') {
-              merged[key] = {
-                ...DEFAULT_ADVANCED_RULES[key],
-                op:
-                  item.op === '=' || item.op === '<=' || item.op === '>='
-                    ? item.op
-                    : DEFAULT_ADVANCED_RULES[key].op,
-                val: typeof item.val === 'string' ? item.val : '',
-                ...(key === 'l1' || key === 'l2' || key === 'l3'
-                  ? { scope: item.scope === 'all' ? 'all' : 'any' }
-                  : {}),
-              };
-            }
-          }
-        );
-        return merged;
+        return normalizeAdvancedRules(saved.modalRules);
       }
     } catch {
       // ignore
@@ -140,6 +125,73 @@ export default function App() {
     return DEFAULT_ADVANCED_RULES;
   });
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+
+  const [savedNumberPresets, setSavedNumberPresets] = useState<SavedNumberListPreset[]>(() => {
+    try {
+      const raw = JSON.parse(
+        localStorage.getItem(STORAGE_KEY_NUMBER_PRESETS) || '[]'
+      );
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .filter(
+          (item): item is SavedNumberListPreset =>
+            Boolean(item) &&
+            typeof item === 'object' &&
+            typeof item.id === 'string' &&
+            typeof item.name === 'string' &&
+            Array.isArray(item.numbers)
+        )
+        .map((item) => ({
+          id: item.id,
+          name: item.name,
+          createdAt:
+            typeof item.createdAt === 'string'
+              ? item.createdAt
+              : new Date().toISOString(),
+          numbers: Array.from(
+            new Set(
+              item.numbers.filter(
+                (n: unknown): n is number =>
+                  typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 50
+              )
+            )
+          ).sort((a, b) => a - b),
+          matchMode: normalizeSearchMatchMode(item.matchMode),
+        }))
+        .filter((item) => item.numbers.length > 0);
+    } catch {
+      return [];
+    }
+  });
+
+  const [savedFilterPresets, setSavedFilterPresets] = useState<SavedFilterPreset[]>(() => {
+    try {
+      const raw = JSON.parse(
+        localStorage.getItem(STORAGE_KEY_FILTER_PRESETS) || '[]'
+      );
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .filter(
+          (item): item is SavedFilterPreset =>
+            Boolean(item) &&
+            typeof item === 'object' &&
+            typeof item.id === 'string' &&
+            typeof item.name === 'string' &&
+            typeof item.rules === 'object'
+        )
+        .map((item) => ({
+          id: item.id,
+          name: item.name,
+          createdAt:
+            typeof item.createdAt === 'string'
+              ? item.createdAt
+              : new Date().toISOString(),
+          rules: normalizeAdvancedRules(item.rules),
+        }));
+    } catch {
+      return [];
+    }
+  });
 
   const [generatorConfig, setGeneratorConfig] = useState<GeneratorConfig>(() => {
     try {
@@ -288,6 +340,29 @@ export default function App() {
     }
   }, [savedPresets]);
 
+  // Persist saved number lists & saved filter lists
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_NUMBER_PRESETS,
+        JSON.stringify(savedNumberPresets)
+      );
+    } catch {
+      // ignore
+    }
+  }, [savedNumberPresets]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_FILTER_PRESETS,
+        JSON.stringify(savedFilterPresets)
+      );
+    } catch {
+      // ignore
+    }
+  }, [savedFilterPresets]);
+
   const handleSaveGeneratorPreset = useCallback(
     (rawName: string) => {
       const now = new Date();
@@ -313,6 +388,76 @@ export default function App() {
       const trimmed = rawName.trim();
       const nextName = trimmed || formatPresetDefaultName();
       setSavedPresets((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, name: nextName } : item))
+      );
+    },
+    []
+  );
+
+  const handleSaveNumberPreset = useCallback(
+    (rawName: string) => {
+      const numbers = parsePoolNumbers(searchNumber);
+      if (numbers.length === 0) return;
+      const now = new Date();
+      const trimmed = rawName.trim();
+      const name = trimmed || formatPresetDefaultName(now);
+      const entry: SavedNumberListPreset = {
+        id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        createdAt: now.toISOString(),
+        numbers,
+        matchMode: searchMatchMode,
+      };
+      setSavedNumberPresets((prev) => [entry, ...prev]);
+    },
+    [searchNumber, searchMatchMode]
+  );
+
+  const handleLoadNumberPreset = useCallback((preset: SavedNumberListPreset) => {
+    setSearchNumber(preset.numbers.join(', '));
+    setSearchMatchMode(preset.matchMode);
+  }, []);
+
+  const handleDeleteNumberPreset = useCallback((id: string) => {
+    setSavedNumberPresets((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const handleRenameNumberPreset = useCallback(
+    (id: string, rawName: string) => {
+      const trimmed = rawName.trim();
+      const nextName = trimmed || formatPresetDefaultName();
+      setSavedNumberPresets((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, name: nextName } : item))
+      );
+    },
+    []
+  );
+
+  const handleSaveFilterPreset = useCallback(
+    (rawName: string, rules: AdvancedFilterRules) => {
+      const now = new Date();
+      const trimmed = rawName.trim();
+      const name = trimmed || formatPresetDefaultName(now);
+      const entry: SavedFilterPreset = {
+        id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        createdAt: now.toISOString(),
+        rules: normalizeAdvancedRules(rules),
+      };
+      setSavedFilterPresets((prev) => [entry, ...prev]);
+    },
+    []
+  );
+
+  const handleDeleteFilterPreset = useCallback((id: string) => {
+    setSavedFilterPresets((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const handleRenameFilterPreset = useCallback(
+    (id: string, rawName: string) => {
+      const trimmed = rawName.trim();
+      const nextName = trimmed || formatPresetDefaultName();
+      setSavedFilterPresets((prev) =>
         prev.map((item) => (item.id === id ? { ...item, name: nextName } : item))
       );
     },
@@ -467,6 +612,15 @@ export default function App() {
       const count = parsePoolNumbers(nextVal).length;
       if (count > 5 && searchMatchMode === 'all') {
         setSearchMatchMode('min2');
+      } else if (count === 5 && searchMatchMode === 'all') {
+        setSearchMatchMode('min5');
+      } else if (
+        (count < 5 && searchMatchMode === 'min5') ||
+        (count <= 4 && searchMatchMode === 'min4') ||
+        (count <= 3 && searchMatchMode === 'min3') ||
+        (count <= 2 && searchMatchMode === 'min2')
+      ) {
+        setSearchMatchMode('all');
       }
     },
     [searchMatchMode]
@@ -683,10 +837,15 @@ export default function App() {
             searchNumber={searchNumber}
             searchMatchMode={searchMatchMode}
             advancedRules={advancedRules}
+            savedNumberPresets={savedNumberPresets}
             isLoading={isLoading}
             onYearChange={setSelectedYear}
             onNumberChange={handleNumberChange}
             onSearchMatchModeChange={setSearchMatchMode}
+            onSaveNumberPreset={handleSaveNumberPreset}
+            onLoadNumberPreset={handleLoadNumberPreset}
+            onDeleteNumberPreset={handleDeleteNumberPreset}
+            onRenameNumberPreset={handleRenameNumberPreset}
             onOpenAdvancedModal={() => setIsFilterModalOpen(true)}
             onRemoveAdvancedRule={(key) =>
               setAdvancedRules((prev) => ({
@@ -775,6 +934,10 @@ export default function App() {
         selectedYear={selectedYear}
         searchNumber={searchNumber}
         searchMatchMode={searchMatchMode}
+        savedFilterPresets={savedFilterPresets}
+        onSaveFilterPreset={handleSaveFilterPreset}
+        onDeleteFilterPreset={handleDeleteFilterPreset}
+        onRenameFilterPreset={handleRenameFilterPreset}
         onClose={() => setIsFilterModalOpen(false)}
         onApply={(rules) => setAdvancedRules(rules)}
       />

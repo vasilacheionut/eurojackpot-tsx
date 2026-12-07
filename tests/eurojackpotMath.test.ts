@@ -5,7 +5,9 @@ import path from 'node:path';
 import type { AdvancedFilterRules, Draw, GeneratorConfig } from '../src/types/eurojackpot.ts';
 import {
   analyzeNumber,
+  areAdvancedRulesEqual,
   areGeneratorConfigsEqual,
+  areNumberListsEqual,
   buildConfigFromDraw,
   buildOptimalConfigFromHistory,
   DEFAULT_ADVANCED_RULES,
@@ -14,15 +16,18 @@ import {
   EUROJACKPOT_PRIZE_TIERS,
   evaluateEurojackpotTier,
   formatPresetDefaultName,
+  formatSearchMatchModeLabel,
   generateCombinations,
   getDrawMetrics,
   getSingularDigitCounts,
   matchesAdvancedRules,
   matchesGeneratorFilters,
   matchesSearchNumbers,
+  normalizeAdvancedRules,
   normalizeGeneratorConfig,
   parsePoolNumbers,
   runHistoricalBacktest,
+  summarizeAdvancedRules,
   summarizeGeneratorConfig,
   validateDrawsPayload,
 } from '../src/utils/eurojackpotMath.ts';
@@ -479,5 +484,36 @@ describe('Saved Generator Preset Helpers', () => {
     assert.ok(summary.includes('Culori 4/4'));
     assert.ok(summary.includes('Fixe: 5,12,23'));
     assert.ok(summary.includes('Cifre +2/−1'));
+  });
+
+  it('supports >=4 and >=5 search modes and saved number/filter list helpers', () => {
+    // DEMO_DRAW: [2, 25, 27, 37, 50]
+    const pool4Hits = parsePoolNumbers('50, 1, 27, 25, 2, 19, 33');
+    assert.equal(matchesSearchNumbers(DEMO_DRAW, pool4Hits, 'min4'), true);
+    assert.equal(matchesSearchNumbers(DEMO_DRAW, pool4Hits, 'min5'), false);
+
+    const pool5Hits = parsePoolNumbers('50, 37, 27, 25, 2, 1, 8, 9');
+    assert.equal(matchesSearchNumbers(DEMO_DRAW, pool5Hits, 'min5'), true);
+    assert.equal(formatSearchMatchModeLabel('min4'), '≥4');
+    assert.equal(formatSearchMatchModeLabel('min5'), '≥5');
+
+    assert.equal(areNumberListsEqual([12, 5, 12], 'min2', [5, 12], 'min2'), true);
+    assert.equal(areNumberListsEqual([5, 12], 'min2', [5, 12], 'any'), false);
+
+    const normRules = normalizeAdvancedRules({
+      bila1: { op: '>=', val: '15' },
+      euro2: { op: '>=', val: '10' },
+      containsDigit: { op: '=', val: '7, 2' },
+    });
+    const sameRules = normalizeAdvancedRules({
+      bila1: { op: '>=', val: '15' },
+      euro2: { op: '>=', val: '10' },
+      containsDigit: { op: '=', val: '2, 7' },
+    });
+    assert.equal(areAdvancedRulesEqual(normRules, sameRules), true);
+    const rulesSummary = summarizeAdvancedRules(normRules);
+    assert.ok(rulesSummary.includes('Bila 1 >= 15'));
+    assert.ok(rulesSummary.includes('Euro 2 >= 10'));
+    assert.ok(rulesSummary.includes('Conține cifra: 2, 7'));
   });
 });

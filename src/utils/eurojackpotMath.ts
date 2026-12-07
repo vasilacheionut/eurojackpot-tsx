@@ -13,7 +13,9 @@ import type {
   GeneratorConfig,
   NumberAnalysis,
   ParityCategory,
+  SearchMatchMode,
 } from '../types/eurojackpot';
+export type { SearchMatchMode };
 
 export const PARITY_META: Record<
   ParityCategory,
@@ -383,7 +385,15 @@ export function parsePoolNumbers(rawText: string): number[] {
   return Array.from(seen).sort((a, b) => a - b);
 }
 
-export type SearchMatchMode = 'all' | 'min3' | 'min2' | 'any';
+export function normalizeSearchMatchMode(raw: unknown): SearchMatchMode {
+  if (
+    typeof raw === 'string' &&
+    ['all', 'min5', 'min4', 'min3', 'min2', 'any'].includes(raw)
+  ) {
+    return raw as SearchMatchMode;
+  }
+  return 'all';
+}
 
 export function matchesSearchNumbers(
   draw: Draw,
@@ -401,6 +411,8 @@ export function matchesSearchNumbers(
   if (mode === 'any') return hits >= 1;
   if (mode === 'min2') return hits >= Math.min(2, searchNums.length);
   if (mode === 'min3') return hits >= Math.min(3, searchNums.length);
+  if (mode === 'min4') return hits >= Math.min(4, searchNums.length);
+  if (mode === 'min5') return hits >= Math.min(5, searchNums.length);
   return hits === searchNums.length;
 }
 
@@ -1521,4 +1533,91 @@ export function summarizeGeneratorConfig(cfg: GeneratorConfig): string {
   return parts.join(' · ');
 }
 
+export function normalizeAdvancedRules(raw: unknown): AdvancedFilterRules {
+  const merged: AdvancedFilterRules = { ...DEFAULT_ADVANCED_RULES };
+  (Object.keys(DEFAULT_ADVANCED_RULES) as AdvancedFilterRuleKey[]).forEach((key) => {
+    merged[key] = { ...DEFAULT_ADVANCED_RULES[key] };
+  });
 
+  if (!raw || typeof raw !== 'object') return merged;
+  const saved = raw as Record<string, unknown>;
+
+  (Object.keys(DEFAULT_ADVANCED_RULES) as AdvancedFilterRuleKey[]).forEach((key) => {
+    const item = saved[key];
+    if (item && typeof item === 'object') {
+      const rec = item as Record<string, unknown>;
+      merged[key] = {
+        ...DEFAULT_ADVANCED_RULES[key],
+        op:
+          rec.op === '=' || rec.op === '<=' || rec.op === '>='
+            ? (rec.op as FilterOperator)
+            : DEFAULT_ADVANCED_RULES[key].op,
+        val: typeof rec.val === 'string' ? rec.val : '',
+        ...(key === 'l1' || key === 'l2' || key === 'l3'
+          ? { scope: rec.scope === 'all' ? 'all' : 'any' }
+          : {}),
+      };
+    }
+  });
+
+  return merged;
+}
+
+export function areAdvancedRulesEqual(
+  a: AdvancedFilterRules,
+  b: AdvancedFilterRules
+): boolean {
+  const normA = normalizeAdvancedRules(a);
+  const normB = normalizeAdvancedRules(b);
+  return (Object.keys(DEFAULT_ADVANCED_RULES) as AdvancedFilterRuleKey[]).every(
+    (key) => {
+      const ra = normA[key];
+      const rb = normB[key];
+      if (key === 'containsDigit') {
+        return (
+          parseContainsDigits(ra.val).join(',') ===
+          parseContainsDigits(rb.val).join(',')
+        );
+      }
+      const va = ra.val.trim();
+      const vb = rb.val.trim();
+      if (va === '' && vb === '') return true;
+      return (
+        va === vb &&
+        ra.op === rb.op &&
+        (ra.scope ?? 'any') === (rb.scope ?? 'any')
+      );
+    }
+  );
+}
+
+export function summarizeAdvancedRules(rules: AdvancedFilterRules): string {
+  const entries = getActiveRuleEntries(rules);
+  if (entries.length === 0) return 'Fără filtre active';
+  return entries
+    .map(([key]) => formatAdvancedRuleLabel(key, rules[key]))
+    .join(' · ');
+}
+
+export function formatSearchMatchModeLabel(mode: SearchMatchMode): string {
+  if (mode === 'min5') return '≥5';
+  if (mode === 'min4') return '≥4';
+  if (mode === 'min3') return '≥3';
+  if (mode === 'min2') return '≥2';
+  if (mode === 'any') return '≥1';
+  return 'Toate';
+}
+
+export function areNumberListsEqual(
+  aNums: number[],
+  aMode: SearchMatchMode,
+  bNums: number[],
+  bMode: SearchMatchMode
+): boolean {
+  const normA = [...new Set(aNums)].sort((x, y) => x - y);
+  const normB = [...new Set(bNums)].sort((x, y) => x - y);
+  if (normA.length !== normB.length) return false;
+  if (!normA.every((n, idx) => n === normB[idx])) return false;
+  if (normA.length <= 1) return true;
+  return aMode === bMode;
+}
