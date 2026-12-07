@@ -75,6 +75,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
 }) => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(true);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [showSavedNumbers, setShowSavedNumbers] = useState(false);
   const [presetNameInput, setPresetNameInput] = useState('');
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
@@ -143,6 +144,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   const hasMore = visibleCount < filteredDraws.length;
   const hasAnyFilterActive =
     selectedYear !== 'all' || searchNumber.trim() !== '' || activeAdvCount > 0;
+  const showConfirmReset = confirmResetOpen && hasAnyFilterActive;
 
   const collapsedActiveParts: string[] = [];
   if (searchedNums.length > 0) {
@@ -180,12 +182,18 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           <div className="sm:order-3 flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={onResetFilters}
-              title="Resetează numerele căutate, anul și filtrele avansate"
-              className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              disabled={!hasAnyFilterActive}
+              onClick={() => setConfirmResetOpen((v) => !v)}
+              aria-expanded={showConfirmReset}
+              title={
+                hasAnyFilterActive
+                  ? 'Resetează numerele căutate, anul și filtrele avansate'
+                  : 'Nu există filtre active de resetat'
+              }
+              className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                 hasAnyFilterActive
                   ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
               }`}
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" />
@@ -220,6 +228,37 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
             </span>
           )}
         </div>
+
+        {showConfirmReset && (
+          <div
+            role="alertdialog"
+            aria-label="Confirmare resetare filtre"
+            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/25 text-xs"
+          >
+            <span className="font-medium text-amber-800 dark:text-amber-200">
+              Resetezi anul, numerele și filtrele active?
+            </span>
+            <div className="flex items-center gap-1.5 ml-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => setConfirmResetOpen(false)}
+                className="min-h-[32px] px-3 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Nu
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmResetOpen(false);
+                  onResetFilters();
+                }}
+                className="min-h-[32px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Da, resetează
+              </button>
+            </div>
+          </div>
+        )}
 
         {isToolbarCollapsed && collapsedActiveParts.length > 0 && (
           <button
