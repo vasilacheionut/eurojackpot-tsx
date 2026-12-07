@@ -655,14 +655,7 @@ export default function App() {
   };
 
   const handleGoHome = () => {
-    handleResetFilters();
-    setActiveTab('extrageri');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (typeof navigator === 'undefined' || navigator.onLine) {
-      void loadDraws(true).catch(() => {
-        // fallback to cached draws handled inside loadDraws
-      });
-    }
+    window.location.reload();
   };
 
   const handleFilterFromMatrix = (num: number) => {
@@ -756,8 +749,8 @@ export default function App() {
           <button
             type="button"
             onClick={handleGoHome}
-            aria-label="Acasă — Reîncarcă extragerile"
-            title="Acasă — Resetează filtrele și reîncarcă extragerile"
+            aria-label="Acasă — Reîncarcă pagina"
+            title="Acasă — Reîncarcă pagina"
             className="h-[30px] w-[30px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
             <Home className="w-3.5 h-3.5 md:w-4 md:h-4" />
