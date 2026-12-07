@@ -74,7 +74,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   onResetFilters,
 }) => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(false);
+  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(true);
   const [showSavedNumbers, setShowSavedNumbers] = useState(false);
   const [presetNameInput, setPresetNameInput] = useState('');
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
