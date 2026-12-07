@@ -256,13 +256,13 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
           </h3>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
             <li>
-              <strong className="text-slate-900 dark:text-white">Extrageri → Filtre:</strong> poți căuta din istoric doar extragerile care respectă simultan condiții pe <code className="font-mono-num text-xs">Culori</code>, <code className="font-mono-num text-xs">P / I</code>, clasele <code className="font-mono-num text-xs">PP / PI / IP / II</code> și valorile din <code className="font-mono-num text-xs">Linia 1 / 2 / 3 / 4</code>.
+              <strong className="text-slate-900 dark:text-white">Extrageri & Filtre:</strong> restrângi istoricul după an și condiții pe <code className="font-mono-num text-xs">Culori</code>, <code className="font-mono-num text-xs">P / I</code>, jumătăți, clasele <code className="font-mono-num text-xs">PP / PI / IP / II</code>, poziția bilelor (<code className="font-mono-num text-xs">Bila 1–5</code>, <code className="font-mono-num text-xs">Euro 1–2</code>) și <code className="font-mono-num text-xs">Linia 1–4</code>, apoi testezi mai multe numere simultan indiferent de ordine (<code className="font-mono-num text-xs">≥5 … ≥1</code>) și salvezi liste reutilizabile atât pentru filtre, cât și pentru numere.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Matrice:</strong> vizualizezi frecvența numerelor 1–50 pe setul filtrat și gruparea lor după clasele <code className="font-mono-num text-xs">PP/PI/IP/II</code> și distanța internă <code className="font-mono-num text-xs">|c1 − c2|</code>.
+              <strong className="text-slate-900 dark:text-white">Matrice:</strong> analizezi frecvența și absența pentru <code className="font-mono-num text-xs">1–50</code>, <code className="font-mono-num text-xs">Euro 1–12</code> și <strong className="text-slate-900 dark:text-white">Matrice Cifre 0–9 (Linia 4)</strong> pe setul filtrat, cu trecere directă în istoricul filtrat sau trimitere în Generator (numere fixe/bază și cifre obligatorii/excluse).
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Generator:</strong> creezi variante noi (cu sau fără o bază proprie de numere), filtrate după echilibru <code className="font-mono-num text-xs">P/I</code>, jumătăți, culori și cifre singulare <code className="font-mono-num text-xs">0–9</code>, excluzând combinațiile deja extrase în istoric.
+              <strong className="text-slate-900 dark:text-white">Generator & Backtest:</strong> creezi variante noi (cu sau fără bază proprie) filtrate după echilibru <code className="font-mono-num text-xs">P/I</code>, jumătăți, culori, <code className="font-mono-num text-xs">Linia 1–4</code> și excludere istorică, salvezi configurațiile preferate în <strong className="text-slate-900 dark:text-white">Liste setări salvate</strong> și le poți evalua prin simulare istorică walk-forward (<code className="font-mono-num text-xs">Cat. 1–12</code>).
             </li>
           </ul>
         </div>

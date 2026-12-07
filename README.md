@@ -7,27 +7,29 @@
 ## Funcționalități principale
 
 ### 1. Extrageri & Filtre Avansate
-- Consultarea completă a istoricului extragerilor (`draws.json`) sortat cronologic descrescător.
-- Filtrare rapidă după an și după număr principal, plus modal de **Filtre Avansate** cu operatori (`=`, `<=`, `>=`) pe:
-  - paritate globală (`Pare` / `Impare`) și jumătăți (`1–25` / `26–50`);
-  - paritate pe cifre (`PP`, `PI`, `IP`, `II`);
-  - distribuție pe linii de bilet (`Linia 1: 1–17`, `Linia 2: 18–34`, `Linia 3: 35–50`) cu mod `Măcar 1` sau `Toate`;
-  - paritate pentru numerele Euro (`1–12`).
-- Preseturi rapide, previzualizare în timp real a numărului de extrageri potrivite și etichete active ce pot fi eliminate individual.
+- Consultarea completă a istoricului extragerilor (`draws.json`) sortat cronologic descrescător, cu panou de control grupat (**Filtre** → **Căutare numere**) și buton rapid de **pliere/extindere (`▲ / ▼`)** plus **Reset** global.
+- Căutare și testare **multi-numere** separate prin virgulă (indiferent de ordine), cu selecție a pragului de potrivire (`≥5`, `≥4`, `≥3`, `≥2`, `≥1` / `Toate`) și evidențiere vizuală pe bilele găsite.
+- **Liste numere salvate** și **Liste filtre salvate**: salvare cu nume implicit `[Data și Ora]` sau nume personalizat, încărcare instant, redenumire și ștergere cu persistență în `localStorage`.
+- Modal de **Filtre Avansate** cu previzualizare în timp real a numărului de extrageri potrivite și operatori (`=`, `<=`, `>=`) pe grupuri aliniate cu structura cardului:
+  - **Paritate & Jumătăți**: `Pare (P)` / `Impare (I)` și `1–25` / `26–50`;
+  - **Culori & Clase 2D**: acoperire `Culori (1–4)` și clasele `PP`, `PI`, `IP`, `II`;
+  - **Poziția bilelor**: limite pe fiecare bilă sortată (`Bila 1–5`, `Euro 1–2`) și `Euro Pare (0–2)`;
+  - **Liniile de distanțe (`Linia 1–3`)**: distanța internă `|c1 − c2|`, pasul între numere `|nᵢ₊₁ − nᵢ|` și tranziția marginală `|c2ᵢ − c1ᵢ₊₁|` în mod `Măcar 1` sau `Toate`;
+  - **Linia 4 · Cifre 0–9**: număr de cifre distincte (`0–10`) și condiții individuale pe cifrele `0–9` (strict pe cele 5 numere principale, fără zero în față).
 
 ### 2. Generator Combinatoric Exact
-- Solver exact prin backtracking care respectă simultan toate constrângerile selectate (paritate, jumătăți, număr de culori `PP/PI/IP/II`, limite pe linii, paritate Euro).
+- Solver exact prin backtracking care respectă simultan toate constrângerile selectate (paritate, jumătăți, `Culori`, `PP/PI/IP/II`, `Linia 1–3`, paritate Euro și **Linia 4 · cifre distincte `Min–Max`, cifre obligatorii și cifre excluse**).
 - Excluderea automată a duplicatelor identice din întregul istoric și opțiune de excludere a ultimei extrageri (`excludeLatest`).
 - Suport pentru **numere fixe (1–4)** sau **bază / schemă redusă (5+ numere)** cu distribuție diversificată între variante.
-- Preseturi rapide (`Echilibrat`, `Calibrat istoric`, `4/4 Culori`, `Compact`, `Tipar ultima`), rată de acoperire istorică live, blocare/regenerare individuală pe variantă și export `.txt`.
+- Preseturi rapide (`Echilibrat`, `Calibrat istoric`, `4/4 Culori`, `Compact`, `Tipar ultima`), **Liste setări salvate** (salvare cu dată/oră sau nume propriu, redenumire, ștergere), rată de acoperire istorică live, blocare/regenerare individuală pe variantă și export `.txt`.
 - **Backtest pe Istoric (Simulare Premii)**: simulare walk-forward fără acces la extragerile viitoare (pe ultimele `50`, `100`, `250` extrageri sau tot istoricul), cu distribuție completă pe toate cele **12 categorii oficiale de premii Eurojackpot (`Cat. 1–12`)** și cele mai bune potriviri simulate.
 
-### 3. Matrice 50 Numere & Euro (1–12)
-- Hartă completă `1–50` și `Euro 1–12` cu frecvența aparițiilor (`×`) și absența curentă (`-N` extrageri de la ultima apariție).
-- Evidențiere rapidă pentru **Top 10 Fierbinți** și **Top 10 Absente**.
+### 3. Matrice 50 Numere, Euro (1–12) & Cifre 0–9
+- Hartă completă `1–50` și `Euro 1–12` cu frecvența aparițiilor (`×`) și absența curentă (`-N` extrageri de la ultima apariție), plus evidențiere pentru **Top 10 Fierbinți** și **Top 10 Absente**.
+- **Matrice Cifre 0–9 (Linia 4)**: frecvența și prezența în extrageri pentru cifrele singulare `0–9` (din cele 5 numere principale, fără zero în față), distribuția numărului de cifre distincte (`≤4` … `≥8`) și trimitere directă în **Extrageri** sau ca **cifre obligatorii/excluse în Generator**.
 - Două moduri de interacțiune:
-  - **Filtrează**: deschide direct istoricul filtrat pentru numărul selectat;
-  - **Pt. Generator**: selectare multiplă a numerelor și trimitere directă în Generator ca numere fixe sau bază.
+  - **Filtrează**: deschide direct istoricul filtrat pentru numărul sau cifra selectată;
+  - **Pt. Generator**: selectare multiplă și trimitere directă în Generator.
 - Distribuție empirică pentru acoperirea culorilor (`X/4`) și prezența pe `Linia 1–3`.
 
 ### 4. JSON & Administrare Bază de Date
@@ -37,8 +39,8 @@
 
 ### 5. PWA & Experiență Mobilă
 - Instalabilă ca aplicație nativă pe desktop și mobil (`vite-plugin-pwa` + Workbox caching).
-- Comutator temă **Luminos / Întunecat** și buton rapid **Zoom ON / OFF** în bara de sus pentru confort pe telefon.
-- Persistență offline în `localStorage` pentru extrageri, filtre și configurările generatorului.
+- Antet compact cu buton **Acasă**, comutator temă **Luminos / Întunecat** și buton **Zoom ON / OFF** (în poziția `OFF` revine automat la scara minimă `1.0`).
+- Persistență offline în `localStorage` pentru extrageri, filtre, liste salvate (numere, filtre, generator) și configurări.
 
 ---
 
@@ -66,6 +68,8 @@ Proiectul include un pipeline automatizat pentru colectarea și validarea extrag
 │   ├── types/               # Tipuri TypeScript
 │   ├── utils/               # Matematică combinatorică și statistici
 │   └── App.tsx              # State global, persistență și navigare
+├── tests/
+│   └── eurojackpotMath.test.ts  # Teste automate pentru reguli, Linia 4 și generator
 ├── scraper.py               # Scraper Playwright pentru eurojackpot.com
 ├── validate_draws.py        # Script de validare integritate draws.json
 ├── vite.config.ts           # Configurare Vite + VitePWA
