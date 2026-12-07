@@ -92,6 +92,13 @@ export interface GeneratorConfig {
   poolText: string;
 }
 
+export interface SavedGeneratorPreset {
+  id: string;
+  name: string;
+  createdAt: string;
+  config: GeneratorConfig;
+}
+
 export type TabId = 'extrageri' | 'generator' | 'matrice' | 'despre' | 'json';
 
 export type BacktestTier = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;

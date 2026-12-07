@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { AdvancedFilterRules, Draw, GeneratorConfig } from '../src/types/eurojackpot.ts';
 import {
   analyzeNumber,
+  areGeneratorConfigsEqual,
   buildConfigFromDraw,
   buildOptimalConfigFromHistory,
   DEFAULT_ADVANCED_RULES,
@@ -12,13 +13,16 @@ import {
   DEMO_DRAW,
   EUROJACKPOT_PRIZE_TIERS,
   evaluateEurojackpotTier,
+  formatPresetDefaultName,
   generateCombinations,
   getDrawMetrics,
   getSingularDigitCounts,
   matchesAdvancedRules,
   matchesGeneratorFilters,
+  normalizeGeneratorConfig,
   parsePoolNumbers,
   runHistoricalBacktest,
+  summarizeGeneratorConfig,
   validateDrawsPayload,
 } from '../src/utils/eurojackpotMath.ts';
 
@@ -363,5 +367,39 @@ describe('validateDrawsPayload', () => {
       draws: [{ ...DEMO_DRAW, mainNumbers: [1, 2, 3, 4, 51] }],
     });
     assert.equal(badRange.valid, false);
+  });
+});
+
+describe('Saved Generator Preset Helpers', () => {
+  it('formats default [Data si Ora] label, normalizes partial configs, and compares equality accurately', () => {
+    const sampleDate = new Date(2026, 11, 7, 6, 9); // 07.12.2026 06:09
+    assert.equal(formatPresetDefaultName(sampleDate), '07.12.2026 06:09');
+
+    const normalized = normalizeGeneratorConfig({
+      count: 10,
+      colorsRule: '4',
+      requiredDigits: [9, 2, 9, 15],
+      excludedDigits: [0, -1],
+      poolText: '12, 5, 23',
+    });
+    assert.equal(normalized.count, 10);
+    assert.equal(normalized.colorsRule, '4');
+    assert.deepEqual(normalized.requiredDigits, [2, 9]);
+    assert.deepEqual(normalized.excludedDigits, [0]);
+
+    const equivalent = normalizeGeneratorConfig({
+      count: 10,
+      colorsRule: '4',
+      requiredDigits: [2, 9],
+      excludedDigits: [0],
+      poolText: '5 12 23',
+    });
+    assert.equal(areGeneratorConfigsEqual(normalized, equivalent), true);
+
+    const summary = summarizeGeneratorConfig(normalized);
+    assert.ok(summary.includes('10 var.'));
+    assert.ok(summary.includes('Culori 4/4'));
+    assert.ok(summary.includes('Fixe: 5,12,23'));
+    assert.ok(summary.includes('Cifre +2/−1'));
   });
 });

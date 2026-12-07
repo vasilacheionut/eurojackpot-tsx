@@ -1279,3 +1279,170 @@ export function runHistoricalBacktest(
   };
 }
 
+export function formatPresetDefaultName(date: Date = new Date()): string {
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const yyyy = date.getFullYear();
+  const hh = String(date.getHours()).padStart(2, '0');
+  const min = String(date.getMinutes()).padStart(2, '0');
+  return `${dd}.${mm}.${yyyy} ${hh}:${min}`;
+}
+
+export function normalizeGeneratorConfig(raw: unknown): GeneratorConfig {
+  const merged: GeneratorConfig = {
+    ...DEFAULT_GENERATOR_CONFIG,
+    excludedDigits: [],
+    requiredDigits: [],
+  };
+  if (!raw || typeof raw !== 'object') return merged;
+
+  const saved = raw as Record<string, unknown>;
+  if (typeof saved.count === 'number' && [1, 3, 5, 10].includes(saved.count)) {
+    merged.count = saved.count;
+  }
+  if (
+    typeof saved.piRule === 'string' &&
+    ['balanced', '2p3i', '3p2i', 'any'].includes(saved.piRule)
+  ) {
+    merged.piRule = saved.piRule as GeneratorConfig['piRule'];
+  }
+  if (
+    typeof saved.halfRule === 'string' &&
+    ['balanced', 'any'].includes(saved.halfRule)
+  ) {
+    merged.halfRule = saved.halfRule as GeneratorConfig['halfRule'];
+  }
+  if (
+    typeof saved.colorsRule === 'string' &&
+    ['any', '2', '3', '4', '3or4'].includes(saved.colorsRule)
+  ) {
+    merged.colorsRule = saved.colorsRule as GeneratorConfig['colorsRule'];
+  }
+  if (
+    typeof saved.euroRule === 'string' &&
+    ['any', '1p1i'].includes(saved.euroRule)
+  ) {
+    merged.euroRule = saved.euroRule as GeneratorConfig['euroRule'];
+  }
+  if (typeof saved.minPP === 'number') merged.minPP = saved.minPP;
+  if (typeof saved.minPI === 'number') merged.minPI = saved.minPI;
+  if (typeof saved.minIP === 'number') merged.minIP = saved.minIP;
+  if (typeof saved.minII === 'number') merged.minII = saved.minII;
+  if (typeof saved.l1Min === 'number') merged.l1Min = saved.l1Min;
+  if (typeof saved.l1Max === 'number') merged.l1Max = saved.l1Max;
+  if (typeof saved.l2Min === 'number') merged.l2Min = saved.l2Min;
+  if (typeof saved.l2Max === 'number') merged.l2Max = saved.l2Max;
+  if (typeof saved.l3Min === 'number') merged.l3Min = saved.l3Min;
+  if (typeof saved.l3Max === 'number') merged.l3Max = saved.l3Max;
+  if (typeof saved.minDistinctDigits === 'number') {
+    merged.minDistinctDigits = saved.minDistinctDigits;
+  }
+  if (typeof saved.maxDistinctDigits === 'number') {
+    merged.maxDistinctDigits = saved.maxDistinctDigits;
+  }
+  if (Array.isArray(saved.excludedDigits)) {
+    merged.excludedDigits = Array.from(
+      new Set(
+        saved.excludedDigits.filter(
+          (d: unknown): d is number =>
+            typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 9
+        )
+      )
+    ).sort((a, b) => a - b);
+  }
+  if (Array.isArray(saved.requiredDigits)) {
+    merged.requiredDigits = Array.from(
+      new Set(
+        saved.requiredDigits.filter(
+          (d: unknown): d is number =>
+            typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 9
+        )
+      )
+    ).sort((a, b) => a - b);
+  }
+  if (typeof saved.excludeLatest === 'boolean') {
+    merged.excludeLatest = saved.excludeLatest;
+  }
+  if (typeof saved.diverseSpread === 'boolean') {
+    merged.diverseSpread = saved.diverseSpread;
+  }
+  if (typeof saved.poolText === 'string') {
+    merged.poolText = saved.poolText;
+  }
+  return merged;
+}
+
+export function areGeneratorConfigsEqual(
+  a: GeneratorConfig,
+  b: GeneratorConfig
+): boolean {
+  const normA = normalizeGeneratorConfig(a);
+  const normB = normalizeGeneratorConfig(b);
+  return (
+    normA.count === normB.count &&
+    normA.piRule === normB.piRule &&
+    normA.halfRule === normB.halfRule &&
+    normA.colorsRule === normB.colorsRule &&
+    normA.euroRule === normB.euroRule &&
+    normA.minPP === normB.minPP &&
+    normA.minPI === normB.minPI &&
+    normA.minIP === normB.minIP &&
+    normA.minII === normB.minII &&
+    normA.l1Min === normB.l1Min &&
+    normA.l1Max === normB.l1Max &&
+    normA.l2Min === normB.l2Min &&
+    normA.l2Max === normB.l2Max &&
+    normA.l3Min === normB.l3Min &&
+    normA.l3Max === normB.l3Max &&
+    normA.minDistinctDigits === normB.minDistinctDigits &&
+    normA.maxDistinctDigits === normB.maxDistinctDigits &&
+    normA.excludeLatest === normB.excludeLatest &&
+    normA.diverseSpread === normB.diverseSpread &&
+    parsePoolNumbers(normA.poolText).join(',') ===
+      parsePoolNumbers(normB.poolText).join(',') &&
+    normA.requiredDigits.join(',') === normB.requiredDigits.join(',') &&
+    normA.excludedDigits.join(',') === normB.excludedDigits.join(',')
+  );
+}
+
+export function summarizeGeneratorConfig(cfg: GeneratorConfig): string {
+  const parts: string[] = [`${cfg.count} var.`];
+  const piLabel =
+    cfg.piRule === 'balanced'
+      ? 'P/I echil.'
+      : cfg.piRule === '2p3i'
+      ? '2P·3I'
+      : cfg.piRule === '3p2i'
+      ? '3P·2I'
+      : 'P/I orice';
+  parts.push(piLabel);
+
+  const colorLabel =
+    cfg.colorsRule === '3or4'
+      ? 'Culori 3–4/4'
+      : cfg.colorsRule === 'any'
+      ? 'Culori orice'
+      : `Culori ${cfg.colorsRule}/4`;
+  parts.push(colorLabel);
+
+  if (cfg.euroRule === '1p1i') {
+    parts.push('Euro 1P·1I');
+  }
+
+  const poolNums = parsePoolNumbers(cfg.poolText);
+  if (poolNums.length >= 5) {
+    parts.push(`Bază ${poolNums.length} nr.`);
+  } else if (poolNums.length > 0) {
+    parts.push(`Fixe: ${poolNums.join(',')}`);
+  }
+
+  const reqLen = cfg.requiredDigits?.length ?? 0;
+  const excLen = cfg.excludedDigits?.length ?? 0;
+  if (reqLen > 0 || excLen > 0) {
+    parts.push(`Cifre +${reqLen}/−${excLen}`);
+  }
+
+  return parts.join(' · ');
+}
+
+

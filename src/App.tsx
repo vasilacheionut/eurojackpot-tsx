@@ -15,13 +15,16 @@ import type {
   AdvancedFilterRules,
   Draw,
   GeneratorConfig,
+  SavedGeneratorPreset,
   TabId,
 } from './types/eurojackpot';
 import {
   DEFAULT_ADVANCED_RULES,
   DEFAULT_GENERATOR_CONFIG,
+  formatPresetDefaultName,
   generateCombinations,
   matchesAdvancedRules,
+  normalizeGeneratorConfig,
 } from './utils/eurojackpotMath';
 import { ExtrageriTab } from './components/ExtrageriTab';
 import { GeneratorTab } from './components/GeneratorTab';
@@ -38,6 +41,7 @@ const STORAGE_KEY_THEME = 'ej_theme_v14';
 const STORAGE_KEY_ZOOM = 'ej_zoom_v14';
 const STORAGE_KEY_FILTERS = 'ej_filters_state_v14';
 const STORAGE_KEY_GENERATOR = 'ej_generator_state_v14';
+const STORAGE_KEY_GENERATOR_PRESETS = 'ej_generator_presets_v14';
 const DRAWS_URL = `${import.meta.env.BASE_URL}draws.json`;
 const FALLBACK_DRAWS_URL = `${import.meta.env.BASE_URL}assets/aistudio/draws_f5e0ca9e.json`;
 
@@ -126,60 +130,37 @@ export default function App() {
   const [generatorConfig, setGeneratorConfig] = useState<GeneratorConfig>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_GENERATOR) || '{}');
-      const merged = { ...DEFAULT_GENERATOR_CONFIG };
-      if (saved && typeof saved === 'object') {
-        if (typeof saved.count === 'number' && [1, 3, 5, 10].includes(saved.count)) {
-          merged.count = saved.count;
-        }
-        if (['balanced', '2p3i', '3p2i', 'any'].includes(saved.piRule)) {
-          merged.piRule = saved.piRule;
-        }
-        if (['balanced', 'any'].includes(saved.halfRule)) {
-          merged.halfRule = saved.halfRule;
-        }
-        if (['any', '2', '3', '4', '3or4'].includes(saved.colorsRule)) {
-          merged.colorsRule = saved.colorsRule;
-        }
-        if (['any', '1p1i'].includes(saved.euroRule)) {
-          merged.euroRule = saved.euroRule;
-        }
-        if (typeof saved.minPP === 'number') merged.minPP = saved.minPP;
-        if (typeof saved.minPI === 'number') merged.minPI = saved.minPI;
-        if (typeof saved.minIP === 'number') merged.minIP = saved.minIP;
-        if (typeof saved.minII === 'number') merged.minII = saved.minII;
-        if (typeof saved.l1Min === 'number') merged.l1Min = saved.l1Min;
-        if (typeof saved.l1Max === 'number') merged.l1Max = saved.l1Max;
-        if (typeof saved.l2Min === 'number') merged.l2Min = saved.l2Min;
-        if (typeof saved.l2Max === 'number') merged.l2Max = saved.l2Max;
-        if (typeof saved.l3Min === 'number') merged.l3Min = saved.l3Min;
-        if (typeof saved.l3Max === 'number') merged.l3Max = saved.l3Max;
-        if (typeof saved.minDistinctDigits === 'number') {
-          merged.minDistinctDigits = saved.minDistinctDigits;
-        }
-        if (typeof saved.maxDistinctDigits === 'number') {
-          merged.maxDistinctDigits = saved.maxDistinctDigits;
-        }
-        if (Array.isArray(saved.excludedDigits)) {
-          merged.excludedDigits = saved.excludedDigits.filter(
-            (d: unknown): d is number => typeof d === 'number' && d >= 0 && d <= 9
-          );
-        }
-        if (Array.isArray(saved.requiredDigits)) {
-          merged.requiredDigits = saved.requiredDigits.filter(
-            (d: unknown): d is number => typeof d === 'number' && d >= 0 && d <= 9
-          );
-        }
-        if (typeof saved.excludeLatest === 'boolean') {
-          merged.excludeLatest = saved.excludeLatest;
-        }
-        if (typeof saved.diverseSpread === 'boolean') {
-          merged.diverseSpread = saved.diverseSpread;
-        }
-        if (typeof saved.poolText === 'string') merged.poolText = saved.poolText;
-      }
-      return merged;
+      return normalizeGeneratorConfig(saved);
     } catch {
       return DEFAULT_GENERATOR_CONFIG;
+    }
+  });
+  const [savedPresets, setSavedPresets] = useState<SavedGeneratorPreset[]>(() => {
+    try {
+      const raw = JSON.parse(
+        localStorage.getItem(STORAGE_KEY_GENERATOR_PRESETS) || '[]'
+      );
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .filter(
+          (item): item is SavedGeneratorPreset =>
+            Boolean(item) &&
+            typeof item === 'object' &&
+            typeof item.id === 'string' &&
+            typeof item.name === 'string' &&
+            typeof item.config === 'object'
+        )
+        .map((item) => ({
+          id: item.id,
+          name: item.name,
+          createdAt:
+            typeof item.createdAt === 'string'
+              ? item.createdAt
+              : new Date().toISOString(),
+          config: normalizeGeneratorConfig(item.config),
+        }));
+    } catch {
+      return [];
     }
   });
   const [generatedCombos, setGeneratedCombos] = useState<Draw[]>([]);
@@ -245,6 +226,49 @@ export default function App() {
       // ignore
     }
   }, [generatorConfig]);
+
+  // Persist saved generator presets
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_GENERATOR_PRESETS,
+        JSON.stringify(savedPresets)
+      );
+    } catch {
+      // ignore
+    }
+  }, [savedPresets]);
+
+  const handleSaveGeneratorPreset = useCallback(
+    (rawName: string) => {
+      const now = new Date();
+      const trimmed = rawName.trim();
+      const name = trimmed || formatPresetDefaultName(now);
+      const entry: SavedGeneratorPreset = {
+        id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        createdAt: now.toISOString(),
+        config: normalizeGeneratorConfig(generatorConfig),
+      };
+      setSavedPresets((prev) => [entry, ...prev]);
+    },
+    [generatorConfig]
+  );
+
+  const handleDeleteGeneratorPreset = useCallback((id: string) => {
+    setSavedPresets((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const handleRenameGeneratorPreset = useCallback(
+    (id: string, rawName: string) => {
+      const trimmed = rawName.trim();
+      const nextName = trimmed || formatPresetDefaultName();
+      setSavedPresets((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, name: nextName } : item))
+      );
+    },
+    []
+  );
 
   const runGeneratorWithDraws = useCallback(
     (cfg: GeneratorConfig, drawsData: Draw[], lockedMap?: Record<number, Draw>) => {
@@ -610,10 +634,14 @@ export default function App() {
           <GeneratorTab
             allDraws={allDraws}
             config={generatorConfig}
+            savedPresets={savedPresets}
             generatedCombos={generatedCombos}
             lockedIndices={lockedCombos}
             statusMessage={genStatusMessage}
             onChangeConfig={handleChangeGeneratorConfig}
+            onSavePreset={handleSaveGeneratorPreset}
+            onDeletePreset={handleDeleteGeneratorPreset}
+            onRenamePreset={handleRenameGeneratorPreset}
             onGenerate={() =>
               runGeneratorWithDraws(generatorConfig, allDraws, lockedCombos)
             }
