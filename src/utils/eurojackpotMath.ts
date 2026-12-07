@@ -99,9 +99,9 @@ export const DEFAULT_ADVANCED_RULES: AdvancedFilterRules = {
 
 export const DEFAULT_GENERATOR_CONFIG: GeneratorConfig = {
   count: 5,
-  piRule: 'balanced',
-  halfRule: 'balanced',
-  colorsRule: '3or4',
+  piRule: 'any',
+  halfRule: 'any',
+  colorsRule: 'any',
   euroRule: 'any',
   minPP: 0,
   minPI: 0,

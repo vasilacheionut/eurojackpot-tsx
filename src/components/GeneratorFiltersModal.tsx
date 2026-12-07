@@ -179,23 +179,19 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
               </span>
             </div>
 
-            <label className="grid grid-cols-[1fr_minmax(0,13.5rem)] items-center gap-2">
-              <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
-                Raport P / I
-              </span>
-              <select
-                value={draft.piRule}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, piRule: e.target.value as PIRule }))
-                }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-              >
-                <option value="any">Orice P/I</option>
-                <option value="balanced">Echilibrat (2P·3I / 3P·2I)</option>
-                <option value="2p3i">Doar 2P · 3I</option>
-                <option value="3p2i">Doar 3P · 2I</option>
-              </select>
-            </label>
+            <select
+              aria-label="Paritate P / I"
+              value={draft.piRule}
+              onChange={(e) =>
+                setDraft((p) => ({ ...p, piRule: e.target.value as PIRule }))
+              }
+              className="w-full min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            >
+              <option value="any">Orice P/I</option>
+              <option value="balanced">Echilibrat (2P·3I / 3P·2I)</option>
+              <option value="2p3i">Doar 2P · 3I</option>
+              <option value="3p2i">Doar 3P · 2I</option>
+            </select>
           </section>
 
           {/* Group 1b: Jumătăți (1–25 / 26–50) */}
@@ -209,21 +205,17 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
               </span>
             </div>
 
-            <label className="grid grid-cols-[1fr_minmax(0,13.5rem)] items-center gap-2">
-              <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
-                Distribuție 1–25 / 26–50
-              </span>
-              <select
-                value={draft.halfRule}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, halfRule: e.target.value as HalfRule }))
-                }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-              >
-                <option value="any">Orice</option>
-                <option value="balanced">Echilibrat (2+3 / 3+2)</option>
-              </select>
-            </label>
+            <select
+              aria-label="Jumătăți 1–25 / 26–50"
+              value={draft.halfRule}
+              onChange={(e) =>
+                setDraft((p) => ({ ...p, halfRule: e.target.value as HalfRule }))
+              }
+              className="w-full min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            >
+              <option value="any">Orice</option>
+              <option value="balanced">Echilibrat (2+3 / 3+2)</option>
+            </select>
           </section>
 
           {/* Group 2: Culori & Clase 2D */}
@@ -240,24 +232,20 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
               </span>
             </div>
 
-            <label className="grid grid-cols-[1fr_minmax(0,13.5rem)] items-center gap-2">
-              <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
-                Culori (1–4)
-              </span>
-              <select
-                value={draft.colorsRule}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, colorsRule: e.target.value as ColorsRule }))
-                }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-              >
-                <option value="any">Orice</option>
-                <option value="3or4">3/4 sau 4/4 (Optim)</option>
-                <option value="3">3/4 (Albastru)</option>
-                <option value="4">4/4 (Roșu)</option>
-                <option value="2">2/4 (Galben)</option>
-              </select>
-            </label>
+            <select
+              aria-label="Culori (1–4)"
+              value={draft.colorsRule}
+              onChange={(e) =>
+                setDraft((p) => ({ ...p, colorsRule: e.target.value as ColorsRule }))
+              }
+              className="w-full min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            >
+              <option value="any">Orice culori (1–4)</option>
+              <option value="3or4">3/4 sau 4/4 (Optim)</option>
+              <option value="3">3/4 (Albastru)</option>
+              <option value="4">4/4 (Roșu)</option>
+              <option value="2">2/4 (Galben)</option>
+            </select>
 
             <div className="pt-2 border-t border-slate-200/80 dark:border-[#22304a] space-y-2">
               <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -295,30 +283,26 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
           {/* Group 3: Numere Euro */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
-              <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                Numere Euro
+              <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                {euroBadge('+E')}
+                <span>Numere Euro</span>
               </span>
               <span className="font-mono-num text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                +Euro 1–12
+                2 din 12
               </span>
             </div>
 
-            <label className="grid grid-cols-[1fr_minmax(0,13.5rem)] items-center gap-2">
-              <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
-                {euroBadge('+E')}
-                <span>Euro (2 din 12)</span>
-              </span>
-              <select
-                value={draft.euroRule}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, euroRule: e.target.value as EuroRule }))
-                }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-              >
-                <option value="any">Orice combinație</option>
-                <option value="1p1i">Echilibrat (1 Par · 1 Impar)</option>
-              </select>
-            </label>
+            <select
+              aria-label="Numere Euro (2 din 12)"
+              value={draft.euroRule}
+              onChange={(e) =>
+                setDraft((p) => ({ ...p, euroRule: e.target.value as EuroRule }))
+              }
+              className="w-full min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            >
+              <option value="any">Orice combinație</option>
+              <option value="1p1i">Echilibrat (1 Par · 1 Impar)</option>
+            </select>
           </section>
 
           {/* Group 4: Liniile de distanțe (Linia 1–3) */}

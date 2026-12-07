@@ -519,16 +519,22 @@ describe('Saved Generator Preset Helpers', () => {
     assert.ok(rulesSummary.includes('Conține cifra: 2, 7'));
 
     const defaultChips = getGeneratorActiveRuleChips(DEFAULT_GENERATOR_CONFIG);
-    assert.deepEqual(
-      defaultChips.map((c) => c.key),
-      ['piRule', 'halfRule', 'colorsRule']
-    );
-    const clearedCfg = clearGeneratorFilterRules({
+    assert.equal(defaultChips.length, 0);
+
+    const activeCfg: GeneratorConfig = {
       ...DEFAULT_GENERATOR_CONFIG,
+      piRule: 'balanced',
+      halfRule: 'balanced',
+      colorsRule: '3or4',
       poolText: '7, 14',
       excludeLatest: true,
       requiredDigits: [3],
-    });
+    };
+    assert.deepEqual(
+      getGeneratorActiveRuleChips(activeCfg).map((c) => c.key),
+      ['piRule', 'halfRule', 'colorsRule', 'requiredDigits', 'excludeLatest']
+    );
+    const clearedCfg = clearGeneratorFilterRules(activeCfg);
     assert.equal(getGeneratorActiveRuleChips(clearedCfg).length, 0);
     assert.equal(clearedCfg.poolText, '7, 14');
   });
