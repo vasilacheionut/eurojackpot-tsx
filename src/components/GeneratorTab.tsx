@@ -15,27 +15,22 @@ import {
   Trash2,
   Pencil,
   X,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type {
   BacktestResult,
-  ColorsRule,
   Draw,
-  EuroRule,
   GeneratorConfig,
-  HalfRule,
-  PIRule,
-  ParityCategory,
   SavedGeneratorPreset,
 } from '../types/eurojackpot';
 import {
   analyzeGeneratedBatch,
   analyzeNumber,
   areGeneratorConfigsEqual,
-  buildConfigFromDraw,
-  buildOptimalConfigFromHistory,
   countHistoricalMatches,
   DEFAULT_GENERATOR_CONFIG,
   formatPresetDefaultName,
+  getGeneratorActiveRuleChips,
   getSuggestedPool,
   normalizeGeneratorConfig,
   PARITY_META,
@@ -44,6 +39,7 @@ import {
   summarizeGeneratorConfig,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
+import { GeneratorFiltersModal } from './GeneratorFiltersModal';
 
 interface GeneratorTabProps {
   allDraws: Draw[];
@@ -59,14 +55,6 @@ interface GeneratorTabProps {
   onGenerate: () => void;
   onToggleLock: (index: number) => void;
   onRegenerateOne: (index: number) => void;
-}
-
-const PARITY_CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
-
-function clampInt(raw: string, min: number, max: number, fallback: number): number {
-  const n = parseInt(raw, 10);
-  if (Number.isNaN(n)) return fallback;
-  return Math.max(min, Math.min(max, n));
 }
 
 export const GeneratorTab: React.FC<GeneratorTabProps> = ({
@@ -85,29 +73,15 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
   onRegenerateOne,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [isFiltersModalOpen, setIsFiltersModalOpen] = useState(false);
   const [showPoolPicker, setShowPoolPicker] = useState(false);
+  const [showSavedPresets, setShowSavedPresets] = useState(false);
   const [presetNameInput, setPresetNameInput] = useState('');
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
   const [editingPresetName, setEditingPresetName] = useState('');
   const [presetFeedback, setPresetFeedback] = useState('');
-  const [showAdvancedRules, setShowAdvancedRules] = useState(() => {
-    return (
-      config.minPP > 0 ||
-      config.minPI > 0 ||
-      config.minIP > 0 ||
-      config.minII > 0 ||
-      config.l1Min > 0 ||
-      config.l1Max < 9 ||
-      config.l2Min > 1 ||
-      config.l2Max < 49 ||
-      config.l3Min > 0 ||
-      config.l3Max < 9 ||
-      (config.minDistinctDigits ?? 0) > 0 ||
-      (config.maxDistinctDigits ?? 10) < 10 ||
-      (config.excludedDigits?.length ?? 0) > 0 ||
-      (config.requiredDigits?.length ?? 0) > 0
-    );
-  });
   const [btWindow, setBtWindow] = useState<number>(100);
   const [btTicketsPerDraw, setBtTicketsPerDraw] = useState<number>(5);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
@@ -147,6 +121,11 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
     [generatedCombos, allDraws]
   );
 
+  const activeRuleChips = useMemo(
+    () => getGeneratorActiveRuleChips(config),
+    [config]
+  );
+
   const historicalPercent =
     allDraws.length > 0
       ? ((historicalMatches / allDraws.length) * 100).toFixed(1)
@@ -164,183 +143,15 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
     config.l3Min > config.l3Max ||
     (config.minDistinctDigits ?? 0) > (config.maxDistinctDigits ?? 10);
 
-  const activeAdvancedCount = useMemo(() => {
-    let count = 0;
-    if ((config.minPP || 0) > 0) count++;
-    if ((config.minPI || 0) > 0) count++;
-    if ((config.minIP || 0) > 0) count++;
-    if ((config.minII || 0) > 0) count++;
-    if (config.l1Min > 0 || config.l1Max < 9) count++;
-    if (config.l2Min > 1 || config.l2Max < 49) count++;
-    if (config.l3Min > 0 || config.l3Max < 9) count++;
-    if (
-      (config.minDistinctDigits ?? 0) > 0 ||
-      (config.maxDistinctDigits ?? 10) < 10 ||
-      (config.excludedDigits?.length ?? 0) > 0 ||
-      (config.requiredDigits?.length ?? 0) > 0
-    ) {
-      count++;
-    }
-    return count;
-  }, [config]);
-
-  const cycleSingularDigit = (digit: number) => {
-    const req = new Set(config.requiredDigits ?? []);
-    const exc = new Set(config.excludedDigits ?? []);
-    if (!req.has(digit) && !exc.has(digit)) {
-      req.add(digit);
-    } else if (req.has(digit)) {
-      req.delete(digit);
-      exc.add(digit);
-    } else {
-      exc.delete(digit);
-    }
-    onChangeConfig({
-      ...config,
-      requiredDigits: Array.from(req).sort((a, b) => a - b),
-      excludedDigits: Array.from(exc).sort((a, b) => a - b),
-    });
-  };
-
-  const activePreset = useMemo(() => {
-    if (
-      config.piRule === 'balanced' &&
-      config.halfRule === 'balanced' &&
-      config.colorsRule === '3or4' &&
-      config.euroRule === 'any' &&
-      minClassSum === 0 &&
-      config.l1Min === 0 &&
-      config.l1Max === 9 &&
-      config.l2Min === 1 &&
-      config.l2Max === 24 &&
-      config.l3Min === 0 &&
-      config.l3Max === 9
-    ) {
-      return 'balanced';
-    }
-    if (
-      config.piRule === 'balanced' &&
-      config.halfRule === 'balanced' &&
-      config.colorsRule === '4' &&
-      config.euroRule === '1p1i' &&
-      config.minPP === 1 &&
-      config.minPI === 1 &&
-      config.minIP === 1 &&
-      config.minII === 1 &&
-      config.l1Min === 0 &&
-      config.l1Max === 9 &&
-      config.l2Min === 1 &&
-      config.l2Max === 49 &&
-      config.l3Min === 0 &&
-      config.l3Max === 9
-    ) {
-      return 'colors4';
-    }
-    if (
-      config.piRule === 'balanced' &&
-      config.halfRule === 'balanced' &&
-      config.colorsRule === '3' &&
-      config.euroRule === '1p1i' &&
-      minClassSum === 0 &&
-      config.l1Min === 0 &&
-      config.l1Max === 7 &&
-      config.l2Min === 1 &&
-      config.l2Max === 15 &&
-      config.l3Min === 0 &&
-      config.l3Max === 5
-    ) {
-      return 'compact';
-    }
-    return null;
-  }, [config, minClassSum]);
-
-  const applyPreset = (
-    preset: 'balanced' | 'optimal' | 'colors4' | 'compact' | 'latest' | 'reset'
-  ) => {
-    if (preset === 'reset') {
-      onChangeConfig({
-        ...DEFAULT_GENERATOR_CONFIG,
-        count: config.count,
-      });
-      return;
-    }
-
-    if (preset === 'optimal') {
-      onChangeConfig(buildOptimalConfigFromHistory(allDraws, config));
-      setShowAdvancedRules(true);
-      return;
-    }
-
-    if (preset === 'latest' && latestDraw) {
-      onChangeConfig(buildConfigFromDraw(latestDraw, config));
-      setShowAdvancedRules(true);
-      return;
-    }
-
-    if (preset === 'balanced') {
-      onChangeConfig({
-        ...config,
-        piRule: 'balanced',
-        halfRule: 'balanced',
-        colorsRule: '3or4',
-        euroRule: 'any',
-        minPP: 0,
-        minPI: 0,
-        minIP: 0,
-        minII: 0,
-        l1Min: 0,
-        l1Max: 9,
-        l2Min: 1,
-        l2Max: 24,
-        l3Min: 0,
-        l3Max: 9,
-      });
-      return;
-    }
-
-    if (preset === 'colors4') {
-      onChangeConfig({
-        ...config,
-        piRule: 'balanced',
-        halfRule: 'balanced',
-        colorsRule: '4',
-        euroRule: '1p1i',
-        minPP: 1,
-        minPI: 1,
-        minIP: 1,
-        minII: 1,
-        l1Min: 0,
-        l1Max: 9,
-        l2Min: 1,
-        l2Max: 49,
-        l3Min: 0,
-        l3Max: 9,
-      });
-      setShowAdvancedRules(true);
-      return;
-    }
-
-    if (preset === 'compact') {
-      onChangeConfig({
-        ...config,
-        piRule: 'balanced',
-        halfRule: 'balanced',
-        colorsRule: '3',
-        euroRule: '1p1i',
-        minPP: 0,
-        minPI: 0,
-        minIP: 0,
-        minII: 0,
-        l1Min: 0,
-        l1Max: 7,
-        l2Min: 1,
-        l2Max: 15,
-        l3Min: 0,
-        l3Max: 5,
-      });
-      setShowAdvancedRules(true);
-    }
-  };
+  const isModifiedFromDefault = useMemo(
+    () =>
+      !areGeneratorConfigsEqual(
+        { ...config, count: DEFAULT_GENERATOR_CONFIG.count },
+        DEFAULT_GENERATOR_CONFIG
+      ),
+    [config]
+  );
+  const showConfirmReset = confirmResetOpen && isModifiedFromDefault;
 
   const applySuggestedPool = (mode: 'top15' | 'hot30' | 'due15') => {
     const suggested = getSuggestedPool(mode, allDraws);
@@ -394,20 +205,6 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const setMinClass = (cat: ParityCategory, val: number) => {
-    if (cat === 'PP') onChangeConfig({ ...config, minPP: val });
-    else if (cat === 'PI') onChangeConfig({ ...config, minPI: val });
-    else if (cat === 'IP') onChangeConfig({ ...config, minIP: val });
-    else onChangeConfig({ ...config, minII: val });
-  };
-
-  const getMinClass = (cat: ParityCategory) => {
-    if (cat === 'PP') return config.minPP || 0;
-    if (cat === 'PI') return config.minPI || 0;
-    if (cat === 'IP') return config.minIP || 0;
-    return config.minII || 0;
-  };
-
   const lockedCount = Object.keys(lockedIndices).length;
 
   const flashPresetFeedback = (msg: string) => {
@@ -423,26 +220,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
   };
 
   const handleLoadSavedPreset = (preset: SavedGeneratorPreset) => {
-    const normalized = normalizeGeneratorConfig(preset.config);
-    onChangeConfig(normalized);
-    if (
-      normalized.minPP > 0 ||
-      normalized.minPI > 0 ||
-      normalized.minIP > 0 ||
-      normalized.minII > 0 ||
-      normalized.l1Min > 0 ||
-      normalized.l1Max < 9 ||
-      normalized.l2Min > 1 ||
-      normalized.l2Max < 49 ||
-      normalized.l3Min > 0 ||
-      normalized.l3Max < 9 ||
-      normalized.minDistinctDigits > 0 ||
-      normalized.maxDistinctDigits < 10 ||
-      normalized.excludedDigits.length > 0 ||
-      normalized.requiredDigits.length > 0
-    ) {
-      setShowAdvancedRules(true);
-    }
+    onChangeConfig(normalizeGeneratorConfig(preset.config));
     flashPresetFeedback(`Încărcat: ${preset.name}`);
   };
 
@@ -455,244 +233,119 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
   const defaultPresetNameHint = formatPresetDefaultName();
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[390px_1fr] gap-5 items-start">
-      {/* Generator Controls Panel */}
-      <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
-        <div>
-          <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-            Generator Combinații &amp; Tipare 2D
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Solver exact pe clase PP/PI/IP/II, cele 3 linii de distanțe și excludere automată din istoric.
-          </p>
-        </div>
+    <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-5 items-start">
+      {/* Left/Top: Compact Collapsible Generator Controls Card (Extrageri-style) */}
+      <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 shadow-xs space-y-3">
+        {/* Top Summary + Reset + Quick Collapse */}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+          <div className="min-w-0 flex items-center gap-2">
+            <span className="text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
+              Tipar istoric:
+            </span>
+            <span
+              className={`font-mono-num font-bold whitespace-nowrap ${
+                minClassSum > 5 || hasInvalidRanges || historicalMatches === 0
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-emerald-700 dark:text-emerald-400'
+              }`}
+            >
+              {allDraws.length > 0
+                ? `${historicalMatches}/${allDraws.length} (${historicalPercent}%)`
+                : '—'}
+            </span>
+          </div>
 
-        {/* Quick Statistical Presets */}
-        <div className="space-y-1.5">
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Preseturi statistice rapide
-          </span>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => applyPreset('balanced')}
-              className={`min-h-[36px] px-2.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activePreset === 'balanced'
-                  ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:border-sky-400 dark:text-sky-300'
-                  : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#243451]'
+              disabled={!isModifiedFromDefault}
+              onClick={() => setConfirmResetOpen((v) => !v)}
+              aria-expanded={showConfirmReset}
+              title={
+                isModifiedFromDefault
+                  ? 'Resetează filtrele și numerele la setările implicite'
+                  : 'Setările sunt deja la valorile implicite'
+              }
+              className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                isModifiedFromDefault
+                  ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
               }`}
             >
-              Echilibrat
-            </button>
-            <button
-              type="button"
-              disabled={allDraws.length === 0}
-              onClick={() => applyPreset('optimal')}
-              className="min-h-[36px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#243451] disabled:opacity-50 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Calibrat istoric
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset('colors4')}
-              className={`min-h-[36px] px-2.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activePreset === 'colors4'
-                  ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:border-sky-400 dark:text-sky-300'
-                  : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#243451]'
-              }`}
-            >
-              4/4 Culori
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset('compact')}
-              className={`min-h-[36px] px-2.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activePreset === 'compact'
-                  ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:border-sky-400 dark:text-sky-300'
-                  : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#243451]'
-              }`}
-            >
-              Compact
-            </button>
-            {latestDraw && (
-              <button
-                type="button"
-                onClick={() => applyPreset('latest')}
-                title={`Clonează structura extragerii din ${latestDraw.date}`}
-                className="min-h-[36px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Tipar ultima ({latestDraw.date.slice(0, 5)})
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => applyPreset('reset')}
-              title="Resetează regulile la valorile implicite"
-              className="min-h-[36px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               <span>Reset</span>
             </button>
-          </div>
-        </div>
 
-        {/* Reusable Saved Generator Lists */}
-        <div className="pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Liste setări salvate ({savedPresets.length})
-            </span>
-            {presetFeedback && (
-              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[160px]">
-                {presetFeedback}
-              </span>
-            )}
-          </div>
-
-          <form onSubmit={handleSaveCurrentPreset} className="flex items-center gap-1.5">
-            <input
-              type="text"
-              value={presetNameInput}
-              onChange={(e) => setPresetNameInput(e.target.value)}
-              aria-label="Nume listă setări generator"
-              placeholder={`Implicit: ${defaultPresetNameHint}`}
-              className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            />
             <button
-              type="submit"
-              title="Salvează setările curente într-o listă reutilizabilă"
-              className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              type="button"
+              onClick={() => setIsControlsCollapsed((v) => !v)}
+              aria-expanded={!isControlsCollapsed}
+              aria-label={
+                isControlsCollapsed
+                  ? 'Extinde panoul de setări generator'
+                  : 'Pliază panoul de setări generator'
+              }
+              title={isControlsCollapsed ? 'Extinde panoul' : 'Pliază panoul'}
+              className="min-h-[34px] min-w-[34px] px-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
             >
-              <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
-              <span>Salvează</span>
+              {isControlsCollapsed ? (
+                <ChevronDown className="w-4 h-4 shrink-0" />
+              ) : (
+                <ChevronUp className="w-4 h-4 shrink-0" />
+              )}
             </button>
-          </form>
-
-          {savedPresets.length > 0 && (
-            <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-[#22304a] border-t border-slate-100 dark:border-[#22304a]">
-              {savedPresets.map((preset) => {
-                const isCurrent = areGeneratorConfigsEqual(config, preset.config);
-                const isEditing = editingPresetId === preset.id;
-
-                return (
-                  <div
-                    key={preset.id}
-                    className="py-1.5 flex items-center justify-between gap-2"
-                  >
-                    {isEditing ? (
-                      <div className="flex-1 min-w-0 flex items-center gap-1.5">
-                        <input
-                          type="text"
-                          value={editingPresetName}
-                          onChange={(e) => setEditingPresetName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleCommitRename(preset.id);
-                            } else if (e.key === 'Escape') {
-                              setEditingPresetId(null);
-                            }
-                          }}
-                          aria-label="Redenumește lista"
-                          placeholder={defaultPresetNameHint}
-                          autoFocus
-                          className="min-w-0 flex-1 min-h-[34px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-sky-500 px-2 text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleCommitRename(preset.id)}
-                          aria-label="Confirmă redenumirea"
-                          className="min-h-[34px] min-w-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center justify-center shrink-0 cursor-pointer"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingPresetId(null)}
-                          aria-label="Anulează redenumirea"
-                          className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-100 dark:bg-[#1b273d] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => handleLoadSavedPreset(preset)}
-                          title="Apasă pentru a reutiliza aceste setări"
-                          className="flex-1 min-w-0 text-left py-0.5 rounded-lg hover:bg-slate-50 dark:hover:bg-[#1b273d]/60 px-1.5 -mx-1.5 transition-colors cursor-pointer"
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span
-                              className={`text-xs font-semibold truncate ${
-                                isCurrent
-                                  ? 'text-blue-600 dark:text-sky-400'
-                                  : 'text-slate-800 dark:text-slate-100'
-                              }`}
-                            >
-                              {preset.name}
-                            </span>
-                            {isCurrent && (
-                              <span className="text-[10px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
-                                · Activ
-                              </span>
-                            )}
-                          </div>
-                          <div className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                            {summarizeGeneratorConfig(preset.config)}
-                          </div>
-                        </button>
-
-                        <div className="flex items-center gap-0.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingPresetId(preset.id);
-                              setEditingPresetName(preset.name);
-                            }}
-                            aria-label={`Redenumește ${preset.name}`}
-                            title="Redenumește lista"
-                            className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1b273d] inline-flex items-center justify-center transition-colors cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeletePreset(preset.id)}
-                            aria-label={`Șterge ${preset.name}`}
-                            title="Șterge lista"
-                            className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          </div>
         </div>
 
-        {/* Live Historical Coverage Bar */}
-        {allDraws.length > 0 && (
-          <div className="pt-2 border-t border-slate-100 dark:border-[#22304a] space-y-1">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-slate-500 dark:text-slate-400 font-medium">
-                Acoperire tipar în istoric
-              </span>
-              <span
-                className={`font-mono-num font-bold ${
-                  minClassSum > 5 || hasInvalidRanges || historicalMatches === 0
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-emerald-600 dark:text-emerald-400'
-                }`}
+        {/* Inline Reset Confirmation */}
+        {showConfirmReset && (
+          <div
+            role="alertdialog"
+            aria-label="Confirmare resetare setări generator"
+            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/25 text-xs"
+          >
+            <span className="font-medium text-amber-800 dark:text-amber-200">
+              Resetezi filtrele și numerele la valorile implicite?
+            </span>
+            <div className="flex items-center gap-1.5 ml-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => setConfirmResetOpen(false)}
+                className="min-h-[32px] px-3 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {historicalMatches} / {allDraws.length} ({historicalPercent}%)
-              </span>
+                Nu
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmResetOpen(false);
+                  onChangeConfig({
+                    ...DEFAULT_GENERATOR_CONFIG,
+                    count: config.count,
+                  });
+                }}
+                className="min-h-[32px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Da, resetează
+              </button>
             </div>
+          </div>
+        )}
+
+        {/* Collapsed 1-line Summary */}
+        {isControlsCollapsed && (
+          <button
+            type="button"
+            onClick={() => setIsControlsCollapsed(false)}
+            className="w-full text-left text-[11px] font-mono-num text-sky-700 dark:text-sky-400 hover:underline truncate cursor-pointer"
+          >
+            Activ: {summarizeGeneratorConfig(config)}
+          </button>
+        )}
+
+        {/* Collapsible 2-Zone Config (Zone 1: Filtre | Zone 2: Numere & Liste salvate) */}
+        {!isControlsCollapsed && (
+          <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-[#22304a]">
             {minClassSum > 5 && (
               <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
                 Suma minimelor pe clase ({minClassSum}) depășește cele 5 bile principale.
@@ -700,543 +353,377 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
             )}
             {minClassSum <= 5 && hasInvalidRanges && (
               <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                Un interval Min–Max de pe Linia 1–3 are Min mai mare decât Max.
+                Un interval Min–Max de pe Linia 1–4 are Min mai mare decât Max.
               </p>
             )}
-            {minClassSum <= 5 && !hasInvalidRanges && historicalMatches === 0 && (
+            {minClassSum <= 5 && !hasInvalidRanges && allDraws.length > 0 && historicalMatches === 0 && (
               <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
                 Tipar rar (0 apariții exacte în istoric) — solverul caută combinații valide sau relaxează dacă este imposibil.
               </p>
             )}
+
+            {/* Zone 1: Variante + Filtre Generator + Active Rule Chips */}
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <select
+                  aria-label="Număr de variante generate"
+                  value={config.count}
+                  onChange={(e) =>
+                    onChangeConfig({ ...config, count: Number(e.target.value) })
+                  }
+                  className="flex-1 min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                >
+                  <option value={1}>1 variantă</option>
+                  <option value={3}>3 variante</option>
+                  <option value={5}>5 variante</option>
+                  <option value={10}>10 variante</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => setIsFiltersModalOpen(true)}
+                  className={`flex-1 min-h-[42px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeRuleChips.length > 0
+                      ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                      : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                  <span>
+                    {activeRuleChips.length > 0
+                      ? `Filtre (${activeRuleChips.length})`
+                      : 'Filtre'}
+                  </span>
+                </button>
+              </div>
+
+              {activeRuleChips.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {activeRuleChips.map((chip) => (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      onClick={() => onChangeConfig(chip.clear(config))}
+                      title="Elimină acest filtru"
+                      className="min-h-[30px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>{chip.label}</span>
+                      <X className="w-3 h-3 opacity-75" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Zone 2: Numere fixe (1–4) / Bază reducere (5+) + Liste setări salvate */}
+            <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-[#22304a]">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="gen-pool-input"
+                  className="text-xs font-semibold text-slate-600 dark:text-slate-300"
+                >
+                  Numere fixe (1–4) sau bază (5+)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowPoolPicker((v) => !v)}
+                  className="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {showPoolPicker ? 'Ascunde panoul' : 'Alege din panou'}
+                </button>
+              </div>
+
+              <div className="relative w-full">
+                <input
+                  id="gen-pool-input"
+                  type="text"
+                  inputMode="text"
+                  placeholder="ex: 8, 17, 23 (fixe) sau 15+ nr. (reducere)"
+                  value={config.poolText}
+                  onChange={(e) =>
+                    onChangeConfig({ ...config, poolText: e.target.value })
+                  }
+                  className="w-full min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-3 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                />
+                {config.poolText.trim() !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeConfig({ ...config, poolText: '' })}
+                    aria-label="Șterge numerele selectate"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#243451] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  disabled={allDraws.length === 0}
+                  onClick={() => applySuggestedPool('top15')}
+                  className="min-h-[30px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Top 15 global
+                </button>
+                <button
+                  type="button"
+                  disabled={allDraws.length === 0}
+                  onClick={() => applySuggestedPool('hot30')}
+                  className="min-h-[30px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Fierbinți (ult. 30)
+                </button>
+                <button
+                  type="button"
+                  disabled={allDraws.length === 0}
+                  onClick={() => applySuggestedPool('due15')}
+                  className="min-h-[30px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Absente (15)
+                </button>
+              </div>
+
+              {selectedPool.length > 0 && selectedPool.length < 5 && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Mod <strong className="text-slate-700 dark:text-slate-200">Numere fixe</strong>: toate cele {selectedPool.length} nr. intră obligatoriu pe fiecare variantă.
+                </p>
+              )}
+              {selectedPool.length >= 5 && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Mod <strong className="text-slate-700 dark:text-slate-200">Bază reducere</strong>: variantele se formează strict din cele {selectedPool.length} numere selectate.
+                </p>
+              )}
+
+              {showPoolPicker && (
+                <div className="pt-1 space-y-1.5">
+                  <div className="grid grid-cols-5 min-[380px]:grid-cols-10 gap-1">
+                    {Array.from({ length: 50 }, (_, idx) => idx + 1).map((num) => {
+                      const active = selectedPool.includes(num);
+                      const isLatest = latestMainSet.has(num);
+                      const { category } = analyzeNumber(num);
+                      return (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => togglePoolNumber(num)}
+                          title={
+                            isLatest
+                              ? `${num} (${category}) · apărut la ultima extragere`
+                              : `${num} (${category})`
+                          }
+                          className={`relative h-8 rounded-lg font-mono-num text-[11px] font-bold transition-all cursor-pointer ${
+                            active
+                              ? `${PARITY_META[category].bgClass} ring-2 ring-amber-400`
+                              : 'bg-slate-100 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#253553]'
+                          }`}
+                        >
+                          {num}
+                          {isLatest && (
+                            <span
+                              aria-hidden="true"
+                              className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${
+                                active ? 'bg-amber-300' : 'bg-sky-500 dark:bg-sky-400'
+                              }`}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {latestDraw && (
+                    <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                      Punctul albastru marchează numerele din ultima extragere ({latestDraw.date}).
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Collapsible Saved Generator Lists — matching Liste numere salvate & Liste filtre salvate */}
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowSavedPresets((v) => !v)}
+                    aria-expanded={showSavedPresets}
+                    className="min-h-[34px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                  >
+                    <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      Liste setări salvate{' '}
+                      <span className="font-mono-num text-slate-500 dark:text-slate-400">
+                        ({savedPresets.length})
+                      </span>
+                    </span>
+                    {showSavedPresets ? (
+                      <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    {presetFeedback && (
+                      <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
+                        {presetFeedback}
+                      </span>
+                    )}
+                    {!showSavedPresets && (
+                      <button
+                        type="button"
+                        onClick={() => setShowSavedPresets(true)}
+                        className="min-h-[30px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Salvează lista
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {showSavedPresets && (
+                  <div className="space-y-2 pt-1">
+                    <form onSubmit={handleSaveCurrentPreset} className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={presetNameInput}
+                        onChange={(e) => setPresetNameInput(e.target.value)}
+                        aria-label="Nume listă setări generator"
+                        placeholder={`Implicit: ${defaultPresetNameHint}`}
+                        className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                      />
+                      <button
+                        type="submit"
+                        title="Salvează setările curente într-o listă reutilizabilă"
+                        className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                        <span>Salvează</span>
+                      </button>
+                    </form>
+
+                    {savedPresets.length === 0 ? (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Nu ai liste de setări salvate încă. Configurează filtrele și apasă Salvează.
+                      </p>
+                    ) : (
+                      <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-[#22304a] border-t border-slate-100 dark:border-[#22304a]">
+                        {savedPresets.map((preset) => {
+                          const isCurrent = areGeneratorConfigsEqual(config, preset.config);
+                          const isEditing = editingPresetId === preset.id;
+
+                          return (
+                            <div
+                              key={preset.id}
+                              className="py-1.5 flex items-center justify-between gap-2"
+                            >
+                              {isEditing ? (
+                                <div className="flex-1 min-w-0 flex items-center gap-1.5">
+                                  <input
+                                    type="text"
+                                    value={editingPresetName}
+                                    onChange={(e) => setEditingPresetName(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleCommitRename(preset.id);
+                                      } else if (e.key === 'Escape') {
+                                        setEditingPresetId(null);
+                                      }
+                                    }}
+                                    aria-label="Redenumește lista"
+                                    placeholder={defaultPresetNameHint}
+                                    autoFocus
+                                    className="min-w-0 flex-1 min-h-[34px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-sky-500 px-2 text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCommitRename(preset.id)}
+                                    aria-label="Confirmă redenumirea"
+                                    className="min-h-[34px] min-w-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center justify-center shrink-0 cursor-pointer"
+                                  >
+                                    <Check className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingPresetId(null)}
+                                    aria-label="Anulează redenumirea"
+                                    className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-100 dark:bg-[#1b273d] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 cursor-pointer"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleLoadSavedPreset(preset)}
+                                    title="Apasă pentru a reutiliza aceste setări"
+                                    className="flex-1 min-w-0 text-left py-0.5 rounded-lg hover:bg-slate-50 dark:hover:bg-[#1b273d]/60 px-1.5 -mx-1.5 transition-colors cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <span
+                                        className={`text-xs font-semibold truncate ${
+                                          isCurrent
+                                            ? 'text-blue-600 dark:text-sky-400'
+                                            : 'text-slate-800 dark:text-slate-100'
+                                        }`}
+                                      >
+                                        {preset.name}
+                                      </span>
+                                      {isCurrent && (
+                                        <span className="text-[10px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
+                                          · Activ
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                      {summarizeGeneratorConfig(preset.config)}
+                                    </div>
+                                  </button>
+
+                                  <div className="flex items-center gap-0.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingPresetId(preset.id);
+                                        setEditingPresetName(preset.name);
+                                      }}
+                                      aria-label={`Redenumește ${preset.name}`}
+                                      title="Redenumește lista"
+                                      className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1b273d] inline-flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => onDeletePreset(preset.id)}
+                                      aria-label={`Șterge ${preset.name}`}
+                                      title="Șterge lista"
+                                      className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
 
-        {/* Core Rule Selectors */}
-        <div className="grid grid-cols-2 gap-3 pt-1">
-          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <span>Variante</span>
-            <select
-              value={config.count}
-              onChange={(e) =>
-                onChangeConfig({ ...config, count: Number(e.target.value) })
-              }
-              className="min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            >
-              <option value={1}>1</option>
-              <option value={3}>3</option>
-              <option value={5}>5</option>
-              <option value={10}>10</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <span>Filtru P/I</span>
-            <select
-              value={config.piRule}
-              onChange={(e) =>
-                onChangeConfig({ ...config, piRule: e.target.value as PIRule })
-              }
-              className="min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            >
-              <option value="balanced">Echilibrat (2P·3I / 3P·2I)</option>
-              <option value="2p3i">Doar 2P · 3I</option>
-              <option value="3p2i">Doar 3P · 2I</option>
-              <option value="any">Orice P/I</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <span>Jumătăți (1–25 / 26–50)</span>
-            <select
-              value={config.halfRule}
-              onChange={(e) =>
-                onChangeConfig({ ...config, halfRule: e.target.value as HalfRule })
-              }
-              className="min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            >
-              <option value="balanced">Echilibrat (2+3 / 3+2)</option>
-              <option value="any">Orice</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <span>Culori (X/4)</span>
-            <select
-              value={config.colorsRule}
-              onChange={(e) =>
-                onChangeConfig({
-                  ...config,
-                  colorsRule: e.target.value as ColorsRule,
-                })
-              }
-              className="min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            >
-              <option value="3or4">3/4 sau 4/4 (Optim)</option>
-              <option value="3">3/4 (Albastru)</option>
-              <option value="4">4/4 (Roșu)</option>
-              <option value="2">2/4 (Galben)</option>
-              <option value="any">Orice</option>
-            </select>
-          </label>
-
-          <label className="col-span-2 flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <span>Numere Euro (2 din 12)</span>
-            <select
-              value={config.euroRule}
-              onChange={(e) =>
-                onChangeConfig({
-                  ...config,
-                  euroRule: e.target.value as EuroRule,
-                })
-              }
-              className="min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            >
-              <option value="any">Orice combinație (2 din 12)</option>
-              <option value="1p1i">Echilibrat Euro (1 Par · 1 Impar)</option>
-            </select>
-          </label>
-        </div>
-
-        {/* Smart Optimization Switches */}
-        <div className="space-y-2 pt-1">
-          <label className="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none min-h-[32px]">
-            <span className="font-medium">
-              Diversitate maximă între variante (acoperire largă)
-            </span>
-            <input
-              type="checkbox"
-              checked={config.diverseSpread}
-              onChange={(e) =>
-                onChangeConfig({ ...config, diverseSpread: e.target.checked })
-              }
-              className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
-            />
-          </label>
-
-          {latestDraw && (
-            <label className="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none min-h-[32px]">
-              <span className="font-medium">
-                Exclude ultimele 5 extrase{' '}
-                <span className="font-mono-num text-[11px] text-slate-400">
-                  ({latestDraw.mainNumbers.join(', ')})
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                checked={config.excludeLatest}
-                onChange={(e) =>
-                  onChangeConfig({ ...config, excludeLatest: e.target.checked })
-                }
-                className="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0"
-              />
-            </label>
-          )}
-        </div>
-
-        {/* Collapsible 2D Classes & Distance Lines Rules */}
-        <div className="border-t border-slate-100 dark:border-[#22304a] pt-3 space-y-3">
-          <button
-            type="button"
-            onClick={() => setShowAdvancedRules((v) => !v)}
-            className="w-full min-h-[40px] flex items-center justify-between gap-2 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
-          >
-            <span>
-              Reguli 2D &amp; Linii 1–4
-              {activeAdvancedCount > 0 && (
-                <span className="ml-1.5 font-mono-num text-blue-600 dark:text-sky-400">
-                  ({activeAdvancedCount} active)
-                </span>
-              )}
-            </span>
-            {showAdvancedRules ? (
-              <ChevronUp className="w-4 h-4 shrink-0" />
-            ) : (
-              <ChevronDown className="w-4 h-4 shrink-0" />
-            )}
-          </button>
-
-          {showAdvancedRules && (
-            <div className="space-y-4">
-              {/* Minimums per 2D parity class */}
-              <div className="space-y-1.5">
-                <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  Minim bile din fiecare clasă 2D
-                </span>
-                <div className="grid grid-cols-4 gap-2">
-                  {PARITY_CATEGORIES.map((cat) => {
-                    const meta = PARITY_META[cat];
-                    return (
-                      <label
-                        key={cat}
-                        className="flex flex-col gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300"
-                      >
-                        <span className="inline-flex items-center gap-1">
-                          <span
-                            className={`w-2 h-2 rounded-xs ${meta.dotBgClass}`}
-                          />
-                          <span>{cat}</span>
-                        </span>
-                        <select
-                          value={getMinClass(cat)}
-                          onChange={(e) =>
-                            setMinClass(cat, Number(e.target.value))
-                          }
-                          className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-xs font-mono-num text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                        >
-                          <option value={0}>0+</option>
-                          <option value={1}>1+</option>
-                          <option value={2}>2+</option>
-                          <option value={3}>3+</option>
-                        </select>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 3 Distance Lines Min-Max Bounds */}
-              <div className="space-y-2.5">
-                <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  Intervale permise pe cele 3 linii de distanțe
-                </span>
-
-                <div className="grid grid-cols-[1fr_72px_72px] items-center gap-2 text-xs">
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
-                    Linia 1{' '}
-                    <span className="text-[11px] text-slate-400 font-mono-num">
-                      |c1−c2| (0–9)
-                    </span>
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={9}
-                    aria-label="Linia 1 minim"
-                    value={config.l1Min}
-                    onChange={(e) =>
-                      onChangeConfig({
-                        ...config,
-                        l1Min: clampInt(e.target.value, 0, 9, 0),
-                      })
-                    }
-                    className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    max={9}
-                    aria-label="Linia 1 maxim"
-                    value={config.l1Max}
-                    onChange={(e) =>
-                      onChangeConfig({
-                        ...config,
-                        l1Max: clampInt(e.target.value, 0, 9, 9),
-                      })
-                    }
-                    className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                  />
-                </div>
-
-                <div className="grid grid-cols-[1fr_72px_72px] items-center gap-2 text-xs">
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
-                    Linia 2{' '}
-                    <span className="text-[11px] text-slate-400 font-mono-num">
-                      Pas (1–49)
-                    </span>
-                  </span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={49}
-                    aria-label="Linia 2 minim"
-                    value={config.l2Min}
-                    onChange={(e) =>
-                      onChangeConfig({
-                        ...config,
-                        l2Min: clampInt(e.target.value, 1, 49, 1),
-                      })
-                    }
-                    className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                  />
-                  <input
-                    type="number"
-                    min={1}
-                    max={49}
-                    aria-label="Linia 2 maxim"
-                    value={config.l2Max}
-                    onChange={(e) =>
-                      onChangeConfig({
-                        ...config,
-                        l2Max: clampInt(e.target.value, 1, 49, 49),
-                      })
-                    }
-                    className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                  />
-                </div>
-
-                <div className="grid grid-cols-[1fr_72px_72px] items-center gap-2 text-xs">
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
-                    Linia 3{' '}
-                    <span className="text-[11px] text-slate-400 font-mono-num">
-                      c2→c1 (0–9)
-                    </span>
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={9}
-                    aria-label="Linia 3 minim"
-                    value={config.l3Min}
-                    onChange={(e) =>
-                      onChangeConfig({
-                        ...config,
-                        l3Min: clampInt(e.target.value, 0, 9, 0),
-                      })
-                    }
-                    className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    max={9}
-                    aria-label="Linia 3 maxim"
-                    value={config.l3Max}
-                    onChange={(e) =>
-                      onChangeConfig({
-                        ...config,
-                        l3Max: clampInt(e.target.value, 0, 9, 9),
-                      })
-                    }
-                    className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                  />
-                </div>
-
-                <div className="grid grid-cols-[1fr_72px_72px] items-center gap-2 text-xs">
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
-                    Linia 4{' '}
-                    <span className="text-[11px] text-slate-400 font-mono-num">
-                      Cifre 0–9 (1–10)
-                    </span>
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={10}
-                    aria-label="Linia 4 cifre distincte minim"
-                    value={config.minDistinctDigits ?? 0}
-                    onChange={(e) =>
-                      onChangeConfig({
-                        ...config,
-                        minDistinctDigits: clampInt(e.target.value, 0, 10, 0),
-                      })
-                    }
-                    className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    max={10}
-                    aria-label="Linia 4 cifre distincte maxim"
-                    value={config.maxDistinctDigits ?? 10}
-                    onChange={(e) =>
-                      onChangeConfig({
-                        ...config,
-                        maxDistinctDigits: clampInt(e.target.value, 0, 10, 10),
-                      })
-                    }
-                    className="min-h-[38px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                  />
-                </div>
-              </div>
-
-              {/* Singular Digits 0-9 Include / Exclude */}
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Filtru cifre singulare 0–9 (obligatorii / excluse)
-                  </span>
-                  {((config.requiredDigits?.length ?? 0) > 0 ||
-                    (config.excludedDigits?.length ?? 0) > 0) && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onChangeConfig({
-                          ...config,
-                          requiredDigits: [],
-                          excludedDigits: [],
-                        })
-                      }
-                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
-                    >
-                      Resetează cifre
-                    </button>
-                  )}
-                </div>
-                <div className="grid grid-cols-5 min-[380px]:grid-cols-10 gap-1">
-                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => {
-                    const isReq = config.requiredDigits?.includes(digit);
-                    const isExc = config.excludedDigits?.includes(digit);
-                    return (
-                      <button
-                        key={`dig-filter-${digit}`}
-                        type="button"
-                        onClick={() => cycleSingularDigit(digit)}
-                        title={
-                          isReq
-                            ? `Cifra ${digit}: Obligatorie (click pentru Exclusă)`
-                            : isExc
-                              ? `Cifra ${digit}: Exclusă (click pentru Neutră)`
-                              : `Cifra ${digit}: Neutră (click pentru Obligatorie)`
-                        }
-                        className={`h-8 rounded-lg font-mono-num text-xs font-bold border transition-colors cursor-pointer ${
-                          isReq
-                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                            : isExc
-                              ? 'bg-red-600/15 border-red-500/50 text-red-600 dark:text-red-400 line-through'
-                              : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#2a3b58] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
-                        }`}
-                      >
-                        {digit}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                  Apasă o cifră: Verde = obligatorie în variantă · Roșu tăiat = exclusă complet.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Pool Reduction & Bankers Section */}
-        <div className="border-t border-slate-100 dark:border-[#22304a] pt-3 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="gen-pool-input"
-              className="text-xs font-semibold text-slate-600 dark:text-slate-300"
-            >
-              Numere fixe (1–4) sau bază reducere (5+)
-            </label>
-            <button
-              type="button"
-              onClick={() => setShowPoolPicker((v) => !v)}
-              className="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {showPoolPicker ? 'Ascunde panoul' : 'Alege din panou'}
-            </button>
-          </div>
-
-          <input
-            id="gen-pool-input"
-            type="text"
-            placeholder="ex: 8, 17, 23 (fixe) sau 15+ nr. (reducere)"
-            value={config.poolText}
-            onChange={(e) =>
-              onChangeConfig({ ...config, poolText: e.target.value })
-            }
-            className="w-full min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-          />
-
-          {/* Data-driven suggested pools */}
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              disabled={allDraws.length === 0}
-              onClick={() => applySuggestedPool('top15')}
-              className="min-h-[32px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Top 15 global
-            </button>
-            <button
-              type="button"
-              disabled={allDraws.length === 0}
-              onClick={() => applySuggestedPool('hot30')}
-              className="min-h-[32px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Fierbinți (ult. 30)
-            </button>
-            <button
-              type="button"
-              disabled={allDraws.length === 0}
-              onClick={() => applySuggestedPool('due15')}
-              className="min-h-[32px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Absente (15)
-            </button>
-            {selectedPool.length > 0 && (
-              <button
-                type="button"
-                onClick={() => onChangeConfig({ ...config, poolText: '' })}
-                className="min-h-[32px] px-2.5 rounded-lg text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Golește ({selectedPool.length})
-              </button>
-            )}
-          </div>
-
-          {selectedPool.length > 0 && selectedPool.length < 5 && (
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Mod <strong className="text-slate-700 dark:text-slate-200">Numere fixe</strong>: toate cele {selectedPool.length} nr. intră obligatoriu pe fiecare variantă.
-            </p>
-          )}
-          {selectedPool.length >= 5 && (
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Mod <strong className="text-slate-700 dark:text-slate-200">Bază reducere</strong>: variantele se formează strict din cele {selectedPool.length} numere selectate.
-            </p>
-          )}
-
-          {showPoolPicker && (
-            <div className="pt-1 space-y-1.5">
-              <div className="grid grid-cols-5 min-[380px]:grid-cols-10 gap-1">
-                {Array.from({ length: 50 }, (_, idx) => idx + 1).map((num) => {
-                  const active = selectedPool.includes(num);
-                  const isLatest = latestMainSet.has(num);
-                  const { category } = analyzeNumber(num);
-                  return (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => togglePoolNumber(num)}
-                      title={
-                        isLatest
-                          ? `${num} (${category}) · apărut la ultima extragere`
-                          : `${num} (${category})`
-                      }
-                      className={`relative h-8 rounded-lg font-mono-num text-[11px] font-bold transition-all cursor-pointer ${
-                        active
-                          ? `${PARITY_META[category].bgClass} ring-2 ring-amber-400`
-                          : 'bg-slate-100 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#253553]'
-                      }`}
-                    >
-                      {num}
-                      {isLatest && (
-                        <span
-                          aria-hidden="true"
-                          className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${
-                            active ? 'bg-amber-300' : 'bg-sky-500 dark:bg-sky-400'
-                          }`}
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              {latestDraw && (
-                <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                  Punctul albastru marchează numerele din ultima extragere ({latestDraw.date}).
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Primary Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+        {/* Primary Action Buttons (Always visible even when controls are collapsed) */}
+        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
           <button
             type="button"
             onClick={onGenerate}
-            className="min-h-[44px] flex-1 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[42px] flex-1 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
             <span>
@@ -1250,7 +737,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
             type="button"
             onClick={handleCopy}
             disabled={generatedCombos.length === 0}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copied ? (
               <>
@@ -1273,7 +760,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
         )}
       </div>
 
-      {/* Right Column: Batch Verification Summary + Generated Cards */}
+      {/* Right Column: Batch Verification Summary + Generated Cards + Backtest */}
       <div className="space-y-4">
         {generatedCombos.length > 0 && (
           <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
@@ -1573,6 +1060,14 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
           )}
         </section>
       </div>
+
+      <GeneratorFiltersModal
+        isOpen={isFiltersModalOpen}
+        initialConfig={config}
+        allDraws={allDraws}
+        onClose={() => setIsFiltersModalOpen(false)}
+        onApply={(next) => onChangeConfig(next)}
+      />
     </div>
   );
 };

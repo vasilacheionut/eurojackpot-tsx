@@ -1621,3 +1621,179 @@ export function areNumberListsEqual(
   if (normA.length <= 1) return true;
   return aMode === bMode;
 }
+
+export interface GeneratorActiveRuleChip {
+  key: string;
+  label: string;
+  clear: (cfg: GeneratorConfig) => GeneratorConfig;
+}
+
+export function clearGeneratorFilterRules(cfg: GeneratorConfig): GeneratorConfig {
+  return {
+    ...cfg,
+    piRule: 'any',
+    halfRule: 'any',
+    colorsRule: 'any',
+    euroRule: 'any',
+    minPP: 0,
+    minPI: 0,
+    minIP: 0,
+    minII: 0,
+    l1Min: 0,
+    l1Max: 9,
+    l2Min: 1,
+    l2Max: 49,
+    l3Min: 0,
+    l3Max: 9,
+    minDistinctDigits: 0,
+    maxDistinctDigits: 10,
+    requiredDigits: [],
+    excludedDigits: [],
+    excludeLatest: false,
+    diverseSpread: true,
+  };
+}
+
+export function getGeneratorActiveRuleChips(
+  cfg: GeneratorConfig
+): GeneratorActiveRuleChip[] {
+  const chips: GeneratorActiveRuleChip[] = [];
+
+  if (cfg.piRule !== 'any') {
+    const label =
+      cfg.piRule === 'balanced'
+        ? 'P/I: 2P·3I / 3P·2I'
+        : cfg.piRule === '2p3i'
+        ? 'P/I: 2P·3I'
+        : 'P/I: 3P·2I';
+    chips.push({
+      key: 'piRule',
+      label,
+      clear: (c) => ({ ...c, piRule: 'any' }),
+    });
+  }
+
+  if (cfg.halfRule !== 'any') {
+    chips.push({
+      key: 'halfRule',
+      label: 'Jumătăți: 2+3 / 3+2',
+      clear: (c) => ({ ...c, halfRule: 'any' }),
+    });
+  }
+
+  if (cfg.colorsRule !== 'any') {
+    const label =
+      cfg.colorsRule === '3or4' ? 'Culori: 3–4/4' : `Culori: ${cfg.colorsRule}/4`;
+    chips.push({
+      key: 'colorsRule',
+      label,
+      clear: (c) => ({ ...c, colorsRule: 'any' }),
+    });
+  }
+
+  if ((cfg.minPP || 0) > 0) {
+    chips.push({
+      key: 'minPP',
+      label: `PP ≥ ${cfg.minPP}`,
+      clear: (c) => ({ ...c, minPP: 0 }),
+    });
+  }
+  if ((cfg.minPI || 0) > 0) {
+    chips.push({
+      key: 'minPI',
+      label: `PI ≥ ${cfg.minPI}`,
+      clear: (c) => ({ ...c, minPI: 0 }),
+    });
+  }
+  if ((cfg.minIP || 0) > 0) {
+    chips.push({
+      key: 'minIP',
+      label: `IP ≥ ${cfg.minIP}`,
+      clear: (c) => ({ ...c, minIP: 0 }),
+    });
+  }
+  if ((cfg.minII || 0) > 0) {
+    chips.push({
+      key: 'minII',
+      label: `II ≥ ${cfg.minII}`,
+      clear: (c) => ({ ...c, minII: 0 }),
+    });
+  }
+
+  if (cfg.euroRule !== 'any') {
+    chips.push({
+      key: 'euroRule',
+      label: 'Euro: 1P·1I',
+      clear: (c) => ({ ...c, euroRule: 'any' }),
+    });
+  }
+
+  if (cfg.l1Min > 0 || cfg.l1Max < 9) {
+    chips.push({
+      key: 'l1',
+      label: `L1: ${cfg.l1Min}–${cfg.l1Max}`,
+      clear: (c) => ({ ...c, l1Min: 0, l1Max: 9 }),
+    });
+  }
+
+  if (cfg.l2Min > 1 || cfg.l2Max < 49) {
+    chips.push({
+      key: 'l2',
+      label: `L2: ${cfg.l2Min}–${cfg.l2Max}`,
+      clear: (c) => ({ ...c, l2Min: 1, l2Max: 49 }),
+    });
+  }
+
+  if (cfg.l3Min > 0 || cfg.l3Max < 9) {
+    chips.push({
+      key: 'l3',
+      label: `L3: ${cfg.l3Min}–${cfg.l3Max}`,
+      clear: (c) => ({ ...c, l3Min: 0, l3Max: 9 }),
+    });
+  }
+
+  const minDig = cfg.minDistinctDigits ?? 0;
+  const maxDig = cfg.maxDistinctDigits ?? 10;
+  if (minDig > 0 || maxDig < 10) {
+    chips.push({
+      key: 'distinctDigits',
+      label: `L4 prez.: ${minDig}–${maxDig}`,
+      clear: (c) => ({ ...c, minDistinctDigits: 0, maxDistinctDigits: 10 }),
+    });
+  }
+
+  if ((cfg.requiredDigits?.length ?? 0) > 0) {
+    chips.push({
+      key: 'requiredDigits',
+      label: `Cifre +: ${cfg.requiredDigits.join(',')}`,
+      clear: (c) => ({ ...c, requiredDigits: [] }),
+    });
+  }
+
+  if ((cfg.excludedDigits?.length ?? 0) > 0) {
+    chips.push({
+      key: 'excludedDigits',
+      label: `Cifre −: ${cfg.excludedDigits.join(',')}`,
+      clear: (c) => ({ ...c, excludedDigits: [] }),
+    });
+  }
+
+  if (cfg.excludeLatest) {
+    chips.push({
+      key: 'excludeLatest',
+      label: 'Fără ultima extragere',
+      clear: (c) => ({ ...c, excludeLatest: false }),
+    });
+  }
+
+  if (!cfg.diverseSpread) {
+    chips.push({
+      key: 'diverseSpread',
+      label: 'Diversitate: Oricare',
+      clear: (c) => ({ ...c, diverseSpread: true }),
+    });
+  }
+
+  return chips;
+}
+

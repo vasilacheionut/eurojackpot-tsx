@@ -10,6 +10,7 @@ import {
   areNumberListsEqual,
   buildConfigFromDraw,
   buildOptimalConfigFromHistory,
+  clearGeneratorFilterRules,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_GENERATOR_CONFIG,
   DEMO_DRAW,
@@ -19,6 +20,7 @@ import {
   formatSearchMatchModeLabel,
   generateCombinations,
   getDrawMetrics,
+  getGeneratorActiveRuleChips,
   getSingularDigitCounts,
   matchesAdvancedRules,
   matchesGeneratorFilters,
@@ -515,5 +517,19 @@ describe('Saved Generator Preset Helpers', () => {
     assert.ok(rulesSummary.includes('Bila 1 >= 15'));
     assert.ok(rulesSummary.includes('Euro 2 >= 10'));
     assert.ok(rulesSummary.includes('Conține cifra: 2, 7'));
+
+    const defaultChips = getGeneratorActiveRuleChips(DEFAULT_GENERATOR_CONFIG);
+    assert.deepEqual(
+      defaultChips.map((c) => c.key),
+      ['piRule', 'halfRule', 'colorsRule']
+    );
+    const clearedCfg = clearGeneratorFilterRules({
+      ...DEFAULT_GENERATOR_CONFIG,
+      poolText: '7, 14',
+      excludeLatest: true,
+      requiredDigits: [3],
+    });
+    assert.equal(getGeneratorActiveRuleChips(clearedCfg).length, 0);
+    assert.equal(clearedCfg.poolText, '7, 14');
   });
 });
