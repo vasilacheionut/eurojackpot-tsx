@@ -74,6 +74,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   onResetFilters,
 }) => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(false);
   const [showSavedNumbers, setShowSavedNumbers] = useState(false);
   const [presetNameInput, setPresetNameInput] = useState('');
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
@@ -143,31 +144,71 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   const hasAnyFilterActive =
     selectedYear !== 'all' || searchNumber.trim() !== '' || activeAdvCount > 0;
 
+  const collapsedActiveParts: string[] = [];
+  if (searchedNums.length > 0) {
+    collapsedActiveParts.push(
+      searchedNums.length >= 2
+        ? `${searchedNums.length} nr. (${formatSearchMatchModeLabel(
+            searchedNums.length === 5 && searchMatchMode === 'all' ? 'min5' : searchMatchMode
+          )})`
+        : `Nr. ${searchedNums[0]}`
+    );
+  }
+  if (selectedYear !== 'all') {
+    collapsedActiveParts.push(`An ${selectedYear}`);
+  }
+  if (activeAdvCount > 0) {
+    collapsedActiveParts.push(
+      activeAdvCount === 1 ? '1 filtru' : `${activeAdvCount} filtre`
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {/* Toolbar: Header + Reset | Zone 1: Numere & Liste | Zone 2: An & Filtre */}
-      <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 shadow-xs space-y-3">
-        {/* Top Summary + Global Reset */}
+      {/* Toolbar: Header + Reset + Collapse | Zone 1: Numere & Liste | Zone 2: An & Filtre */}
+      <div
+        className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] shadow-xs ${
+          isToolbarCollapsed ? 'px-4 py-2.5 space-y-1' : 'p-4 space-y-3'
+        }`}
+      >
+        {/* Top Summary + Global Reset + Quick Collapse */}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
           <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono-num whitespace-nowrap">
             Afișate: {filteredDraws.length} din {allDraws.length}
           </span>
 
-          <button
-            type="button"
-            onClick={onResetFilters}
-            title="Resetează numerele căutate, anul și filtrele avansate"
-            className={`sm:order-3 min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              hasAnyFilterActive
-                ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
-                : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
-            }`}
-          >
-            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-            <span>Reset</span>
-          </button>
+          <div className="sm:order-3 flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={onResetFilters}
+              title="Resetează numerele căutate, anul și filtrele avansate"
+              className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                hasAnyFilterActive
+                  ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
+              }`}
+            >
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>Reset</span>
+            </button>
 
-          {newest && oldest && (
+            <button
+              type="button"
+              onClick={() => setIsToolbarCollapsed((v) => !v)}
+              aria-expanded={!isToolbarCollapsed}
+              aria-label={isToolbarCollapsed ? 'Extinde panoul de filtre' : 'Pliază panoul de filtre'}
+              title={isToolbarCollapsed ? 'Extinde panoul' : 'Pliază panoul'}
+              className="min-h-[34px] min-w-[34px] px-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              {isToolbarCollapsed ? (
+                <ChevronDown className="w-4 h-4 shrink-0" />
+              ) : (
+                <ChevronUp className="w-4 h-4 shrink-0" />
+              )}
+            </button>
+          </div>
+
+          {!isToolbarCollapsed && newest && oldest && (
             <span className="w-full sm:w-auto sm:order-2 sm:mr-auto font-mono-num text-slate-500 dark:text-slate-400">
               <span
                 className="text-slate-300 dark:text-slate-600 hidden sm:inline mr-2.5"
@@ -180,8 +221,19 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           )}
         </div>
 
+        {isToolbarCollapsed && collapsedActiveParts.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setIsToolbarCollapsed(false)}
+            className="w-full text-left text-[11px] font-mono-num text-sky-700 dark:text-sky-400 hover:underline truncate cursor-pointer"
+          >
+            Activ: {collapsedActiveParts.join(' · ')}
+          </button>
+        )}
+
         {/* Two cleanly separated functional zones */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-3 lg:gap-5 items-start pt-3 border-t border-slate-100 dark:border-[#22304a]">
+        {!isToolbarCollapsed && (
+          <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-3 lg:gap-5 items-start pt-3 border-t border-slate-100 dark:border-[#22304a]">
           {/* Zone 1: Numere alese (Search + Testare + Liste numere salvate) */}
           <div className="space-y-2.5 min-w-0">
             <div className="relative w-full">
@@ -495,6 +547,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
             )}
           </div>
         </div>
+        )}
       </div>
 
       {/* Loading skeleton */}
