@@ -213,6 +213,18 @@ function compareOp(actual: number, op: FilterOperator, target: number): boolean 
   return op === '<=' ? actual <= target : actual >= target;
 }
 
+export function parseContainsDigits(raw: string): number[] {
+  if (!raw.trim()) return [];
+  const parts = raw.split(/[\s,;]+/);
+  const seen = new Set<number>();
+  for (const part of parts) {
+    if (!/^\d+$/.test(part)) continue;
+    const n = Number(part);
+    if (n >= 0 && n <= 9) seen.add(n);
+  }
+  return Array.from(seen).sort((a, b) => a - b);
+}
+
 export function getActiveRuleEntries(
   rules: AdvancedFilterRules
 ): Array<
@@ -230,16 +242,24 @@ export function getActiveRuleEntries(
   (Object.keys(DEFAULT_ADVANCED_RULES) as AdvancedFilterRuleKey[]).forEach((key) => {
     const rule = rules[key];
     const raw = rule?.val?.trim();
-    if (raw) {
-      const num = Number(raw);
-      if (!Number.isNaN(num)) {
-        const op: FilterOperator =
-          rule.op === '=' || rule.op === '<=' || rule.op === '>='
-            ? rule.op
-            : '>=';
-        const scope: FilterScope = rule.scope === 'all' ? 'all' : 'any';
-        active.push([key, { op, num, scope }]);
+    if (!raw) return;
+
+    if (key === 'containsDigit') {
+      const digits = parseContainsDigits(raw);
+      if (digits.length > 0) {
+        active.push([key, { op: '=', num: digits[0], scope: 'any' }]);
       }
+      return;
+    }
+
+    const num = Number(raw);
+    if (!Number.isNaN(num)) {
+      const op: FilterOperator =
+        rule.op === '=' || rule.op === '<=' || rule.op === '>='
+          ? rule.op
+          : '>=';
+      const scope: FilterScope = rule.scope === 'all' ? 'all' : 'any';
+      active.push([key, { op, num, scope }]);
     }
   });
   return active;
@@ -268,6 +288,10 @@ export function formatAdvancedRuleLabel(
   rule: FilterRule
 ): string {
   const base = RULE_LABELS[key];
+  if (key === 'containsDigit') {
+    const digits = parseContainsDigits(rule.val);
+    return `${base}: ${digits.join(', ')}`;
+  }
   const isLine = key === 'l1' || key === 'l2' || key === 'l3';
   const scopeTag = isLine ? (rule.scope === 'all' ? ' (Toate)' : ' (≥1)') : '';
   return `${base}${scopeTag} ${rule.op} ${rule.val.trim()}`;
@@ -307,7 +331,10 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
     } else if (key === 'distinctDigits') {
       if (!compareOp(m.distinctDigits, op, num)) return false;
     } else if (key === 'containsDigit') {
-      if (num < 0 || num > 9 || m.digitCounts[num] === 0) return false;
+      const digits = parseContainsDigits(rules.containsDigit?.val ?? '');
+      if (digits.length === 0 || !digits.every((d) => m.digitCounts[d] > 0)) {
+        return false;
+      }
     } else {
       if (!compareOp(m[key], op, num)) return false;
     }

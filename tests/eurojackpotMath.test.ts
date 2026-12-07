@@ -117,6 +117,21 @@ describe('matchesAdvancedRules', () => {
       }),
       false
     );
+    // Comma-separated multiple digits
+    assert.equal(
+      matchesAdvancedRules(DEMO_DRAW, {
+        ...DEFAULT_ADVANCED_RULES,
+        containsDigit: { op: '=', val: '0, 2' },
+      }),
+      true
+    );
+    assert.equal(
+      matchesAdvancedRules(DEMO_DRAW, {
+        ...DEFAULT_ADVANCED_RULES,
+        containsDigit: { op: '=', val: '0, 1' },
+      }),
+      false
+    );
   });
 });
 

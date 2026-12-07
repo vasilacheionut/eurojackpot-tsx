@@ -6,6 +6,7 @@ import type { ParityCategory } from '../types/eurojackpot';
 interface DrawCardProps {
   draw: Draw;
   highlightedNumber?: number | null;
+  highlightedNumbers?: number[];
   onSelectNumber?: (num: number) => void;
 }
 
@@ -14,6 +15,7 @@ const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
 export const DrawCard: React.FC<DrawCardProps> = ({
   draw,
   highlightedNumber = null,
+  highlightedNumbers,
   onSelectNumber,
 }) => {
   const m = getDrawMetrics(draw);
@@ -37,7 +39,9 @@ export const DrawCard: React.FC<DrawCardProps> = ({
   const renderMainBall = (num: number, idx: number) => {
     const info = m.mainInfo[idx];
     const meta = PARITY_META[info.category];
-    const isHighlighted = highlightedNumber === num;
+    const isHighlighted =
+      (highlightedNumbers ? highlightedNumbers.includes(num) : false) ||
+      highlightedNumber === num;
     const baseCls = `w-[26px] h-[26px] min-[375px]:w-[30px] min-[375px]:h-[30px] sm:w-8 sm:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[11px] min-[375px]:text-[13px] sm:text-sm select-none transition-transform duration-150 ${meta.bgClass} ${
       isHighlighted
         ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-105'

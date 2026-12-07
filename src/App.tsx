@@ -26,6 +26,7 @@ import {
   generateCombinations,
   matchesAdvancedRules,
   normalizeGeneratorConfig,
+  parsePoolNumbers,
 } from './utils/eurojackpotMath';
 import { ExtrageriTab } from './components/ExtrageriTab';
 import { GeneratorTab } from './components/GeneratorTab';
@@ -448,12 +449,13 @@ export default function App() {
   }, [allDraws]);
 
   const filteredDraws = useMemo(() => {
-    const parsedNum = parseInt(searchNumber, 10);
+    const searchNums = parsePoolNumbers(searchNumber);
     return allDraws.filter((draw) => {
       const matchYear =
         selectedYear === 'all' || String(draw.year) === selectedYear;
       const matchNum =
-        Number.isNaN(parsedNum) || draw.mainNumbers.includes(parsedNum);
+        searchNums.length === 0 ||
+        searchNums.every((n) => draw.mainNumbers.includes(n));
       const matchAdv = matchesAdvancedRules(draw, advancedRules);
       return matchYear && matchNum && matchAdv;
     });

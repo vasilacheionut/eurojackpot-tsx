@@ -8,6 +8,7 @@ import type {
 import {
   formatAdvancedRuleLabel,
   getActiveRuleEntries,
+  parsePoolNumbers,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
 
@@ -50,11 +51,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
 
   const activeEntries = getActiveRuleEntries(advancedRules);
   const activeAdvCount = activeEntries.length;
-  const parsedSearchNum = parseInt(searchNumber, 10);
-  const highlightedNum =
-    !Number.isNaN(parsedSearchNum) && parsedSearchNum >= 1 && parsedSearchNum <= 50
-      ? parsedSearchNum
-      : null;
+  const searchedNums = parsePoolNumbers(searchNumber);
 
   const newest = allDraws[0]?.date;
   const oldest = allDraws[allDraws.length - 1]?.date;
@@ -108,20 +105,30 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
             ))}
           </select>
 
-          <div className="relative flex-1 min-w-[140px] max-w-xs">
+          <div className="relative flex-1 min-w-[160px] max-w-xs">
             <Search
               className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
-              type="number"
-              min={1}
-              max={50}
-              placeholder="Caută nr. (1–50)"
+              type="text"
+              inputMode="text"
+              aria-label="Caută unul sau mai multe numere separate prin virgulă"
+              placeholder="Caută nr. (ex: 7, 23)"
               value={searchNumber}
               onChange={(e) => onNumberChange(e.target.value)}
-              className="w-full min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-3 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="w-full min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             />
+            {searchNumber.trim() !== '' && (
+              <button
+                type="button"
+                onClick={() => onNumberChange('')}
+                aria-label="Șterge numerele căutate"
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#243451] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <button
@@ -198,9 +205,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
               <DrawCard
                 key={draw.date}
                 draw={draw}
-                highlightedNumber={highlightedNum}
+                highlightedNumbers={searchedNums}
                 onSelectNumber={(num) => {
-                  onNumberChange(highlightedNum === num ? '' : String(num));
+                  const next = searchedNums.includes(num)
+                    ? searchedNums.filter((n) => n !== num)
+                    : [...searchedNums, num].sort((a, b) => a - b);
+                  onNumberChange(next.join(', '));
                 }}
               />
             ))}

@@ -10,6 +10,8 @@ import type {
 import {
   DEFAULT_ADVANCED_RULES,
   matchesAdvancedRules,
+  parseContainsDigits,
+  parsePoolNumbers,
 } from '../utils/eurojackpotMath';
 
 interface AdvancedFiltersModalProps {
@@ -40,12 +42,13 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   }, [isOpen, initialRules]);
 
   const baseScopeDraws = useMemo(() => {
-    const parsedNum = parseInt(searchNumber, 10);
+    const searchNums = parsePoolNumbers(searchNumber);
     return allDraws.filter((draw) => {
       const matchYear =
         selectedYear === 'all' || String(draw.year) === selectedYear;
       const matchNum =
-        Number.isNaN(parsedNum) || draw.mainNumbers.includes(parsedNum);
+        searchNums.length === 0 ||
+        searchNums.every((n) => draw.mainNumbers.includes(n));
       return matchYear && matchNum;
     });
   }, [allDraws, selectedYear, searchNumber]);
@@ -81,39 +84,13 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     }));
   };
 
-  const applyPreset = (
-    preset: 'balanced' | 'colors4' | 'compact' | 'euroBalanced'
-  ) => {
-    if (preset === 'balanced') {
-      setDraft({
-        ...DEFAULT_ADVANCED_RULES,
-        culori: { op: '>=', val: '3' },
-        p: { op: '>=', val: '2' },
-        i: { op: '>=', val: '2' },
-        low: { op: '>=', val: '2' },
-        high: { op: '>=', val: '2' },
-      });
-      return;
-    }
-    if (preset === 'colors4') {
-      setDraft({
-        ...DEFAULT_ADVANCED_RULES,
-        culori: { op: '=', val: '4' },
-      });
-      return;
-    }
-    if (preset === 'compact') {
-      setDraft({
-        ...DEFAULT_ADVANCED_RULES,
-        l2: { op: '<=', val: '15', scope: 'all' },
-        l3: { op: '<=', val: '6', scope: 'all' },
-      });
-      return;
-    }
-    setDraft({
-      ...DEFAULT_ADVANCED_RULES,
-      euroP: { op: '=', val: '1' },
-    });
+  const selectedDigits = parseContainsDigits(draft.containsDigit?.val ?? '');
+
+  const toggleDigitFilter = (digit: number) => {
+    const next = selectedDigits.includes(digit)
+      ? selectedDigits.filter((d) => d !== digit)
+      : [...selectedDigits, digit].sort((a, b) => a - b);
+    updateRule('containsDigit', 'val', next.join(', '));
   };
 
   const renderRow = (
@@ -130,14 +107,14 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     return (
       <div
         key={key}
-        className="grid grid-cols-[1fr_4.25rem_4.75rem] items-center gap-2"
+        className="grid grid-cols-[1fr_4rem_4.5rem] items-center gap-2"
       >
-        <div className="space-y-1">
-          <div className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+        <div className="space-y-1 min-w-0">
+          <div className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
             {label}
           </div>
           {hasScope && (
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/80 dark:bg-[#0f172a] border border-slate-200 dark:border-[#2a3b58]">
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/80 dark:bg-[#0b1220] border border-slate-200 dark:border-[#2a3b58]">
               <button
                 type="button"
                 onClick={() => updateRule(key, 'scope', 'any')}
@@ -168,7 +145,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
           aria-label={`Operator ${key}`}
           value={rule.op}
           onChange={(e) => updateRule(key, 'op', e.target.value)}
-          className="min-h-[40px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-xs font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-xs font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
         >
           <option value=">=">&gt;=</option>
           <option value="<=">&lt;=</option>
@@ -182,7 +159,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
           placeholder={placeholder}
           value={rule.val}
           onChange={(e) => updateRule(key, 'val', e.target.value)}
-          className="min-h-[40px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
         />
       </div>
     );
@@ -198,7 +175,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full h-[100dvh] sm:h-auto sm:max-w-lg sm:max-h-[90vh] flex flex-col rounded-none sm:rounded-2xl bg-white dark:bg-[#131c2e] border-0 sm:border sm:border-slate-200 sm:dark:border-[#26354f] shadow-2xl overflow-hidden">
+      <div className="w-full h-[100dvh] sm:h-auto sm:max-w-xl sm:max-h-[90vh] flex flex-col rounded-none sm:rounded-2xl bg-white dark:bg-[#131c2e] border-0 sm:border sm:border-slate-200 sm:dark:border-[#26354f] shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between px-4 sm:px-5 py-3 sm:py-3.5 border-b border-slate-200 dark:border-[#26354f]">
           <div>
@@ -231,113 +208,196 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4">
-          {/* Quick Presets */}
-          <div className="space-y-1.5">
-            <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Preseturi rapide
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => applyPreset('balanced')}
-                className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Tipar echilibrat
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset('colors4')}
-                className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Culori = 4/4
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset('compact')}
-                className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Compacte (L2 ≤ 15)
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset('euroBalanced')}
-                className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Euro 1P · 1I
-              </button>
+        {/* Body — structured like a DrawCard */}
+        <div className="flex-1 p-3.5 sm:p-5 overflow-y-auto">
+          <div className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-4 sm:p-4 space-y-3.5">
+            {/* DrawCard Row 1: P · I and 1–25 · 26–50 */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono-num font-semibold text-slate-500 dark:text-slate-400">
+                <span>P · I (Pare / Impare)</span>
+                <span>1–25 · 26–50 (Jumătăți)</span>
+              </div>
+              {renderRow('p', 'P (Pare, 0–5)', 0, 5, 'ex: 3')}
+              {renderRow('i', 'I (Impare, 0–5)', 0, 5, 'ex: 2')}
+              {renderRow('low', '1–25 (Mici, 0–5)', 0, 5, 'ex: 3')}
+              {renderRow('high', '26–50 (Mari, 0–5)', 0, 5, 'ex: 2')}
+            </div>
+
+            {/* DrawCard Row 2: Culori X/4 · ■ PP ■ PI ■ IP ■ II */}
+            <div className="pt-3 border-t border-slate-200/80 dark:border-[#22304a] space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                <span className="text-blue-600 dark:text-sky-400">
+                  Culori X/4 · Clase paritate 2D
+                </span>
+                <span className="inline-flex items-center gap-1.5" aria-hidden="true">
+                  <span className="w-2 h-2 rounded-[2px] bg-blue-600 inline-block" />
+                  <span className="w-2 h-2 rounded-[2px] bg-emerald-600 inline-block" />
+                  <span className="w-2 h-2 rounded-[2px] bg-purple-600 inline-block" />
+                  <span className="w-2 h-2 rounded-[2px] bg-red-600 inline-block" />
+                </span>
+              </div>
+
+              {renderRow('culori', 'Culori (1–4)', 1, 4, 'ex: 3')}
+              {renderRow(
+                'pp',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-blue-600 inline-block shrink-0" />
+                  <span>PP (Par · Par)</span>
+                </span>,
+                0,
+                5,
+                'ex: 2'
+              )}
+              {renderRow(
+                'pi',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-600 inline-block shrink-0" />
+                  <span>PI (Par · Impar)</span>
+                </span>,
+                0,
+                5,
+                'ex: 2'
+              )}
+              {renderRow(
+                'ip',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-purple-600 inline-block shrink-0" />
+                  <span>IP (Impar · Par)</span>
+                </span>,
+                0,
+                5,
+                'ex: 1'
+              )}
+              {renderRow(
+                'ii',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-red-600 inline-block shrink-0" />
+                  <span>II (Impar · Impar)</span>
+                </span>,
+                0,
+                5,
+                'ex: 1'
+              )}
+            </div>
+
+            {/* DrawCard Matrix Zone: + Euro & Linia 1 (Violet) / Linia 2 (Albastru) / Linia 3 (Portocaliu) */}
+            <div className="pt-3 border-t border-slate-200/80 dark:border-[#22304a] space-y-3">
+              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Bile Euro &amp; Liniile de distanțe (1–3)
+              </div>
+
+              {renderRow(
+                'euroP',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-emerald-600 text-white">
+                    +E
+                  </span>
+                  <span>Euro Pare (0–2)</span>
+                </span>,
+                0,
+                2,
+                '1 = 1P·1I'
+              )}
+
+              {renderRow(
+                'l1',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
+                    L1
+                  </span>
+                  <span>Linia 1 (|c1 − c2|)</span>
+                </span>,
+                0,
+                9,
+                '0–9',
+                true
+              )}
+
+              {renderRow(
+                'l2',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
+                    L2
+                  </span>
+                  <span>Linia 2 (Alăturate)</span>
+                </span>,
+                1,
+                49,
+                '1–49',
+                true
+              )}
+
+              {renderRow(
+                'l3',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
+                    L3
+                  </span>
+                  <span>Linia 3 (Tranziții)</span>
+                </span>,
+                0,
+                9,
+                '0–9',
+                true
+              )}
+            </div>
+
+            {/* DrawCard Row 4: Linia 4 · Cifre 0–9 + Interactive 0–9 Grid */}
+            <div className="pt-3 border-t border-slate-200/80 dark:border-[#22304a] space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-semibold text-slate-600 dark:text-slate-300">
+                  Linia 4 · Cifre 0–9
+                </span>
+                {selectedDigits.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => updateRule('containsDigit', 'val', '')}
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                  >
+                    Resetează cifre
+                  </button>
+                )}
+              </div>
+
+              {renderRow('distinctDigits', 'Prezente (1–10)', 1, 10, 'ex: 6')}
+
+              <div className="space-y-1.5">
+                <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Cifre obligatorii în extragere (apasă pentru selecție):
+                </span>
+                <div className="grid grid-cols-10 gap-1 text-center">
+                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => {
+                    const isSelected = selectedDigits.includes(digit);
+                    return (
+                      <button
+                        key={`filter-d4-${digit}`}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => toggleDigitFilter(digit)}
+                        title={
+                          isSelected
+                            ? `Cifra ${digit} selectată (click pentru eliminare)`
+                            : `Filtrează extragerile care conțin cifra ${digit}`
+                        }
+                        className={`rounded-lg py-1.5 font-mono-num select-none transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-emerald-500/15 border border-emerald-500/50 text-emerald-700 dark:bg-emerald-500/20 dark:border-emerald-500/60 dark:text-emerald-300'
+                            : 'bg-white border border-slate-200 text-slate-500 hover:border-slate-300 dark:bg-[#1a253a]/80 dark:border-[#26354f] dark:text-slate-400 dark:hover:border-slate-600'
+                        }`}
+                      >
+                        <div className="text-[11px] leading-none font-bold">
+                          {digit}
+                        </div>
+                        <div className="text-[10px] leading-tight mt-0.5 font-bold">
+                          {isSelected ? '✓' : '·'}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
-
-          <section className="rounded-xl bg-slate-50 dark:bg-[#1b273d]/70 border border-slate-200 dark:border-[#26354f] p-3.5 space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Culori, Paritate &amp; Jumătăți
-            </h3>
-            {renderRow('culori', 'Culori (1–4)', 1, 4, 'ex: 3')}
-            {renderRow('p', 'P (Pare, 0–5)', 0, 5, 'ex: 2')}
-            {renderRow('i', 'I (Impare, 0–5)', 0, 5, 'ex: 3')}
-            {renderRow('low', '1–25 (Mici, 0–5)', 0, 5, 'ex: 2')}
-            {renderRow('high', '26–50 (Mari, 0–5)', 0, 5, 'ex: 2')}
-            {renderRow('euroP', 'Euro Pare (0–2)', 0, 2, '1 = 1P·1I')}
-          </section>
-
-          <section className="rounded-xl bg-slate-50 dark:bg-[#1b273d]/70 border border-slate-200 dark:border-[#26354f] p-3.5 space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Paritate cifre 2D (0–5 numere)
-            </h3>
-            {renderRow(
-              'pp',
-              <span className="inline-flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-xs bg-blue-600 inline-block" />
-                <span>PP (Par · Par)</span>
-              </span>,
-              0,
-              5,
-              'ex: 1'
-            )}
-            {renderRow(
-              'pi',
-              <span className="inline-flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block" />
-                <span>PI (Par · Impar)</span>
-              </span>,
-              0,
-              5,
-              'ex: 1'
-            )}
-            {renderRow(
-              'ip',
-              <span className="inline-flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-xs bg-purple-600 inline-block" />
-                <span>IP (Impar · Par)</span>
-              </span>,
-              0,
-              5,
-              'ex: 1'
-            )}
-            {renderRow(
-              'ii',
-              <span className="inline-flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-xs bg-red-600 inline-block" />
-                <span>II (Impar · Impar)</span>
-              </span>,
-              0,
-              5,
-              'ex: 1'
-            )}
-          </section>
-
-          <section className="rounded-xl bg-slate-50 dark:bg-[#1b273d]/70 border border-slate-200 dark:border-[#26354f] p-3.5 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Cele 4 linii (distanțe &amp; cifre 0–9)
-            </h3>
-            {renderRow('l1', 'Linia 1 (|c1 − c2|)', 0, 9, '0–9', true)}
-            {renderRow('l2', 'Linia 2 (Alăturate)', 1, 49, '1–49', true)}
-            {renderRow('l3', 'Linia 3 (Tranziții)', 0, 9, '0–9', true)}
-            {renderRow('distinctDigits', 'Linia 4 (Cifre 0–9 prezente)', 1, 10, '1–10')}
-            {renderRow('containsDigit', 'Conține cifra (0–9)', 0, 9, '0–9')}
-          </section>
         </div>
 
         {/* Footer */}
