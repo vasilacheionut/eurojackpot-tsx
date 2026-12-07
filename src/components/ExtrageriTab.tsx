@@ -148,28 +148,16 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
       {/* Toolbar: Header + Reset | Zone 1: Numere & Liste | Zone 2: An & Filtre */}
       <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 shadow-xs space-y-3">
         {/* Top Summary + Global Reset */}
-        <div className="flex items-start sm:items-center justify-between gap-2.5 text-xs">
-          <div className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-medium text-slate-600 dark:text-slate-300">
-            <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono-num whitespace-nowrap">
-              Afișate: {filteredDraws.length} din {allDraws.length}
-            </span>
-            {newest && oldest && (
-              <>
-                <span className="text-slate-300 dark:text-slate-600 hidden sm:inline" aria-hidden="true">
-                  ·
-                </span>
-                <span className="font-mono-num text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                  Interval: {newest} → {oldest}
-                </span>
-              </>
-            )}
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+          <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono-num whitespace-nowrap">
+            Afișate: {filteredDraws.length} din {allDraws.length}
+          </span>
 
           <button
             type="button"
             onClick={onResetFilters}
             title="Resetează numerele căutate, anul și filtrele avansate"
-            className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`sm:order-3 min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               hasAnyFilterActive
                 ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
                 : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
@@ -178,6 +166,18 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
             <RotateCcw className="w-3.5 h-3.5 shrink-0" />
             <span>Reset</span>
           </button>
+
+          {newest && oldest && (
+            <span className="w-full sm:w-auto sm:order-2 sm:mr-auto font-mono-num text-slate-500 dark:text-slate-400">
+              <span
+                className="text-slate-300 dark:text-slate-600 hidden sm:inline mr-2.5"
+                aria-hidden="true"
+              >
+                ·
+              </span>
+              Interval: {newest} → {oldest}
+            </span>
+          )}
         </div>
 
         {/* Two cleanly separated functional zones */}
