@@ -222,20 +222,32 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
           </button>
         </div>
 
-        {/* Body — 5 cleanly separated DrawCard-aligned groups */}
+        {/* Body — 6 cleanly separated DrawCard-aligned groups */}
         <div className="flex-1 p-3.5 sm:p-5 overflow-y-auto space-y-3">
-          {/* Group 1: Paritate & Jumătăți (DrawCard row 1) */}
+          {/* Group 1a: Paritate (P · I) */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
               <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                Paritate &amp; Jumătăți
+                Paritate
               </span>
               <span className="font-mono-num text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                P · I · 1–25 / 26–50
+                P · I
               </span>
             </div>
             {renderRow('p', 'P (Pare, 0–5)', 0, 5, 'ex: 3')}
             {renderRow('i', 'I (Impare, 0–5)', 0, 5, 'ex: 2')}
+          </section>
+
+          {/* Group 1b: Jumătăți (1–25 / 26–50) */}
+          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+              <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                Jumătăți
+              </span>
+              <span className="font-mono-num text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                1–25 / 26–50
+              </span>
+            </div>
             {renderRow('low', '1–25 (Mici, 0–5)', 0, 5, 'ex: 3')}
             {renderRow('high', '26–50 (Mari, 0–5)', 0, 5, 'ex: 2')}
           </section>
@@ -380,16 +392,18 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 12,
                 'ex: 10'
               )}
-              {renderRow(
-                'euroP',
-                <span className="inline-flex items-center gap-2">
-                  {euroBadge('+E')}
-                  <span>Euro Pare (0–2)</span>
-                </span>,
-                0,
-                2,
-                '0–2'
-              )}
+              <div className="pt-2.5 border-t border-slate-200/80 dark:border-[#22304a]">
+                {renderRow(
+                  'euroP',
+                  <span className="inline-flex items-center gap-2">
+                    {euroBadge('+E')}
+                    <span>Euro Pare (0–2)</span>
+                  </span>,
+                  0,
+                  2,
+                  '0–2'
+                )}
+              </div>
             </div>
           </section>
 
