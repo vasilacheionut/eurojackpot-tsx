@@ -22,7 +22,9 @@ import {
   formatSearchMatchModeLabel,
   generateCombinations,
   getDrawMetrics,
+  getEffectiveGeneratorDigitRules,
   getGeneratorActiveRuleChips,
+  getGeneratorDigitBounds,
   getSingularDigitCounts,
   matchesAdvancedRules,
   matchesGeneratorFilters,
@@ -31,6 +33,7 @@ import {
   normalizeGeneratorConfig,
   parsePoolNumbers,
   runHistoricalBacktest,
+  setGeneratorDigitRule,
   summarizeAdvancedRules,
   summarizeGeneratorConfig,
   summarizeGeneratorFilterRules,
@@ -552,5 +555,60 @@ describe('Saved Generator Preset Helpers', () => {
     assert.equal(areGeneratorFilterRulesEqual(appliedOnlyFilters, activeCfg), true);
     assert.ok(summarizeGeneratorFilterRules(activeCfg).includes('P/I: 2P·3I / 3P·2I'));
     assert.equal(summarizeGeneratorFilterRules(DEFAULT_GENERATOR_CONFIG), 'Fără filtre active');
+  });
+
+  it('evaluates and solves per-digit repetition bounds (digit0..digit9 and generator digitRules)', () => {
+    // 04.12.2026 example: [16, 22, 23, 42, 49] -> digits: 1x1, 2x4, 3x1, 4x2, 6x1, 9x1, and 0/5/7/8 = 0
+    const sampleDraw: Draw = {
+      year: 2026,
+      date: '04.12.2026',
+      mainNumbers: [16, 22, 23, 42, 49],
+      euroNumbers: [1, 5],
+    };
+
+    assert.equal(
+      matchesAdvancedRules(sampleDraw, {
+        ...DEFAULT_ADVANCED_RULES,
+        digit2: { op: '=', val: '4' },
+        digit4: { op: '>=', val: '2' },
+        digit5: { op: '=', val: '0' },
+      }),
+      true
+    );
+    assert.equal(
+      matchesAdvancedRules(sampleDraw, {
+        ...DEFAULT_ADVANCED_RULES,
+        digit2: { op: '>=', val: '5' },
+      }),
+      false
+    );
+
+    let cfg = setGeneratorDigitRule(DEFAULT_GENERATOR_CONFIG, 2, { op: '=', count: 4 });
+    cfg = setGeneratorDigitRule(cfg, 5, { op: '=', count: 0 });
+    cfg = { ...cfg, count: 3 };
+
+    const eff = getEffectiveGeneratorDigitRules(cfg);
+    assert.deepEqual(eff[2], { op: '=', count: 4 });
+    assert.deepEqual(eff[5], { op: '=', count: 0 });
+
+    const bounds = getGeneratorDigitBounds(cfg);
+    assert.equal(bounds.minOcc[2], 4);
+    assert.equal(bounds.maxOcc[2], 4);
+    assert.equal(bounds.minOcc[5], 0);
+    assert.equal(bounds.maxOcc[5], 0);
+
+    const chips = getGeneratorActiveRuleChips(cfg);
+    assert.ok(chips.some((c) => c.key === 'digit_2' && c.label === 'Cifra 2 = 4'));
+    assert.ok(chips.some((c) => c.key === 'digit_5' && c.label === 'Cifra 5 = 0'));
+
+    const { combos, relaxedCount } = generateCombinations(cfg, [DEMO_DRAW]);
+    assert.equal(combos.length, 3);
+    assert.equal(relaxedCount, 0);
+    for (const c of combos) {
+      assert.equal(matchesGeneratorFilters(c.mainNumbers, cfg), true);
+      const { digitCounts } = getSingularDigitCounts(c.mainNumbers);
+      assert.equal(digitCounts[2], 4);
+      assert.equal(digitCounts[5], 0);
+    }
   });
 });

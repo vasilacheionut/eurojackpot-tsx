@@ -12,6 +12,7 @@ import type {
   ColorsRule,
   Draw,
   EuroRule,
+  FilterOperator,
   GeneratorConfig,
   HalfRule,
   PIRule,
@@ -24,8 +25,11 @@ import {
   clearGeneratorFilterRules,
   countHistoricalMatches,
   formatPresetDefaultName,
+  getEffectiveGeneratorDigitRules,
   getGeneratorActiveRuleChips,
+  getGeneratorDigitBounds,
   PARITY_META,
+  setGeneratorDigitRule,
   summarizeGeneratorFilterRules,
 } from '../utils/eurojackpotMath';
 
@@ -97,6 +101,11 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
     (draft.minIP || 0) +
     (draft.minII || 0);
 
+  const digitBounds = getGeneratorDigitBounds(draft);
+  const hasContradictoryDigits = digitBounds.minOcc.some(
+    (min, d) => min > digitBounds.maxOcc[d]
+  );
+
   const hasInvalidRanges =
     draft.l1Min > draft.l1Max ||
     draft.l2Min > draft.l2Max ||
@@ -139,22 +148,20 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
     else setDraft((p) => ({ ...p, minII: val }));
   };
 
-  const cycleSingularDigit = (digit: number) => {
-    const req = new Set(draft.requiredDigits ?? []);
-    const exc = new Set(draft.excludedDigits ?? []);
-    if (!req.has(digit) && !exc.has(digit)) {
-      req.add(digit);
-    } else if (req.has(digit)) {
-      req.delete(digit);
-      exc.add(digit);
+  const effectiveDigitRules = getEffectiveGeneratorDigitRules(draft);
+  const activeDigitNumbers = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) =>
+    Boolean(effectiveDigitRules[d])
+  );
+
+  const cycleDigitFilter = (digit: number) => {
+    const current = effectiveDigitRules[digit];
+    if (!current) {
+      setDraft((p) => setGeneratorDigitRule(p, digit, { op: '>=', count: 1 }));
+    } else if (current.op === '>=' && current.count === 1) {
+      setDraft((p) => setGeneratorDigitRule(p, digit, { op: '=', count: 0 }));
     } else {
-      exc.delete(digit);
+      setDraft((p) => setGeneratorDigitRule(p, digit, null));
     }
-    setDraft((p) => ({
-      ...p,
-      requiredDigits: Array.from(req).sort((a, b) => a - b),
-      excludedDigits: Array.from(exc).sort((a, b) => a - b),
-    }));
   };
 
   const euroBadge = (text: string) => (
@@ -187,7 +194,10 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
               Acoperire în istoric:{' '}
               <span
                 className={`font-mono-num font-bold ${
-                  minClassSum > 5 || hasInvalidRanges || liveMatchCount === 0
+                  minClassSum > 5 ||
+                  hasInvalidRanges ||
+                  hasContradictoryDigits ||
+                  liveMatchCount === 0
                     ? 'text-amber-600 dark:text-amber-400'
                     : 'text-emerald-600 dark:text-emerald-400'
                 }`}
@@ -400,6 +410,11 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
           {hasInvalidRanges && (
             <div className="rounded-xl border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
               Un interval Min–Max de pe Linia 1–4 are Min mai mare decât Max.
+            </div>
+          )}
+          {hasContradictoryDigits && (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+              Regulile pe cifrele 0–9 conțin o contradicție (minimul depășește maximul).
             </div>
           )}
 
@@ -645,14 +660,13 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
             </div>
           </section>
 
-          {/* Group 5: Linia 4 · Cifre 0–9 */}
+          {/* Group 5: Linia 4 · Cifre 0–9 + Compact Per-Digit Repetition Filters */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span className="font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Linia 4 · Cifre 0–9
               </span>
-              {((draft.requiredDigits?.length ?? 0) > 0 ||
-                (draft.excludedDigits?.length ?? 0) > 0) && (
+              {activeDigitNumbers.length > 0 && (
                 <button
                   type="button"
                   onClick={() =>
@@ -660,6 +674,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                       ...p,
                       requiredDigits: [],
                       excludedDigits: [],
+                      digitRules: {},
                     }))
                   }
                   className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
@@ -703,42 +718,116 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Cifre obligatorii / excluse (Verde = obligatorie · Roșu = exclusă):
+                Cifre 0–9 și repetări (apasă: Activ ≥1 · Exclus =0 · Neutru):
               </span>
               <div className="grid grid-cols-10 gap-1 text-center">
                 {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => {
-                  const isReq = draft.requiredDigits?.includes(digit);
-                  const isExc = draft.excludedDigits?.includes(digit);
+                  const rule = effectiveDigitRules[digit];
+                  const isSelected = Boolean(rule);
+                  const isZeroRule =
+                    Boolean(rule) &&
+                    (rule!.op === '=' || rule!.op === '<=') &&
+                    rule!.count === 0;
+                  const opSymbol =
+                    rule?.op === '=' ? '=' : rule?.op === '<=' ? '≤' : '≥';
                   return (
                     <button
                       key={`gen-modal-d4-${digit}`}
                       type="button"
-                      onClick={() => cycleSingularDigit(digit)}
+                      aria-pressed={isSelected}
+                      onClick={() => cycleDigitFilter(digit)}
                       title={
-                        isReq
-                          ? `Cifra ${digit}: Obligatorie (click pentru Exclusă)`
-                          : isExc
-                          ? `Cifra ${digit}: Exclusă (click pentru Neutră)`
-                          : `Cifra ${digit}: Neutră (click pentru Obligatorie)`
+                        isSelected
+                          ? `Cifra ${digit} (${opSymbol}${rule!.count}) — apasă pentru următorul mod`
+                          : `Cifra ${digit}: Neutră (apasă pentru ≥1)`
                       }
                       className={`rounded-lg py-1.5 font-mono-num select-none transition-colors cursor-pointer ${
-                        isReq
+                        isZeroRule
+                          ? 'bg-red-600/15 border border-red-500/50 text-red-600 dark:text-red-400'
+                          : isSelected
                           ? 'bg-emerald-500/15 border border-emerald-500/50 text-emerald-700 dark:bg-emerald-500/20 dark:border-emerald-500/60 dark:text-emerald-300'
-                          : isExc
-                          ? 'bg-red-600/15 border border-red-500/50 text-red-600 dark:text-red-400 line-through'
                           : 'bg-white border border-slate-200 text-slate-500 hover:border-slate-300 dark:bg-[#1a253a]/80 dark:border-[#26354f] dark:text-slate-400 dark:hover:border-slate-600'
                       }`}
                     >
                       <div className="text-[11px] leading-none font-bold">{digit}</div>
-                      <div className="text-[10px] leading-tight mt-0.5 font-bold">
-                        {isReq ? '✓' : isExc ? '×' : '·'}
+                      <div className="text-[9px] leading-tight mt-0.5 font-bold">
+                        {isSelected ? `${opSymbol}${rule!.count}` : '·'}
                       </div>
                     </button>
                   );
                 })}
               </div>
+
+              {activeDigitNumbers.length > 0 && (
+                <div className="pt-2 border-t border-slate-200/80 dark:border-[#22304a] space-y-2">
+                  {activeDigitNumbers.map((digit) => {
+                    const rule = effectiveDigitRules[digit]!;
+                    return (
+                      <div
+                        key={`gen-digit-repeat-row-${digit}`}
+                        className="grid grid-cols-[1fr_3.75rem_4rem_2rem] items-center gap-1.5"
+                      >
+                        <div className="inline-flex items-center gap-2 min-w-0 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+                          <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">
+                            C{digit}
+                          </span>
+                          <span className="truncate">Cifra {digit} (0–10)</span>
+                        </div>
+
+                        <select
+                          aria-label={`Operator Cifra ${digit}`}
+                          value={rule.op}
+                          onChange={(e) =>
+                            setDraft((p) =>
+                              setGeneratorDigitRule(p, digit, {
+                                op: e.target.value as FilterOperator,
+                                count: rule.count,
+                              })
+                            )
+                          }
+                          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-1.5 text-xs font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                        >
+                          <option value=">=">&gt;=</option>
+                          <option value="<=">&lt;=</option>
+                          <option value="=">=</option>
+                        </select>
+
+                        <input
+                          type="number"
+                          min={0}
+                          max={10}
+                          placeholder="0–10"
+                          aria-label={`Repetări Cifra ${digit}`}
+                          value={rule.count}
+                          onChange={(e) =>
+                            setDraft((p) =>
+                              setGeneratorDigitRule(p, digit, {
+                                op: rule.op,
+                                count: clampInt(e.target.value, 0, 10, 0),
+                              })
+                            )
+                          }
+                          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center text-xs font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraft((p) => setGeneratorDigitRule(p, digit, null))
+                          }
+                          aria-label={`Elimină filtru Cifra ${digit}`}
+                          title={`Elimină filtrul pentru cifra ${digit}`}
+                          className="min-h-[38px] rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </section>
 

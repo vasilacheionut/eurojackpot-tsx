@@ -22,18 +22,19 @@ import type {
   Draw,
   GeneratorConfig,
   SavedGeneratorFilterPreset,
-  SavedGeneratorPreset,
+  SavedNumberListPreset,
 } from '../types/eurojackpot';
 import {
   analyzeGeneratedBatch,
   analyzeNumber,
   areGeneratorConfigsEqual,
+  areNumberListsEqual,
   countHistoricalMatches,
   DEFAULT_GENERATOR_CONFIG,
   formatPresetDefaultName,
+  formatSearchMatchModeLabel,
   getGeneratorActiveRuleChips,
   getSuggestedPool,
-  normalizeGeneratorConfig,
   PARITY_META,
   parsePoolNumbers,
   runHistoricalBacktest,
@@ -45,15 +46,16 @@ import { GeneratorFiltersModal } from './GeneratorFiltersModal';
 interface GeneratorTabProps {
   allDraws: Draw[];
   config: GeneratorConfig;
-  savedPresets: SavedGeneratorPreset[];
+  savedNumberPresets: SavedNumberListPreset[];
   savedFilterPresets: SavedGeneratorFilterPreset[];
   generatedCombos: Draw[];
   lockedIndices: Record<number, Draw>;
   statusMessage: string;
   onChangeConfig: (next: GeneratorConfig) => void;
-  onSavePreset: (name: string) => void;
-  onDeletePreset: (id: string) => void;
-  onRenamePreset: (id: string, name: string) => void;
+  onSaveNumberPreset: (name: string, numbers: number[]) => void;
+  onLoadNumberPreset: (preset: SavedNumberListPreset) => void;
+  onDeleteNumberPreset: (id: string) => void;
+  onRenameNumberPreset: (id: string, name: string) => void;
   onSaveFilterPreset: (name: string, config: GeneratorConfig) => void;
   onDeleteFilterPreset: (id: string) => void;
   onRenameFilterPreset: (id: string, name: string) => void;
@@ -65,15 +67,16 @@ interface GeneratorTabProps {
 export const GeneratorTab: React.FC<GeneratorTabProps> = ({
   allDraws,
   config,
-  savedPresets,
+  savedNumberPresets,
   savedFilterPresets,
   generatedCombos,
   lockedIndices,
   statusMessage,
   onChangeConfig,
-  onSavePreset,
-  onDeletePreset,
-  onRenamePreset,
+  onSaveNumberPreset,
+  onLoadNumberPreset,
+  onDeleteNumberPreset,
+  onRenameNumberPreset,
   onSaveFilterPreset,
   onDeleteFilterPreset,
   onRenameFilterPreset,
@@ -223,18 +226,19 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
 
   const handleSaveCurrentPreset = (e: React.FormEvent) => {
     e.preventDefault();
-    onSavePreset(presetNameInput);
+    if (selectedPool.length === 0) return;
+    onSaveNumberPreset(presetNameInput, selectedPool);
     setPresetNameInput('');
     flashPresetFeedback('Listă salvată');
   };
 
-  const handleLoadSavedPreset = (preset: SavedGeneratorPreset) => {
-    onChangeConfig(normalizeGeneratorConfig(preset.config));
+  const handleLoadSavedPreset = (preset: SavedNumberListPreset) => {
+    onLoadNumberPreset(preset);
     flashPresetFeedback(`Încărcat: ${preset.name}`);
   };
 
   const handleCommitRename = (id: string) => {
-    onRenamePreset(id, editingPresetName);
+    onRenameNumberPreset(id, editingPresetName);
     setEditingPresetId(null);
     setEditingPresetName('');
   };
@@ -428,8 +432,47 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
               )}
             </div>
 
-            {/* Zone 2: Numere fixe (1–4) / Bază reducere (5+) + Liste setări salvate */}
+            {/* Zone 2: Liste numere salvate (header above input) + Numere fixe (1–4) / Bază reducere (5+) + Expanded Implicit & list below */}
             <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-[#22304a]">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSavedPresets((v) => !v)}
+                  aria-expanded={showSavedPresets}
+                  className="min-h-[34px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                >
+                  <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Liste numere salvate{' '}
+                    <span className="font-mono-num text-slate-500 dark:text-slate-400">
+                      ({savedNumberPresets.length})
+                    </span>
+                  </span>
+                  {showSavedPresets ? (
+                    <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                </button>
+
+                <div className="flex items-center gap-2">
+                  {presetFeedback && (
+                    <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
+                      {presetFeedback}
+                    </span>
+                  )}
+                  {!showSavedPresets && selectedPool.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSavedPresets(true)}
+                      className="min-h-[30px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Salvează lista
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="gen-pool-input"
@@ -552,181 +595,153 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                 </div>
               )}
 
-              {/* Collapsible Saved Generator Lists — matching Liste numere salvate & Liste filtre salvate */}
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowSavedPresets((v) => !v)}
-                    aria-expanded={showSavedPresets}
-                    className="min-h-[34px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
-                  >
-                    <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      Liste setări salvate{' '}
-                      <span className="font-mono-num text-slate-500 dark:text-slate-400">
-                        ({savedPresets.length})
-                      </span>
-                    </span>
-                    {showSavedPresets ? (
-                      <ChevronUp className="w-3.5 h-3.5 shrink-0" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                    )}
-                  </button>
+              {/* Expanded Saved Number Lists (Implicit + Salvează directly below Numere fixe) */}
+              {showSavedPresets && (
+                <div className="space-y-2 pt-1">
+                  <form onSubmit={handleSaveCurrentPreset} className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={presetNameInput}
+                      onChange={(e) => setPresetNameInput(e.target.value)}
+                      aria-label="Nume listă numere"
+                      placeholder={`Implicit: ${defaultPresetNameHint}`}
+                      className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={selectedPool.length === 0}
+                      title={
+                        selectedPool.length === 0
+                          ? 'Introdu cel puțin 1 număr în casetă'
+                          : 'Salvează numerele selectate într-o listă reutilizabilă'
+                      }
+                      className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                      <span>Salvează</span>
+                    </button>
+                  </form>
 
-                  <div className="flex items-center gap-2">
-                    {presetFeedback && (
-                      <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
-                        {presetFeedback}
-                      </span>
-                    )}
-                    {!showSavedPresets && (
-                      <button
-                        type="button"
-                        onClick={() => setShowSavedPresets(true)}
-                        className="min-h-[30px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        Salvează lista
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  {savedNumberPresets.length === 0 ? (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Nu ai liste salvate încă. Introdu numere în casetă și apasă Salvează.
+                    </p>
+                  ) : (
+                    <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-[#22304a] border-t border-slate-100 dark:border-[#22304a]">
+                      {savedNumberPresets.map((preset) => {
+                        const isCurrent = areNumberListsEqual(
+                          selectedPool,
+                          'all',
+                          preset.numbers,
+                          'all'
+                        );
+                        const isEditing = editingPresetId === preset.id;
 
-                {showSavedPresets && (
-                  <div className="space-y-2 pt-1">
-                    <form onSubmit={handleSaveCurrentPreset} className="flex items-center gap-1.5">
-                      <input
-                        type="text"
-                        value={presetNameInput}
-                        onChange={(e) => setPresetNameInput(e.target.value)}
-                        aria-label="Nume listă setări generator"
-                        placeholder={`Implicit: ${defaultPresetNameHint}`}
-                        className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                      />
-                      <button
-                        type="submit"
-                        title="Salvează setările curente într-o listă reutilizabilă"
-                        className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
-                        <span>Salvează</span>
-                      </button>
-                    </form>
+                        return (
+                          <div
+                            key={preset.id}
+                            className="py-1.5 flex items-center justify-between gap-2"
+                          >
+                            {isEditing ? (
+                              <div className="flex-1 min-w-0 flex items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  value={editingPresetName}
+                                  onChange={(e) => setEditingPresetName(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleCommitRename(preset.id);
+                                    } else if (e.key === 'Escape') {
+                                      setEditingPresetId(null);
+                                    }
+                                  }}
+                                  aria-label="Redenumește lista"
+                                  placeholder={defaultPresetNameHint}
+                                  autoFocus
+                                  className="min-w-0 flex-1 min-h-[34px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-sky-500 px-2 text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleCommitRename(preset.id)}
+                                  aria-label="Confirmă redenumirea"
+                                  className="min-h-[34px] min-w-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center justify-center shrink-0 cursor-pointer"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingPresetId(null)}
+                                  aria-label="Anulează redenumirea"
+                                  className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-100 dark:bg-[#1b273d] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleLoadSavedPreset(preset)}
+                                  title="Apasă pentru a încărca această listă de numere"
+                                  className="flex-1 min-w-0 text-left py-0.5 rounded-lg hover:bg-slate-50 dark:hover:bg-[#1b273d]/60 px-1.5 -mx-1.5 transition-colors cursor-pointer"
+                                >
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span
+                                      className={`text-xs font-semibold truncate ${
+                                        isCurrent
+                                          ? 'text-blue-600 dark:text-sky-400'
+                                          : 'text-slate-800 dark:text-slate-100'
+                                      }`}
+                                    >
+                                      {preset.name}
+                                    </span>
+                                    {isCurrent && (
+                                      <span className="text-[10px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
+                                        · Activ
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    {preset.numbers.length} nr. ({preset.numbers.join(', ')})
+                                    {preset.numbers.length >= 2 &&
+                                      preset.matchMode !== 'all' &&
+                                      ` · ${formatSearchMatchModeLabel(preset.matchMode)}`}
+                                  </div>
+                                </button>
 
-                    {savedPresets.length === 0 ? (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Nu ai liste de setări salvate încă. Configurează filtrele și apasă Salvează.
-                      </p>
-                    ) : (
-                      <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-[#22304a] border-t border-slate-100 dark:border-[#22304a]">
-                        {savedPresets.map((preset) => {
-                          const isCurrent = areGeneratorConfigsEqual(config, preset.config);
-                          const isEditing = editingPresetId === preset.id;
-
-                          return (
-                            <div
-                              key={preset.id}
-                              className="py-1.5 flex items-center justify-between gap-2"
-                            >
-                              {isEditing ? (
-                                <div className="flex-1 min-w-0 flex items-center gap-1.5">
-                                  <input
-                                    type="text"
-                                    value={editingPresetName}
-                                    onChange={(e) => setEditingPresetName(e.target.value)}
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter') {
-                                        e.preventDefault();
-                                        handleCommitRename(preset.id);
-                                      } else if (e.key === 'Escape') {
-                                        setEditingPresetId(null);
-                                      }
-                                    }}
-                                    aria-label="Redenumește lista"
-                                    placeholder={defaultPresetNameHint}
-                                    autoFocus
-                                    className="min-w-0 flex-1 min-h-[34px] rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-sky-500 px-2 text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none"
-                                  />
+                                <div className="flex items-center gap-0.5 shrink-0">
                                   <button
                                     type="button"
-                                    onClick={() => handleCommitRename(preset.id)}
-                                    aria-label="Confirmă redenumirea"
-                                    className="min-h-[34px] min-w-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center justify-center shrink-0 cursor-pointer"
+                                    onClick={() => {
+                                      setEditingPresetId(preset.id);
+                                      setEditingPresetName(preset.name);
+                                    }}
+                                    aria-label={`Redenumește ${preset.name}`}
+                                    title="Redenumește lista"
+                                    className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1b273d] inline-flex items-center justify-center transition-colors cursor-pointer"
                                   >
-                                    <Check className="w-3.5 h-3.5" />
+                                    <Pencil className="w-3.5 h-3.5" />
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => setEditingPresetId(null)}
-                                    aria-label="Anulează redenumirea"
-                                    className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-100 dark:bg-[#1b273d] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 cursor-pointer"
+                                    onClick={() => onDeleteNumberPreset(preset.id)}
+                                    aria-label={`Șterge ${preset.name}`}
+                                    title="Șterge lista"
+                                    className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center transition-colors cursor-pointer"
                                   >
-                                    <X className="w-3.5 h-3.5" />
+                                    <Trash2 className="w-3.5 h-3.5" />
                                   </button>
                                 </div>
-                              ) : (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleLoadSavedPreset(preset)}
-                                    title="Apasă pentru a reutiliza aceste setări"
-                                    className="flex-1 min-w-0 text-left py-0.5 rounded-lg hover:bg-slate-50 dark:hover:bg-[#1b273d]/60 px-1.5 -mx-1.5 transition-colors cursor-pointer"
-                                  >
-                                    <div className="flex items-center gap-1.5 min-w-0">
-                                      <span
-                                        className={`text-xs font-semibold truncate ${
-                                          isCurrent
-                                            ? 'text-blue-600 dark:text-sky-400'
-                                            : 'text-slate-800 dark:text-slate-100'
-                                        }`}
-                                      >
-                                        {preset.name}
-                                      </span>
-                                      {isCurrent && (
-                                        <span className="text-[10px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
-                                          · Activ
-                                        </span>
-                                      )}
-                                    </div>
-                                    <div className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                      {summarizeGeneratorConfig(preset.config)}
-                                    </div>
-                                  </button>
-
-                                  <div className="flex items-center gap-0.5 shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setEditingPresetId(preset.id);
-                                        setEditingPresetName(preset.name);
-                                      }}
-                                      aria-label={`Redenumește ${preset.name}`}
-                                      title="Redenumește lista"
-                                      className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1b273d] inline-flex items-center justify-center transition-colors cursor-pointer"
-                                    >
-                                      <Pencil className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => onDeletePreset(preset.id)}
-                                      aria-label={`Șterge ${preset.name}`}
-                                      title="Șterge lista"
-                                      className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center transition-colors cursor-pointer"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}

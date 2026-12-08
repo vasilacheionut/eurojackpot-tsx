@@ -322,8 +322,49 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
               )}
             </div>
 
-            {/* Zone 2: Numere alese (Search + Testare + Liste numere salvate) */}
+            {/* Zone 2: Liste numere salvate + Caută nr. + Testare */}
             <div className="space-y-2.5 min-w-0 pt-3 border-t border-slate-100 dark:border-[#22304a] lg:pt-0 lg:border-t-0 lg:border-l lg:border-slate-100 lg:dark:border-[#22304a] lg:pl-5">
+              {/* Saved Number Lists Header (always accessible, expands Implicit + list below Caută nr.) */}
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSavedNumbers((v) => !v)}
+                  aria-expanded={showSavedNumbers}
+                  className="min-h-[34px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                >
+                  <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Liste numere salvate{' '}
+                    <span className="font-mono-num text-slate-500 dark:text-slate-400">
+                      ({savedNumberPresets.length})
+                    </span>
+                  </span>
+                  {showSavedNumbers ? (
+                    <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                </button>
+
+                <div className="flex items-center gap-2">
+                  {presetFeedback && (
+                    <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
+                      {presetFeedback}
+                    </span>
+                  )}
+                  {!showSavedNumbers && searchedNums.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSavedNumbers(true)}
+                      className="min-h-[30px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Salvează lista
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Caută nr. — always visible, positioned directly above Implicit */}
               <div className="relative w-full">
                 <Search
                   className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -385,79 +426,39 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 </div>
               )}
 
-              {/* Saved Number Lists (Save / Reuse / Rename / Delete) */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowSavedNumbers((v) => !v)}
-                    aria-expanded={showSavedNumbers}
-                    className="min-h-[34px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
-                  >
-                    <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      Liste numere salvate{' '}
-                      <span className="font-mono-num text-slate-500 dark:text-slate-400">
-                        ({savedNumberPresets.length})
-                      </span>
-                    </span>
-                    {showSavedNumbers ? (
-                      <ChevronUp className="w-3.5 h-3.5 shrink-0" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                    )}
-                  </button>
+              {/* Expanded Saved Number Lists (Implicit + Salvează directly below Caută nr.) */}
+              {showSavedNumbers && (
+                <div className="space-y-2 pt-1">
+                  <form onSubmit={handleSaveCurrentNumbers} className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={presetNameInput}
+                      onChange={(e) => setPresetNameInput(e.target.value)}
+                      aria-label="Nume listă numere"
+                      placeholder={`Implicit: ${defaultPresetNameHint}`}
+                      className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={searchedNums.length === 0}
+                      title={
+                        searchedNums.length === 0
+                          ? 'Introdu cel puțin 1 număr în caseta de căutare'
+                          : 'Salvează numerele selectate într-o listă reutilizabilă'
+                      }
+                      className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                      <span>Salvează</span>
+                    </button>
+                  </form>
 
-                  <div className="flex items-center gap-2">
-                    {presetFeedback && (
-                      <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
-                        {presetFeedback}
-                      </span>
-                    )}
-                    {!showSavedNumbers && searchedNums.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowSavedNumbers(true)}
-                        className="min-h-[30px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        Salvează lista
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {showSavedNumbers && (
-                  <div className="space-y-2 pt-1">
-                    <form onSubmit={handleSaveCurrentNumbers} className="flex items-center gap-1.5">
-                      <input
-                        type="text"
-                        value={presetNameInput}
-                        onChange={(e) => setPresetNameInput(e.target.value)}
-                        aria-label="Nume listă numere"
-                        placeholder={`Implicit: ${defaultPresetNameHint}`}
-                        className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                      />
-                      <button
-                        type="submit"
-                        disabled={searchedNums.length === 0}
-                        title={
-                          searchedNums.length === 0
-                            ? 'Introdu cel puțin 1 număr în caseta de căutare'
-                            : 'Salvează numerele selectate într-o listă reutilizabilă'
-                        }
-                        className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
-                        <span>Salvează</span>
-                      </button>
-                    </form>
-
-                    {savedNumberPresets.length === 0 ? (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Nu ai liste salvate încă. Introdu numere în casetă și apasă Salvează.
-                      </p>
-                    ) : (
-                      <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-[#22304a] border-t border-slate-100 dark:border-[#22304a]">
+                  {savedNumberPresets.length === 0 ? (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Nu ai liste salvate încă. Introdu numere în casetă și apasă Salvează.
+                    </p>
+                  ) : (
+                    <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-[#22304a] border-t border-slate-100 dark:border-[#22304a]">
                         {savedNumberPresets.map((preset) => {
                           const effectiveMode =
                             searchedNums.length === 5 && searchMatchMode === 'all'
@@ -580,10 +581,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                           );
                         })}
                       </div>
-                    )}
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}

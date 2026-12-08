@@ -12,13 +12,11 @@ import {
   Home,
 } from 'lucide-react';
 import type {
-  AdvancedFilterRuleKey,
   AdvancedFilterRules,
   Draw,
   GeneratorConfig,
   SavedFilterPreset,
   SavedGeneratorFilterPreset,
-  SavedGeneratorPreset,
   SavedNumberListPreset,
   TabId,
 } from './types/eurojackpot';
@@ -51,7 +49,6 @@ const STORAGE_KEY_THEME = 'ej_theme_v14';
 const STORAGE_KEY_ZOOM = 'ej_zoom_v14';
 const STORAGE_KEY_FILTERS = 'ej_filters_state_v14';
 const STORAGE_KEY_GENERATOR = 'ej_generator_state_v14';
-const STORAGE_KEY_GENERATOR_PRESETS = 'ej_generator_presets_v14';
 const STORAGE_KEY_GENERATOR_FILTER_PRESETS = 'ej_generator_filter_presets_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
@@ -204,34 +201,6 @@ export default function App() {
       return DEFAULT_GENERATOR_CONFIG;
     }
   });
-  const [savedPresets, setSavedPresets] = useState<SavedGeneratorPreset[]>(() => {
-    try {
-      const raw = JSON.parse(
-        localStorage.getItem(STORAGE_KEY_GENERATOR_PRESETS) || '[]'
-      );
-      if (!Array.isArray(raw)) return [];
-      return raw
-        .filter(
-          (item): item is SavedGeneratorPreset =>
-            Boolean(item) &&
-            typeof item === 'object' &&
-            typeof item.id === 'string' &&
-            typeof item.name === 'string' &&
-            typeof item.config === 'object'
-        )
-        .map((item) => ({
-          id: item.id,
-          name: item.name,
-          createdAt:
-            typeof item.createdAt === 'string'
-              ? item.createdAt
-              : new Date().toISOString(),
-          config: normalizeGeneratorConfig(item.config),
-        }));
-    } catch {
-      return [];
-    }
-  });
   const [savedGeneratorFilterPresets, setSavedGeneratorFilterPresets] = useState<
     SavedGeneratorFilterPreset[]
   >(() => {
@@ -364,18 +333,6 @@ export default function App() {
     }
   }, [generatorConfig]);
 
-  // Persist saved generator presets
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_GENERATOR_PRESETS,
-        JSON.stringify(savedPresets)
-      );
-    } catch {
-      // ignore
-    }
-  }, [savedPresets]);
-
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -410,36 +367,7 @@ export default function App() {
     }
   }, [savedFilterPresets]);
 
-  const handleSaveGeneratorPreset = useCallback(
-    (rawName: string) => {
-      const now = new Date();
-      const trimmed = rawName.trim();
-      const name = trimmed || formatPresetDefaultName(now);
-      const entry: SavedGeneratorPreset = {
-        id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
-        name,
-        createdAt: now.toISOString(),
-        config: normalizeGeneratorConfig(generatorConfig),
-      };
-      setSavedPresets((prev) => [entry, ...prev]);
-    },
-    [generatorConfig]
-  );
 
-  const handleDeleteGeneratorPreset = useCallback((id: string) => {
-    setSavedPresets((prev) => prev.filter((item) => item.id !== id));
-  }, []);
-
-  const handleRenameGeneratorPreset = useCallback(
-    (id: string, rawName: string) => {
-      const trimmed = rawName.trim();
-      const nextName = trimmed || formatPresetDefaultName();
-      setSavedPresets((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, name: nextName } : item))
-      );
-    },
-    []
-  );
 
   const handleSaveGeneratorFilterPreset = useCallback(
     (rawName: string, cfg: GeneratorConfig) => {
@@ -476,8 +404,8 @@ export default function App() {
   );
 
   const handleSaveNumberPreset = useCallback(
-    (rawName: string) => {
-      const numbers = parsePoolNumbers(searchNumber);
+    (rawName: string, overrideNumbers?: number[]) => {
+      const numbers = overrideNumbers ?? parsePoolNumbers(searchNumber);
       if (numbers.length === 0) return;
       const now = new Date();
       const trimmed = rawName.trim();
@@ -487,7 +415,7 @@ export default function App() {
         name,
         createdAt: now.toISOString(),
         numbers,
-        matchMode: searchMatchMode,
+        matchMode: overrideNumbers ? 'all' : searchMatchMode,
       };
       setSavedNumberPresets((prev) => [entry, ...prev]);
     },
@@ -498,6 +426,16 @@ export default function App() {
     setSearchNumber(preset.numbers.join(', '));
     setSearchMatchMode(preset.matchMode);
   }, []);
+
+  const handleLoadGeneratorNumberPreset = useCallback(
+    (preset: SavedNumberListPreset) => {
+      setGeneratorConfig((prev) => ({
+        ...prev,
+        poolText: preset.numbers.join(', '),
+      }));
+    },
+    []
+  );
 
   const handleDeleteNumberPreset = useCallback((id: string) => {
     setSavedNumberPresets((prev) => prev.filter((item) => item.id !== id));
@@ -774,6 +712,7 @@ export default function App() {
       ...generatorConfig,
       requiredDigits: [...requiredDigits].sort((a, b) => a - b),
       excludedDigits: [...excludedDigits].sort((a, b) => a - b),
+      digitRules: {},
     };
     setGeneratorConfig(nextConfig);
     setLockedCombos({});
@@ -935,15 +874,16 @@ export default function App() {
           <GeneratorTab
             allDraws={allDraws}
             config={generatorConfig}
-            savedPresets={savedPresets}
+            savedNumberPresets={savedNumberPresets}
             savedFilterPresets={savedGeneratorFilterPresets}
             generatedCombos={generatedCombos}
             lockedIndices={lockedCombos}
             statusMessage={genStatusMessage}
             onChangeConfig={handleChangeGeneratorConfig}
-            onSavePreset={handleSaveGeneratorPreset}
-            onDeletePreset={handleDeleteGeneratorPreset}
-            onRenamePreset={handleRenameGeneratorPreset}
+            onSaveNumberPreset={handleSaveNumberPreset}
+            onLoadNumberPreset={handleLoadGeneratorNumberPreset}
+            onDeleteNumberPreset={handleDeleteNumberPreset}
+            onRenameNumberPreset={handleRenameNumberPreset}
             onSaveFilterPreset={handleSaveGeneratorFilterPreset}
             onDeleteFilterPreset={handleDeleteGeneratorFilterPreset}
             onRenameFilterPreset={handleRenameGeneratorFilterPreset}

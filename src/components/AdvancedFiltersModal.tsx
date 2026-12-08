@@ -66,9 +66,25 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   const [editingPresetName, setEditingPresetName] = useState('');
   const [presetFeedback, setPresetFeedback] = useState('');
 
+  const migrateContainsDigitToPerDigit = (rules: AdvancedFilterRules): AdvancedFilterRules => {
+    const legacy = parseContainsDigits(rules.containsDigit?.val ?? '');
+    if (legacy.length === 0) return rules;
+    const next: AdvancedFilterRules = {
+      ...rules,
+      containsDigit: { op: '=', val: '' },
+    };
+    for (const d of legacy) {
+      const dKey = `digit${d}` as AdvancedFilterRuleKey;
+      if (!next[dKey]?.val.trim()) {
+        next[dKey] = { op: '>=', val: '1' };
+      }
+    }
+    return next;
+  };
+
   useEffect(() => {
     if (isOpen) {
-      setDraft(initialRules);
+      setDraft(migrateContainsDigitToPerDigit(initialRules));
       setShowSavedFilters(false);
       setPresetNameInput('');
       setEditingPresetId(null);
@@ -118,13 +134,40 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     }));
   };
 
-  const selectedDigits = parseContainsDigits(draft.containsDigit?.val ?? '');
+  const getDigitRuleKey = (d: number): AdvancedFilterRuleKey =>
+    `digit${d}` as AdvancedFilterRuleKey;
+
+  const activeDigitNumbers = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(
+    (d) => (draft[getDigitRuleKey(d)]?.val ?? '').trim() !== ''
+  );
 
   const toggleDigitFilter = (digit: number) => {
-    const next = selectedDigits.includes(digit)
-      ? selectedDigits.filter((d) => d !== digit)
-      : [...selectedDigits, digit].sort((a, b) => a - b);
-    updateRule('containsDigit', 'val', next.join(', '));
+    const dKey = getDigitRuleKey(digit);
+    const current = draft[dKey]?.val.trim() ?? '';
+    if (current === '') {
+      setDraft((prev) => ({
+        ...prev,
+        [dKey]: { op: '>=', val: '1' },
+      }));
+    } else {
+      setDraft((prev) => ({
+        ...prev,
+        [dKey]: { op: '>=', val: '' },
+      }));
+    }
+  };
+
+  const resetAllDigitFilters = () => {
+    setDraft((prev) => {
+      const next: AdvancedFilterRules = {
+        ...prev,
+        containsDigit: { op: '=', val: '' },
+      };
+      for (let d = 0; d <= 9; d++) {
+        next[getDigitRuleKey(d)] = { op: '>=', val: '' };
+      }
+      return next;
+    });
   };
 
   const renderRow = (
@@ -401,7 +444,11 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setDraft(normalizeAdvancedRules(preset.rules));
+                                  setDraft(
+                                    migrateContainsDigitToPerDigit(
+                                      normalizeAdvancedRules(preset.rules)
+                                    )
+                                  );
                                   flashPresetFeedback(`Încărcat: ${preset.name}`);
                                 }}
                                 title="Apasă pentru a încărca aceste filtre"
@@ -699,16 +746,16 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
             )}
           </section>
 
-          {/* Group 5: Linia 4 · Cifre 0–9 + Interactive 0–9 Grid */}
+          {/* Group 5: Linia 4 · Cifre 0–9 + Compact Per-Digit Repetition Filters */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span className="font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Linia 4 · Cifre 0–9
               </span>
-              {selectedDigits.length > 0 && (
+              {activeDigitNumbers.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => updateRule('containsDigit', 'val', '')}
+                  onClick={resetAllDigitFilters}
                   className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
                 >
                   Resetează cifre
@@ -718,13 +765,20 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
             {renderRow('distinctDigits', 'Prezente (1–10)', 1, 10, 'ex: 6')}
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Cifre obligatorii în extragere (apasă pentru selecție):
+                Cifre 0–9 și repetări (apasă o cifră pentru a-i seta aparițiile):
               </span>
               <div className="grid grid-cols-10 gap-1 text-center">
                 {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => {
-                  const isSelected = selectedDigits.includes(digit);
+                  const dKey = getDigitRuleKey(digit);
+                  const rule = draft[dKey];
+                  const valTrim = rule?.val.trim() ?? '';
+                  const isSelected = valTrim !== '';
+                  const isZeroRule =
+                    isSelected && (rule.op === '=' || rule.op === '<=') && Number(valTrim) === 0;
+                  const opSymbol =
+                    rule?.op === '=' ? '=' : rule?.op === '<=' ? '≤' : '≥';
                   return (
                     <button
                       key={`filter-d4-${digit}`}
@@ -733,11 +787,13 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                       onClick={() => toggleDigitFilter(digit)}
                       title={
                         isSelected
-                          ? `Cifra ${digit} selectată (click pentru eliminare)`
-                          : `Filtrează extragerile care conțin cifra ${digit}`
+                          ? `Cifra ${digit} (${opSymbol}${valTrim}) — click pentru eliminare`
+                          : `Filtrează extragerile după aparițiile cifrei ${digit}`
                       }
                       className={`rounded-lg py-1.5 font-mono-num select-none transition-colors cursor-pointer ${
-                        isSelected
+                        isZeroRule
+                          ? 'bg-red-600/15 border border-red-500/50 text-red-600 dark:text-red-400'
+                          : isSelected
                           ? 'bg-emerald-500/15 border border-emerald-500/50 text-emerald-700 dark:bg-emerald-500/20 dark:border-emerald-500/60 dark:text-emerald-300'
                           : 'bg-white border border-slate-200 text-slate-500 hover:border-slate-300 dark:bg-[#1a253a]/80 dark:border-[#26354f] dark:text-slate-400 dark:hover:border-slate-600'
                       }`}
@@ -745,13 +801,67 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                       <div className="text-[11px] leading-none font-bold">
                         {digit}
                       </div>
-                      <div className="text-[10px] leading-tight mt-0.5 font-bold">
-                        {isSelected ? '✓' : '·'}
+                      <div className="text-[9px] leading-tight mt-0.5 font-bold">
+                        {isSelected ? `${opSymbol}${valTrim}` : '·'}
                       </div>
                     </button>
                   );
                 })}
               </div>
+
+              {activeDigitNumbers.length > 0 && (
+                <div className="pt-2 border-t border-slate-200/80 dark:border-[#22304a] space-y-2">
+                  {activeDigitNumbers.map((digit) => {
+                    const dKey = getDigitRuleKey(digit);
+                    const rule = draft[dKey];
+                    return (
+                      <div
+                        key={`digit-repeat-row-${digit}`}
+                        className="grid grid-cols-[1fr_3.75rem_4rem_2rem] items-center gap-1.5"
+                      >
+                        <div className="inline-flex items-center gap-2 min-w-0 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+                          <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">
+                            C{digit}
+                          </span>
+                          <span className="truncate">Cifra {digit} (0–10)</span>
+                        </div>
+
+                        <select
+                          aria-label={`Operator Cifra ${digit}`}
+                          value={rule.op}
+                          onChange={(e) => updateRule(dKey, 'op', e.target.value)}
+                          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-1.5 text-xs font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                        >
+                          <option value=">=">&gt;=</option>
+                          <option value="<=">&lt;=</option>
+                          <option value="=">=</option>
+                        </select>
+
+                        <input
+                          type="number"
+                          min={0}
+                          max={10}
+                          placeholder="0–10"
+                          aria-label={`Repetări Cifra ${digit}`}
+                          value={rule.val}
+                          onChange={(e) => updateRule(dKey, 'val', e.target.value)}
+                          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center text-xs font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => updateRule(dKey, 'val', '')}
+                          aria-label={`Elimină filtru Cifra ${digit}`}
+                          title={`Elimină filtrul pentru cifra ${digit}`}
+                          className="min-h-[38px] rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </section>
         </div>

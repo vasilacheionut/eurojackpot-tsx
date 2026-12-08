@@ -5,6 +5,7 @@ import type {
   BacktestResult,
   BacktestTier,
   BacktestTierCount,
+  DigitRepeatRule,
   Draw,
   DrawMetrics,
   FilterOperator,
@@ -95,6 +96,16 @@ export const DEFAULT_ADVANCED_RULES: AdvancedFilterRules = {
   l3: { op: '>=', val: '', scope: 'any' },
   distinctDigits: { op: '>=', val: '' },
   containsDigit: { op: '=', val: '' },
+  digit0: { op: '>=', val: '' },
+  digit1: { op: '>=', val: '' },
+  digit2: { op: '>=', val: '' },
+  digit3: { op: '>=', val: '' },
+  digit4: { op: '>=', val: '' },
+  digit5: { op: '>=', val: '' },
+  digit6: { op: '>=', val: '' },
+  digit7: { op: '>=', val: '' },
+  digit8: { op: '>=', val: '' },
+  digit9: { op: '>=', val: '' },
 };
 
 export const DEFAULT_GENERATOR_CONFIG: GeneratorConfig = {
@@ -117,6 +128,7 @@ export const DEFAULT_GENERATOR_CONFIG: GeneratorConfig = {
   maxDistinctDigits: 10,
   excludedDigits: [],
   requiredDigits: [],
+  digitRules: {},
   excludeLatest: false,
   diverseSpread: true,
   poolText: '',
@@ -297,6 +309,16 @@ const RULE_LABELS: Record<AdvancedFilterRuleKey, string> = {
   l3: 'L3',
   distinctDigits: 'Cifre 0–9',
   containsDigit: 'Conține cifra',
+  digit0: 'Cifra 0',
+  digit1: 'Cifra 1',
+  digit2: 'Cifra 2',
+  digit3: 'Cifra 3',
+  digit4: 'Cifra 4',
+  digit5: 'Cifra 5',
+  digit6: 'Cifra 6',
+  digit7: 'Cifra 7',
+  digit8: 'Cifra 8',
+  digit9: 'Cifra 9',
 };
 
 export function formatAdvancedRuleLabel(
@@ -365,8 +387,12 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
       if (digits.length === 0 || !digits.every((d) => m.digitCounts[d] > 0)) {
         return false;
       }
+    } else if (key.startsWith('digit') && key.length === 6) {
+      const d = Number(key.slice(5));
+      if (!compareOp(m.digitCounts[d] ?? 0, op, num)) return false;
     } else {
-      if (!compareOp(m[key], op, num)) return false;
+      const metricKey = key as 'culori' | 'p' | 'i' | 'pp' | 'pi' | 'ip' | 'ii';
+      if (!compareOp(m[metricKey], op, num)) return false;
     }
   }
   return true;
@@ -518,25 +544,57 @@ export function matchesGeneratorFilters(
   const maxDistinctDigits = config.maxDistinctDigits ?? 10;
   const excludedDigits = config.excludedDigits ?? [];
   const requiredDigits = config.requiredDigits ?? [];
+  const digitRuleEntries = Object.entries(config.digitRules ?? {});
   if (
     minDistinctDigits > 0 ||
     maxDistinctDigits < 10 ||
     excludedDigits.length > 0 ||
-    requiredDigits.length > 0
+    requiredDigits.length > 0 ||
+    digitRuleEntries.length > 0
   ) {
     const { digitCounts, distinctDigits } = getSingularDigitCounts(sorted);
     if (distinctDigits < minDistinctDigits || distinctDigits > maxDistinctDigits) {
       return false;
     }
-    for (const d of excludedDigits) {
-      if (digitCounts[d] > 0) return false;
-    }
-    for (const d of requiredDigits) {
-      if (digitCounts[d] === 0) return false;
+    const { minOcc, maxOcc } = getGeneratorDigitBounds(config);
+    for (let d = 0; d < 10; d++) {
+      if (digitCounts[d] < minOcc[d] || digitCounts[d] > maxOcc[d]) {
+        return false;
+      }
     }
   }
 
   return true;
+}
+
+export function getGeneratorDigitBounds(config: GeneratorConfig): {
+  minOcc: number[];
+  maxOcc: number[];
+} {
+  const minOcc = Array<number>(10).fill(0);
+  const maxOcc = Array<number>(10).fill(10);
+
+  for (const d of config.excludedDigits ?? []) {
+    if (d >= 0 && d <= 9) maxOcc[d] = 0;
+  }
+  for (const d of config.requiredDigits ?? []) {
+    if (d >= 0 && d <= 9) minOcc[d] = Math.max(minOcc[d], 1);
+  }
+  for (const [rawKey, rule] of Object.entries(config.digitRules ?? {})) {
+    const d = Number(rawKey);
+    if (!Number.isInteger(d) || d < 0 || d > 9 || !rule) continue;
+    const count = Math.max(0, Math.min(10, Math.round(rule.count)));
+    if (rule.op === '=') {
+      minOcc[d] = Math.max(minOcc[d], count);
+      maxOcc[d] = Math.min(maxOcc[d], count);
+    } else if (rule.op === '>=') {
+      minOcc[d] = Math.max(minOcc[d], count);
+    } else if (rule.op === '<=') {
+      maxOcc[d] = Math.min(maxOcc[d], count);
+    }
+  }
+
+  return { minOcc, maxOcc };
 }
 
 function getNumberDigitMask(n: number): number {
@@ -581,15 +639,14 @@ function solveComboBacktracking(
     return null;
   }
 
+  const { minOcc, maxOcc } = getGeneratorDigitBounds(config);
   let excludedMask = 0;
-  for (const d of config.excludedDigits ?? []) {
-    if (d >= 0 && d <= 9) excludedMask |= 1 << d;
-  }
   let requiredMask = 0;
-  for (const d of config.requiredDigits ?? []) {
-    if (d >= 0 && d <= 9) requiredMask |= 1 << d;
+  for (let d = 0; d < 10; d++) {
+    if (minOcc[d] > maxOcc[d]) return null;
+    if (maxOcc[d] === 0) excludedMask |= 1 << d;
+    if (minOcc[d] >= 1) requiredMask |= 1 << d;
   }
-  if ((excludedMask & requiredMask) !== 0) return null;
 
   const minPP = config.minPP || 0;
   const minPI = config.minPI || 0;
@@ -638,10 +695,14 @@ function solveComboBacktracking(
 
   const infoMap = new Map<number, NumberAnalysis>();
   const maskMap = new Map<number, number>();
+  const numDigitListMap = new Map<number, number[]>();
   for (const n of eligible) {
     infoMap.set(n, analyzeNumber(n));
     maskMap.set(n, getNumberDigitMask(n));
+    numDigitListMap.set(n, n < 10 ? [n] : [Math.floor(n / 10), n % 10]);
   }
+  const maxGainPerNum = [1, 2, 2, 2, 2, 1, 1, 1, 1, 1];
+  const runningDigitCounts = Array<number>(10).fill(0);
 
   let steps = 0;
   const MAX_STEPS = maxSteps;
@@ -665,6 +726,11 @@ function solveComboBacktracking(
     if (depth === 5) {
       if (fixedIdx < fixedNumbers.length) return null;
       if ((requiredMask & ~digitMask) !== 0) return null;
+      for (let d = 0; d < 10; d++) {
+        if (runningDigitCounts[d] < minOcc[d] || runningDigitCounts[d] > maxOcc[d]) {
+          return null;
+        }
+      }
       const distinctCount = popcount10(digitMask);
       if (distinctCount < minDistinctDigits || distinctCount > maxDistinctDigits) {
         return null;
@@ -741,6 +807,29 @@ function solveComboBacktracking(
         continue;
       }
 
+      // Per-digit repetition feasibility check
+      const digs = numDigitListMap.get(n)!;
+      for (const d of digs) runningDigitCounts[d]++;
+      let digitOk = true;
+      let remDigitOccNeeded = 0;
+      for (let d = 0; d < 10; d++) {
+        const cnt = runningDigitCounts[d];
+        if (cnt > maxOcc[d]) {
+          digitOk = false;
+          break;
+        }
+        if (cnt < minOcc[d]) {
+          const deficit = minOcc[d] - cnt;
+          if (deficit > remAfter * maxGainPerNum[d]) {
+            digitOk = false;
+            break;
+          }
+          remDigitOccNeeded += deficit;
+        }
+      }
+      for (const d of digs) runningDigitCounts[d]--;
+      if (!digitOk || remDigitOccNeeded > remAfter * 2) continue;
+
       options.push(n);
     }
 
@@ -764,6 +853,8 @@ function solveComboBacktracking(
     for (const n of options) {
       const idxInEligible = eligible.indexOf(n);
       const cat = infoMap.get(n)!.category;
+      const digs = numDigitListMap.get(n)!;
+      for (const d of digs) runningDigitCounts[d]++;
       picked.push(n);
       const res = dfs(
         idxInEligible + 1,
@@ -778,6 +869,7 @@ function solveComboBacktracking(
       );
       if (res) return res;
       picked.pop();
+      for (const d of digs) runningDigitCounts[d]--;
     }
 
     return null;
@@ -1381,6 +1473,7 @@ export function normalizeGeneratorConfig(raw: unknown): GeneratorConfig {
     ...DEFAULT_GENERATOR_CONFIG,
     excludedDigits: [],
     requiredDigits: [],
+    digitRules: {},
   };
   if (!raw || typeof raw !== 'object') return merged;
 
@@ -1448,6 +1541,22 @@ export function normalizeGeneratorConfig(raw: unknown): GeneratorConfig {
       )
     ).sort((a, b) => a - b);
   }
+  if (saved.digitRules && typeof saved.digitRules === 'object') {
+    const cleanRules: Partial<Record<number, DigitRepeatRule>> = {};
+    for (const [k, v] of Object.entries(saved.digitRules as Record<string, unknown>)) {
+      const d = Number(k);
+      if (!Number.isInteger(d) || d < 0 || d > 9 || !v || typeof v !== 'object') continue;
+      const rec = v as Record<string, unknown>;
+      const op: FilterOperator =
+        rec.op === '=' || rec.op === '<=' || rec.op === '>=' ? rec.op : '>=';
+      const count =
+        typeof rec.count === 'number' && Number.isFinite(rec.count)
+          ? Math.max(0, Math.min(10, Math.round(rec.count)))
+          : 1;
+      cleanRules[d] = { op, count };
+    }
+    merged.digitRules = cleanRules;
+  }
   if (typeof saved.excludeLatest === 'boolean') {
     merged.excludeLatest = saved.excludeLatest;
   }
@@ -1458,6 +1567,65 @@ export function normalizeGeneratorConfig(raw: unknown): GeneratorConfig {
     merged.poolText = saved.poolText;
   }
   return merged;
+}
+
+export function getEffectiveGeneratorDigitRules(
+  cfg: GeneratorConfig
+): Partial<Record<number, DigitRepeatRule>> {
+  const map: Partial<Record<number, DigitRepeatRule>> = {};
+  for (const d of cfg.excludedDigits ?? []) {
+    if (d >= 0 && d <= 9) map[d] = { op: '=', count: 0 };
+  }
+  for (const d of cfg.requiredDigits ?? []) {
+    if (d >= 0 && d <= 9) map[d] = { op: '>=', count: 1 };
+  }
+  for (const [k, rule] of Object.entries(cfg.digitRules ?? {})) {
+    const d = Number(k);
+    if (Number.isInteger(d) && d >= 0 && d <= 9 && rule) {
+      map[d] = {
+        op: rule.op,
+        count: Math.max(0, Math.min(10, Math.round(rule.count))),
+      };
+    }
+  }
+  return map;
+}
+
+export function setGeneratorDigitRule(
+  cfg: GeneratorConfig,
+  digit: number,
+  rule: DigitRepeatRule | null
+): GeneratorConfig {
+  const nextRules: Partial<Record<number, DigitRepeatRule>> = {
+    ...(cfg.digitRules ?? {}),
+  };
+  const nextReq = (cfg.requiredDigits ?? []).filter((d) => d !== digit);
+  const nextExc = (cfg.excludedDigits ?? []).filter((d) => d !== digit);
+
+  if (rule) {
+    nextRules[digit] = {
+      op: rule.op,
+      count: Math.max(0, Math.min(10, Math.round(rule.count))),
+    };
+  } else {
+    delete nextRules[digit];
+  }
+
+  return {
+    ...cfg,
+    requiredDigits: nextReq,
+    excludedDigits: nextExc,
+    digitRules: nextRules,
+  };
+}
+
+function serializeDigitRulesCanonical(cfg: GeneratorConfig): string {
+  const eff = getEffectiveGeneratorDigitRules(cfg);
+  return Object.keys(eff)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .map((d) => `${d}:${eff[d]!.op}${eff[d]!.count}`)
+    .join('|');
 }
 
 export function areGeneratorConfigsEqual(
@@ -1488,8 +1656,7 @@ export function areGeneratorConfigsEqual(
     normA.diverseSpread === normB.diverseSpread &&
     parsePoolNumbers(normA.poolText).join(',') ===
       parsePoolNumbers(normB.poolText).join(',') &&
-    normA.requiredDigits.join(',') === normB.requiredDigits.join(',') &&
-    normA.excludedDigits.join(',') === normB.excludedDigits.join(',')
+    serializeDigitRulesCanonical(normA) === serializeDigitRulesCanonical(normB)
   );
 }
 
@@ -1526,8 +1693,15 @@ export function summarizeGeneratorConfig(cfg: GeneratorConfig): string {
 
   const reqLen = cfg.requiredDigits?.length ?? 0;
   const excLen = cfg.excludedDigits?.length ?? 0;
-  if (reqLen > 0 || excLen > 0) {
-    parts.push(`Cifre +${reqLen}/−${excLen}`);
+  const ruleKeys = Object.keys(cfg.digitRules ?? {});
+  if (reqLen > 0 || excLen > 0 || ruleKeys.length > 0) {
+    const eff = getEffectiveGeneratorDigitRules(cfg);
+    const total = Object.keys(eff).length;
+    if (ruleKeys.length > 0) {
+      parts.push(`Cifre (${total})`);
+    } else {
+      parts.push(`Cifre +${reqLen}/−${excLen}`);
+    }
   }
 
   return parts.join(' · ');
@@ -1649,6 +1823,7 @@ export function clearGeneratorFilterRules(cfg: GeneratorConfig): GeneratorConfig
     maxDistinctDigits: 10,
     requiredDigits: [],
     excludedDigits: [],
+    digitRules: {},
     excludeLatest: false,
     diverseSpread: true,
   };
@@ -1762,19 +1937,37 @@ export function getGeneratorActiveRuleChips(
     });
   }
 
-  if ((cfg.requiredDigits?.length ?? 0) > 0) {
+  const digitRuleEntries = Object.entries(cfg.digitRules ?? {})
+    .map(([k, v]) => [Number(k), v] as const)
+    .filter(([d, v]) => Number.isInteger(d) && d >= 0 && d <= 9 && Boolean(v))
+    .sort(([a], [b]) => a - b);
+  const customRuleDigits = new Set(digitRuleEntries.map(([d]) => d));
+
+  const plainReq = (cfg.requiredDigits ?? []).filter((d) => !customRuleDigits.has(d));
+  const plainExc = (cfg.excludedDigits ?? []).filter((d) => !customRuleDigits.has(d));
+
+  if (plainReq.length > 0) {
     chips.push({
       key: 'requiredDigits',
-      label: `Cifre +: ${cfg.requiredDigits.join(',')}`,
+      label: `Cifre +: ${plainReq.join(',')}`,
       clear: (c) => ({ ...c, requiredDigits: [] }),
     });
   }
 
-  if ((cfg.excludedDigits?.length ?? 0) > 0) {
+  if (plainExc.length > 0) {
     chips.push({
       key: 'excludedDigits',
-      label: `Cifre −: ${cfg.excludedDigits.join(',')}`,
+      label: `Cifre −: ${plainExc.join(',')}`,
       clear: (c) => ({ ...c, excludedDigits: [] }),
+    });
+  }
+
+  for (const [digit, rule] of digitRuleEntries) {
+    if (!rule) continue;
+    chips.push({
+      key: `digit_${digit}`,
+      label: `Cifra ${digit} ${rule.op} ${rule.count}`,
+      clear: (c) => setGeneratorDigitRule(c, digit, null),
     });
   }
 
@@ -1822,6 +2015,7 @@ export function applyGeneratorFilterRules(
     maxDistinctDigits: norm.maxDistinctDigits,
     excludedDigits: [...norm.excludedDigits],
     requiredDigits: [...norm.requiredDigits],
+    digitRules: { ...(norm.digitRules ?? {}) },
     excludeLatest: norm.excludeLatest,
     diverseSpread: norm.diverseSpread,
   };
@@ -1852,8 +2046,7 @@ export function areGeneratorFilterRulesEqual(
     normA.maxDistinctDigits === normB.maxDistinctDigits &&
     normA.excludeLatest === normB.excludeLatest &&
     normA.diverseSpread === normB.diverseSpread &&
-    normA.requiredDigits.join(',') === normB.requiredDigits.join(',') &&
-    normA.excludedDigits.join(',') === normB.excludedDigits.join(',')
+    serializeDigitRulesCanonical(normA) === serializeDigitRulesCanonical(normB)
   );
 }
 

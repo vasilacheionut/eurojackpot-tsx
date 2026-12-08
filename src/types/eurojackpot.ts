@@ -59,7 +59,17 @@ export type AdvancedFilterRuleKey =
   | 'l2'
   | 'l3'
   | 'distinctDigits'
-  | 'containsDigit';
+  | 'containsDigit'
+  | 'digit0'
+  | 'digit1'
+  | 'digit2'
+  | 'digit3'
+  | 'digit4'
+  | 'digit5'
+  | 'digit6'
+  | 'digit7'
+  | 'digit8'
+  | 'digit9';
 
 export interface FilterRule {
   op: FilterOperator;
@@ -73,6 +83,11 @@ export type PIRule = 'balanced' | '2p3i' | '3p2i' | 'any';
 export type HalfRule = 'balanced' | 'any';
 export type ColorsRule = 'any' | '2' | '3' | '4' | '3or4';
 export type EuroRule = 'any' | '1p1i';
+
+export interface DigitRepeatRule {
+  op: FilterOperator;
+  count: number;
+}
 
 export interface GeneratorConfig {
   count: number;
@@ -94,6 +109,7 @@ export interface GeneratorConfig {
   maxDistinctDigits: number;
   excludedDigits: number[];
   requiredDigits: number[];
+  digitRules?: Partial<Record<number, DigitRepeatRule>>;
   excludeLatest: boolean;
   diverseSpread: boolean;
   poolText: string;
