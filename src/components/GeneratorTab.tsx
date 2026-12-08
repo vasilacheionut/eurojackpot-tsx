@@ -82,7 +82,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
   onRegenerateOne,
 }) => {
   const [copied, setCopied] = useState(false);
-  const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
+  const [isControlsCollapsed, setIsControlsCollapsed] = useState(true);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [isFiltersModalOpen, setIsFiltersModalOpen] = useState(false);
   const [showPoolPicker, setShowPoolPicker] = useState(false);
@@ -244,10 +244,14 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-5 items-start">
       {/* Left/Top: Compact Collapsible Generator Controls Card (Extrageri-style) */}
-      <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 shadow-xs space-y-3">
+      <div
+        className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] shadow-xs ${
+          isControlsCollapsed ? 'px-4 py-2.5 space-y-2' : 'p-4 space-y-3'
+        }`}
+      >
         {/* Top Summary + Reset + Quick Collapse */}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-          <div className="min-w-0 flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+          <div className="min-w-0 flex items-center gap-1.5 truncate">
             <span className="text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
               Tipar istoric:
             </span>
@@ -342,7 +346,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
         )}
 
         {/* Collapsed 1-line Summary */}
-        {isControlsCollapsed && (
+        {isControlsCollapsed && isModifiedFromDefault && (
           <button
             type="button"
             onClick={() => setIsControlsCollapsed(false)}
