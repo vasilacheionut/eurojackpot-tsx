@@ -364,71 +364,70 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 </div>
               </div>
 
-              {/* Caută nr. — always visible, positioned directly above Implicit */}
-              <div className="relative w-full">
-                <Search
-                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  inputMode="text"
-                  aria-label="Caută unul sau mai multe numere separate prin virgulă"
-                  placeholder="Caută nr. (ex: 7, 23)"
-                  value={searchNumber}
-                  onChange={(e) => onNumberChange(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                />
-                {searchNumber.trim() !== '' && (
-                  <button
-                    type="button"
-                    onClick={() => onNumberChange('')}
-                    aria-label="Șterge numerele căutate"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#243451] cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {searchedNums.length >= 2 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400 font-medium">
-                    Testare{' '}
-                    <strong className="font-mono-num text-slate-800 dark:text-slate-200">
-                      {searchedNums.length}
-                    </strong>{' '}
-                    numere (indiferent de ordine):
-                  </span>
-                  <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f]">
-                    {matchModeOptions.map((opt) => {
-                      const isActive =
-                        searchMatchMode === opt.id ||
-                        (searchedNums.length === 5 &&
-                          searchMatchMode === 'all' &&
-                          opt.id === 'min5');
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => onSearchMatchModeChange(opt.id)}
-                          className={`min-h-[30px] px-2.5 rounded-lg text-xs font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            isActive
-                              ? 'bg-white dark:bg-[#131c2e] text-blue-600 dark:text-sky-400 shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Expanded Saved Number Lists (Implicit + Salvează directly below Caută nr.) */}
+              {/* Expanded Saved Number Lists (Caută nr. + Testare + Implicit + Salvează) */}
               {showSavedNumbers && (
-                <div className="space-y-2 pt-1">
+                <div className="space-y-2.5 pt-1">
+                  <div className="relative w-full">
+                    <Search
+                      className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="text"
+                      inputMode="text"
+                      aria-label="Caută unul sau mai multe numere separate prin virgulă"
+                      placeholder="Caută nr. (ex: 7, 23)"
+                      value={searchNumber}
+                      onChange={(e) => onNumberChange(e.target.value)}
+                      className="w-full min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    />
+                    {searchNumber.trim() !== '' && (
+                      <button
+                        type="button"
+                        onClick={() => onNumberChange('')}
+                        aria-label="Șterge numerele căutate"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#243451] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {searchedNums.length >= 2 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-500 dark:text-slate-400 font-medium">
+                        Testare{' '}
+                        <strong className="font-mono-num text-slate-800 dark:text-slate-200">
+                          {searchedNums.length}
+                        </strong>{' '}
+                        numere (indiferent de ordine):
+                      </span>
+                      <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f]">
+                        {matchModeOptions.map((opt) => {
+                          const isActive =
+                            searchMatchMode === opt.id ||
+                            (searchedNums.length === 5 &&
+                              searchMatchMode === 'all' &&
+                              opt.id === 'min5');
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => onSearchMatchModeChange(opt.id)}
+                              className={`min-h-[30px] px-2.5 rounded-lg text-xs font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                                isActive
+                                  ? 'bg-white dark:bg-[#131c2e] text-blue-600 dark:text-sky-400 shadow-xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <form onSubmit={handleSaveCurrentNumbers} className="flex items-center gap-1.5">
                     <input
                       type="text"

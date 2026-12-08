@@ -9,7 +9,7 @@
 ### 1. Extrageri & Filtre Avansate
 - Consultarea completă a istoricului extragerilor (`draws.json`) sortat cronologic descrescător, cu panou de control **pliat implicit la pornire/reîncărcare** (afișând un rezumat pe o linie când există filtre active), grupat (**Filtre** → **Căutare numere**), cu buton de **pliere/extindere (`▲ / ▼`)** și **Reset** protejat prin confirmare inline (`Nu / Da, resetează`).
 - Căutare și testare **multi-numere** separate prin virgulă (indiferent de ordine), cu selecție a pragului de potrivire (`≥5`, `≥4`, `≥3`, `≥2`, `≥1` / `Toate`) și evidențiere vizuală pe bilele găsite.
-- **Liste numere salvate** (poziționate deasupra casetei **Caută nr.**, cu panoul **Implicit / Salvează** dedesubt) și **Liste filtre salvate** (în fereastra **Filtre Avansate**): salvare cu nume implicit `[Data și Ora]` sau nume personalizat, încărcare instant, redenumire și ștergere cu persistență în `localStorage`.
+- **Liste numere salvate** (secțiune pliabilă ce include caseta **Caută nr.** deasupra panoului **Implicit / Salvează**, vizibilă la deschiderea listei) și **Liste filtre salvate** (în fereastra **Filtre Avansate**): salvare cu nume implicit `[Data și Ora]` sau nume personalizat, încărcare instant, redenumire și ștergere cu persistență în `localStorage`.
 - Modal de **Filtre Avansate** cu previzualizare în timp real a numărului de extrageri potrivite și operatori (`=`, `<=`, `>=`) pe grupuri aliniate cu structura cardului:
   - **Paritate & Jumătăți**: `Pare (P)` / `Impare (I)` și `1–25` / `26–50`;
   - **Culori & Clase 2D**: acoperire `Culori (1–4)` și clasele `PP`, `PI`, `IP`, `II`;
