@@ -3,7 +3,7 @@ name: Update Eurojackpot Draws
 on:
   schedule:
     # Ruleaza marti si vineri seara dupa extragere (UTC)
-    - cron: '15 21,22 * * 2,5'
+    - cron: '18 21,22 * * 2,5'
   workflow_dispatch:
     inputs:
       years:
