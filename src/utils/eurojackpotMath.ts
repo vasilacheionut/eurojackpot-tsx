@@ -1797,3 +1797,70 @@ export function getGeneratorActiveRuleChips(
   return chips;
 }
 
+export function applyGeneratorFilterRules(
+  target: GeneratorConfig,
+  source: GeneratorConfig
+): GeneratorConfig {
+  const norm = normalizeGeneratorConfig(source);
+  return {
+    ...target,
+    piRule: norm.piRule,
+    halfRule: norm.halfRule,
+    colorsRule: norm.colorsRule,
+    euroRule: norm.euroRule,
+    minPP: norm.minPP,
+    minPI: norm.minPI,
+    minIP: norm.minIP,
+    minII: norm.minII,
+    l1Min: norm.l1Min,
+    l1Max: norm.l1Max,
+    l2Min: norm.l2Min,
+    l2Max: norm.l2Max,
+    l3Min: norm.l3Min,
+    l3Max: norm.l3Max,
+    minDistinctDigits: norm.minDistinctDigits,
+    maxDistinctDigits: norm.maxDistinctDigits,
+    excludedDigits: [...norm.excludedDigits],
+    requiredDigits: [...norm.requiredDigits],
+    excludeLatest: norm.excludeLatest,
+    diverseSpread: norm.diverseSpread,
+  };
+}
+
+export function areGeneratorFilterRulesEqual(
+  a: GeneratorConfig,
+  b: GeneratorConfig
+): boolean {
+  const normA = normalizeGeneratorConfig(a);
+  const normB = normalizeGeneratorConfig(b);
+  return (
+    normA.piRule === normB.piRule &&
+    normA.halfRule === normB.halfRule &&
+    normA.colorsRule === normB.colorsRule &&
+    normA.euroRule === normB.euroRule &&
+    normA.minPP === normB.minPP &&
+    normA.minPI === normB.minPI &&
+    normA.minIP === normB.minIP &&
+    normA.minII === normB.minII &&
+    normA.l1Min === normB.l1Min &&
+    normA.l1Max === normB.l1Max &&
+    normA.l2Min === normB.l2Min &&
+    normA.l2Max === normB.l2Max &&
+    normA.l3Min === normB.l3Min &&
+    normA.l3Max === normB.l3Max &&
+    normA.minDistinctDigits === normB.minDistinctDigits &&
+    normA.maxDistinctDigits === normB.maxDistinctDigits &&
+    normA.excludeLatest === normB.excludeLatest &&
+    normA.diverseSpread === normB.diverseSpread &&
+    normA.requiredDigits.join(',') === normB.requiredDigits.join(',') &&
+    normA.excludedDigits.join(',') === normB.excludedDigits.join(',')
+  );
+}
+
+export function summarizeGeneratorFilterRules(cfg: GeneratorConfig): string {
+  const chips = getGeneratorActiveRuleChips(cfg);
+  if (chips.length === 0) return 'Fără filtre active';
+  return chips.map((c) => c.label).join(' · ');
+}
+
+

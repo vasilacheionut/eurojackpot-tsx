@@ -5,8 +5,10 @@ import path from 'node:path';
 import type { AdvancedFilterRules, Draw, GeneratorConfig } from '../src/types/eurojackpot.ts';
 import {
   analyzeNumber,
+  applyGeneratorFilterRules,
   areAdvancedRulesEqual,
   areGeneratorConfigsEqual,
+  areGeneratorFilterRulesEqual,
   areNumberListsEqual,
   buildConfigFromDraw,
   buildOptimalConfigFromHistory,
@@ -31,6 +33,7 @@ import {
   runHistoricalBacktest,
   summarizeAdvancedRules,
   summarizeGeneratorConfig,
+  summarizeGeneratorFilterRules,
   validateDrawsPayload,
 } from '../src/utils/eurojackpotMath.ts';
 
@@ -537,5 +540,17 @@ describe('Saved Generator Preset Helpers', () => {
     const clearedCfg = clearGeneratorFilterRules(activeCfg);
     assert.equal(getGeneratorActiveRuleChips(clearedCfg).length, 0);
     assert.equal(clearedCfg.poolText, '7, 14');
+
+    const targetWithPool: GeneratorConfig = {
+      ...DEFAULT_GENERATOR_CONFIG,
+      count: 10,
+      poolText: '8, 17, 23',
+    };
+    const appliedOnlyFilters = applyGeneratorFilterRules(targetWithPool, activeCfg);
+    assert.equal(appliedOnlyFilters.count, 10);
+    assert.equal(appliedOnlyFilters.poolText, '8, 17, 23');
+    assert.equal(areGeneratorFilterRulesEqual(appliedOnlyFilters, activeCfg), true);
+    assert.ok(summarizeGeneratorFilterRules(activeCfg).includes('P/I: 2P·3I / 3P·2I'));
+    assert.equal(summarizeGeneratorFilterRules(DEFAULT_GENERATOR_CONFIG), 'Fără filtre active');
   });
 });

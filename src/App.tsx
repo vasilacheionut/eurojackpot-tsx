@@ -17,11 +17,13 @@ import type {
   Draw,
   GeneratorConfig,
   SavedFilterPreset,
+  SavedGeneratorFilterPreset,
   SavedGeneratorPreset,
   SavedNumberListPreset,
   TabId,
 } from './types/eurojackpot';
 import {
+  applyGeneratorFilterRules,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_GENERATOR_CONFIG,
   formatPresetDefaultName,
@@ -50,6 +52,7 @@ const STORAGE_KEY_ZOOM = 'ej_zoom_v14';
 const STORAGE_KEY_FILTERS = 'ej_filters_state_v14';
 const STORAGE_KEY_GENERATOR = 'ej_generator_state_v14';
 const STORAGE_KEY_GENERATOR_PRESETS = 'ej_generator_presets_v14';
+const STORAGE_KEY_GENERATOR_FILTER_PRESETS = 'ej_generator_filter_presets_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
 const DRAWS_URL = `${import.meta.env.BASE_URL}draws.json`;
@@ -229,6 +232,39 @@ export default function App() {
       return [];
     }
   });
+  const [savedGeneratorFilterPresets, setSavedGeneratorFilterPresets] = useState<
+    SavedGeneratorFilterPreset[]
+  >(() => {
+    try {
+      const raw = JSON.parse(
+        localStorage.getItem(STORAGE_KEY_GENERATOR_FILTER_PRESETS) || '[]'
+      );
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .filter(
+          (item): item is SavedGeneratorFilterPreset =>
+            Boolean(item) &&
+            typeof item === 'object' &&
+            typeof item.id === 'string' &&
+            typeof item.name === 'string' &&
+            typeof item.config === 'object'
+        )
+        .map((item) => ({
+          id: item.id,
+          name: item.name,
+          createdAt:
+            typeof item.createdAt === 'string'
+              ? item.createdAt
+              : new Date().toISOString(),
+          config: applyGeneratorFilterRules(
+            DEFAULT_GENERATOR_CONFIG,
+            normalizeGeneratorConfig(item.config)
+          ),
+        }));
+    } catch {
+      return [];
+    }
+  });
   const [generatedCombos, setGeneratedCombos] = useState<Draw[]>([]);
   const [lockedCombos, setLockedCombos] = useState<Record<number, Draw>>({});
   const [genStatusMessage, setGenStatusMessage] = useState('');
@@ -340,6 +376,17 @@ export default function App() {
     }
   }, [savedPresets]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_GENERATOR_FILTER_PRESETS,
+        JSON.stringify(savedGeneratorFilterPresets)
+      );
+    } catch {
+      // ignore
+    }
+  }, [savedGeneratorFilterPresets]);
+
   // Persist saved number lists & saved filter lists
   useEffect(() => {
     try {
@@ -388,6 +435,40 @@ export default function App() {
       const trimmed = rawName.trim();
       const nextName = trimmed || formatPresetDefaultName();
       setSavedPresets((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, name: nextName } : item))
+      );
+    },
+    []
+  );
+
+  const handleSaveGeneratorFilterPreset = useCallback(
+    (rawName: string, cfg: GeneratorConfig) => {
+      const now = new Date();
+      const trimmed = rawName.trim();
+      const name = trimmed || formatPresetDefaultName(now);
+      const entry: SavedGeneratorFilterPreset = {
+        id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        createdAt: now.toISOString(),
+        config: applyGeneratorFilterRules(
+          DEFAULT_GENERATOR_CONFIG,
+          normalizeGeneratorConfig(cfg)
+        ),
+      };
+      setSavedGeneratorFilterPresets((prev) => [entry, ...prev]);
+    },
+    []
+  );
+
+  const handleDeleteGeneratorFilterPreset = useCallback((id: string) => {
+    setSavedGeneratorFilterPresets((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const handleRenameGeneratorFilterPreset = useCallback(
+    (id: string, rawName: string) => {
+      const trimmed = rawName.trim();
+      const nextName = trimmed || formatPresetDefaultName();
+      setSavedGeneratorFilterPresets((prev) =>
         prev.map((item) => (item.id === id ? { ...item, name: nextName } : item))
       );
     },
@@ -855,6 +936,7 @@ export default function App() {
             allDraws={allDraws}
             config={generatorConfig}
             savedPresets={savedPresets}
+            savedFilterPresets={savedGeneratorFilterPresets}
             generatedCombos={generatedCombos}
             lockedIndices={lockedCombos}
             statusMessage={genStatusMessage}
@@ -862,6 +944,9 @@ export default function App() {
             onSavePreset={handleSaveGeneratorPreset}
             onDeletePreset={handleDeleteGeneratorPreset}
             onRenamePreset={handleRenameGeneratorPreset}
+            onSaveFilterPreset={handleSaveGeneratorFilterPreset}
+            onDeleteFilterPreset={handleDeleteGeneratorFilterPreset}
+            onRenameFilterPreset={handleRenameGeneratorFilterPreset}
             onGenerate={() =>
               runGeneratorWithDraws(generatorConfig, allDraws, lockedCombos)
             }

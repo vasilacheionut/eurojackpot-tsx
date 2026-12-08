@@ -21,6 +21,7 @@ import type {
   BacktestResult,
   Draw,
   GeneratorConfig,
+  SavedGeneratorFilterPreset,
   SavedGeneratorPreset,
 } from '../types/eurojackpot';
 import {
@@ -45,6 +46,7 @@ interface GeneratorTabProps {
   allDraws: Draw[];
   config: GeneratorConfig;
   savedPresets: SavedGeneratorPreset[];
+  savedFilterPresets: SavedGeneratorFilterPreset[];
   generatedCombos: Draw[];
   lockedIndices: Record<number, Draw>;
   statusMessage: string;
@@ -52,6 +54,9 @@ interface GeneratorTabProps {
   onSavePreset: (name: string) => void;
   onDeletePreset: (id: string) => void;
   onRenamePreset: (id: string, name: string) => void;
+  onSaveFilterPreset: (name: string, config: GeneratorConfig) => void;
+  onDeleteFilterPreset: (id: string) => void;
+  onRenameFilterPreset: (id: string, name: string) => void;
   onGenerate: () => void;
   onToggleLock: (index: number) => void;
   onRegenerateOne: (index: number) => void;
@@ -61,6 +66,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
   allDraws,
   config,
   savedPresets,
+  savedFilterPresets,
   generatedCombos,
   lockedIndices,
   statusMessage,
@@ -68,6 +74,9 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
   onSavePreset,
   onDeletePreset,
   onRenamePreset,
+  onSaveFilterPreset,
+  onDeleteFilterPreset,
+  onRenameFilterPreset,
   onGenerate,
   onToggleLock,
   onRegenerateOne,
@@ -1065,6 +1074,10 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
         isOpen={isFiltersModalOpen}
         initialConfig={config}
         allDraws={allDraws}
+        savedFilterPresets={savedFilterPresets}
+        onSaveFilterPreset={onSaveFilterPreset}
+        onDeleteFilterPreset={onDeleteFilterPreset}
+        onRenameFilterPreset={onRenameFilterPreset}
         onClose={() => setIsFiltersModalOpen(false)}
         onApply={(next) => onChangeConfig(next)}
       />
