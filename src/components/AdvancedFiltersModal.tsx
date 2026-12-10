@@ -23,13 +23,17 @@ import {
   getActiveRuleEntries,
   matchesAdvancedRules,
   matchesEuroLine1Diffs,
+  matchesEuroLine2Diffs,
   matchesEuroSearchNumbers,
   matchesMainLine1Diffs,
+  matchesMainLine2Diffs,
   matchesSearchNumbers,
   normalizeAdvancedRules,
   parseContainsDigits,
   parseDigitDiffs,
   parseEuroNumbers,
+  parseLine2EuroDiffs,
+  parseLine2MainDiffs,
   parsePoolNumbers,
   summarizeAdvancedRules,
   type EuroSearchMatchMode,
@@ -49,6 +53,9 @@ interface AdvancedFiltersModalProps {
   line1MatchMode?: SearchMatchMode;
   searchEuroLine1?: string;
   euroLine1MatchMode?: EuroSearchMatchMode;
+  searchLine2?: string;
+  line2MatchMode?: SearchMatchMode;
+  searchEuroLine2?: string;
   savedFilterPresets: SavedFilterPreset[];
   onSaveFilterPreset: (name: string, rules: AdvancedFilterRules) => void;
   onDeleteFilterPreset: (id: string) => void;
@@ -70,6 +77,9 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   line1MatchMode = 'all',
   searchEuroLine1 = '',
   euroLine1MatchMode = 'all',
+  searchLine2 = '',
+  line2MatchMode = 'all',
+  searchEuroLine2 = '',
   savedFilterPresets,
   onSaveFilterPreset,
   onDeleteFilterPreset,
@@ -116,6 +126,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     const searchEuros = parseEuroNumbers(searchEuro);
     const searchL1 = parseDigitDiffs(searchLine1);
     const searchEuroL1 = parseDigitDiffs(searchEuroLine1);
+    const searchL2 = parseLine2MainDiffs(searchLine2);
+    const searchEuroL2 = parseLine2EuroDiffs(searchEuroLine2);
     return allDraws.filter((draw) => {
       const matchYear =
         selectedYear === 'all' || String(draw.year) === selectedYear;
@@ -123,7 +135,17 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
       const matchEuro = matchesEuroSearchNumbers(draw, searchEuros, euroMatchMode);
       const matchL1 = matchesMainLine1Diffs(draw, searchL1, line1MatchMode);
       const matchEuroL1 = matchesEuroLine1Diffs(draw, searchEuroL1, euroLine1MatchMode);
-      return matchYear && matchNum && matchEuro && matchL1 && matchEuroL1;
+      const matchL2 = matchesMainLine2Diffs(draw, searchL2, line2MatchMode);
+      const matchEuroL2 = matchesEuroLine2Diffs(draw, searchEuroL2);
+      return (
+        matchYear &&
+        matchNum &&
+        matchEuro &&
+        matchL1 &&
+        matchEuroL1 &&
+        matchL2 &&
+        matchEuroL2
+      );
     });
   }, [
     allDraws,
@@ -136,6 +158,9 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     line1MatchMode,
     searchEuroLine1,
     euroLine1MatchMode,
+    searchLine2,
+    line2MatchMode,
+    searchEuroLine2,
   ]);
 
   const liveMatchCount = useMemo(() => {

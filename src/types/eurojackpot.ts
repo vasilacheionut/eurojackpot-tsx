@@ -138,6 +138,9 @@ export interface SavedNumberListPreset {
   line1MatchMode?: SearchMatchMode;
   euroLine1Diffs?: number[];
   euroLine1MatchMode?: EuroSearchMatchMode;
+  line2Diffs?: number[];
+  line2MatchMode?: SearchMatchMode;
+  euroLine2Diffs?: number[];
 }
 
 export interface SavedFilterPreset {
