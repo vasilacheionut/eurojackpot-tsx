@@ -7,7 +7,9 @@ interface DrawCardProps {
   draw: Draw;
   highlightedNumber?: number | null;
   highlightedNumbers?: number[];
+  highlightedEuroNumbers?: number[];
   onSelectNumber?: (num: number) => void;
+  onSelectEuroNumber?: (num: number) => void;
 }
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
@@ -16,7 +18,9 @@ export const DrawCard: React.FC<DrawCardProps> = ({
   draw,
   highlightedNumber = null,
   highlightedNumbers,
+  highlightedEuroNumbers,
   onSelectNumber,
+  onSelectEuroNumber,
 }) => {
   const m = getDrawMetrics(draw);
   const countsMap: Record<ParityCategory, number> = {
@@ -64,6 +68,39 @@ export const DrawCard: React.FC<DrawCardProps> = ({
 
     return (
       <span key={`main-${idx}`} className={baseCls}>
+        {num}
+      </span>
+    );
+  };
+
+  const renderEuroBall = (num: number, idx: number) => {
+    const info = m.euroInfo[idx];
+    const meta = PARITY_META[info.category];
+    const isHighlighted = highlightedEuroNumbers
+      ? highlightedEuroNumbers.includes(num)
+      : false;
+    const baseCls = `w-[26px] h-[26px] min-[375px]:w-[30px] min-[375px]:h-[30px] sm:w-8 sm:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[11px] min-[375px]:text-[13px] sm:text-sm select-none transition-transform duration-150 ${meta.bgClass} ${
+      isHighlighted
+        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+        : ''
+    }`;
+
+    if (onSelectEuroNumber) {
+      return (
+        <button
+          key={`euro-${idx}`}
+          type="button"
+          onClick={() => onSelectEuroNumber(num)}
+          title={`Filtrează după numărul Euro ${num} (${info.category})`}
+          className={`${baseCls} cursor-pointer hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+        >
+          {num}
+        </button>
+      );
+    }
+
+    return (
+      <span key={`euro-${idx}`} className={baseCls}>
         {num}
       </span>
     );
@@ -129,17 +166,9 @@ export const DrawCard: React.FC<DrawCardProps> = ({
         <span className="font-bold text-xs sm:text-sm text-slate-400 dark:text-slate-300 select-none">
           +
         </span>
-        <span
-          className={`w-[26px] h-[26px] min-[375px]:w-[30px] min-[375px]:h-[30px] sm:w-8 sm:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[11px] min-[375px]:text-[13px] sm:text-sm select-none ${PARITY_META[m.euroInfo[0].category].bgClass}`}
-        >
-          {draw.euroNumbers[0]}
-        </span>
+        {renderEuroBall(draw.euroNumbers[0], 0)}
         <span />
-        <span
-          className={`w-[26px] h-[26px] min-[375px]:w-[30px] min-[375px]:h-[30px] sm:w-8 sm:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[11px] min-[375px]:text-[13px] sm:text-sm select-none ${PARITY_META[m.euroInfo[1].category].bgClass}`}
-        >
-          {draw.euroNumbers[1]}
-        </span>
+        {renderEuroBall(draw.euroNumbers[1], 1)}
 
         {/* Row 2: Digit differences |c1 - c2| */}
         {m.mainInfo.map((info, idx) => (

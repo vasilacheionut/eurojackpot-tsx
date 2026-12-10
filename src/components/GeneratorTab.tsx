@@ -31,14 +31,17 @@ import {
   areNumberListsEqual,
   countHistoricalMatches,
   DEFAULT_GENERATOR_CONFIG,
+  formatEuroSearchMatchModeLabel,
   formatPresetDefaultName,
   formatSearchMatchModeLabel,
   getGeneratorActiveRuleChips,
   getSuggestedPool,
   PARITY_META,
+  parseEuroNumbers,
   parsePoolNumbers,
   runHistoricalBacktest,
   summarizeGeneratorConfig,
+  type EuroSearchMatchMode,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
 import { GeneratorFiltersModal } from './GeneratorFiltersModal';
@@ -52,7 +55,11 @@ interface GeneratorTabProps {
   lockedIndices: Record<number, Draw>;
   statusMessage: string;
   onChangeConfig: (next: GeneratorConfig) => void;
-  onSaveNumberPreset: (name: string, numbers: number[]) => void;
+  onSaveNumberPreset: (
+    name: string,
+    numbers: number[],
+    euroNumbers?: number[]
+  ) => void;
   onLoadNumberPreset: (preset: SavedNumberListPreset) => void;
   onDeleteNumberPreset: (id: string) => void;
   onRenameNumberPreset: (id: string, name: string) => void;
@@ -89,6 +96,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [isFiltersModalOpen, setIsFiltersModalOpen] = useState(false);
   const [showPoolPicker, setShowPoolPicker] = useState(false);
+  const [showEuroPoolPicker, setShowEuroPoolPicker] = useState(false);
   const [showSavedPresets, setShowSavedPresets] = useState(false);
   const [presetNameInput, setPresetNameInput] = useState('');
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
@@ -117,10 +125,18 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
     () => new Set(latestDraw ? latestDraw.mainNumbers : []),
     [latestDraw]
   );
+  const latestEuroSet = useMemo(
+    () => new Set(latestDraw ? latestDraw.euroNumbers : []),
+    [latestDraw]
+  );
 
   const selectedPool = useMemo(
     () => parsePoolNumbers(config.poolText),
     [config.poolText]
+  );
+  const selectedEuroPool = useMemo(
+    () => parseEuroNumbers(config.euroPoolText),
+    [config.euroPoolText]
   );
 
   const historicalMatches = useMemo(
@@ -185,6 +201,19 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
     onChangeConfig({ ...config, poolText: nextText });
   };
 
+  const toggleEuroPoolNumber = (num: number) => {
+    const set = new Set(selectedEuroPool);
+    if (set.has(num)) {
+      set.delete(num);
+    } else {
+      set.add(num);
+    }
+    const nextText = Array.from(set)
+      .sort((a, b) => a - b)
+      .join(', ');
+    onChangeConfig({ ...config, euroPoolText: nextText });
+  };
+
   const formatCombosText = () =>
     generatedCombos
       .map(
@@ -226,8 +255,8 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
 
   const handleSaveCurrentPreset = (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedPool.length === 0) return;
-    onSaveNumberPreset(presetNameInput, selectedPool);
+    if (selectedPool.length === 0 && selectedEuroPool.length === 0) return;
+    onSaveNumberPreset(presetNameInput, selectedPool, selectedEuroPool);
     setPresetNameInput('');
     flashPresetFeedback('Listă salvată');
   };
@@ -461,7 +490,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                       {presetFeedback}
                     </span>
                   )}
-                  {!showSavedPresets && selectedPool.length > 0 && (
+                  {!showSavedPresets && (selectedPool.length > 0 || selectedEuroPool.length > 0) && (
                     <button
                       type="button"
                       onClick={() => setShowSavedPresets(true)}
@@ -595,6 +624,103 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                 </div>
               )}
 
+              {/* Euro fixe (1) sau bază (2+) */}
+              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="gen-euro-pool-input"
+                    className="text-xs font-semibold text-slate-600 dark:text-slate-300"
+                  >
+                    Euro fixe (1) sau bază (2+)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowEuroPoolPicker((v) => !v)}
+                    className="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {showEuroPoolPicker ? 'Ascunde 1–12' : 'Alege 1–12'}
+                  </button>
+                </div>
+
+                <div className="relative w-full">
+                  <input
+                    id="gen-euro-pool-input"
+                    type="text"
+                    inputMode="text"
+                    placeholder="ex: 3 (fix) sau 3, 7, 11 (bază 1–12)"
+                    value={config.euroPoolText}
+                    onChange={(e) =>
+                      onChangeConfig({ ...config, euroPoolText: e.target.value })
+                    }
+                    className="w-full min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-3 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  />
+                  {config.euroPoolText.trim() !== '' && (
+                    <button
+                      type="button"
+                      onClick={() => onChangeConfig({ ...config, euroPoolText: '' })}
+                      aria-label="Șterge numerele Euro selectate"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#243451] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {selectedEuroPool.length === 1 && (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Mod <strong className="text-slate-700 dark:text-slate-200">Euro fix</strong>: numărul{' '}
+                    <strong className="font-mono-num text-slate-700 dark:text-slate-200">
+                      {selectedEuroPool[0]}
+                    </strong>{' '}
+                    intră pe fiecare variantă.
+                  </p>
+                )}
+                {selectedEuroPool.length >= 2 && (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Mod <strong className="text-slate-700 dark:text-slate-200">Bază Euro</strong>: cele 2 bile Euro se aleg strict din cele {selectedEuroPool.length} selectate.
+                  </p>
+                )}
+
+                {showEuroPoolPicker && (
+                  <div className="pt-0.5 space-y-1.5">
+                    <div className="grid grid-cols-6 gap-1">
+                      {Array.from({ length: 12 }, (_, idx) => idx + 1).map((num) => {
+                        const active = selectedEuroPool.includes(num);
+                        const isLatest = latestEuroSet.has(num);
+                        const { category } = analyzeNumber(num);
+                        return (
+                          <button
+                            key={num}
+                            type="button"
+                            onClick={() => toggleEuroPoolNumber(num)}
+                            title={
+                              isLatest
+                                ? `Euro ${num} (${category}) · apărut la ultima extragere`
+                                : `Euro ${num} (${category})`
+                            }
+                            className={`relative h-8 rounded-lg font-mono-num text-[11px] font-bold transition-all cursor-pointer ${
+                              active
+                                ? `${PARITY_META[category].bgClass} ring-2 ring-amber-400`
+                                : 'bg-slate-100 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#253553]'
+                            }`}
+                          >
+                            {num}
+                            {isLatest && (
+                              <span
+                                aria-hidden="true"
+                                className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${
+                                  active ? 'bg-amber-300' : 'bg-sky-500 dark:bg-sky-400'
+                                }`}
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Expanded Saved Number Lists (Implicit + Salvează directly below Numere fixe) */}
               {showSavedPresets && (
                 <div className="space-y-2 pt-1">
@@ -609,10 +735,10 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                     />
                     <button
                       type="submit"
-                      disabled={selectedPool.length === 0}
+                      disabled={selectedPool.length === 0 && selectedEuroPool.length === 0}
                       title={
-                        selectedPool.length === 0
-                          ? 'Introdu cel puțin 1 număr în casetă'
+                        selectedPool.length === 0 && selectedEuroPool.length === 0
+                          ? 'Introdu cel puțin 1 număr principal sau Euro în casetă'
                           : 'Salvează numerele selectate într-o listă reutilizabilă'
                       }
                       className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -624,15 +750,27 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
 
                   {savedNumberPresets.length === 0 ? (
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Nu ai liste salvate încă. Introdu numere în casetă și apasă Salvează.
+                      Nu ai liste salvate încă. Introdu numere în casete și apasă Salvează.
                     </p>
                   ) : (
                     <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-[#22304a] border-t border-slate-100 dark:border-[#22304a]">
                       {savedNumberPresets.map((preset) => {
+                        const presetEuros = preset.euroNumbers ?? [];
+                        const rawPresetEuroMode = preset.euroMatchMode ?? 'all';
+                        const presetEuroMode: EuroSearchMatchMode =
+                          presetEuros.length === 2 && rawPresetEuroMode === 'min2'
+                            ? 'all'
+                            : presetEuros.length >= 3 && rawPresetEuroMode === 'all'
+                            ? 'min2'
+                            : rawPresetEuroMode;
                         const isCurrent = areNumberListsEqual(
                           selectedPool,
                           'all',
                           preset.numbers,
+                          'all',
+                          selectedEuroPool,
+                          'all',
+                          presetEuros,
                           'all'
                         );
                         const isEditing = editingPresetId === preset.id;
@@ -703,10 +841,26 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                                     )}
                                   </div>
                                   <div className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                    {preset.numbers.length} nr. ({preset.numbers.join(', ')})
-                                    {preset.numbers.length >= 2 &&
-                                      preset.matchMode !== 'all' &&
-                                      ` · ${formatSearchMatchModeLabel(preset.matchMode)}`}
+                                    {[
+                                      preset.numbers.length > 0
+                                        ? `${preset.numbers.length} nr. (${preset.numbers.join(', ')})${
+                                            preset.numbers.length >= 2 &&
+                                            preset.matchMode !== 'all'
+                                              ? ` · ${formatSearchMatchModeLabel(preset.matchMode)}`
+                                              : ''
+                                          }`
+                                        : '',
+                                      presetEuros.length > 0
+                                        ? `Euro ${presetEuros.length} (${presetEuros.join(', ')})${
+                                            presetEuros.length >= 2 &&
+                                            presetEuroMode !== 'all'
+                                              ? ` · ${formatEuroSearchMatchModeLabel(presetEuroMode)}`
+                                              : ''
+                                          }`
+                                        : '',
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' + ')}
                                   </div>
                                 </button>
 

@@ -13,6 +13,8 @@ interface MatriceTabProps {
   scopeLabel: string;
   onFilterByNumber: (num: number) => void;
   onSendToGenerator: (nums: number[]) => void;
+  onFilterByEuroNumber: (num: number) => void;
+  onSendEurosToGenerator: (euros: number[]) => void;
   onFilterByDigit: (digit: number) => void;
   onSendDigitsToGenerator: (requiredDigits: number[], excludedDigits: number[]) => void;
 }
@@ -27,12 +29,17 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   scopeLabel,
   onFilterByNumber,
   onSendToGenerator,
+  onFilterByEuroNumber,
+  onSendEurosToGenerator,
   onFilterByDigit,
   onSendDigitsToGenerator,
 }) => {
   const [highlightMode, setHighlightMode] = useState<HighlightMode>('default');
   const [interactionMode, setInteractionMode] = useState<InteractionMode>('filter');
   const [selectedForGen, setSelectedForGen] = useState<number[]>([]);
+
+  const [euroInteractionMode, setEuroInteractionMode] = useState<InteractionMode>('filter');
+  const [selectedEurosForGen, setSelectedEurosForGen] = useState<number[]>([]);
 
   const [digitHighlightMode, setDigitHighlightMode] = useState<HighlightMode>('default');
   const [digitInteractionMode, setDigitInteractionMode] = useState<InteractionMode>('filter');
@@ -222,6 +229,18 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       return;
     }
     setSelectedForGen((prev) =>
+      prev.includes(num)
+        ? prev.filter((x) => x !== num)
+        : [...prev, num].sort((a, b) => a - b)
+    );
+  };
+
+  const handleEuroNumberClick = (num: number) => {
+    if (euroInteractionMode === 'filter') {
+      onFilterByEuroNumber(num);
+      return;
+    }
+    setSelectedEurosForGen((prev) =>
       prev.includes(num)
         ? prev.filter((x) => x !== num)
         : [...prev, num].sort((a, b) => a - b)
@@ -792,17 +811,100 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             )}
           </div>
 
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+            <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d]">
+              <button
+                type="button"
+                onClick={() => setEuroInteractionMode('filter')}
+                className={`min-h-[34px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+                  euroInteractionMode === 'filter'
+                    ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Filter className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Filtrează</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setEuroInteractionMode('select')}
+                className={`min-h-[34px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+                  euroInteractionMode === 'select'
+                    ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Pt. Generator</span>
+              </button>
+            </div>
+          </div>
+
+          {euroInteractionMode === 'select' && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+              <div className="text-xs text-slate-600 dark:text-slate-300">
+                {selectedEurosForGen.length === 0 ? (
+                  <span>Apasă numere Euro pentru Generator (1 fix sau 2+ bază).</span>
+                ) : (
+                  <span>
+                    Selectate Euro (<strong className="font-mono-num">{selectedEurosForGen.length}</strong>):{' '}
+                    <strong className="font-mono-num text-slate-900 dark:text-white">
+                      {selectedEurosForGen.join(', ')}
+                    </strong>
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedEurosForGen.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEurosForGen([])}
+                    className="min-h-[36px] px-2.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Golește</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={selectedEurosForGen.length === 0}
+                  onClick={() => onSendEurosToGenerator(selectedEurosForGen)}
+                  className="min-h-[36px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>Trimite Euro ({selectedEurosForGen.length})</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 sm:gap-2">
             {Array.from({ length: 12 }, (_, idx) => idx + 1).map((e) => {
               const { category } = analyzeNumber(e);
               const count = stats.euroFreq[e];
               const gap = stats.euroLastSeen[e];
+              const isSelected =
+                euroInteractionMode === 'select' && selectedEurosForGen.includes(e);
               const gapText =
                 gap === Infinity ? '—' : gap === 0 ? 'Acum' : `−${gap}`;
               return (
-                <div
+                <button
                   key={e}
-                  className="rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] p-2 flex flex-col items-center justify-center gap-0.5"
+                  type="button"
+                  aria-pressed={euroInteractionMode === 'select' ? isSelected : undefined}
+                  onClick={() => handleEuroNumberClick(e)}
+                  title={`Euro ${e} (${category}) · ${count} apariții · ${
+                    gap === 0
+                      ? 'apărut în ultima extragere'
+                      : gap === Infinity
+                      ? 'neextras în selecție'
+                      : `absent de ${gap} extrageri`
+                  }`}
+                  className={`rounded-xl border p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                    isSelected
+                      ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 ring-2 ring-blue-500/40'
+                      : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#26354f] hover:-translate-y-0.5'
+                  }`}
                 >
                   <span
                     className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-xs font-bold ${PARITY_META[category].bgClass}`}
@@ -821,7 +923,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   >
                     {gapText}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>

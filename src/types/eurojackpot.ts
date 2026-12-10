@@ -113,9 +113,11 @@ export interface GeneratorConfig {
   excludeLatest: boolean;
   diverseSpread: boolean;
   poolText: string;
+  euroPoolText: string;
 }
 
 export type SearchMatchMode = 'all' | 'min5' | 'min4' | 'min3' | 'min2' | 'any';
+export type EuroSearchMatchMode = 'all' | 'min2' | 'any';
 
 export interface SavedGeneratorPreset {
   id: string;
@@ -130,6 +132,8 @@ export interface SavedNumberListPreset {
   createdAt: string;
   numbers: number[];
   matchMode: SearchMatchMode;
+  euroNumbers?: number[];
+  euroMatchMode?: EuroSearchMatchMode;
 }
 
 export interface SavedFilterPreset {

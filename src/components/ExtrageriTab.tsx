@@ -18,12 +18,17 @@ import type {
   SavedNumberListPreset,
 } from '../types/eurojackpot';
 import {
+  analyzeNumber,
   areNumberListsEqual,
   formatAdvancedRuleLabel,
+  formatEuroSearchMatchModeLabel,
   formatPresetDefaultName,
   formatSearchMatchModeLabel,
   getActiveRuleEntries,
+  PARITY_META,
+  parseEuroNumbers,
   parsePoolNumbers,
+  type EuroSearchMatchMode,
   type SearchMatchMode,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
@@ -35,12 +40,16 @@ interface ExtrageriTabProps {
   selectedYear: string;
   searchNumber: string;
   searchMatchMode: SearchMatchMode;
+  searchEuro: string;
+  euroMatchMode: EuroSearchMatchMode;
   advancedRules: AdvancedFilterRules;
   savedNumberPresets: SavedNumberListPreset[];
   isLoading: boolean;
   onYearChange: (year: string) => void;
   onNumberChange: (numStr: string) => void;
   onSearchMatchModeChange: (mode: SearchMatchMode) => void;
+  onEuroChange: (euroStr: string) => void;
+  onEuroMatchModeChange: (mode: EuroSearchMatchMode) => void;
   onSaveNumberPreset: (name: string) => void;
   onLoadNumberPreset: (preset: SavedNumberListPreset) => void;
   onDeleteNumberPreset: (id: string) => void;
@@ -59,12 +68,16 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   selectedYear,
   searchNumber,
   searchMatchMode,
+  searchEuro,
+  euroMatchMode,
   advancedRules,
   savedNumberPresets,
   isLoading,
   onYearChange,
   onNumberChange,
   onSearchMatchModeChange,
+  onEuroChange,
+  onEuroMatchModeChange,
   onSaveNumberPreset,
   onLoadNumberPreset,
   onDeleteNumberPreset,
@@ -77,6 +90,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(true);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [showSavedNumbers, setShowSavedNumbers] = useState(false);
+  const [showNumberPicker, setShowNumberPicker] = useState(false);
+  const [showEuroPicker, setShowEuroPicker] = useState(false);
   const [presetNameInput, setPresetNameInput] = useState('');
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
   const [editingPresetName, setEditingPresetName] = useState('');
@@ -84,11 +99,26 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [selectedYear, searchNumber, advancedRules, filteredDraws.length]);
+  }, [selectedYear, searchNumber, searchMatchMode, searchEuro, euroMatchMode, advancedRules, filteredDraws.length]);
 
   const activeEntries = getActiveRuleEntries(advancedRules);
   const activeAdvCount = activeEntries.length;
   const searchedNums = parsePoolNumbers(searchNumber);
+  const searchedEuros = parseEuroNumbers(searchEuro);
+
+  const toggleMainBall = (num: number) => {
+    const next = searchedNums.includes(num)
+      ? searchedNums.filter((n) => n !== num)
+      : [...searchedNums, num].sort((a, b) => a - b);
+    onNumberChange(next.join(', '));
+  };
+
+  const toggleEuroBall = (num: number) => {
+    const next = searchedEuros.includes(num)
+      ? searchedEuros.filter((n) => n !== num)
+      : [...searchedEuros, num].sort((a, b) => a - b);
+    onEuroChange(next.join(', '));
+  };
 
   const flashPresetFeedback = (msg: string) => {
     setPresetFeedback(msg);
@@ -97,7 +127,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
 
   const handleSaveCurrentNumbers = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchedNums.length === 0) return;
+    if (searchedNums.length === 0 && searchedEuros.length === 0) return;
     onSaveNumberPreset(presetNameInput);
     setPresetNameInput('');
     flashPresetFeedback('Listă salvată');
@@ -138,12 +168,26 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           { id: 'any', label: '≥1' },
         ];
 
+  const euroMatchModeOptions: Array<{ id: EuroSearchMatchMode; label: string }> =
+    searchedEuros.length >= 3
+      ? [
+          { id: 'min2', label: '≥2' },
+          { id: 'any', label: '≥1' },
+        ]
+      : [
+          { id: 'all', label: 'Toate' },
+          { id: 'any', label: '≥1' },
+        ];
+
   const newest = allDraws[0]?.date;
   const oldest = allDraws[allDraws.length - 1]?.date;
   const visibleDraws = filteredDraws.slice(0, visibleCount);
   const hasMore = visibleCount < filteredDraws.length;
   const hasAnyFilterActive =
-    selectedYear !== 'all' || searchNumber.trim() !== '' || activeAdvCount > 0;
+    selectedYear !== 'all' ||
+    searchNumber.trim() !== '' ||
+    searchEuro.trim() !== '' ||
+    activeAdvCount > 0;
   const showConfirmReset = confirmResetOpen && hasAnyFilterActive;
 
   const collapsedActiveParts: string[] = [];
@@ -154,6 +198,17 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
             searchedNums.length === 5 && searchMatchMode === 'all' ? 'min5' : searchMatchMode
           )})`
         : `Nr. ${searchedNums[0]}`
+    );
+  }
+  if (searchedEuros.length > 0) {
+    collapsedActiveParts.push(
+      searchedEuros.length >= 2
+        ? `${searchedEuros.length} Euro (${formatEuroSearchMatchModeLabel(
+            searchedEuros.length >= 3 && euroMatchMode === 'all'
+              ? 'min2'
+              : euroMatchMode
+          )})`
+        : `Euro ${searchedEuros[0]}`
     );
   }
   if (selectedYear !== 'all') {
@@ -352,7 +407,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       {presetFeedback}
                     </span>
                   )}
-                  {!showSavedNumbers && searchedNums.length > 0 && (
+                  {!showSavedNumbers && (searchedNums.length > 0 || searchedEuros.length > 0) && (
                     <button
                       type="button"
                       onClick={() => setShowSavedNumbers(true)}
@@ -364,34 +419,79 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 </div>
               </div>
 
-              {/* Expanded Saved Number Lists (Caută nr. + Testare + Implicit + Salvează) */}
+              {/* Expanded Saved Number Lists (Caută nr. + Caută Euro + Testare + Implicit + Salvează) */}
               {showSavedNumbers && (
                 <div className="space-y-2.5 pt-1">
-                  <div className="relative w-full">
-                    <Search
-                      className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                      aria-hidden="true"
-                    />
-                    <input
-                      type="text"
-                      inputMode="text"
-                      aria-label="Caută unul sau mai multe numere separate prin virgulă"
-                      placeholder="Caută nr. (ex: 7, 23)"
-                      value={searchNumber}
-                      onChange={(e) => onNumberChange(e.target.value)}
-                      className="w-full min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                    />
-                    {searchNumber.trim() !== '' && (
-                      <button
-                        type="button"
-                        onClick={() => onNumberChange('')}
-                        aria-label="Șterge numerele căutate"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#243451] cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                  <div className="flex items-center gap-1.5">
+                    <div className="relative flex-1 min-w-0">
+                      <Search
+                        className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="text"
+                        inputMode="text"
+                        aria-label="Caută unul sau mai multe numere principale separate prin virgulă"
+                        placeholder="Caută nr. 1–50 (ex: 7, 23)"
+                        value={searchNumber}
+                        onChange={(e) => onNumberChange(e.target.value)}
+                        className="w-full min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                      />
+                      {searchNumber.trim() !== '' && (
+                        <button
+                          type="button"
+                          onClick={() => onNumberChange('')}
+                          aria-label="Șterge numerele căutate"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#243451] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowNumberPicker((v) => !v)}
+                      aria-expanded={showNumberPicker}
+                      title={showNumberPicker ? 'Ascunde panoul 1–50' : 'Alege numere din panoul 1–50'}
+                      className={`min-h-[42px] px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        showNumberPicker || searchedNums.length > 0
+                          ? 'border-sky-500/50 bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-500/50'
+                          : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
+                      }`}
+                    >
+                      <span className="font-mono-num">1–50</span>
+                      {showNumberPicker ? (
+                        <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                    </button>
                   </div>
+
+                  {showNumberPicker && (
+                    <div className="grid grid-cols-5 min-[380px]:grid-cols-10 gap-1 pt-0.5">
+                      {Array.from({ length: 50 }, (_, idx) => idx + 1).map((num) => {
+                        const active = searchedNums.includes(num);
+                        const { category } = analyzeNumber(num);
+                        return (
+                          <button
+                            key={num}
+                            type="button"
+                            onClick={() => toggleMainBall(num)}
+                            aria-pressed={active}
+                            title={`Numărul ${num} (${category})`}
+                            className={`h-8 rounded-lg font-mono-num text-[11px] font-bold transition-all cursor-pointer ${
+                              active
+                                ? `${PARITY_META[category].bgClass} ring-2 ring-amber-400`
+                                : 'bg-slate-100 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#253553]'
+                            }`}
+                          >
+                            {num}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {searchedNums.length >= 2 && (
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -428,6 +528,115 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                     </div>
                   )}
 
+                  {/* Euro 1-12 search input + quick ball grid toggle */}
+                  <div className="flex items-center gap-1.5">
+                    <div className="relative flex-1 min-w-0">
+                      <span
+                        aria-hidden="true"
+                        className="w-4 h-4 text-[11px] font-mono-num font-bold text-amber-600 dark:text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center pointer-events-none"
+                      >
+                        E
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="text"
+                        aria-label="Caută unul sau mai multe numere Euro 1–12 separate prin virgulă"
+                        placeholder="Caută Euro 1–12 (ex: 3, 7)"
+                        value={searchEuro}
+                        onChange={(e) => onEuroChange(e.target.value)}
+                        className="w-full min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-8 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                      />
+                      {searchEuro.trim() !== '' && (
+                        <button
+                          type="button"
+                          onClick={() => onEuroChange('')}
+                          aria-label="Șterge numerele Euro căutate"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#243451] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowEuroPicker((v) => !v)}
+                      aria-expanded={showEuroPicker}
+                      title={showEuroPicker ? 'Ascunde panoul Euro 1–12' : 'Alege numere Euro din panoul 1–12'}
+                      className={`min-h-[40px] px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        showEuroPicker || searchedEuros.length > 0
+                          ? 'border-sky-500/50 bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-500/50'
+                          : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
+                      }`}
+                    >
+                      <span className="font-mono-num">1–12</span>
+                      {showEuroPicker ? (
+                        <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                    </button>
+                  </div>
+
+                  {showEuroPicker && (
+                    <div className="grid grid-cols-6 gap-1.5 pt-0.5">
+                      {Array.from({ length: 12 }, (_, idx) => idx + 1).map((num) => {
+                        const active = searchedEuros.includes(num);
+                        const { category } = analyzeNumber(num);
+                        return (
+                          <button
+                            key={num}
+                            type="button"
+                            onClick={() => toggleEuroBall(num)}
+                            aria-pressed={active}
+                            title={`Euro ${num} (${category})`}
+                            className={`h-8 rounded-lg font-mono-num text-xs font-bold transition-all cursor-pointer ${
+                              active
+                                ? `${PARITY_META[category].bgClass} ring-2 ring-amber-400`
+                                : 'bg-slate-100 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#253553]'
+                            }`}
+                          >
+                            {num}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {searchedEuros.length >= 2 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-500 dark:text-slate-400 font-medium">
+                        Testare{' '}
+                        <strong className="font-mono-num text-slate-800 dark:text-slate-200">
+                          {searchedEuros.length}
+                        </strong>{' '}
+                        Euro (indiferent de ordine):
+                      </span>
+                      <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f]">
+                        {euroMatchModeOptions.map((opt) => {
+                          const isActive =
+                            euroMatchMode === opt.id ||
+                            (searchedEuros.length === 2 &&
+                              euroMatchMode === 'min2' &&
+                              opt.id === 'all');
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => onEuroMatchModeChange(opt.id)}
+                              className={`min-h-[30px] px-2.5 rounded-lg text-xs font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                                isActive
+                                  ? 'bg-white dark:bg-[#131c2e] text-blue-600 dark:text-sky-400 shadow-xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <form onSubmit={handleSaveCurrentNumbers} className="flex items-center gap-1.5">
                     <input
                       type="text"
@@ -439,10 +648,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                     />
                     <button
                       type="submit"
-                      disabled={searchedNums.length === 0}
+                      disabled={searchedNums.length === 0 && searchedEuros.length === 0}
                       title={
-                        searchedNums.length === 0
-                          ? 'Introdu cel puțin 1 număr în caseta de căutare'
+                        searchedNums.length === 0 && searchedEuros.length === 0
+                          ? 'Introdu cel puțin 1 număr principal sau Euro în casetă'
                           : 'Salvează numerele selectate într-o listă reutilizabilă'
                       }
                       className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -454,7 +663,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
 
                   {savedNumberPresets.length === 0 ? (
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Nu ai liste salvate încă. Introdu numere în casetă și apasă Salvează.
+                      Nu ai liste salvate încă. Introdu numere în casete și apasă Salvează.
                     </p>
                   ) : (
                     <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-[#22304a] border-t border-slate-100 dark:border-[#22304a]">
@@ -467,11 +676,29 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                             preset.numbers.length === 5 && preset.matchMode === 'all'
                               ? 'min5'
                               : preset.matchMode;
+                          const effectiveEuroMode: EuroSearchMatchMode =
+                            searchedEuros.length === 2 && euroMatchMode === 'min2'
+                              ? 'all'
+                              : searchedEuros.length >= 3 && euroMatchMode === 'all'
+                              ? 'min2'
+                              : euroMatchMode;
+                          const presetEuros = preset.euroNumbers ?? [];
+                          const rawPresetEuroMode = preset.euroMatchMode ?? 'all';
+                          const presetEuroMode: EuroSearchMatchMode =
+                            presetEuros.length === 2 && rawPresetEuroMode === 'min2'
+                              ? 'all'
+                              : presetEuros.length >= 3 && rawPresetEuroMode === 'all'
+                              ? 'min2'
+                              : rawPresetEuroMode;
                           const isCurrent = areNumberListsEqual(
                             searchedNums,
                             effectiveMode,
                             preset.numbers,
-                            presetMode
+                            presetMode,
+                            searchedEuros,
+                            effectiveEuroMode,
+                            presetEuros,
+                            presetEuroMode
                           );
                           const isEditing = editingPresetId === preset.id;
 
@@ -544,10 +771,24 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                                       )}
                                     </div>
                                     <div className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                      {preset.numbers.length} nr. (
-                                      {preset.numbers.join(', ')})
-                                      {preset.numbers.length >= 2 &&
-                                        ` · ${formatSearchMatchModeLabel(preset.matchMode)}`}
+                                      {[
+                                        preset.numbers.length > 0
+                                          ? `${preset.numbers.length} nr. (${preset.numbers.join(', ')})${
+                                              preset.numbers.length >= 2
+                                                ? ` · ${formatSearchMatchModeLabel(preset.matchMode)}`
+                                                : ''
+                                            }`
+                                          : '',
+                                        presetEuros.length > 0
+                                          ? `Euro ${presetEuros.length} (${presetEuros.join(', ')})${
+                                              presetEuros.length >= 2
+                                                ? ` · ${formatEuroSearchMatchModeLabel(presetEuroMode)}`
+                                                : ''
+                                            }`
+                                          : '',
+                                      ]
+                                        .filter(Boolean)
+                                        .join(' + ')}
                                     </div>
                                   </button>
 
@@ -622,12 +863,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 key={draw.date}
                 draw={draw}
                 highlightedNumbers={searchedNums}
-                onSelectNumber={(num) => {
-                  const next = searchedNums.includes(num)
-                    ? searchedNums.filter((n) => n !== num)
-                    : [...searchedNums, num].sort((a, b) => a - b);
-                  onNumberChange(next.join(', '));
-                }}
+                highlightedEuroNumbers={searchedEuros}
+                onSelectNumber={toggleMainBall}
+                onSelectEuroNumber={toggleEuroBall}
               />
             ))}
           </div>

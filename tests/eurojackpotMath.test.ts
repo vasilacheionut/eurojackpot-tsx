@@ -18,6 +18,7 @@ import {
   DEMO_DRAW,
   EUROJACKPOT_PRIZE_TIERS,
   evaluateEurojackpotTier,
+  formatEuroSearchMatchModeLabel,
   formatPresetDefaultName,
   formatSearchMatchModeLabel,
   generateCombinations,
@@ -27,10 +28,13 @@ import {
   getGeneratorDigitBounds,
   getSingularDigitCounts,
   matchesAdvancedRules,
+  matchesEuroSearchNumbers,
   matchesGeneratorFilters,
   matchesSearchNumbers,
   normalizeAdvancedRules,
+  normalizeEuroSearchMatchMode,
   normalizeGeneratorConfig,
+  parseEuroNumbers,
   parsePoolNumbers,
   runHistoricalBacktest,
   setGeneratorDigitRule,
@@ -610,5 +614,81 @@ describe('Saved Generator Preset Helpers', () => {
       assert.equal(digitCounts[2], 4);
       assert.equal(digitCounts[5], 0);
     }
+  });
+
+  it('parses, filters, and generates fixed (1) or base (2+) Euro 1-12 numbers', () => {
+    assert.deepEqual(parseEuroNumbers('12, 0, 13, 3; 3 7'), [3, 7, 12]);
+    assert.equal(normalizeEuroSearchMatchMode('min2'), 'min2');
+    assert.equal(normalizeEuroSearchMatchMode('invalid'), 'all');
+    assert.equal(formatEuroSearchMatchModeLabel('min2'), '≥2');
+    assert.equal(formatEuroSearchMatchModeLabel('any'), '≥1');
+    assert.equal(formatEuroSearchMatchModeLabel('all'), 'Toate');
+
+    // DEMO_DRAW euroNumbers = [2, 11]
+    assert.equal(matchesEuroSearchNumbers(DEMO_DRAW, [11], 'all'), true);
+    assert.equal(matchesEuroSearchNumbers(DEMO_DRAW, [7], 'all'), false);
+    assert.equal(matchesEuroSearchNumbers(DEMO_DRAW, [11, 2], 'all'), true);
+    assert.equal(matchesEuroSearchNumbers(DEMO_DRAW, [2, 7], 'all'), false);
+    assert.equal(matchesEuroSearchNumbers(DEMO_DRAW, [2, 7], 'any'), true);
+    assert.equal(matchesEuroSearchNumbers(DEMO_DRAW, [2, 7, 11], 'min2'), true);
+    assert.equal(matchesEuroSearchNumbers(DEMO_DRAW, [2, 7, 9], 'min2'), false);
+    assert.equal(matchesEuroSearchNumbers(DEMO_DRAW, [2, 7, 9], 'any'), true);
+
+    // Fixed 1 Euro number + 1P·1I rule
+    const fixedEuroCfg: GeneratorConfig = {
+      ...DEFAULT_GENERATOR_CONFIG,
+      count: 6,
+      euroRule: '1p1i',
+      euroPoolText: '7',
+    };
+    const fixedEuroRes = generateCombinations(fixedEuroCfg, []);
+    assert.equal(fixedEuroRes.euroFixedCount, 1);
+    assert.equal(fixedEuroRes.euroPoolCount, 0);
+    for (const c of fixedEuroRes.combos) {
+      assert.equal(c.euroNumbers.includes(7), true);
+      assert.equal(c.euroNumbers.length, 2);
+      assert.equal(new Set(c.euroNumbers).size, 2);
+      assert.equal(c.euroNumbers.filter((n) => n % 2 === 0).length, 1);
+    }
+
+    // Base of 3 Euro numbers [2, 4, 7] + 1P·1I rule
+    const baseEuroPool = [2, 4, 7];
+    const baseEuroCfg: GeneratorConfig = {
+      ...DEFAULT_GENERATOR_CONFIG,
+      count: 6,
+      euroRule: '1p1i',
+      euroPoolText: '7, 2, 4',
+    };
+    const baseEuroRes = generateCombinations(baseEuroCfg, []);
+    assert.equal(baseEuroRes.euroPoolCount, 3);
+    assert.equal(baseEuroRes.euroFixedCount, 0);
+    for (const c of baseEuroRes.combos) {
+      assert.equal(c.euroNumbers.length, 2);
+      assert.equal(new Set(c.euroNumbers).size, 2);
+      for (const e of c.euroNumbers) {
+        assert.equal(baseEuroPool.includes(e), true);
+      }
+      assert.equal(c.euroNumbers.filter((n) => n % 2 === 0).length, 1);
+    }
+
+    // Config equality & summary & saved number list comparison with Euro numbers
+    const cfgA = normalizeGeneratorConfig({ euroPoolText: '11, 3' });
+    const cfgB = normalizeGeneratorConfig({ euroPoolText: '3 11' });
+    assert.equal(areGeneratorConfigsEqual(cfgA, cfgB), true);
+    assert.ok(summarizeGeneratorConfig(cfgA).includes('Bază Euro 2'));
+    assert.ok(
+      summarizeGeneratorConfig(
+        normalizeGeneratorConfig({ euroPoolText: '9' })
+      ).includes('Euro fix: 9')
+    );
+
+    assert.equal(
+      areNumberListsEqual([1, 4], 'all', [4, 1], 'all', [7, 3], 'any', [3, 7], 'any'),
+      true
+    );
+    assert.equal(
+      areNumberListsEqual([1, 4], 'all', [1, 4], 'all', [3, 7], 'all', [3, 7], 'any'),
+      false
+    );
   });
 });

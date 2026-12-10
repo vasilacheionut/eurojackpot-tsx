@@ -8,6 +8,7 @@ import type {
   DigitRepeatRule,
   Draw,
   DrawMetrics,
+  EuroSearchMatchMode,
   FilterOperator,
   FilterRule,
   FilterScope,
@@ -16,7 +17,7 @@ import type {
   ParityCategory,
   SearchMatchMode,
 } from '../types/eurojackpot';
-export type { SearchMatchMode };
+export type { EuroSearchMatchMode, SearchMatchMode };
 
 export const PARITY_META: Record<
   ParityCategory,
@@ -132,6 +133,7 @@ export const DEFAULT_GENERATOR_CONFIG: GeneratorConfig = {
   excludeLatest: false,
   diverseSpread: true,
   poolText: '',
+  euroPoolText: '',
 };
 
 export const DEMO_DRAW: Draw = {
@@ -411,12 +413,32 @@ export function parsePoolNumbers(rawText: string): number[] {
   return Array.from(seen).sort((a, b) => a - b);
 }
 
+export function parseEuroNumbers(rawText: string): number[] {
+  if (!rawText.trim()) return [];
+  const parts = rawText.split(/[\s,;.\-/]+/);
+  const seen = new Set<number>();
+  for (const p of parts) {
+    const n = parseInt(p, 10);
+    if (!Number.isNaN(n) && n >= 1 && n <= 12) {
+      seen.add(n);
+    }
+  }
+  return Array.from(seen).sort((a, b) => a - b);
+}
+
 export function normalizeSearchMatchMode(raw: unknown): SearchMatchMode {
   if (
     typeof raw === 'string' &&
     ['all', 'min5', 'min4', 'min3', 'min2', 'any'].includes(raw)
   ) {
     return raw as SearchMatchMode;
+  }
+  return 'all';
+}
+
+export function normalizeEuroSearchMatchMode(raw: unknown): EuroSearchMatchMode {
+  if (typeof raw === 'string' && ['all', 'min2', 'any'].includes(raw)) {
+    return raw as EuroSearchMatchMode;
   }
   return 'all';
 }
@@ -442,6 +464,24 @@ export function matchesSearchNumbers(
   return hits === searchNums.length;
 }
 
+export function matchesEuroSearchNumbers(
+  draw: Draw,
+  searchEuros: number[],
+  mode: EuroSearchMatchMode = 'all'
+): boolean {
+  if (searchEuros.length === 0) return true;
+  if (searchEuros.length === 1) {
+    return draw.euroNumbers.includes(searchEuros[0]);
+  }
+  let hits = 0;
+  for (const n of searchEuros) {
+    if (draw.euroNumbers.includes(n)) hits++;
+  }
+  if (mode === 'any') return hits >= 1;
+  if (mode === 'min2') return hits >= Math.min(2, searchEuros.length);
+  return hits === searchEuros.length;
+}
+
 function pickUniqueRandom(k: number, candidates: number[]): number[] {
   const copy = [...candidates];
   const picked: number[] = [];
@@ -452,8 +492,38 @@ function pickUniqueRandom(k: number, candidates: number[]): number[] {
   return picked.sort((a, b) => a - b);
 }
 
-function pickEuroNumbers(euroRule: GeneratorConfig['euroRule']): number[] {
+function pickEuroNumbers(
+  euroRule: GeneratorConfig['euroRule'],
+  euroPool: number[] = []
+): number[] {
   const allEuro = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+  if (euroPool.length === 1) {
+    const fixed = euroPool[0];
+    const others = allEuro.filter((n) => n !== fixed);
+    if (euroRule === '1p1i') {
+      const oppParity = others.filter((n) => n % 2 !== fixed % 2);
+      const partnerPool = oppParity.length > 0 ? oppParity : others;
+      const partner = partnerPool[Math.floor(Math.random() * partnerPool.length)];
+      return [fixed, partner].sort((a, b) => a - b);
+    }
+    const partner = others[Math.floor(Math.random() * others.length)];
+    return [fixed, partner].sort((a, b) => a - b);
+  }
+
+  if (euroPool.length >= 2) {
+    if (euroRule === '1p1i') {
+      const evens = euroPool.filter((n) => n % 2 === 0);
+      const odds = euroPool.filter((n) => n % 2 !== 0);
+      if (evens.length > 0 && odds.length > 0) {
+        const a = evens[Math.floor(Math.random() * evens.length)];
+        const b = odds[Math.floor(Math.random() * odds.length)];
+        return [a, b].sort((x, y) => x - y);
+      }
+    }
+    return pickUniqueRandom(2, euroPool);
+  }
+
   if (euroRule === '1p1i') {
     const evens = [2, 4, 6, 8, 10, 12];
     const odds = [1, 3, 5, 7, 9, 11];
@@ -1068,7 +1138,14 @@ export function generateCombinations(
   historicalDraws: Draw[],
   lockedMap?: Record<number, Draw>,
   options?: GenerateOptions
-): { combos: Draw[]; poolCount: number; fixedCount: number; relaxedCount: number } {
+): {
+  combos: Draw[];
+  poolCount: number;
+  fixedCount: number;
+  euroPoolCount: number;
+  euroFixedCount: number;
+  relaxedCount: number;
+} {
   const historicalKeys =
     options?.precomputedHistoricalKeys ??
     new Set(
@@ -1078,6 +1155,7 @@ export function generateCombinations(
     );
 
   const pool = parsePoolNumbers(config.poolText);
+  const euroPool = parseEuroNumbers(config.euroPoolText);
   const fixedNumbers = pool.length > 0 && pool.length < 5 ? pool : [];
   const latestSource =
     options?.latestMainNumbers ??
@@ -1205,7 +1283,7 @@ export function generateCombinations(
       usedFreq.set(n, (usedFreq.get(n) ?? 0) + 1);
     }
 
-    const euro = pickEuroNumbers(config.euroRule);
+    const euro = pickEuroNumbers(config.euroRule, euroPool);
     results.push({
       year: new Date().getFullYear(),
       date: `Varianta #${i + 1}`,
@@ -1218,6 +1296,8 @@ export function generateCombinations(
     combos: results,
     poolCount: pool.length >= 5 ? pool.length : 0,
     fixedCount: fixedNumbers.length,
+    euroPoolCount: euroPool.length >= 2 ? euroPool.length : 0,
+    euroFixedCount: euroPool.length === 1 ? 1 : 0,
     relaxedCount,
   };
 }
@@ -1566,6 +1646,9 @@ export function normalizeGeneratorConfig(raw: unknown): GeneratorConfig {
   if (typeof saved.poolText === 'string') {
     merged.poolText = saved.poolText;
   }
+  if (typeof saved.euroPoolText === 'string') {
+    merged.euroPoolText = saved.euroPoolText;
+  }
   return merged;
 }
 
@@ -1656,6 +1739,8 @@ export function areGeneratorConfigsEqual(
     normA.diverseSpread === normB.diverseSpread &&
     parsePoolNumbers(normA.poolText).join(',') ===
       parsePoolNumbers(normB.poolText).join(',') &&
+    parseEuroNumbers(normA.euroPoolText).join(',') ===
+      parseEuroNumbers(normB.euroPoolText).join(',') &&
     serializeDigitRulesCanonical(normA) === serializeDigitRulesCanonical(normB)
   );
 }
@@ -1689,6 +1774,13 @@ export function summarizeGeneratorConfig(cfg: GeneratorConfig): string {
     parts.push(`Bază ${poolNums.length} nr.`);
   } else if (poolNums.length > 0) {
     parts.push(`Fixe: ${poolNums.join(',')}`);
+  }
+
+  const euroNums = parseEuroNumbers(cfg.euroPoolText);
+  if (euroNums.length === 1) {
+    parts.push(`Euro fix: ${euroNums[0]}`);
+  } else if (euroNums.length >= 2) {
+    parts.push(`Bază Euro ${euroNums.length}`);
   }
 
   const reqLen = cfg.requiredDigits?.length ?? 0;
@@ -1782,18 +1874,34 @@ export function formatSearchMatchModeLabel(mode: SearchMatchMode): string {
   return 'Toate';
 }
 
+export function formatEuroSearchMatchModeLabel(mode: EuroSearchMatchMode): string {
+  if (mode === 'min2') return '≥2';
+  if (mode === 'any') return '≥1';
+  return 'Toate';
+}
+
 export function areNumberListsEqual(
   aNums: number[],
   aMode: SearchMatchMode,
   bNums: number[],
-  bMode: SearchMatchMode
+  bMode: SearchMatchMode,
+  aEuros: number[] = [],
+  aEuroMode: EuroSearchMatchMode = 'all',
+  bEuros: number[] = [],
+  bEuroMode: EuroSearchMatchMode = 'all'
 ): boolean {
   const normA = [...new Set(aNums)].sort((x, y) => x - y);
   const normB = [...new Set(bNums)].sort((x, y) => x - y);
   if (normA.length !== normB.length) return false;
   if (!normA.every((n, idx) => n === normB[idx])) return false;
-  if (normA.length <= 1) return true;
-  return aMode === bMode;
+  if (normA.length > 1 && aMode !== bMode) return false;
+
+  const normEA = [...new Set(aEuros)].sort((x, y) => x - y);
+  const normEB = [...new Set(bEuros)].sort((x, y) => x - y);
+  if (normEA.length !== normEB.length) return false;
+  if (!normEA.every((n, idx) => n === normEB[idx])) return false;
+  if (normEA.length > 1 && aEuroMode !== bEuroMode) return false;
+  return true;
 }
 
 export interface GeneratorActiveRuleChip {

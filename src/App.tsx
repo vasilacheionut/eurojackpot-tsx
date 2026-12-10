@@ -27,11 +27,15 @@ import {
   formatPresetDefaultName,
   generateCombinations,
   matchesAdvancedRules,
+  matchesEuroSearchNumbers,
   matchesSearchNumbers,
   normalizeAdvancedRules,
+  normalizeEuroSearchMatchMode,
   normalizeGeneratorConfig,
   normalizeSearchMatchMode,
+  parseEuroNumbers,
   parsePoolNumbers,
+  type EuroSearchMatchMode,
   type SearchMatchMode,
 } from './utils/eurojackpotMath';
 import { ExtrageriTab } from './components/ExtrageriTab';
@@ -113,6 +117,22 @@ export default function App() {
       return 'all';
     }
   });
+  const [searchEuro, setSearchEuro] = useState<string>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
+      return typeof saved.euro === 'string' ? saved.euro : '';
+    } catch {
+      return '';
+    }
+  });
+  const [euroMatchMode, setEuroMatchMode] = useState<EuroSearchMatchMode>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
+      return normalizeEuroSearchMatchMode(saved.euroMatchMode);
+    } catch {
+      return 'all';
+    }
+  });
   const [advancedRules, setAdvancedRules] = useState<AdvancedFilterRules>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
@@ -157,8 +177,25 @@ export default function App() {
             )
           ).sort((a, b) => a - b),
           matchMode: normalizeSearchMatchMode(item.matchMode),
+          euroNumbers: Array.isArray(item.euroNumbers)
+            ? Array.from(
+                new Set(
+                  item.euroNumbers.filter(
+                    (n: unknown): n is number =>
+                      typeof n === 'number' &&
+                      Number.isInteger(n) &&
+                      n >= 1 &&
+                      n <= 12
+                  )
+                )
+              ).sort((a, b) => a - b)
+            : [],
+          euroMatchMode: normalizeEuroSearchMatchMode(item.euroMatchMode),
         }))
-        .filter((item) => item.numbers.length > 0);
+        .filter(
+          (item) =>
+            item.numbers.length > 0 || (item.euroNumbers?.length ?? 0) > 0
+        );
     } catch {
       return [];
     }
@@ -316,13 +353,15 @@ export default function App() {
           year: selectedYear,
           number: searchNumber,
           matchMode: searchMatchMode,
+          euro: searchEuro,
+          euroMatchMode,
           modalRules: advancedRules,
         })
       );
     } catch {
       // ignore
     }
-  }, [selectedYear, searchNumber, searchMatchMode, advancedRules]);
+  }, [selectedYear, searchNumber, searchMatchMode, searchEuro, euroMatchMode, advancedRules]);
 
   // Persist generator config
   useEffect(() => {
@@ -404,9 +443,14 @@ export default function App() {
   );
 
   const handleSaveNumberPreset = useCallback(
-    (rawName: string, overrideNumbers?: number[]) => {
+    (
+      rawName: string,
+      overrideNumbers?: number[],
+      overrideEuros?: number[]
+    ) => {
       const numbers = overrideNumbers ?? parsePoolNumbers(searchNumber);
-      if (numbers.length === 0) return;
+      const euroNumbers = overrideEuros ?? parseEuroNumbers(searchEuro);
+      if (numbers.length === 0 && euroNumbers.length === 0) return;
       const now = new Date();
       const trimmed = rawName.trim();
       const name = trimmed || formatPresetDefaultName(now);
@@ -416,15 +460,19 @@ export default function App() {
         createdAt: now.toISOString(),
         numbers,
         matchMode: overrideNumbers ? 'all' : searchMatchMode,
+        euroNumbers,
+        euroMatchMode: overrideEuros ? 'all' : euroMatchMode,
       };
       setSavedNumberPresets((prev) => [entry, ...prev]);
     },
-    [searchNumber, searchMatchMode]
+    [searchNumber, searchMatchMode, searchEuro, euroMatchMode]
   );
 
   const handleLoadNumberPreset = useCallback((preset: SavedNumberListPreset) => {
     setSearchNumber(preset.numbers.join(', '));
     setSearchMatchMode(preset.matchMode);
+    setSearchEuro((preset.euroNumbers ?? []).join(', '));
+    setEuroMatchMode(preset.euroMatchMode ?? 'all');
   }, []);
 
   const handleLoadGeneratorNumberPreset = useCallback(
@@ -432,6 +480,7 @@ export default function App() {
       setGeneratorConfig((prev) => ({
         ...prev,
         poolText: preset.numbers.join(', '),
+        euroPoolText: (preset.euroNumbers ?? []).join(', '),
       }));
     },
     []
@@ -485,11 +534,14 @@ export default function App() {
 
   const runGeneratorWithDraws = useCallback(
     (cfg: GeneratorConfig, drawsData: Draw[], lockedMap?: Record<number, Draw>) => {
-      const { combos, poolCount, fixedCount, relaxedCount } = generateCombinations(
-        cfg,
-        drawsData,
-        lockedMap
-      );
+      const {
+        combos,
+        poolCount,
+        fixedCount,
+        euroPoolCount,
+        euroFixedCount,
+        relaxedCount,
+      } = generateCombinations(cfg, drawsData, lockedMap);
       setGeneratedCombos(combos);
       const poolNote =
         poolCount > 0
@@ -497,12 +549,18 @@ export default function App() {
           : fixedCount > 0
           ? ` · Fixe: ${fixedCount} nr.`
           : '';
+      const euroNote =
+        euroPoolCount > 0
+          ? ` · Bază Euro: ${euroPoolCount}`
+          : euroFixedCount > 0
+          ? ` · Euro fix: ${euroFixedCount}`
+          : '';
       const relaxedNote =
         relaxedCount > 0
           ? ` · ${relaxedCount} variantă relaxată (tipar imposibil strict)`
           : '';
       setGenStatusMessage(
-        `${combos.length} variante${poolNote} · Fără duplicate din istoric${relaxedNote}`
+        `${combos.length} variante${poolNote}${euroNote} · Fără duplicate din istoric${relaxedNote}`
       );
     },
     []
@@ -645,21 +703,46 @@ export default function App() {
     [searchMatchMode]
   );
 
+  const handleEuroChange = useCallback(
+    (nextVal: string) => {
+      setSearchEuro(nextVal);
+      const count = parseEuroNumbers(nextVal).length;
+      if (count > 2 && euroMatchMode === 'all') {
+        setEuroMatchMode('min2');
+      } else if (count <= 2 && euroMatchMode === 'min2') {
+        setEuroMatchMode('all');
+      }
+    },
+    [euroMatchMode]
+  );
+
   const filteredDraws = useMemo(() => {
     const searchNums = parsePoolNumbers(searchNumber);
+    const searchEuros = parseEuroNumbers(searchEuro);
     return allDraws.filter((draw) => {
       const matchYear =
         selectedYear === 'all' || String(draw.year) === selectedYear;
       const matchNum = matchesSearchNumbers(draw, searchNums, searchMatchMode);
+      const matchEuro = matchesEuroSearchNumbers(draw, searchEuros, euroMatchMode);
       const matchAdv = matchesAdvancedRules(draw, advancedRules);
-      return matchYear && matchNum && matchAdv;
+      return matchYear && matchNum && matchEuro && matchAdv;
     });
-  }, [allDraws, selectedYear, searchNumber, searchMatchMode, advancedRules]);
+  }, [
+    allDraws,
+    selectedYear,
+    searchNumber,
+    searchMatchMode,
+    searchEuro,
+    euroMatchMode,
+    advancedRules,
+  ]);
 
   const handleResetFilters = () => {
     setSelectedYear('all');
     setSearchNumber('');
     setSearchMatchMode('all');
+    setSearchEuro('');
+    setEuroMatchMode('all');
     setAdvancedRules(DEFAULT_ADVANCED_RULES);
     try {
       localStorage.removeItem(STORAGE_KEY_FILTERS);
@@ -683,6 +766,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleFilterEuroFromMatrix = (num: number) => {
+    setSearchEuro(String(num));
+    setEuroMatchMode('all');
+    setActiveTab('extrageri');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleFilterByDigit = (digit: number) => {
     setAdvancedRules((prev) => ({
       ...prev,
@@ -696,6 +786,18 @@ export default function App() {
     const nextConfig: GeneratorConfig = {
       ...generatorConfig,
       poolText: [...nums].sort((a, b) => a - b).join(', '),
+    };
+    setGeneratorConfig(nextConfig);
+    setLockedCombos({});
+    runGeneratorWithDraws(nextConfig, allDraws);
+    setActiveTab('generator');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSendEurosToGenerator = (euros: number[]) => {
+    const nextConfig: GeneratorConfig = {
+      ...generatorConfig,
+      euroPoolText: [...euros].sort((a, b) => a - b).join(', '),
     };
     setGeneratorConfig(nextConfig);
     setLockedCombos({});
@@ -849,12 +951,16 @@ export default function App() {
             selectedYear={selectedYear}
             searchNumber={searchNumber}
             searchMatchMode={searchMatchMode}
+            searchEuro={searchEuro}
+            euroMatchMode={euroMatchMode}
             advancedRules={advancedRules}
             savedNumberPresets={savedNumberPresets}
             isLoading={isLoading}
             onYearChange={setSelectedYear}
             onNumberChange={handleNumberChange}
             onSearchMatchModeChange={setSearchMatchMode}
+            onEuroChange={handleEuroChange}
+            onEuroMatchModeChange={setEuroMatchMode}
             onSaveNumberPreset={handleSaveNumberPreset}
             onLoadNumberPreset={handleLoadNumberPreset}
             onDeleteNumberPreset={handleDeleteNumberPreset}
@@ -901,6 +1007,8 @@ export default function App() {
             scopeLabel={matrixScopeLabel}
             onFilterByNumber={handleFilterFromMatrix}
             onSendToGenerator={handleSendToGenerator}
+            onFilterByEuroNumber={handleFilterEuroFromMatrix}
+            onSendEurosToGenerator={handleSendEurosToGenerator}
             onFilterByDigit={handleFilterByDigit}
             onSendDigitsToGenerator={handleSendDigitsToGenerator}
           />
@@ -952,6 +1060,8 @@ export default function App() {
         selectedYear={selectedYear}
         searchNumber={searchNumber}
         searchMatchMode={searchMatchMode}
+        searchEuro={searchEuro}
+        euroMatchMode={euroMatchMode}
         savedFilterPresets={savedFilterPresets}
         onSaveFilterPreset={handleSaveFilterPreset}
         onDeleteFilterPreset={handleDeleteFilterPreset}

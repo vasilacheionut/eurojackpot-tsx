@@ -8,8 +8,8 @@
 
 ### 1. Extrageri & Filtre Avansate
 - Consultarea completă a istoricului extragerilor (`draws.json`) sortat cronologic descrescător, cu panou de control **pliat implicit la pornire/reîncărcare** (afișând un rezumat pe o linie când există filtre active), grupat (**Filtre** → **Căutare numere**), cu buton de **pliere/extindere (`▲ / ▼`)** și **Reset** protejat prin confirmare inline (`Nu / Da, resetează`).
-- Căutare și testare **multi-numere** separate prin virgulă (indiferent de ordine), cu selecție a pragului de potrivire (`≥5`, `≥4`, `≥3`, `≥2`, `≥1` / `Toate`) și evidențiere vizuală pe bilele găsite.
-- **Liste numere salvate** (secțiune pliabilă ce include caseta **Caută nr.** deasupra panoului **Implicit / Salvează**, vizibilă la deschiderea listei) și **Liste filtre salvate** (în fereastra **Filtre Avansate**): salvare cu nume implicit `[Data și Ora]` sau nume personalizat, încărcare instant, redenumire și ștergere cu persistență în `localStorage`.
+- Căutare și testare **multi-numere** separate prin virgulă atât pentru bilele principale `1–50` (`≥5`, `≥4`, `≥3`, `≥2`, `≥1` / `Toate`), cât și pentru **numerele Euro `1–12`** (`Toate` / `≥2` / `≥1`), cu panouri rapide de selecție `1–50` și `1–12`, apăsare directă pe bilele cardului și evidențiere vizuală pe bilele găsite.
+- **Liste numere salvate** (secțiune pliabilă ce include casetele **Caută nr. 1–50** și **Caută Euro 1–12** deasupra panoului **Implicit / Salvează**, vizibilă la deschiderea listei) și **Liste filtre salvate** (în fereastra **Filtre Avansate**): salvare cu nume implicit `[Data și Ora]` sau nume personalizat, încărcare instant, redenumire și ștergere cu persistență în `localStorage`.
 - Modal de **Filtre Avansate** cu previzualizare în timp real a numărului de extrageri potrivite și operatori (`=`, `<=`, `>=`) pe grupuri aliniate cu structura cardului:
   - **Paritate & Jumătăți**: `Pare (P)` / `Impare (I)` și `1–25` / `26–50`;
   - **Culori & Clase 2D**: acoperire `Culori (1–4)` și clasele `PP`, `PI`, `IP`, `II`;
@@ -21,15 +21,15 @@
 - Panou de control **pliat implicit la pornire/reîncărcare** (cu butoanele **Generează** / **Copiază** mereu vizibile, buton **Reset** cu confirmare inline și pornire curată fără filtre prestabilite — toate regulile pe `Orice`).
 - Solver exact prin backtracking care respectă simultan toate constrângerile selectate din fereastra **Filtre Generator Combinații** (paritate, jumătăți, `Culori`, `PP/PI/IP/II`, `Linia 1–3`, paritate Euro și **Linia 4 · cifre distincte `Min–Max` plus repetări individuale pe cifrele `0–9` (`>=`, `<=`, `=`, `0–10`)**).
 - Excluderea automată a duplicatelor identice din întregul istoric și opțiune de excludere a ultimei extrageri (`excludeLatest`).
-- Suport pentru **numere fixe (1–4)** sau **bază / schemă redusă (5+ numere)** cu sugestii rapide (`Top 15 global`, `Fierbinți`, `Absente`) și selecție vizuală din panoul `1–50`.
-- **Liste filtre salvate** în fereastra **Filtre Generator Combinații** (salvează și încarcă doar regulile statistice, fără a suprascrie numerele fixe/bază sau numărul de variante) și **Liste numere salvate** partajate cu Extrageri (poziționate deasupra casetei **Numere fixe / bază**), cu rată de acoperire istorică live, blocare/regenerare individuală pe variantă și export `.txt`.
+- Suport pentru **numere fixe (1–4)** sau **bază / schemă redusă (5+ numere)** cu sugestii rapide (`Top 15 global`, `Fierbinți`, `Absente`) și selecție vizuală din panoul `1–50`, plus **Euro fixe (1) sau bază Euro (2+)** cu panou vizual `1–12`.
+- **Liste filtre salvate** în fereastra **Filtre Generator Combinații** (salvează și încarcă doar regulile statistice, fără a suprascrie numerele fixe/bază sau numărul de variante) și **Liste numere salvate** partajate cu Extrageri (ce stochează atât numerele principale, cât și numerele Euro), cu rată de acoperire istorică live, blocare/regenerare individuală pe variantă și export `.txt`.
 - **Backtest pe Istoric (Simulare Premii)**: simulare walk-forward fără acces la extragerile viitoare (pe ultimele `50`, `100`, `250` extrageri sau tot istoricul), cu distribuție completă pe toate cele **12 categorii oficiale de premii Eurojackpot (`Cat. 1–12`)** și cele mai bune potriviri simulate.
 
 ### 3. Matrice 50 Numere, Euro (1–12) & Cifre 0–9
 - Hartă completă `1–50` și `Euro 1–12` cu frecvența aparițiilor (`×`) și absența curentă (`-N` extrageri de la ultima apariție), plus evidențiere pentru **Top 10 Fierbinți** și **Top 10 Absente**.
 - **Matrice Cifre 0–9 (Linia 4)**: frecvența și prezența în extrageri pentru cifrele singulare `0–9` (din cele 5 numere principale, fără zero în față), distribuția numărului de cifre distincte (`≤4` … `≥8`) și trimitere directă în **Extrageri** sau ca **cifre obligatorii/excluse în Generator**.
-- Două moduri de interacțiune:
-  - **Filtrează**: deschide direct istoricul filtrat pentru numărul sau cifra selectată;
+- Două moduri de interacțiune pentru `1–50`, **`Euro 1–12`** și `Cifre 0–9`:
+  - **Filtrează**: deschide direct istoricul filtrat pentru numărul principal, numărul Euro sau cifra selectată;
   - **Pt. Generator**: selectare multiplă și trimitere directă în Generator.
 - Distribuție empirică pentru acoperirea culorilor (`X/4`) și prezența pe `Linia 1–3`.
 

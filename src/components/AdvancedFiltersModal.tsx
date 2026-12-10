@@ -22,11 +22,14 @@ import {
   formatPresetDefaultName,
   getActiveRuleEntries,
   matchesAdvancedRules,
+  matchesEuroSearchNumbers,
   matchesSearchNumbers,
   normalizeAdvancedRules,
   parseContainsDigits,
+  parseEuroNumbers,
   parsePoolNumbers,
   summarizeAdvancedRules,
+  type EuroSearchMatchMode,
   type SearchMatchMode,
 } from '../utils/eurojackpotMath';
 
@@ -37,6 +40,8 @@ interface AdvancedFiltersModalProps {
   selectedYear: string;
   searchNumber: string;
   searchMatchMode?: SearchMatchMode;
+  searchEuro?: string;
+  euroMatchMode?: EuroSearchMatchMode;
   savedFilterPresets: SavedFilterPreset[];
   onSaveFilterPreset: (name: string, rules: AdvancedFilterRules) => void;
   onDeleteFilterPreset: (id: string) => void;
@@ -52,6 +57,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   selectedYear,
   searchNumber,
   searchMatchMode = 'all',
+  searchEuro = '',
+  euroMatchMode = 'all',
   savedFilterPresets,
   onSaveFilterPreset,
   onDeleteFilterPreset,
@@ -95,13 +102,15 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
   const baseScopeDraws = useMemo(() => {
     const searchNums = parsePoolNumbers(searchNumber);
+    const searchEuros = parseEuroNumbers(searchEuro);
     return allDraws.filter((draw) => {
       const matchYear =
         selectedYear === 'all' || String(draw.year) === selectedYear;
       const matchNum = matchesSearchNumbers(draw, searchNums, searchMatchMode);
-      return matchYear && matchNum;
+      const matchEuro = matchesEuroSearchNumbers(draw, searchEuros, euroMatchMode);
+      return matchYear && matchNum && matchEuro;
     });
-  }, [allDraws, selectedYear, searchNumber, searchMatchMode]);
+  }, [allDraws, selectedYear, searchNumber, searchMatchMode, searchEuro, euroMatchMode]);
 
   const liveMatchCount = useMemo(() => {
     if (!isOpen) return 0;
