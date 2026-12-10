@@ -27,6 +27,7 @@ import {
   matchesEuroSearchNumbers,
   matchesMainLine1Diffs,
   matchesMainLine2Diffs,
+  matchesMainLine3Diffs,
   matchesSearchNumbers,
   normalizeAdvancedRules,
   parseContainsDigits,
@@ -56,6 +57,8 @@ interface AdvancedFiltersModalProps {
   searchLine2?: string;
   line2MatchMode?: SearchMatchMode;
   searchEuroLine2?: string;
+  searchLine3?: string;
+  line3MatchMode?: SearchMatchMode;
   savedFilterPresets: SavedFilterPreset[];
   onSaveFilterPreset: (name: string, rules: AdvancedFilterRules) => void;
   onDeleteFilterPreset: (id: string) => void;
@@ -80,6 +83,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   searchLine2 = '',
   line2MatchMode = 'all',
   searchEuroLine2 = '',
+  searchLine3 = '',
+  line3MatchMode = 'all',
   savedFilterPresets,
   onSaveFilterPreset,
   onDeleteFilterPreset,
@@ -128,6 +133,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     const searchEuroL1 = parseDigitDiffs(searchEuroLine1);
     const searchL2 = parseLine2MainDiffs(searchLine2);
     const searchEuroL2 = parseLine2EuroDiffs(searchEuroLine2);
+    const searchL3 = parseDigitDiffs(searchLine3);
     return allDraws.filter((draw) => {
       const matchYear =
         selectedYear === 'all' || String(draw.year) === selectedYear;
@@ -137,6 +143,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
       const matchEuroL1 = matchesEuroLine1Diffs(draw, searchEuroL1, euroLine1MatchMode);
       const matchL2 = matchesMainLine2Diffs(draw, searchL2, line2MatchMode);
       const matchEuroL2 = matchesEuroLine2Diffs(draw, searchEuroL2);
+      const matchL3 = matchesMainLine3Diffs(draw, searchL3, line3MatchMode);
       return (
         matchYear &&
         matchNum &&
@@ -144,7 +151,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
         matchL1 &&
         matchEuroL1 &&
         matchL2 &&
-        matchEuroL2
+        matchEuroL2 &&
+        matchL3
       );
     });
   }, [
@@ -161,6 +169,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     searchLine2,
     line2MatchMode,
     searchEuroLine2,
+    searchLine3,
+    line3MatchMode,
   ]);
 
   const liveMatchCount = useMemo(() => {

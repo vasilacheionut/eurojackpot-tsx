@@ -44,6 +44,8 @@ interface ExtrageriTabProps {
   searchLine2: string;
   line2MatchMode: SearchMatchMode;
   searchEuroLine2: string;
+  searchLine3: string;
+  line3MatchMode: SearchMatchMode;
   advancedRules: AdvancedFilterRules;
   savedNumberPresets: SavedNumberListPreset[];
   isLoading: boolean;
@@ -54,6 +56,7 @@ interface ExtrageriTabProps {
   onEuroLine1Change: (euroL1Str: string) => void;
   onLine2Change: (l2Str: string) => void;
   onEuroLine2Change: (euroL2Str: string) => void;
+  onLine3Change: (l3Str: string) => void;
   onOpenNumbersModal: () => void;
   onOpenAdvancedModal: () => void;
   onRemoveAdvancedRule: (key: AdvancedFilterRuleKey) => void;
@@ -78,6 +81,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   searchLine2,
   line2MatchMode,
   searchEuroLine2,
+  searchLine3,
+  line3MatchMode,
   advancedRules,
   savedNumberPresets,
   isLoading,
@@ -88,6 +93,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   onEuroLine1Change,
   onLine2Change,
   onEuroLine2Change,
+  onLine3Change,
   onOpenNumbersModal,
   onOpenAdvancedModal,
   onRemoveAdvancedRule,
@@ -112,6 +118,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
     searchLine2,
     line2MatchMode,
     searchEuroLine2,
+    searchLine3,
+    line3MatchMode,
     advancedRules,
     filteredDraws.length,
   ]);
@@ -124,6 +132,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   const searchedEuroLine1 = parseDigitDiffs(searchEuroLine1);
   const searchedLine2 = parseLine2MainDiffs(searchLine2);
   const searchedEuroLine2 = parseLine2EuroDiffs(searchEuroLine2);
+  const searchedLine3 = parseDigitDiffs(searchLine3);
 
   const toggleMainBall = (num: number) => {
     const next = searchedNums.includes(num)
@@ -165,6 +174,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
       ? searchedEuroLine2.filter((d) => d !== diff)
       : [...searchedEuroLine2, diff].sort((a, b) => a - b);
     onEuroLine2Change(next.join(', '));
+  };
+
+  const toggleMainLine3Ball = (diff: number) => {
+    const next = searchedLine3.includes(diff)
+      ? searchedLine3.filter((d) => d !== diff)
+      : [...searchedLine3, diff].sort((a, b) => a - b);
+    onLine3Change(next.join(', '));
   };
 
   const mainSelectionChipLabel =
@@ -233,6 +249,19 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
       ? `L2 Euro: ${searchedEuroLine2[0]}`
       : `L2 Euro: ${searchedEuroLine2.join(', ')} (≥1)`;
 
+  const line3ChipLabel =
+    searchedLine3.length === 1
+      ? `L3: ${searchedLine3[0]}`
+      : searchedLine3.length <= 4
+      ? `L3: ${searchedLine3.join(', ')} (${formatSearchMatchModeLabel(
+          searchedLine3.length === 4 && line3MatchMode === 'all'
+            ? 'min4'
+            : line3MatchMode
+        )})`
+      : `L3: ${searchedLine3.length} dif. (${formatSearchMatchModeLabel(
+          line3MatchMode === 'all' ? 'min2' : line3MatchMode
+        )})`;
+
   const newest = allDraws[0]?.date;
   const oldest = allDraws[allDraws.length - 1]?.date;
   const visibleDraws = filteredDraws.slice(0, visibleCount);
@@ -243,7 +272,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
     searchedLine1.length > 0 ||
     searchedEuroLine1.length > 0 ||
     searchedLine2.length > 0 ||
-    searchedEuroLine2.length > 0;
+    searchedEuroLine2.length > 0 ||
+    searchedLine3.length > 0;
   const hasAnyFilterActive =
     selectedYear !== 'all' ||
     hasQuickNumberSelection ||
@@ -305,6 +335,15 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
       searchedEuroLine2.length >= 2
         ? `L2 Euro ${searchedEuroLine2.length} dif. (≥1)`
         : `L2 Euro: ${searchedEuroLine2[0]}`
+    );
+  }
+  if (searchedLine3.length > 0) {
+    collapsedActiveParts.push(
+      searchedLine3.length >= 2
+        ? `L3 ${searchedLine3.length} dif. (${formatSearchMatchModeLabel(
+            searchedLine3.length === 4 && line3MatchMode === 'all' ? 'min4' : line3MatchMode
+          )})`
+        : `L3: ${searchedLine3[0]}`
     );
   }
   if (selectedYear !== 'all') {
@@ -561,6 +600,17 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       <X className="w-3 h-3 opacity-75" />
                     </button>
                   )}
+                  {searchedLine3.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onLine3Change('')}
+                      title="Elimină tranzițiile L3 selectate"
+                      className="min-h-[30px] px-2.5 rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>{line3ChipLabel}</span>
+                      <X className="w-3 h-3 opacity-75" />
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -607,12 +657,14 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 highlightedEuroLine1Diffs={searchedEuroLine1}
                 highlightedLine2Diffs={searchedLine2}
                 highlightedEuroLine2Diffs={searchedEuroLine2}
+                highlightedLine3Diffs={searchedLine3}
                 onSelectNumber={toggleMainBall}
                 onSelectEuroNumber={toggleEuroBall}
                 onSelectLine1Diff={toggleMainLine1Ball}
                 onSelectEuroLine1Diff={toggleEuroLine1Ball}
                 onSelectLine2Diff={toggleMainLine2Ball}
                 onSelectEuroLine2Diff={toggleEuroLine2Ball}
+                onSelectLine3Diff={toggleMainLine3Ball}
               />
             ))}
           </div>

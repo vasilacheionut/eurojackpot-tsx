@@ -12,12 +12,14 @@ interface DrawCardProps {
   highlightedEuroLine1Diffs?: number[];
   highlightedLine2Diffs?: number[];
   highlightedEuroLine2Diffs?: number[];
+  highlightedLine3Diffs?: number[];
   onSelectNumber?: (num: number) => void;
   onSelectEuroNumber?: (num: number) => void;
   onSelectLine1Diff?: (diff: number) => void;
   onSelectEuroLine1Diff?: (diff: number) => void;
   onSelectLine2Diff?: (diff: number) => void;
   onSelectEuroLine2Diff?: (diff: number) => void;
+  onSelectLine3Diff?: (diff: number) => void;
 }
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
@@ -31,12 +33,14 @@ export const DrawCard: React.FC<DrawCardProps> = ({
   highlightedEuroLine1Diffs,
   highlightedLine2Diffs,
   highlightedEuroLine2Diffs,
+  highlightedLine3Diffs,
   onSelectNumber,
   onSelectEuroNumber,
   onSelectLine1Diff,
   onSelectEuroLine1Diff,
   onSelectLine2Diff,
   onSelectEuroLine2Diff,
+  onSelectLine3Diff,
 }) => {
   const m = getDrawMetrics(draw);
   const countsMap: Record<ParityCategory, number> = {
@@ -246,6 +250,37 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     );
   };
 
+  const renderMainLine3Ball = (edgeDiff: number, idx: number) => {
+    const isHighlighted = highlightedLine3Diffs
+      ? highlightedLine3Diffs.includes(edgeDiff)
+      : false;
+    const baseCls = `w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800 select-none transition-transform duration-150 ${
+      isHighlighted
+        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-110'
+        : ''
+    }`;
+    const title = `Tranziție marginală: |${m.mainInfo[idx].c2} − ${m.mainInfo[idx + 1].c1}| = ${edgeDiff}`;
+
+    if (onSelectLine3Diff) {
+      return (
+        <button
+          type="button"
+          onClick={() => onSelectLine3Diff(edgeDiff)}
+          title={`Filtrează după tranziția L3 ${edgeDiff} (|${m.mainInfo[idx].c2} − ${m.mainInfo[idx + 1].c1}|)`}
+          className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+        >
+          {edgeDiff}
+        </button>
+      );
+    }
+
+    return (
+      <span title={title} className={baseCls}>
+        {edgeDiff}
+      </span>
+    );
+  };
+
   return (
     <article className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] px-3 py-3.5 sm:p-4 shadow-xs transition-colors overflow-hidden">
       {/* Line 1: Date · P/I · Interval halves (single consistent row) */}
@@ -339,12 +374,7 @@ export const DrawCard: React.FC<DrawCardProps> = ({
         {m.line3.map((edgeDiff, idx) => (
           <React.Fragment key={`r4-${idx}`}>
             <span />
-            <span
-              title={`Tranziție marginală: |${m.mainInfo[idx].c2} − ${m.mainInfo[idx + 1].c1}| = ${edgeDiff}`}
-              className="w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800 select-none"
-            >
-              {edgeDiff}
-            </span>
+            {renderMainLine3Ball(edgeDiff, idx)}
           </React.Fragment>
         ))}
         <span />

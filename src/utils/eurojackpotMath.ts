@@ -595,6 +595,27 @@ export function matchesEuroLine2Diffs(
   return searchDiffs.includes(euroDiff);
 }
 
+export function matchesMainLine3Diffs(
+  draw: Draw,
+  searchDiffs: number[],
+  mode: SearchMatchMode = 'all'
+): boolean {
+  if (searchDiffs.length === 0) return true;
+  const drawDiffs = getDrawMetrics(draw).line3;
+  if (searchDiffs.length === 1) {
+    return drawDiffs.includes(searchDiffs[0]);
+  }
+  let hits = 0;
+  for (const d of searchDiffs) {
+    if (drawDiffs.includes(d)) hits++;
+  }
+  if (mode === 'any') return hits >= 1;
+  if (mode === 'min2') return hits >= Math.min(2, searchDiffs.length);
+  if (mode === 'min3') return hits >= Math.min(3, searchDiffs.length);
+  if (mode === 'min4' || mode === 'min5') return hits >= Math.min(4, searchDiffs.length);
+  return hits === searchDiffs.length;
+}
+
 function pickUniqueRandom(k: number, candidates: number[]): number[] {
   const copy = [...candidates];
   const picked: number[] = [];
@@ -2015,7 +2036,11 @@ export function areNumberListsEqual(
   bL2Diffs: number[] = [],
   bL2Mode: SearchMatchMode = 'all',
   aEuroL2Diffs: number[] = [],
-  bEuroL2Diffs: number[] = []
+  bEuroL2Diffs: number[] = [],
+  aL3Diffs: number[] = [],
+  aL3Mode: SearchMatchMode = 'all',
+  bL3Diffs: number[] = [],
+  bL3Mode: SearchMatchMode = 'all'
 ): boolean {
   const normA = [...new Set(aNums)].sort((x, y) => x - y);
   const normB = [...new Set(bNums)].sort((x, y) => x - y);
@@ -2051,6 +2076,12 @@ export function areNumberListsEqual(
   const normEL2B = [...new Set(bEuroL2Diffs)].sort((x, y) => x - y);
   if (normEL2A.length !== normEL2B.length) return false;
   if (!normEL2A.every((n, idx) => n === normEL2B[idx])) return false;
+
+  const normL3A = [...new Set(aL3Diffs)].sort((x, y) => x - y);
+  const normL3B = [...new Set(bL3Diffs)].sort((x, y) => x - y);
+  if (normL3A.length !== normL3B.length) return false;
+  if (!normL3A.every((n, idx) => n === normL3B[idx])) return false;
+  if (normL3A.length > 1 && aL3Mode !== bL3Mode) return false;
   return true;
 }
 

@@ -34,6 +34,7 @@ import {
   matchesGeneratorFilters,
   matchesMainLine1Diffs,
   matchesMainLine2Diffs,
+  matchesMainLine3Diffs,
   matchesSearchNumbers,
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
@@ -843,6 +844,88 @@ describe('Saved Generator Preset Helpers', () => {
         'any',
         [1],
         [2]
+      ),
+      false
+    );
+  });
+
+  it('parses, matches, and compares Line 3 marginal transitions (|c2_i - c1_{i+1}|)', () => {
+    // 08.12.2026 example: main [1, 4, 17, 24, 47] -> L3 [1, 3, 5, 0]
+    const draw: Draw = {
+      year: 2026,
+      date: '08.12.2026',
+      mainNumbers: [1, 4, 17, 24, 47],
+      euroNumbers: [7, 8],
+    };
+
+    assert.equal(matchesMainLine3Diffs(draw, [0], 'all'), true);
+    assert.equal(matchesMainLine3Diffs(draw, [9], 'all'), false);
+    assert.equal(matchesMainLine3Diffs(draw, [0, 1, 3, 5], 'min4'), true);
+    assert.equal(matchesMainLine3Diffs(draw, [0, 1, 3, 5], 'min5'), true);
+    assert.equal(matchesMainLine3Diffs(draw, [0, 1, 3, 9], 'min3'), true);
+    assert.equal(matchesMainLine3Diffs(draw, [0, 1, 3, 9], 'min4'), false);
+    assert.equal(matchesMainLine3Diffs(draw, [2, 5, 9], 'any'), true);
+    assert.equal(matchesMainLine3Diffs(draw, [2, 9], 'any'), false);
+
+    assert.equal(
+      areNumberListsEqual(
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        [],
+        [0, 1, 3, 5],
+        'min4',
+        [5, 3, 1, 0],
+        'min4'
+      ),
+      true
+    );
+    assert.equal(
+      areNumberListsEqual(
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        [],
+        [1, 3, 5],
+        'all',
+        [1, 3, 5],
+        'any'
       ),
       false
     );
