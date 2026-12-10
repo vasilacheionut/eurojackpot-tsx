@@ -44,6 +44,7 @@ import { MatriceTab } from './components/MatriceTab';
 import { DespreTab } from './components/DespreTab';
 import { JsonTab } from './components/JsonTab';
 import { AdvancedFiltersModal } from './components/AdvancedFiltersModal';
+import { NumbersSelectorModal } from './components/NumbersSelectorModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 
@@ -145,6 +146,7 @@ export default function App() {
     return DEFAULT_ADVANCED_RULES;
   });
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [isNumbersModalOpen, setIsNumbersModalOpen] = useState(false);
 
   const [savedNumberPresets, setSavedNumberPresets] = useState<SavedNumberListPreset[]>(() => {
     try {
@@ -446,7 +448,9 @@ export default function App() {
     (
       rawName: string,
       overrideNumbers?: number[],
-      overrideEuros?: number[]
+      overrideEuros?: number[],
+      overrideMatchMode?: SearchMatchMode,
+      overrideEuroMatchMode?: EuroSearchMatchMode
     ) => {
       const numbers = overrideNumbers ?? parsePoolNumbers(searchNumber);
       const euroNumbers = overrideEuros ?? parseEuroNumbers(searchEuro);
@@ -459,21 +463,31 @@ export default function App() {
         name,
         createdAt: now.toISOString(),
         numbers,
-        matchMode: overrideNumbers ? 'all' : searchMatchMode,
+        matchMode:
+          overrideMatchMode ?? (overrideNumbers ? 'all' : searchMatchMode),
         euroNumbers,
-        euroMatchMode: overrideEuros ? 'all' : euroMatchMode,
+        euroMatchMode:
+          overrideEuroMatchMode ?? (overrideEuros ? 'all' : euroMatchMode),
       };
       setSavedNumberPresets((prev) => [entry, ...prev]);
     },
     [searchNumber, searchMatchMode, searchEuro, euroMatchMode]
   );
 
-  const handleLoadNumberPreset = useCallback((preset: SavedNumberListPreset) => {
-    setSearchNumber(preset.numbers.join(', '));
-    setSearchMatchMode(preset.matchMode);
-    setSearchEuro((preset.euroNumbers ?? []).join(', '));
-    setEuroMatchMode(preset.euroMatchMode ?? 'all');
-  }, []);
+  const handleApplyNumbersSelection = useCallback(
+    (
+      nextNumber: string,
+      nextMatchMode: SearchMatchMode,
+      nextEuro: string,
+      nextEuroMatchMode: EuroSearchMatchMode
+    ) => {
+      setSearchNumber(nextNumber);
+      setSearchMatchMode(nextMatchMode);
+      setSearchEuro(nextEuro);
+      setEuroMatchMode(nextEuroMatchMode);
+    },
+    []
+  );
 
   const handleLoadGeneratorNumberPreset = useCallback(
     (preset: SavedNumberListPreset) => {
@@ -958,13 +972,8 @@ export default function App() {
             isLoading={isLoading}
             onYearChange={setSelectedYear}
             onNumberChange={handleNumberChange}
-            onSearchMatchModeChange={setSearchMatchMode}
             onEuroChange={handleEuroChange}
-            onEuroMatchModeChange={setEuroMatchMode}
-            onSaveNumberPreset={handleSaveNumberPreset}
-            onLoadNumberPreset={handleLoadNumberPreset}
-            onDeleteNumberPreset={handleDeleteNumberPreset}
-            onRenameNumberPreset={handleRenameNumberPreset}
+            onOpenNumbersModal={() => setIsNumbersModalOpen(true)}
             onOpenAdvancedModal={() => setIsFilterModalOpen(true)}
             onRemoveAdvancedRule={(key) =>
               setAdvancedRules((prev) => ({
@@ -1068,6 +1077,23 @@ export default function App() {
         onRenameFilterPreset={handleRenameFilterPreset}
         onClose={() => setIsFilterModalOpen(false)}
         onApply={(rules) => setAdvancedRules(rules)}
+      />
+
+      <NumbersSelectorModal
+        isOpen={isNumbersModalOpen}
+        allDraws={allDraws}
+        selectedYear={selectedYear}
+        advancedRules={advancedRules}
+        initialSearchNumber={searchNumber}
+        initialSearchMatchMode={searchMatchMode}
+        initialSearchEuro={searchEuro}
+        initialEuroMatchMode={euroMatchMode}
+        savedNumberPresets={savedNumberPresets}
+        onSaveNumberPreset={handleSaveNumberPreset}
+        onDeleteNumberPreset={handleDeleteNumberPreset}
+        onRenameNumberPreset={handleRenameNumberPreset}
+        onClose={() => setIsNumbersModalOpen(false)}
+        onApply={handleApplyNumbersSelection}
       />
     </div>
   );
