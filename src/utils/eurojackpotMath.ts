@@ -426,6 +426,20 @@ export function parseEuroNumbers(rawText: string): number[] {
   return Array.from(seen).sort((a, b) => a - b);
 }
 
+export function parseDigitDiffs(rawText: string): number[] {
+  if (!rawText.trim()) return [];
+  const parts = rawText.split(/[\s,;.\-/]+/);
+  const seen = new Set<number>();
+  for (const p of parts) {
+    if (!/^\d+$/.test(p)) continue;
+    const n = parseInt(p, 10);
+    if (!Number.isNaN(n) && n >= 0 && n <= 9) {
+      seen.add(n);
+    }
+  }
+  return Array.from(seen).sort((a, b) => a - b);
+}
+
 export function normalizeSearchMatchMode(raw: unknown): SearchMatchMode {
   if (
     typeof raw === 'string' &&
@@ -480,6 +494,47 @@ export function matchesEuroSearchNumbers(
   if (mode === 'any') return hits >= 1;
   if (mode === 'min2') return hits >= Math.min(2, searchEuros.length);
   return hits === searchEuros.length;
+}
+
+export function matchesMainLine1Diffs(
+  draw: Draw,
+  searchDiffs: number[],
+  mode: SearchMatchMode = 'all'
+): boolean {
+  if (searchDiffs.length === 0) return true;
+  const drawDiffs = getDrawMetrics(draw).line1;
+  if (searchDiffs.length === 1) {
+    return drawDiffs.includes(searchDiffs[0]);
+  }
+  let hits = 0;
+  for (const d of searchDiffs) {
+    if (drawDiffs.includes(d)) hits++;
+  }
+  if (mode === 'any') return hits >= 1;
+  if (mode === 'min2') return hits >= Math.min(2, searchDiffs.length);
+  if (mode === 'min3') return hits >= Math.min(3, searchDiffs.length);
+  if (mode === 'min4') return hits >= Math.min(4, searchDiffs.length);
+  if (mode === 'min5') return hits >= Math.min(5, searchDiffs.length);
+  return hits === searchDiffs.length;
+}
+
+export function matchesEuroLine1Diffs(
+  draw: Draw,
+  searchDiffs: number[],
+  mode: EuroSearchMatchMode = 'all'
+): boolean {
+  if (searchDiffs.length === 0) return true;
+  const drawDiffs = getDrawMetrics(draw).euroInfo.map((info) => info.digitDiff);
+  if (searchDiffs.length === 1) {
+    return drawDiffs.includes(searchDiffs[0]);
+  }
+  let hits = 0;
+  for (const d of searchDiffs) {
+    if (drawDiffs.includes(d)) hits++;
+  }
+  if (mode === 'any') return hits >= 1;
+  if (mode === 'min2') return hits >= Math.min(2, searchDiffs.length);
+  return hits === searchDiffs.length;
 }
 
 function pickUniqueRandom(k: number, candidates: number[]): number[] {
@@ -1888,7 +1943,15 @@ export function areNumberListsEqual(
   aEuros: number[] = [],
   aEuroMode: EuroSearchMatchMode = 'all',
   bEuros: number[] = [],
-  bEuroMode: EuroSearchMatchMode = 'all'
+  bEuroMode: EuroSearchMatchMode = 'all',
+  aL1Diffs: number[] = [],
+  aL1Mode: SearchMatchMode = 'all',
+  bL1Diffs: number[] = [],
+  bL1Mode: SearchMatchMode = 'all',
+  aEuroL1Diffs: number[] = [],
+  aEuroL1Mode: EuroSearchMatchMode = 'all',
+  bEuroL1Diffs: number[] = [],
+  bEuroL1Mode: EuroSearchMatchMode = 'all'
 ): boolean {
   const normA = [...new Set(aNums)].sort((x, y) => x - y);
   const normB = [...new Set(bNums)].sort((x, y) => x - y);
@@ -1901,6 +1964,18 @@ export function areNumberListsEqual(
   if (normEA.length !== normEB.length) return false;
   if (!normEA.every((n, idx) => n === normEB[idx])) return false;
   if (normEA.length > 1 && aEuroMode !== bEuroMode) return false;
+
+  const normL1A = [...new Set(aL1Diffs)].sort((x, y) => x - y);
+  const normL1B = [...new Set(bL1Diffs)].sort((x, y) => x - y);
+  if (normL1A.length !== normL1B.length) return false;
+  if (!normL1A.every((n, idx) => n === normL1B[idx])) return false;
+  if (normL1A.length > 1 && aL1Mode !== bL1Mode) return false;
+
+  const normEL1A = [...new Set(aEuroL1Diffs)].sort((x, y) => x - y);
+  const normEL1B = [...new Set(bEuroL1Diffs)].sort((x, y) => x - y);
+  if (normEL1A.length !== normEL1B.length) return false;
+  if (!normEL1A.every((n, idx) => n === normEL1B[idx])) return false;
+  if (normEL1A.length > 1 && aEuroL1Mode !== bEuroL1Mode) return false;
   return true;
 }
 

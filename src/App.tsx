@@ -27,12 +27,15 @@ import {
   formatPresetDefaultName,
   generateCombinations,
   matchesAdvancedRules,
+  matchesEuroLine1Diffs,
   matchesEuroSearchNumbers,
+  matchesMainLine1Diffs,
   matchesSearchNumbers,
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
   normalizeGeneratorConfig,
   normalizeSearchMatchMode,
+  parseDigitDiffs,
   parseEuroNumbers,
   parsePoolNumbers,
   type EuroSearchMatchMode,
@@ -134,6 +137,38 @@ export default function App() {
       return 'all';
     }
   });
+  const [searchLine1, setSearchLine1] = useState<string>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
+      return typeof saved.line1 === 'string' ? saved.line1 : '';
+    } catch {
+      return '';
+    }
+  });
+  const [line1MatchMode, setLine1MatchMode] = useState<SearchMatchMode>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
+      return normalizeSearchMatchMode(saved.line1MatchMode);
+    } catch {
+      return 'all';
+    }
+  });
+  const [searchEuroLine1, setSearchEuroLine1] = useState<string>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
+      return typeof saved.euroLine1 === 'string' ? saved.euroLine1 : '';
+    } catch {
+      return '';
+    }
+  });
+  const [euroLine1MatchMode, setEuroLine1MatchMode] = useState<EuroSearchMatchMode>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
+      return normalizeEuroSearchMatchMode(saved.euroLine1MatchMode);
+    } catch {
+      return 'all';
+    }
+  });
   const [advancedRules, setAdvancedRules] = useState<AdvancedFilterRules>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
@@ -193,10 +228,41 @@ export default function App() {
               ).sort((a, b) => a - b)
             : [],
           euroMatchMode: normalizeEuroSearchMatchMode(item.euroMatchMode),
+          line1Diffs: Array.isArray(item.line1Diffs)
+            ? Array.from(
+                new Set(
+                  item.line1Diffs.filter(
+                    (n: unknown): n is number =>
+                      typeof n === 'number' &&
+                      Number.isInteger(n) &&
+                      n >= 0 &&
+                      n <= 9
+                  )
+                )
+              ).sort((a, b) => a - b)
+            : [],
+          line1MatchMode: normalizeSearchMatchMode(item.line1MatchMode),
+          euroLine1Diffs: Array.isArray(item.euroLine1Diffs)
+            ? Array.from(
+                new Set(
+                  item.euroLine1Diffs.filter(
+                    (n: unknown): n is number =>
+                      typeof n === 'number' &&
+                      Number.isInteger(n) &&
+                      n >= 0 &&
+                      n <= 9
+                  )
+                )
+              ).sort((a, b) => a - b)
+            : [],
+          euroLine1MatchMode: normalizeEuroSearchMatchMode(item.euroLine1MatchMode),
         }))
         .filter(
           (item) =>
-            item.numbers.length > 0 || (item.euroNumbers?.length ?? 0) > 0
+            item.numbers.length > 0 ||
+            (item.euroNumbers?.length ?? 0) > 0 ||
+            (item.line1Diffs?.length ?? 0) > 0 ||
+            (item.euroLine1Diffs?.length ?? 0) > 0
         );
     } catch {
       return [];
@@ -357,13 +423,28 @@ export default function App() {
           matchMode: searchMatchMode,
           euro: searchEuro,
           euroMatchMode,
+          line1: searchLine1,
+          line1MatchMode,
+          euroLine1: searchEuroLine1,
+          euroLine1MatchMode,
           modalRules: advancedRules,
         })
       );
     } catch {
       // ignore
     }
-  }, [selectedYear, searchNumber, searchMatchMode, searchEuro, euroMatchMode, advancedRules]);
+  }, [
+    selectedYear,
+    searchNumber,
+    searchMatchMode,
+    searchEuro,
+    euroMatchMode,
+    searchLine1,
+    line1MatchMode,
+    searchEuroLine1,
+    euroLine1MatchMode,
+    advancedRules,
+  ]);
 
   // Persist generator config
   useEffect(() => {
@@ -450,11 +531,25 @@ export default function App() {
       overrideNumbers?: number[],
       overrideEuros?: number[],
       overrideMatchMode?: SearchMatchMode,
-      overrideEuroMatchMode?: EuroSearchMatchMode
+      overrideEuroMatchMode?: EuroSearchMatchMode,
+      overrideLine1Diffs?: number[],
+      overrideLine1MatchMode?: SearchMatchMode,
+      overrideEuroLine1Diffs?: number[],
+      overrideEuroLine1MatchMode?: EuroSearchMatchMode
     ) => {
       const numbers = overrideNumbers ?? parsePoolNumbers(searchNumber);
       const euroNumbers = overrideEuros ?? parseEuroNumbers(searchEuro);
-      if (numbers.length === 0 && euroNumbers.length === 0) return;
+      const line1Diffs = overrideLine1Diffs ?? parseDigitDiffs(searchLine1);
+      const euroLine1Diffs =
+        overrideEuroLine1Diffs ?? parseDigitDiffs(searchEuroLine1);
+      if (
+        numbers.length === 0 &&
+        euroNumbers.length === 0 &&
+        line1Diffs.length === 0 &&
+        euroLine1Diffs.length === 0
+      ) {
+        return;
+      }
       const now = new Date();
       const trimmed = rawName.trim();
       const name = trimmed || formatPresetDefaultName(now);
@@ -468,10 +563,26 @@ export default function App() {
         euroNumbers,
         euroMatchMode:
           overrideEuroMatchMode ?? (overrideEuros ? 'all' : euroMatchMode),
+        line1Diffs,
+        line1MatchMode:
+          overrideLine1MatchMode ?? (overrideLine1Diffs ? 'all' : line1MatchMode),
+        euroLine1Diffs,
+        euroLine1MatchMode:
+          overrideEuroLine1MatchMode ??
+          (overrideEuroLine1Diffs ? 'all' : euroLine1MatchMode),
       };
       setSavedNumberPresets((prev) => [entry, ...prev]);
     },
-    [searchNumber, searchMatchMode, searchEuro, euroMatchMode]
+    [
+      searchNumber,
+      searchMatchMode,
+      searchEuro,
+      euroMatchMode,
+      searchLine1,
+      line1MatchMode,
+      searchEuroLine1,
+      euroLine1MatchMode,
+    ]
   );
 
   const handleApplyNumbersSelection = useCallback(
@@ -479,12 +590,20 @@ export default function App() {
       nextNumber: string,
       nextMatchMode: SearchMatchMode,
       nextEuro: string,
-      nextEuroMatchMode: EuroSearchMatchMode
+      nextEuroMatchMode: EuroSearchMatchMode,
+      nextLine1: string,
+      nextLine1MatchMode: SearchMatchMode,
+      nextEuroLine1: string,
+      nextEuroLine1MatchMode: EuroSearchMatchMode
     ) => {
       setSearchNumber(nextNumber);
       setSearchMatchMode(nextMatchMode);
       setSearchEuro(nextEuro);
       setEuroMatchMode(nextEuroMatchMode);
+      setSearchLine1(nextLine1);
+      setLine1MatchMode(nextLine1MatchMode);
+      setSearchEuroLine1(nextEuroLine1);
+      setEuroLine1MatchMode(nextEuroLine1MatchMode);
     },
     []
   );
@@ -730,16 +849,53 @@ export default function App() {
     [euroMatchMode]
   );
 
+  const handleLine1Change = useCallback(
+    (nextVal: string) => {
+      setSearchLine1(nextVal);
+      const count = parseDigitDiffs(nextVal).length;
+      if (count > 5 && line1MatchMode === 'all') {
+        setLine1MatchMode('min2');
+      } else if (count === 5 && line1MatchMode === 'all') {
+        setLine1MatchMode('min5');
+      } else if (
+        (count < 5 && line1MatchMode === 'min5') ||
+        (count <= 4 && line1MatchMode === 'min4') ||
+        (count <= 3 && line1MatchMode === 'min3') ||
+        (count <= 2 && line1MatchMode === 'min2')
+      ) {
+        setLine1MatchMode('all');
+      }
+    },
+    [line1MatchMode]
+  );
+
+  const handleEuroLine1Change = useCallback(
+    (nextVal: string) => {
+      setSearchEuroLine1(nextVal);
+      const count = parseDigitDiffs(nextVal).length;
+      if (count > 2 && euroLine1MatchMode === 'all') {
+        setEuroLine1MatchMode('min2');
+      } else if (count <= 2 && euroLine1MatchMode === 'min2') {
+        setEuroLine1MatchMode('all');
+      }
+    },
+    [euroLine1MatchMode]
+  );
+
   const filteredDraws = useMemo(() => {
     const searchNums = parsePoolNumbers(searchNumber);
     const searchEuros = parseEuroNumbers(searchEuro);
+    const searchL1 = parseDigitDiffs(searchLine1);
+    const searchEuroL1 = parseDigitDiffs(searchEuroLine1);
     return allDraws.filter((draw) => {
       const matchYear =
         selectedYear === 'all' || String(draw.year) === selectedYear;
       const matchNum = matchesSearchNumbers(draw, searchNums, searchMatchMode);
       const matchEuro = matchesEuroSearchNumbers(draw, searchEuros, euroMatchMode);
+      const matchL1 = matchesMainLine1Diffs(draw, searchL1, line1MatchMode);
+      const matchEuroL1 = matchesEuroLine1Diffs(draw, searchEuroL1, euroLine1MatchMode);
       const matchAdv = matchesAdvancedRules(draw, advancedRules);
-      return matchYear && matchNum && matchEuro && matchAdv;
+      return matchYear && matchNum && matchEuro && matchL1 && matchEuroL1 && matchAdv;
     });
   }, [
     allDraws,
@@ -748,6 +904,10 @@ export default function App() {
     searchMatchMode,
     searchEuro,
     euroMatchMode,
+    searchLine1,
+    line1MatchMode,
+    searchEuroLine1,
+    euroLine1MatchMode,
     advancedRules,
   ]);
 
@@ -757,6 +917,10 @@ export default function App() {
     setSearchMatchMode('all');
     setSearchEuro('');
     setEuroMatchMode('all');
+    setSearchLine1('');
+    setLine1MatchMode('all');
+    setSearchEuroLine1('');
+    setEuroLine1MatchMode('all');
     setAdvancedRules(DEFAULT_ADVANCED_RULES);
     try {
       localStorage.removeItem(STORAGE_KEY_FILTERS);
@@ -967,12 +1131,18 @@ export default function App() {
             searchMatchMode={searchMatchMode}
             searchEuro={searchEuro}
             euroMatchMode={euroMatchMode}
+            searchLine1={searchLine1}
+            line1MatchMode={line1MatchMode}
+            searchEuroLine1={searchEuroLine1}
+            euroLine1MatchMode={euroLine1MatchMode}
             advancedRules={advancedRules}
             savedNumberPresets={savedNumberPresets}
             isLoading={isLoading}
             onYearChange={setSelectedYear}
             onNumberChange={handleNumberChange}
             onEuroChange={handleEuroChange}
+            onLine1Change={handleLine1Change}
+            onEuroLine1Change={handleEuroLine1Change}
             onOpenNumbersModal={() => setIsNumbersModalOpen(true)}
             onOpenAdvancedModal={() => setIsFilterModalOpen(true)}
             onRemoveAdvancedRule={(key) =>
@@ -1071,6 +1241,10 @@ export default function App() {
         searchMatchMode={searchMatchMode}
         searchEuro={searchEuro}
         euroMatchMode={euroMatchMode}
+        searchLine1={searchLine1}
+        line1MatchMode={line1MatchMode}
+        searchEuroLine1={searchEuroLine1}
+        euroLine1MatchMode={euroLine1MatchMode}
         savedFilterPresets={savedFilterPresets}
         onSaveFilterPreset={handleSaveFilterPreset}
         onDeleteFilterPreset={handleDeleteFilterPreset}
@@ -1088,6 +1262,10 @@ export default function App() {
         initialSearchMatchMode={searchMatchMode}
         initialSearchEuro={searchEuro}
         initialEuroMatchMode={euroMatchMode}
+        initialSearchLine1={searchLine1}
+        initialLine1MatchMode={line1MatchMode}
+        initialSearchEuroLine1={searchEuroLine1}
+        initialEuroLine1MatchMode={euroLine1MatchMode}
         savedNumberPresets={savedNumberPresets}
         onSaveNumberPreset={handleSaveNumberPreset}
         onDeleteNumberPreset={handleDeleteNumberPreset}

@@ -8,8 +8,12 @@ interface DrawCardProps {
   highlightedNumber?: number | null;
   highlightedNumbers?: number[];
   highlightedEuroNumbers?: number[];
+  highlightedLine1Diffs?: number[];
+  highlightedEuroLine1Diffs?: number[];
   onSelectNumber?: (num: number) => void;
   onSelectEuroNumber?: (num: number) => void;
+  onSelectLine1Diff?: (diff: number) => void;
+  onSelectEuroLine1Diff?: (diff: number) => void;
 }
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
@@ -19,8 +23,12 @@ export const DrawCard: React.FC<DrawCardProps> = ({
   highlightedNumber = null,
   highlightedNumbers,
   highlightedEuroNumbers,
+  highlightedLine1Diffs,
+  highlightedEuroLine1Diffs,
   onSelectNumber,
   onSelectEuroNumber,
+  onSelectLine1Diff,
+  onSelectEuroLine1Diff,
 }) => {
   const m = getDrawMetrics(draw);
   const countsMap: Record<ParityCategory, number> = {
@@ -106,6 +114,68 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     );
   };
 
+  const renderMainLine1Ball = (info: (typeof m.mainInfo)[number], idx: number) => {
+    const isHighlighted = highlightedLine1Diffs
+      ? highlightedLine1Diffs.includes(info.digitDiff)
+      : false;
+    const baseCls = `w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800 select-none transition-transform duration-150 ${
+      isHighlighted
+        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-110'
+        : ''
+    }`;
+    const title = `Distanță cifre ${draw.mainNumbers[idx]}: |${info.c1} − ${info.c2}| = ${info.digitDiff}`;
+
+    if (onSelectLine1Diff) {
+      return (
+        <button
+          type="button"
+          onClick={() => onSelectLine1Diff(info.digitDiff)}
+          title={`Filtrează după distanța L1 ${info.digitDiff} (${draw.mainNumbers[idx]}: |${info.c1} − ${info.c2}|)`}
+          className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+        >
+          {info.digitDiff}
+        </button>
+      );
+    }
+
+    return (
+      <span title={title} className={baseCls}>
+        {info.digitDiff}
+      </span>
+    );
+  };
+
+  const renderEuroLine1Ball = (info: (typeof m.euroInfo)[number], idx: number) => {
+    const isHighlighted = highlightedEuroLine1Diffs
+      ? highlightedEuroLine1Diffs.includes(info.digitDiff)
+      : false;
+    const baseCls = `w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800 select-none transition-transform duration-150 ${
+      isHighlighted
+        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-110'
+        : ''
+    }`;
+    const title = `Distanță cifre Euro ${draw.euroNumbers[idx]}: ${info.digitDiff}`;
+
+    if (onSelectEuroLine1Diff) {
+      return (
+        <button
+          type="button"
+          onClick={() => onSelectEuroLine1Diff(info.digitDiff)}
+          title={`Filtrează după distanța L1 Euro ${info.digitDiff} (Euro ${draw.euroNumbers[idx]})`}
+          className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+        >
+          {info.digitDiff}
+        </button>
+      );
+    }
+
+    return (
+      <span title={title} className={baseCls}>
+        {info.digitDiff}
+      </span>
+    );
+  };
+
   return (
     <article className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] px-3 py-3.5 sm:p-4 shadow-xs transition-colors overflow-hidden">
       {/* Line 1: Date · P/I · Interval halves (single consistent row) */}
@@ -173,29 +243,14 @@ export const DrawCard: React.FC<DrawCardProps> = ({
         {/* Row 2: Digit differences |c1 - c2| */}
         {m.mainInfo.map((info, idx) => (
           <React.Fragment key={`r2-${idx}`}>
-            <span
-              title={`Distanță cifre ${draw.mainNumbers[idx]}: |${info.c1} − ${info.c2}| = ${info.digitDiff}`}
-              className="w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800 select-none"
-            >
-              {info.digitDiff}
-            </span>
+            {renderMainLine1Ball(info, idx)}
             {idx < 4 && <span />}
           </React.Fragment>
         ))}
         <span />
-        <span
-          title={`Distanță cifre Euro ${draw.euroNumbers[0]}: ${m.euroInfo[0].digitDiff}`}
-          className="w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800 select-none"
-        >
-          {m.euroInfo[0].digitDiff}
-        </span>
+        {renderEuroLine1Ball(m.euroInfo[0], 0)}
         <span />
-        <span
-          title={`Distanță cifre Euro ${draw.euroNumbers[1]}: ${m.euroInfo[1].digitDiff}`}
-          className="w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] sm:text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800 select-none"
-        >
-          {m.euroInfo[1].digitDiff}
-        </span>
+        {renderEuroLine1Ball(m.euroInfo[1], 1)}
 
         {/* Row 3: Adjacent number differences |n_{i+1} - n_i| */}
         {m.line2.map((diff, idx) => (

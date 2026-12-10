@@ -28,12 +28,15 @@ import {
   getGeneratorDigitBounds,
   getSingularDigitCounts,
   matchesAdvancedRules,
+  matchesEuroLine1Diffs,
   matchesEuroSearchNumbers,
   matchesGeneratorFilters,
+  matchesMainLine1Diffs,
   matchesSearchNumbers,
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
   normalizeGeneratorConfig,
+  parseDigitDiffs,
   parseEuroNumbers,
   parsePoolNumbers,
   runHistoricalBacktest,
@@ -688,6 +691,71 @@ describe('Saved Generator Preset Helpers', () => {
     );
     assert.equal(
       areNumberListsEqual([1, 4], 'all', [1, 4], 'all', [3, 7], 'all', [3, 7], 'any'),
+      false
+    );
+  });
+
+  it('parses, matches, and compares Line 1 main and Euro digit differences (|c1 - c2|)', () => {
+    assert.deepEqual(parseDigitDiffs('1, 4, 6, 12, -1, 0; 2 3 3'), [0, 1, 2, 3, 4, 6]);
+
+    // 08.12.2026 example: main [1, 4, 17, 24, 47] -> L1 [1, 4, 6, 2, 3]; euro [7, 8] -> E-L1 [7, 8]
+    const draw: Draw = {
+      year: 2026,
+      date: '08.12.2026',
+      mainNumbers: [1, 4, 17, 24, 47],
+      euroNumbers: [7, 8],
+    };
+
+    assert.equal(matchesMainLine1Diffs(draw, [1], 'all'), true);
+    assert.equal(matchesMainLine1Diffs(draw, [9], 'all'), false);
+    assert.equal(matchesMainLine1Diffs(draw, [1, 2, 3, 4, 6], 'min5'), true);
+    assert.equal(matchesMainLine1Diffs(draw, [1, 2, 3, 4, 9], 'min4'), true);
+    assert.equal(matchesMainLine1Diffs(draw, [1, 2, 3, 4, 9], 'min5'), false);
+    assert.equal(matchesMainLine1Diffs(draw, [0, 5, 6], 'any'), true);
+    assert.equal(matchesMainLine1Diffs(draw, [0, 5, 9], 'any'), false);
+
+    assert.equal(matchesEuroLine1Diffs(draw, [7], 'all'), true);
+    assert.equal(matchesEuroLine1Diffs(draw, [7, 8], 'all'), true);
+    assert.equal(matchesEuroLine1Diffs(draw, [7, 9], 'all'), false);
+    assert.equal(matchesEuroLine1Diffs(draw, [7, 9], 'any'), true);
+    assert.equal(matchesEuroLine1Diffs(draw, [0, 7, 8], 'min2'), true);
+
+    assert.equal(
+      areNumberListsEqual(
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [1, 4, 6],
+        'min2',
+        [6, 1, 4],
+        'min2',
+        [7, 8],
+        'all',
+        [8, 7],
+        'all'
+      ),
+      true
+    );
+    assert.equal(
+      areNumberListsEqual(
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [1, 4],
+        'all',
+        [1, 4],
+        'any'
+      ),
       false
     );
   });

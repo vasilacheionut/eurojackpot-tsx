@@ -22,10 +22,13 @@ import {
   formatPresetDefaultName,
   getActiveRuleEntries,
   matchesAdvancedRules,
+  matchesEuroLine1Diffs,
   matchesEuroSearchNumbers,
+  matchesMainLine1Diffs,
   matchesSearchNumbers,
   normalizeAdvancedRules,
   parseContainsDigits,
+  parseDigitDiffs,
   parseEuroNumbers,
   parsePoolNumbers,
   summarizeAdvancedRules,
@@ -42,6 +45,10 @@ interface AdvancedFiltersModalProps {
   searchMatchMode?: SearchMatchMode;
   searchEuro?: string;
   euroMatchMode?: EuroSearchMatchMode;
+  searchLine1?: string;
+  line1MatchMode?: SearchMatchMode;
+  searchEuroLine1?: string;
+  euroLine1MatchMode?: EuroSearchMatchMode;
   savedFilterPresets: SavedFilterPreset[];
   onSaveFilterPreset: (name: string, rules: AdvancedFilterRules) => void;
   onDeleteFilterPreset: (id: string) => void;
@@ -59,6 +66,10 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   searchMatchMode = 'all',
   searchEuro = '',
   euroMatchMode = 'all',
+  searchLine1 = '',
+  line1MatchMode = 'all',
+  searchEuroLine1 = '',
+  euroLine1MatchMode = 'all',
   savedFilterPresets,
   onSaveFilterPreset,
   onDeleteFilterPreset,
@@ -103,14 +114,29 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   const baseScopeDraws = useMemo(() => {
     const searchNums = parsePoolNumbers(searchNumber);
     const searchEuros = parseEuroNumbers(searchEuro);
+    const searchL1 = parseDigitDiffs(searchLine1);
+    const searchEuroL1 = parseDigitDiffs(searchEuroLine1);
     return allDraws.filter((draw) => {
       const matchYear =
         selectedYear === 'all' || String(draw.year) === selectedYear;
       const matchNum = matchesSearchNumbers(draw, searchNums, searchMatchMode);
       const matchEuro = matchesEuroSearchNumbers(draw, searchEuros, euroMatchMode);
-      return matchYear && matchNum && matchEuro;
+      const matchL1 = matchesMainLine1Diffs(draw, searchL1, line1MatchMode);
+      const matchEuroL1 = matchesEuroLine1Diffs(draw, searchEuroL1, euroLine1MatchMode);
+      return matchYear && matchNum && matchEuro && matchL1 && matchEuroL1;
     });
-  }, [allDraws, selectedYear, searchNumber, searchMatchMode, searchEuro, euroMatchMode]);
+  }, [
+    allDraws,
+    selectedYear,
+    searchNumber,
+    searchMatchMode,
+    searchEuro,
+    euroMatchMode,
+    searchLine1,
+    line1MatchMode,
+    searchEuroLine1,
+    euroLine1MatchMode,
+  ]);
 
   const liveMatchCount = useMemo(() => {
     if (!isOpen) return 0;

@@ -18,6 +18,7 @@ import {
   formatEuroSearchMatchModeLabel,
   formatSearchMatchModeLabel,
   getActiveRuleEntries,
+  parseDigitDiffs,
   parseEuroNumbers,
   parsePoolNumbers,
   type EuroSearchMatchMode,
@@ -34,12 +35,18 @@ interface ExtrageriTabProps {
   searchMatchMode: SearchMatchMode;
   searchEuro: string;
   euroMatchMode: EuroSearchMatchMode;
+  searchLine1: string;
+  line1MatchMode: SearchMatchMode;
+  searchEuroLine1: string;
+  euroLine1MatchMode: EuroSearchMatchMode;
   advancedRules: AdvancedFilterRules;
   savedNumberPresets: SavedNumberListPreset[];
   isLoading: boolean;
   onYearChange: (year: string) => void;
   onNumberChange: (numStr: string) => void;
   onEuroChange: (euroStr: string) => void;
+  onLine1Change: (l1Str: string) => void;
+  onEuroLine1Change: (euroL1Str: string) => void;
   onOpenNumbersModal: () => void;
   onOpenAdvancedModal: () => void;
   onRemoveAdvancedRule: (key: AdvancedFilterRuleKey) => void;
@@ -57,12 +64,18 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   searchMatchMode,
   searchEuro,
   euroMatchMode,
+  searchLine1,
+  line1MatchMode,
+  searchEuroLine1,
+  euroLine1MatchMode,
   advancedRules,
   savedNumberPresets,
   isLoading,
   onYearChange,
   onNumberChange,
   onEuroChange,
+  onLine1Change,
+  onEuroLine1Change,
   onOpenNumbersModal,
   onOpenAdvancedModal,
   onRemoveAdvancedRule,
@@ -74,12 +87,26 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [selectedYear, searchNumber, searchMatchMode, searchEuro, euroMatchMode, advancedRules, filteredDraws.length]);
+  }, [
+    selectedYear,
+    searchNumber,
+    searchMatchMode,
+    searchEuro,
+    euroMatchMode,
+    searchLine1,
+    line1MatchMode,
+    searchEuroLine1,
+    euroLine1MatchMode,
+    advancedRules,
+    filteredDraws.length,
+  ]);
 
   const activeEntries = getActiveRuleEntries(advancedRules);
   const activeAdvCount = activeEntries.length;
   const searchedNums = parsePoolNumbers(searchNumber);
   const searchedEuros = parseEuroNumbers(searchEuro);
+  const searchedLine1 = parseDigitDiffs(searchLine1);
+  const searchedEuroLine1 = parseDigitDiffs(searchEuroLine1);
 
   const toggleMainBall = (num: number) => {
     const next = searchedNums.includes(num)
@@ -93,6 +120,20 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
       ? searchedEuros.filter((n) => n !== num)
       : [...searchedEuros, num].sort((a, b) => a - b);
     onEuroChange(next.join(', '));
+  };
+
+  const toggleMainLine1Ball = (diff: number) => {
+    const next = searchedLine1.includes(diff)
+      ? searchedLine1.filter((d) => d !== diff)
+      : [...searchedLine1, diff].sort((a, b) => a - b);
+    onLine1Change(next.join(', '));
+  };
+
+  const toggleEuroLine1Ball = (diff: number) => {
+    const next = searchedEuroLine1.includes(diff)
+      ? searchedEuroLine1.filter((d) => d !== diff)
+      : [...searchedEuroLine1, diff].sort((a, b) => a - b);
+    onEuroLine1Change(next.join(', '));
   };
 
   const mainSelectionChipLabel =
@@ -119,14 +160,42 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           euroMatchMode === 'all' ? 'min2' : euroMatchMode
         )})`;
 
+  const line1ChipLabel =
+    searchedLine1.length === 1
+      ? `L1: ${searchedLine1[0]}`
+      : searchedLine1.length <= 5
+      ? `L1: ${searchedLine1.join(', ')} (${formatSearchMatchModeLabel(
+          searchedLine1.length === 5 && line1MatchMode === 'all'
+            ? 'min5'
+            : line1MatchMode
+        )})`
+      : `L1: ${searchedLine1.length} dif. (${formatSearchMatchModeLabel(line1MatchMode)})`;
+
+  const euroLine1ChipLabel =
+    searchedEuroLine1.length === 1
+      ? `L1 Euro: ${searchedEuroLine1[0]}`
+      : searchedEuroLine1.length <= 3
+      ? `L1 Euro: ${searchedEuroLine1.join(', ')} (${formatEuroSearchMatchModeLabel(
+          searchedEuroLine1.length >= 3 && euroLine1MatchMode === 'all'
+            ? 'min2'
+            : euroLine1MatchMode
+        )})`
+      : `L1 Euro: ${searchedEuroLine1.length} dif. (${formatEuroSearchMatchModeLabel(
+          euroLine1MatchMode === 'all' ? 'min2' : euroLine1MatchMode
+        )})`;
+
   const newest = allDraws[0]?.date;
   const oldest = allDraws[allDraws.length - 1]?.date;
   const visibleDraws = filteredDraws.slice(0, visibleCount);
   const hasMore = visibleCount < filteredDraws.length;
+  const hasQuickNumberSelection =
+    searchedNums.length > 0 ||
+    searchedEuros.length > 0 ||
+    searchedLine1.length > 0 ||
+    searchedEuroLine1.length > 0;
   const hasAnyFilterActive =
     selectedYear !== 'all' ||
-    searchNumber.trim() !== '' ||
-    searchEuro.trim() !== '' ||
+    hasQuickNumberSelection ||
     activeAdvCount > 0;
   const showConfirmReset = confirmResetOpen && hasAnyFilterActive;
 
@@ -149,6 +218,26 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
               : euroMatchMode
           )})`
         : `Euro ${searchedEuros[0]}`
+    );
+  }
+  if (searchedLine1.length > 0) {
+    collapsedActiveParts.push(
+      searchedLine1.length >= 2
+        ? `L1 ${searchedLine1.length} dif. (${formatSearchMatchModeLabel(
+            searchedLine1.length === 5 && line1MatchMode === 'all' ? 'min5' : line1MatchMode
+          )})`
+        : `L1: ${searchedLine1[0]}`
+    );
+  }
+  if (searchedEuroLine1.length > 0) {
+    collapsedActiveParts.push(
+      searchedEuroLine1.length >= 2
+        ? `L1 Euro ${searchedEuroLine1.length} dif. (${formatEuroSearchMatchModeLabel(
+            searchedEuroLine1.length >= 3 && euroLine1MatchMode === 'all'
+              ? 'min2'
+              : euroLine1MatchMode
+          )})`
+        : `L1 Euro: ${searchedEuroLine1[0]}`
     );
   }
   if (selectedYear !== 'all') {
@@ -323,7 +412,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 type="button"
                 onClick={onOpenNumbersModal}
                 className={`w-full min-h-[42px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
-                  searchedNums.length > 0 || searchedEuros.length > 0
+                  hasQuickNumberSelection
                     ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                     : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
                 }`}
@@ -337,7 +426,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 </span>
               </button>
 
-              {(searchedNums.length > 0 || searchedEuros.length > 0) && (
+              {hasQuickNumberSelection && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {searchedNums.length > 0 && (
                     <button
@@ -358,6 +447,28 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       className="min-h-[30px] px-2.5 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{euroSelectionChipLabel}</span>
+                      <X className="w-3 h-3 opacity-75" />
+                    </button>
+                  )}
+                  {searchedLine1.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onLine1Change('')}
+                      title="Elimină distanțele L1 principale selectate"
+                      className="min-h-[30px] px-2.5 rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>{line1ChipLabel}</span>
+                      <X className="w-3 h-3 opacity-75" />
+                    </button>
+                  )}
+                  {searchedEuroLine1.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onEuroLine1Change('')}
+                      title="Elimină distanțele L1 Euro selectate"
+                      className="min-h-[30px] px-2.5 rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>{euroLine1ChipLabel}</span>
                       <X className="w-3 h-3 opacity-75" />
                     </button>
                   )}
@@ -403,8 +514,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 draw={draw}
                 highlightedNumbers={searchedNums}
                 highlightedEuroNumbers={searchedEuros}
+                highlightedLine1Diffs={searchedLine1}
+                highlightedEuroLine1Diffs={searchedEuroLine1}
                 onSelectNumber={toggleMainBall}
                 onSelectEuroNumber={toggleEuroBall}
+                onSelectLine1Diff={toggleMainLine1Ball}
+                onSelectEuroLine1Diff={toggleEuroLine1Ball}
               />
             ))}
           </div>
