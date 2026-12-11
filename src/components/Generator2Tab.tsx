@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -76,7 +76,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [copied, setCopied] = useState(false);
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
-  const [importFeedback, setImportFeedback] = useState(false);
+  const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
+  const importTimerRef = useRef<number | null>(null);
   const [btWindow, setBtWindow] = useState<number>(100);
   const [btTicketsPerDraw, setBtTicketsPerDraw] = useState<number>(5);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
@@ -179,10 +180,32 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  useEffect(() => {
+    return () => {
+      if (importTimerRef.current !== null) {
+        window.clearTimeout(importTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleImportClick = () => {
-    onImportFromExtrageri();
-    setImportFeedback(true);
-    setTimeout(() => setImportFeedback(false), 1800);
+    if (importTimerRef.current !== null) {
+      window.clearTimeout(importTimerRef.current);
+    }
+    if (hasActiveExtrageriFilters) {
+      onImportFromExtrageri();
+      setImportFeedback('imported');
+      importTimerRef.current = window.setTimeout(() => {
+        setImportFeedback('idle');
+        importTimerRef.current = null;
+      }, 1800);
+    } else {
+      setImportFeedback('empty');
+      importTimerRef.current = window.setTimeout(() => {
+        setImportFeedback('idle');
+        importTimerRef.current = null;
+      }, 2800);
+    }
   };
 
   return (
@@ -324,22 +347,30 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               <button
                 type="button"
                 onClick={handleImportClick}
-                disabled={!hasActiveExtrageriFilters && !importFeedback}
                 title={
                   hasActiveExtrageriFilters
                     ? 'Importă în Generator toate filtrele și selecțiile active din tab-ul Extrageri'
                     : 'Nu există filtre active în tab-ul Extrageri'
                 }
-                className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
-                  importFeedback
+                className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  importFeedback === 'imported'
                     ? 'border-emerald-500/50 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200'
+                    : importFeedback === 'empty'
+                      ? 'border-amber-500/50 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300'
+                      : hasActiveExtrageriFilters
+                        ? 'border-sky-500/50 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-500/50 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/60'
+                        : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200'
                 }`}
               >
-                {importFeedback ? (
+                {importFeedback === 'imported' ? (
                   <>
                     <Check className="w-4 h-4 shrink-0" />
                     <span>Preluat</span>
+                  </>
+                ) : importFeedback === 'empty' ? (
+                  <>
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Fără filtre</span>
                   </>
                 ) : (
                   <>
@@ -349,6 +380,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 )}
               </button>
             </div>
+
+            {importFeedback === 'empty' && (
+              <p
+                role="status"
+                className="text-[12.5px] font-medium text-amber-700 dark:text-amber-300"
+              >
+                Nu există filtre active în tab-ul Extrageri. Alege cel puțin un filtru acolo ca să îl poți prelua aici.
+              </p>
+            )}
 
             {/* Row 2: Two Exact Extrageri Modals (Filtre + Liste numere salvate & Selecție) */}
             <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
