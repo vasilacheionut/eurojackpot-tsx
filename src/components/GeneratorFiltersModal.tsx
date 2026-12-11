@@ -165,7 +165,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
   };
 
   const euroBadge = (text: string) => (
-    <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-emerald-600 text-white">
+    <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-emerald-600 text-white">
       {text}
     </span>
   );
@@ -227,7 +227,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                 aria-expanded={showSavedFilters}
                 className="min-h-[34px] inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
               >
-                <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                <BookmarkPlus className="w-4 h-4 shrink-0" />
                 <span>
                   Liste filtre salvate{' '}
                   <span className="font-mono-num text-slate-500 dark:text-slate-400">
@@ -235,15 +235,15 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                   </span>
                 </span>
                 {showSavedFilters ? (
-                  <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                  <ChevronUp className="w-4 h-4 shrink-0" />
                 ) : (
-                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                  <ChevronDown className="w-4 h-4 shrink-0" />
                 )}
               </button>
 
               <div className="flex items-center gap-2">
                 {presetFeedback && (
-                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
+                  <span className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[150px]">
                     {presetFeedback}
                   </span>
                 )}
@@ -251,7 +251,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowSavedFilters(true)}
-                    className="min-h-[32px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Salvează lista
                   </button>
@@ -280,13 +280,13 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                     }
                     className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                    <BookmarkPlus className="w-4 h-4 shrink-0" />
                     <span>Salvează</span>
                   </button>
                 </form>
 
                 {savedFilterPresets.length === 0 ? (
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-[13px] text-slate-500 dark:text-slate-400">
                     Nu ai liste de filtre salvate încă. Configurează filtrele dorite și apasă Salvează.
                   </p>
                 ) : (
@@ -317,7 +317,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                                 aria-label="Redenumește lista de filtre generator"
                                 placeholder={defaultPresetNameHint}
                                 autoFocus
-                                className="min-w-0 flex-1 min-h-[34px] rounded-lg bg-white dark:bg-[#0f172a] border border-sky-500 px-2 text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none"
+                                className="min-w-0 flex-1 min-h-[34px] rounded-lg bg-white dark:bg-[#0f172a] border border-sky-500 px-2 text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none"
                               />
                               <button
                                 type="button"
@@ -325,7 +325,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                                 aria-label="Confirmă redenumirea"
                                 className="min-h-[34px] min-w-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center justify-center shrink-0 cursor-pointer"
                               >
-                                <Check className="w-3.5 h-3.5" />
+                                <Check className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
@@ -333,7 +333,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                                 aria-label="Anulează redenumirea"
                                 className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-200 dark:bg-[#1b273d] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 cursor-pointer"
                               >
-                                <X className="w-3.5 h-3.5" />
+                                <X className="w-4 h-4" />
                               </button>
                             </div>
                           ) : (
@@ -358,12 +358,12 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                                     {preset.name}
                                   </span>
                                   {isCurrent && (
-                                    <span className="text-[11px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
+                                    <span className="text-xs font-bold text-blue-600 dark:text-sky-400 shrink-0">
                                       · Activ
                                     </span>
                                   )}
                                 </div>
-                                <div className="font-mono-num text-xs text-slate-500 dark:text-slate-400 truncate">
+                                <div className="font-mono-num text-[13px] text-slate-500 dark:text-slate-400 truncate">
                                   {summarizeGeneratorFilterRules(preset.config)}
                                 </div>
                               </button>
@@ -379,7 +379,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                                   title="Redenumește lista"
                                   className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#1b273d] inline-flex items-center justify-center transition-colors cursor-pointer"
                                 >
-                                  <Pencil className="w-3.5 h-3.5" />
+                                  <Pencil className="w-4 h-4" />
                                 </button>
                                 <button
                                   type="button"
@@ -388,7 +388,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                                   title="Șterge lista"
                                   className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center transition-colors cursor-pointer"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Trash2 className="w-4 h-4" />
                                 </button>
                               </div>
                             </>
@@ -403,24 +403,24 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
           </section>
 
           {minClassSum > 5 && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+            <div className="rounded-xl border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2 text-[13px] font-medium text-amber-800 dark:text-amber-300">
               Suma minimelor pe clase 2D ({minClassSum}) depășește cele 5 bile principale.
             </div>
           )}
           {hasInvalidRanges && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+            <div className="rounded-xl border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2 text-[13px] font-medium text-amber-800 dark:text-amber-300">
               Un interval Min–Max de pe Linia 1–4 are Min mai mare decât Max.
             </div>
           )}
           {hasContradictoryDigits && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+            <div className="rounded-xl border border-amber-500/40 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2 text-[13px] font-medium text-amber-800 dark:text-amber-300">
               Regulile pe cifrele 0–9 conțin o contradicție (minimul depășește maximul).
             </div>
           )}
 
           {/* Group 1a: Paritate (P · I) */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-[13px] sm:text-sm font-semibold">
               <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Paritate
               </span>
@@ -446,7 +446,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
 
           {/* Group 1b: Jumătăți (1–25 / 26–50) */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-[13px] sm:text-sm font-semibold">
               <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Jumătăți
               </span>
@@ -470,7 +470,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
 
           {/* Group 2: Culori & Clase 2D */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-[13px] sm:text-sm font-semibold">
               <span className="text-blue-600 dark:text-sky-400 whitespace-nowrap">
                 Culori &amp; Clase 2D
               </span>
@@ -498,7 +498,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
             </select>
 
             <div className="pt-2 border-t border-slate-200/80 dark:border-[#22304a] space-y-2">
-              <span className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span className="block text-[13px] font-semibold text-slate-500 dark:text-slate-400">
                 Minim bile din fiecare clasă 2D
               </span>
               <div className="grid grid-cols-4 gap-2">
@@ -507,7 +507,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                   return (
                     <label
                       key={cat}
-                      className="flex flex-col gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      className="flex flex-col gap-1 text-[13px] font-semibold text-slate-700 dark:text-slate-300"
                     >
                       <span className="inline-flex items-center gap-1.5">
                         <span className={`w-2.5 h-2.5 rounded-[2px] ${meta.dotBgClass}`} />
@@ -532,7 +532,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
 
           {/* Group 3: Numere Euro */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-[13px] sm:text-sm font-semibold">
               <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 {euroBadge('+E')}
                 <span>Numere Euro</span>
@@ -557,7 +557,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
 
           {/* Group 4: Liniile de distanțe (Linia 1–3) */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-[13px] sm:text-sm font-semibold">
               <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Liniile de distanțe (L1–L3)
               </span>
@@ -566,9 +566,9 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px]">
+            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px] sm:text-sm">
               <span className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 min-w-0">
-                <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
+                <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
                   L1
                 </span>
                 <span className="truncate">Linia 1 (|c1−c2|, 0–9)</span>
@@ -597,9 +597,9 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px]">
+            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px] sm:text-sm">
               <span className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 min-w-0">
-                <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
+                <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
                   L2
                 </span>
                 <span className="truncate">Linia 2 (Pas, 1–49)</span>
@@ -628,9 +628,9 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px]">
+            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px] sm:text-sm">
               <span className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 min-w-0">
-                <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
+                <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
                   L3
                 </span>
                 <span className="truncate">Linia 3 (Tranziții, 0–9)</span>
@@ -662,7 +662,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
 
           {/* Group 5: Linia 4 · Cifre 0–9 + Compact Per-Digit Repetition Filters */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
+            <div className="flex items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Linia 4 · Cifre 0–9
               </span>
@@ -684,7 +684,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px]">
+            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px] sm:text-sm">
               <span className="font-semibold text-slate-800 dark:text-slate-200">
                 Prezente (0–10)
               </span>
@@ -719,7 +719,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
             </div>
 
             <div className="space-y-2">
-              <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span className="block text-[13px] font-medium text-slate-500 dark:text-slate-400">
                 Cifre 0–9 și repetări (apasă: Activ ≥1 · Exclus =0 · Neutru):
               </span>
               <div className="grid grid-cols-10 gap-1 text-center">
@@ -751,8 +751,8 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                           : 'bg-white border border-slate-200 text-slate-500 hover:border-slate-300 dark:bg-[#1a253a]/80 dark:border-[#26354f] dark:text-slate-400 dark:hover:border-slate-600'
                       }`}
                     >
-                      <div className="text-xs leading-none font-bold">{digit}</div>
-                      <div className="text-[10px] leading-tight mt-0.5 font-bold">
+                      <div className="text-[13px] leading-none font-bold">{digit}</div>
+                      <div className="text-xs leading-tight mt-0.5 font-bold">
                         {isSelected ? `${opSymbol}${rule!.count}` : '·'}
                       </div>
                     </button>
@@ -770,7 +770,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                         className="grid grid-cols-[1fr_3.75rem_4rem_2rem] items-center gap-1.5"
                       >
                         <div className="inline-flex items-center gap-2 min-w-0 text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
-                          <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">
+                          <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">
                             C{digit}
                           </span>
                           <span className="truncate">Cifra {digit} (0–10)</span>
@@ -821,7 +821,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                           title={`Elimină filtrul pentru cifra ${digit}`}
                           className="min-h-[38px] rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center transition-colors cursor-pointer"
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <X className="w-4 h-4" />
                         </button>
                       </div>
                     );

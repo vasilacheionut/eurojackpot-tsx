@@ -616,6 +616,28 @@ export function matchesMainLine3Diffs(
   return hits === searchDiffs.length;
 }
 
+export function matchesMainLine4Digits(
+  draw: Draw,
+  searchDigits: number[],
+  mode: SearchMatchMode = 'all'
+): boolean {
+  if (searchDigits.length === 0) return true;
+  const digitCounts = getDrawMetrics(draw).digitCounts;
+  if (searchDigits.length === 1) {
+    return (digitCounts[searchDigits[0]] ?? 0) > 0;
+  }
+  let hits = 0;
+  for (const d of searchDigits) {
+    if ((digitCounts[d] ?? 0) > 0) hits++;
+  }
+  if (mode === 'any') return hits >= 1;
+  if (mode === 'min2') return hits >= Math.min(2, searchDigits.length);
+  if (mode === 'min3') return hits >= Math.min(3, searchDigits.length);
+  if (mode === 'min4') return hits >= Math.min(4, searchDigits.length);
+  if (mode === 'min5') return hits >= Math.min(5, searchDigits.length);
+  return hits === searchDigits.length;
+}
+
 function pickUniqueRandom(k: number, candidates: number[]): number[] {
   const copy = [...candidates];
   const picked: number[] = [];
@@ -2040,7 +2062,11 @@ export function areNumberListsEqual(
   aL3Diffs: number[] = [],
   aL3Mode: SearchMatchMode = 'all',
   bL3Diffs: number[] = [],
-  bL3Mode: SearchMatchMode = 'all'
+  bL3Mode: SearchMatchMode = 'all',
+  aL4Digits: number[] = [],
+  aL4Mode: SearchMatchMode = 'all',
+  bL4Digits: number[] = [],
+  bL4Mode: SearchMatchMode = 'all'
 ): boolean {
   const normA = [...new Set(aNums)].sort((x, y) => x - y);
   const normB = [...new Set(bNums)].sort((x, y) => x - y);
@@ -2082,6 +2108,14 @@ export function areNumberListsEqual(
   if (normL3A.length !== normL3B.length) return false;
   if (!normL3A.every((n, idx) => n === normL3B[idx])) return false;
   if (normL3A.length > 1 && aL3Mode !== bL3Mode) return false;
+
+  const normL4A = [...new Set(aL4Digits)].sort((x, y) => x - y);
+  const normL4B = [...new Set(bL4Digits)].sort((x, y) => x - y);
+  if (normL4A.length !== normL4B.length) return false;
+  if (!normL4A.every((n, idx) => n === normL4B[idx])) return false;
+  const effL4ModeA = normL4A.length === 5 && aL4Mode === 'min5' ? 'all' : aL4Mode;
+  const effL4ModeB = normL4B.length === 5 && bL4Mode === 'min5' ? 'all' : bL4Mode;
+  if (normL4A.length > 1 && effL4ModeA !== effL4ModeB) return false;
   return true;
 }
 

@@ -46,6 +46,8 @@ interface ExtrageriTabProps {
   searchEuroLine2: string;
   searchLine3: string;
   line3MatchMode: SearchMatchMode;
+  searchLine4: string;
+  line4MatchMode: SearchMatchMode;
   advancedRules: AdvancedFilterRules;
   savedNumberPresets: SavedNumberListPreset[];
   isLoading: boolean;
@@ -57,6 +59,7 @@ interface ExtrageriTabProps {
   onLine2Change: (l2Str: string) => void;
   onEuroLine2Change: (euroL2Str: string) => void;
   onLine3Change: (l3Str: string) => void;
+  onLine4Change: (l4Str: string) => void;
   onOpenNumbersModal: () => void;
   onOpenAdvancedModal: () => void;
   onRemoveAdvancedRule: (key: AdvancedFilterRuleKey) => void;
@@ -83,6 +86,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   searchEuroLine2,
   searchLine3,
   line3MatchMode,
+  searchLine4,
+  line4MatchMode,
   advancedRules,
   savedNumberPresets,
   isLoading,
@@ -94,6 +99,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   onLine2Change,
   onEuroLine2Change,
   onLine3Change,
+  onLine4Change,
   onOpenNumbersModal,
   onOpenAdvancedModal,
   onRemoveAdvancedRule,
@@ -120,6 +126,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
     searchEuroLine2,
     searchLine3,
     line3MatchMode,
+    searchLine4,
+    line4MatchMode,
     advancedRules,
     filteredDraws.length,
   ]);
@@ -133,6 +141,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   const searchedLine2 = parseLine2MainDiffs(searchLine2);
   const searchedEuroLine2 = parseLine2EuroDiffs(searchEuroLine2);
   const searchedLine3 = parseDigitDiffs(searchLine3);
+  const searchedLine4 = parseDigitDiffs(searchLine4);
 
   const toggleMainBall = (num: number) => {
     const next = searchedNums.includes(num)
@@ -181,6 +190,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
       ? searchedLine3.filter((d) => d !== diff)
       : [...searchedLine3, diff].sort((a, b) => a - b);
     onLine3Change(next.join(', '));
+  };
+
+  const toggleMainLine4Digit = (digit: number) => {
+    const next = searchedLine4.includes(digit)
+      ? searchedLine4.filter((d) => d !== digit)
+      : [...searchedLine4, digit].sort((a, b) => a - b);
+    onLine4Change(next.join(', '));
   };
 
   const mainSelectionChipLabel =
@@ -262,6 +278,17 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           line3MatchMode === 'all' ? 'min2' : line3MatchMode
         )})`;
 
+  const line4ChipLabel =
+    searchedLine4.length === 1
+      ? `L4: ${searchedLine4[0]}`
+      : searchedLine4.length <= 5
+      ? `L4: ${searchedLine4.join(', ')} (${formatSearchMatchModeLabel(
+          searchedLine4.length === 5 && line4MatchMode === 'min5'
+            ? 'all'
+            : line4MatchMode
+        )})`
+      : `L4: ${searchedLine4.length} cif. (${formatSearchMatchModeLabel(line4MatchMode)})`;
+
   const newest = allDraws[0]?.date;
   const oldest = allDraws[allDraws.length - 1]?.date;
   const visibleDraws = filteredDraws.slice(0, visibleCount);
@@ -273,7 +300,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
     searchedEuroLine1.length > 0 ||
     searchedLine2.length > 0 ||
     searchedEuroLine2.length > 0 ||
-    searchedLine3.length > 0;
+    searchedLine3.length > 0 ||
+    searchedLine4.length > 0;
   const hasAnyFilterActive =
     selectedYear !== 'all' ||
     hasQuickNumberSelection ||
@@ -344,6 +372,15 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
             searchedLine3.length === 4 && line3MatchMode === 'all' ? 'min4' : line3MatchMode
           )})`
         : `L3: ${searchedLine3[0]}`
+    );
+  }
+  if (searchedLine4.length > 0) {
+    collapsedActiveParts.push(
+      searchedLine4.length >= 2
+        ? `L4 ${searchedLine4.length} cif. (${formatSearchMatchModeLabel(
+            searchedLine4.length === 5 && line4MatchMode === 'min5' ? 'all' : line4MatchMode
+          )})`
+        : `L4: ${searchedLine4[0]}`
     );
   }
   if (selectedYear !== 'all') {
@@ -436,7 +473,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           <div
             role="alertdialog"
             aria-label="Confirmare resetare filtre"
-            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/25 text-xs sm:text-[13px]"
+            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/25 text-[13px] sm:text-sm"
           >
             <span className="font-medium text-amber-800 dark:text-amber-200">
               Resetezi anul, numerele și filtrele active?
@@ -467,7 +504,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           <button
             type="button"
             onClick={() => setIsToolbarCollapsed(false)}
-            className="w-full text-left text-xs sm:text-[13px] font-mono-num text-sky-700 dark:text-sky-400 hover:underline truncate cursor-pointer"
+            className="w-full text-left text-[13px] sm:text-sm font-mono-num text-sky-700 dark:text-sky-400 hover:underline truncate cursor-pointer"
           >
             Activ: {collapsedActiveParts.join(' · ')}
           </button>
@@ -515,10 +552,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       type="button"
                       onClick={() => onRemoveAdvancedRule(key)}
                       title="Elimină acest filtru"
-                      className="min-h-[30px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
-                      <X className="w-3 h-3 opacity-75" />
+                      <X className="w-3.5 h-3.5 opacity-75" />
                     </button>
                   ))}
                 </div>
@@ -552,10 +589,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       type="button"
                       onClick={() => onNumberChange('')}
                       title="Elimină numerele principale selectate"
-                      className="min-h-[30px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{mainSelectionChipLabel}</span>
-                      <X className="w-3 h-3 opacity-75" />
+                      <X className="w-3.5 h-3.5 opacity-75" />
                     </button>
                   )}
                   {searchedEuros.length > 0 && (
@@ -563,10 +600,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       type="button"
                       onClick={() => onEuroChange('')}
                       title="Elimină numerele Euro selectate"
-                      className="min-h-[30px] px-2.5 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{euroSelectionChipLabel}</span>
-                      <X className="w-3 h-3 opacity-75" />
+                      <X className="w-3.5 h-3.5 opacity-75" />
                     </button>
                   )}
                   {searchedLine1.length > 0 && (
@@ -574,10 +611,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       type="button"
                       onClick={() => onLine1Change('')}
                       title="Elimină distanțele L1 principale selectate"
-                      className="min-h-[30px] px-2.5 rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{line1ChipLabel}</span>
-                      <X className="w-3 h-3 opacity-75" />
+                      <X className="w-3.5 h-3.5 opacity-75" />
                     </button>
                   )}
                   {searchedEuroLine1.length > 0 && (
@@ -585,10 +622,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       type="button"
                       onClick={() => onEuroLine1Change('')}
                       title="Elimină distanțele L1 Euro selectate"
-                      className="min-h-[30px] px-2.5 rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{euroLine1ChipLabel}</span>
-                      <X className="w-3 h-3 opacity-75" />
+                      <X className="w-3.5 h-3.5 opacity-75" />
                     </button>
                   )}
                   {searchedLine2.length > 0 && (
@@ -596,10 +633,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       type="button"
                       onClick={() => onLine2Change('')}
                       title="Elimină distanțele L2 principale selectate"
-                      className="min-h-[30px] px-2.5 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{line2ChipLabel}</span>
-                      <X className="w-3 h-3 opacity-75" />
+                      <X className="w-3.5 h-3.5 opacity-75" />
                     </button>
                   )}
                   {searchedEuroLine2.length > 0 && (
@@ -607,10 +644,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       type="button"
                       onClick={() => onEuroLine2Change('')}
                       title="Elimină distanțele L2 Euro selectate"
-                      className="min-h-[30px] px-2.5 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{euroLine2ChipLabel}</span>
-                      <X className="w-3 h-3 opacity-75" />
+                      <X className="w-3.5 h-3.5 opacity-75" />
                     </button>
                   )}
                   {searchedLine3.length > 0 && (
@@ -618,10 +655,21 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       type="button"
                       onClick={() => onLine3Change('')}
                       title="Elimină tranzițiile L3 selectate"
-                      className="min-h-[30px] px-2.5 rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50 text-xs font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{line3ChipLabel}</span>
-                      <X className="w-3 h-3 opacity-75" />
+                      <X className="w-3.5 h-3.5 opacity-75" />
+                    </button>
+                  )}
+                  {searchedLine4.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onLine4Change('')}
+                      title="Elimină cifrele L4 selectate"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>{line4ChipLabel}</span>
+                      <X className="w-3.5 h-3.5 opacity-75" />
                     </button>
                   )}
                 </div>
@@ -646,13 +694,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           <p className="font-display font-semibold text-base text-slate-900 dark:text-slate-100">
             Nicio extragere nu corespunde filtrelor curente
           </p>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             Modifică anul selectat, numărul căutat sau condițiile din filtrele avansate pentru a vedea rezultate.
           </p>
           <button
             type="button"
             onClick={onResetFilters}
-            className="min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+            className="min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] sm:text-sm font-bold transition-colors cursor-pointer"
           >
             Resetează filtrele
           </button>
@@ -671,6 +719,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 highlightedLine2Diffs={searchedLine2}
                 highlightedEuroLine2Diffs={searchedEuroLine2}
                 highlightedLine3Diffs={searchedLine3}
+                highlightedLine4Digits={searchedLine4}
                 onSelectNumber={toggleMainBall}
                 onSelectEuroNumber={toggleEuroBall}
                 onSelectLine1Diff={toggleMainLine1Ball}
@@ -678,6 +727,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 onSelectLine2Diff={toggleMainLine2Ball}
                 onSelectEuroLine2Diff={toggleEuroLine2Ball}
                 onSelectLine3Diff={toggleMainLine3Ball}
+                onSelectLine4Digit={toggleMainLine4Digit}
               />
             ))}
           </div>
@@ -687,14 +737,14 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
               <button
                 type="button"
                 onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-[#26354f] text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1b273d] transition-colors cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-[#26354f] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1b273d] transition-colors cursor-pointer"
               >
                 Încarcă încă {Math.min(PAGE_SIZE, filteredDraws.length - visibleCount)} extrageri
               </button>
               <button
                 type="button"
                 onClick={() => setVisibleCount(filteredDraws.length)}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-blue-600 dark:text-sky-400 hover:underline cursor-pointer"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl text-[13px] sm:text-sm font-semibold text-blue-600 dark:text-sky-400 hover:underline cursor-pointer"
               >
                 Afișează toate ({filteredDraws.length})
               </button>

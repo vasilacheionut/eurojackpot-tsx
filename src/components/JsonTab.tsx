@@ -314,15 +314,15 @@ export const JsonTab: React.FC<JsonTabProps> = ({
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Date JSON &amp; Export Bază
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
               {sourceLabel}
             </p>
           </div>
 
           {/* Integrity Metrics */}
-          <div className="pt-2 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div className="pt-2 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[13px]">
             <div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="text-[13px] text-slate-500 dark:text-slate-400">
                 Extrageri
               </div>
               <div className="font-mono-num font-bold text-slate-900 dark:text-white">
@@ -330,7 +330,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
               </div>
             </div>
             <div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="text-[13px] text-slate-500 dark:text-slate-400">
                 Ultima dată
               </div>
               <div className="font-mono-num font-bold text-slate-900 dark:text-white">
@@ -338,7 +338,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
               </div>
             </div>
             <div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="text-[13px] text-slate-500 dark:text-slate-400">
                 Dimensiune
               </div>
               <div className="font-mono-num font-bold text-slate-900 dark:text-white">
@@ -346,7 +346,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
               </div>
             </div>
             <div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="text-[13px] text-slate-500 dark:text-slate-400">
                 Integritate
               </div>
               <div
@@ -417,10 +417,10 @@ export const JsonTab: React.FC<JsonTabProps> = ({
 
           {/* Local JSON Upload */}
           <div className="pt-3 border-t border-slate-100 dark:border-[#22304a] space-y-2">
-            <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
-              Importă fișier <code className="font-mono-num text-xs">.json</code> local (cu validare completă)
+            <label className="block text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
+              Importă fișier <code className="font-mono-num text-[13px]">.json</code> local (cu validare completă)
             </label>
-            <label className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-[#364b70] bg-slate-50 dark:bg-[#1b273d]/50 hover:bg-slate-100 dark:hover:bg-[#1b273d] flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">
+            <label className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-[#364b70] bg-slate-50 dark:bg-[#1b273d]/50 hover:bg-slate-100 dark:hover:bg-[#1b273d] flex items-center justify-center gap-2 text-[13px] sm:text-sm font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">
               <Upload className="w-4 h-4 text-blue-600 dark:text-sky-400 shrink-0" />
               <span>Selectează fișier .json</span>
               <input
@@ -435,7 +435,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
 
           {feedback && (
             <div
-              className={`rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-2 ${
+              className={`rounded-xl px-3.5 py-2.5 text-[13px] sm:text-sm font-medium flex items-center gap-2 ${
                 feedback.type === 'success'
                   ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
                   : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/60'
@@ -479,14 +479,14 @@ export const JsonTab: React.FC<JsonTabProps> = ({
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Adaugă Extragere Nouă
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
               Actualizează istoricul imediat după extragerea de marți sau vineri; datele se salvează local și actualizează toate statisticile.
             </p>
           </div>
 
           <form onSubmit={handleAddSubmit} className="space-y-3.5">
-            <div className="grid grid-cols-[minmax(0,1fr)_54px_54px] sm:grid-cols-[minmax(0,1fr)_68px_68px] gap-2">
-              <label className="min-w-0 flex flex-col gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <div className="grid grid-cols-[minmax(0,1fr)_60px_60px] sm:grid-cols-[minmax(0,1fr)_72px_72px] gap-2">
+              <label className="min-w-0 flex flex-col gap-1 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
                 <span className="truncate">Data (ZZ.LL.AAAA)</span>
                 <input
                   type="text"
@@ -494,14 +494,14 @@ export const JsonTab: React.FC<JsonTabProps> = ({
                   placeholder="08.12.2026"
                   value={newDate}
                   onChange={(e) => setNewDate(e.target.value)}
-                  className="w-full min-w-0 min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 sm:px-3 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="w-full min-w-0 min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 sm:px-3 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 />
               </label>
 
               {euroInputs.map((val, idx) => (
                 <label
                   key={idx}
-                  className="min-w-0 flex flex-col gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300"
+                  className="min-w-0 flex flex-col gap-1 text-[13px] font-semibold text-slate-600 dark:text-slate-300"
                 >
                   <span className="text-center whitespace-nowrap">Euro {idx + 1}</span>
                   <input
@@ -515,14 +515,14 @@ export const JsonTab: React.FC<JsonTabProps> = ({
                       next[idx] = e.target.value;
                       setEuroInputs(next);
                     }}
-                    className="w-full min-w-0 min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-amber-400/60 dark:border-amber-500/40 px-1 text-center text-xs sm:text-sm font-mono-num font-bold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                    className="w-full min-w-0 min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-amber-400/60 dark:border-amber-500/40 px-1 text-center text-[13px] sm:text-sm font-mono-num font-bold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   />
                 </label>
               ))}
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <span className="block text-[13px] font-semibold text-slate-600 dark:text-slate-300">
                 Cele 5 numere principale (1–50)
               </span>
               <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
@@ -540,7 +540,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
                       next[idx] = e.target.value;
                       setMainInputs(next);
                     }}
-                    className="w-full min-w-0 min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-1 text-center text-xs sm:text-sm font-mono-num font-bold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    className="w-full min-w-0 min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-1 text-center text-[13px] sm:text-sm font-mono-num font-bold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   />
                 ))}
               </div>
@@ -566,7 +566,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
 
           {addFeedback && (
             <div
-              className={`rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-2 ${
+              className={`rounded-xl px-3.5 py-2.5 text-[13px] sm:text-sm font-medium flex items-center gap-2 ${
                 addFeedback.type === 'success'
                   ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
                   : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/60'
@@ -590,11 +590,11 @@ export const JsonTab: React.FC<JsonTabProps> = ({
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Distribuție istorică pe ani
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-[13px] text-slate-500 dark:text-slate-400">
               Apasă un an pentru a deschide direct extragerile din anul respectiv ({dbStats.oldest} → {dbStats.newest}).
             </p>
           </div>
-          <span className="font-mono-num text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span className="font-mono-num text-[13px] font-semibold text-slate-500 dark:text-slate-400">
             Total: {allDraws.length}
           </span>
         </div>
@@ -610,7 +610,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
               <div className="font-mono-num font-bold text-sm text-slate-900 dark:text-white">
                 {yr}
               </div>
-              <div className="font-mono-num text-xs text-slate-500 dark:text-slate-400">
+              <div className="font-mono-num text-[13px] text-slate-500 dark:text-slate-400">
                 {dbStats.yearCounts[yr]} extr.
               </div>
             </button>

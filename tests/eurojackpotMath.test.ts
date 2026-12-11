@@ -35,6 +35,7 @@ import {
   matchesMainLine1Diffs,
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
+  matchesMainLine4Digits,
   matchesSearchNumbers,
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
@@ -925,6 +926,148 @@ describe('Saved Generator Preset Helpers', () => {
         [1, 3, 5],
         'all',
         [1, 3, 5],
+        'any'
+      ),
+      false
+    );
+  });
+
+  it('parses, matches, and compares Line 4 singular digits (0-9)', () => {
+    // 08.12.2026 example: main [1, 4, 17, 24, 47] -> singular digits {1, 2, 4, 7} (ignores Euro [7, 8] and leading zeros)
+    const draw: Draw = {
+      year: 2026,
+      date: '08.12.2026',
+      mainNumbers: [1, 4, 17, 24, 47],
+      euroNumbers: [7, 8],
+    };
+
+    assert.equal(matchesMainLine4Digits(draw, [], 'all'), true);
+    assert.equal(matchesMainLine4Digits(draw, [1, 7], 'all'), true);
+    assert.equal(matchesMainLine4Digits(draw, [0, 1], 'all'), false);
+    assert.equal(matchesMainLine4Digits(draw, [8], 'all'), false);
+    assert.equal(matchesMainLine4Digits(draw, [1, 2, 4, 7], 'all'), true);
+    assert.equal(matchesMainLine4Digits(draw, [1, 2, 4, 7, 9], 'min4'), true);
+    assert.equal(matchesMainLine4Digits(draw, [1, 2, 4, 7, 9], 'min5'), false);
+    assert.equal(matchesMainLine4Digits(draw, [1, 2, 4, 7, 9], 'all'), false);
+
+    // Draw with 5+ distinct main digits including 0: [10, 23, 35, 46, 49] -> digits {0, 1, 2, 3, 4, 5, 6, 9}
+    const drawWithManyDigits: Draw = {
+      year: 2026,
+      date: '01.01.2026',
+      mainNumbers: [10, 23, 35, 46, 49],
+      euroNumbers: [7, 8],
+    };
+    assert.equal(matchesMainLine4Digits(drawWithManyDigits, [0, 1, 3, 5, 9], 'all'), true);
+    assert.equal(matchesMainLine4Digits(drawWithManyDigits, [0, 1, 3, 5, 7, 9], 'min5'), true);
+    assert.equal(matchesMainLine4Digits(drawWithManyDigits, [0, 1, 3, 5, 7, 9], 'all'), false);
+    assert.equal(matchesMainLine4Digits(drawWithManyDigits, [0, 2, 7, 8], 'min2'), true);
+    assert.equal(matchesMainLine4Digits(drawWithManyDigits, [0, 2, 7, 8], 'min3'), false);
+    assert.equal(matchesMainLine4Digits(drawWithManyDigits, [4, 7, 8], 'any'), true);
+    assert.equal(matchesMainLine4Digits(drawWithManyDigits, [7, 8], 'any'), false);
+
+    // Saved number list comparison with trailing Line 4 parameters
+    assert.equal(
+      areNumberListsEqual(
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        [],
+        [],
+        'all',
+        [],
+        'all',
+        [1, 4, 7],
+        'min2',
+        [7, 1, 4],
+        'min2'
+      ),
+      true
+    );
+    // Count=5 equivalence between 'min5' and 'all'
+    assert.equal(
+      areNumberListsEqual(
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        [],
+        [],
+        'all',
+        [],
+        'all',
+        [0, 1, 2, 3, 4],
+        'min5',
+        [4, 3, 2, 1, 0],
+        'all'
+      ),
+      true
+    );
+    assert.equal(
+      areNumberListsEqual(
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        [],
+        [],
+        'all',
+        [],
+        'all',
+        [1, 4, 7],
+        'all',
+        [1, 4, 7],
         'any'
       ),
       false

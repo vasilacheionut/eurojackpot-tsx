@@ -13,6 +13,7 @@ interface DrawCardProps {
   highlightedLine2Diffs?: number[];
   highlightedEuroLine2Diffs?: number[];
   highlightedLine3Diffs?: number[];
+  highlightedLine4Digits?: number[];
   onSelectNumber?: (num: number) => void;
   onSelectEuroNumber?: (num: number) => void;
   onSelectLine1Diff?: (diff: number) => void;
@@ -20,6 +21,7 @@ interface DrawCardProps {
   onSelectLine2Diff?: (diff: number) => void;
   onSelectEuroLine2Diff?: (diff: number) => void;
   onSelectLine3Diff?: (diff: number) => void;
+  onSelectLine4Digit?: (digit: number) => void;
 }
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
@@ -34,6 +36,7 @@ export const DrawCard: React.FC<DrawCardProps> = ({
   highlightedLine2Diffs,
   highlightedEuroLine2Diffs,
   highlightedLine3Diffs,
+  highlightedLine4Digits,
   onSelectNumber,
   onSelectEuroNumber,
   onSelectLine1Diff,
@@ -41,6 +44,7 @@ export const DrawCard: React.FC<DrawCardProps> = ({
   onSelectLine2Diff,
   onSelectEuroLine2Diff,
   onSelectLine3Diff,
+  onSelectLine4Digit,
 }) => {
   const m = getDrawMetrics(draw);
   const countsMap: Record<ParityCategory, number> = {
@@ -386,7 +390,7 @@ export const DrawCard: React.FC<DrawCardProps> = ({
 
       {/* Line 4: Singular Digits 0–9 Spectrum (5 main numbers only, no leading zero) */}
       <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-2">
-        <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex items-center justify-between gap-2 text-xs min-[350px]:text-[13px] text-slate-500 dark:text-slate-400">
           <span className="font-semibold">Linia 4 · Cifre 0–9</span>
           <span className="font-mono-num">
             Prezente: <strong className="text-slate-800 dark:text-slate-200">{m.distinctDigits}/10</strong>
@@ -398,30 +402,56 @@ export const DrawCard: React.FC<DrawCardProps> = ({
         <div className="grid grid-cols-10 gap-1 text-center">
           {m.digitCounts.map((count, digit) => {
             const isPresent = count > 0;
-            return (
-              <div
-                key={`d4-${digit}`}
-                title={
-                  isPresent
-                    ? `Cifra ${digit}: ${count} ${count === 1 ? 'apariție' : 'apariții'} în cele 5 numere principale`
-                    : `Cifra ${digit}: lipsește (0 apariții)`
-                }
-                className={`rounded-lg py-1 font-mono-num select-none transition-colors ${
-                  isPresent
-                    ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/35 dark:text-emerald-300'
-                    : 'bg-slate-100/80 border border-transparent text-slate-400 dark:bg-[#1a253a]/70 dark:text-slate-600'
-                }`}
-              >
-                <div className="text-[11px] min-[350px]:text-xs leading-none font-semibold opacity-85">
+            const isHighlighted = highlightedLine4Digits
+              ? highlightedLine4Digits.includes(digit)
+              : false;
+            const tileCls = `rounded-lg py-1 font-mono-num select-none transition-all ${
+              isHighlighted
+                ? 'bg-emerald-600 text-white border border-emerald-500 ring-2 ring-amber-400'
+                : isPresent
+                  ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/35 dark:text-emerald-300'
+                  : 'bg-slate-100/80 border border-transparent text-slate-400 dark:bg-[#1a253a]/70 dark:text-slate-600'
+            }`;
+            const title = onSelectLine4Digit
+              ? isPresent
+                ? `Filtrează după cifra L4 ${digit} (${count} ${count === 1 ? 'apariție' : 'apariții'})`
+                : `Filtrează după cifra L4 ${digit} (lipsește din această extragere)`
+              : isPresent
+                ? `Cifra ${digit}: ${count} ${count === 1 ? 'apariție' : 'apariții'} în cele 5 numere principale`
+                : `Cifra ${digit}: lipsește (0 apariții)`;
+            const content = (
+              <>
+                <div className="text-xs leading-none font-semibold opacity-90">
                   {digit}
                 </div>
                 <div
-                  className={`text-xs min-[350px]:text-[13px] leading-tight mt-0.5 ${
-                    isPresent ? 'font-bold' : 'font-medium'
+                  className={`text-[13px] leading-tight mt-0.5 ${
+                    isPresent || isHighlighted ? 'font-bold' : 'font-medium'
                   }`}
                 >
                   {count}
                 </div>
+              </>
+            );
+
+            if (onSelectLine4Digit) {
+              return (
+                <button
+                  key={`d4-${digit}`}
+                  type="button"
+                  onClick={() => onSelectLine4Digit(digit)}
+                  aria-pressed={isHighlighted}
+                  title={title}
+                  className={`${tileCls} cursor-pointer hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+                >
+                  {content}
+                </button>
+              );
+            }
+
+            return (
+              <div key={`d4-${digit}`} title={title} className={tileCls}>
+                {content}
               </div>
             );
           })}

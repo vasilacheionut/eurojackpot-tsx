@@ -319,17 +319,17 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                 Matrice 50 Numere (1–50)
               </h2>
-              <span className="text-xs font-semibold font-mono-num text-slate-500 dark:text-slate-400">
+              <span className="text-[13px] font-semibold font-mono-num text-slate-500 dark:text-slate-400">
                 · {scopeLabel}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Frecvența (<span className="font-mono-num font-semibold">×</span>) și absența (<span className="font-mono-num font-semibold">−N</span> extrageri de la ultima apariție).
             </p>
           </div>
 
           {filteredDraws.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
               <span className="text-slate-500 dark:text-slate-400">
                 Lider:{' '}
                 <strong className="font-mono-num text-amber-600 dark:text-amber-400">
@@ -362,25 +362,25 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <button
               type="button"
               onClick={() => setInteractionMode('filter')}
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 interactionMode === 'filter'
                   ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Filter className="w-3.5 h-3.5 shrink-0" />
+              <Filter className="w-4 h-4 shrink-0" />
               <span className="truncate">Filtrează</span>
             </button>
             <button
               type="button"
               onClick={() => setInteractionMode('select')}
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 interactionMode === 'select'
                   ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <Sparkles className="w-4 h-4 shrink-0" />
               <span className="truncate">Pt. Generator</span>
             </button>
           </div>
@@ -391,13 +391,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               onClick={() =>
                 setHighlightMode((m) => (m === 'hot' ? 'default' : 'hot'))
               }
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 highlightMode === 'hot'
                   ? 'border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-500/60'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
               }`}
             >
-              <Flame className="w-3.5 h-3.5 shrink-0" />
+              <Flame className="w-4 h-4 shrink-0" />
               <span className="truncate">Top 10 Fierbinți</span>
             </button>
             <button
@@ -405,13 +405,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               onClick={() =>
                 setHighlightMode((m) => (m === 'due' ? 'default' : 'due'))
               }
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 highlightMode === 'due'
                   ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
               }`}
             >
-              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <Clock className="w-4 h-4 shrink-0" />
               <span className="truncate">Top 10 Absente</span>
             </button>
           </div>
@@ -420,7 +420,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         {/* Selection Bar when in Generator Select Mode */}
         {interactionMode === 'select' && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-            <div className="text-xs text-slate-600 dark:text-slate-300">
+            <div className="text-[13px] text-slate-600 dark:text-slate-300">
               {selectedForGen.length === 0 ? (
                 <span>Apasă numerele de mai jos pentru a le trimite în Generator (1–4 fixe sau 5+ bază).</span>
               ) : (
@@ -437,9 +437,9 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedForGen([])}
-                  className="min-h-[38px] px-2.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                   <span>Golește</span>
                 </button>
               )}
@@ -447,9 +447,9 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 type="button"
                 disabled={selectedForGen.length === 0}
                 onClick={() => onSendToGenerator(selectedForGen)}
-                className="min-h-[38px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                className="min-h-[38px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
               >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <Sparkles className="w-4 h-4 shrink-0" />
                 <span>Trimite în Generator ({selectedForGen.length})</span>
               </button>
             </div>
@@ -498,15 +498,15 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 } ${isDimmed ? 'opacity-40' : ''}`}
               >
                 <span
-                  className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-xs font-bold ${PARITY_META[category].bgClass}`}
+                  className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] font-bold ${PARITY_META[category].bgClass}`}
                 >
                   {n}
                 </span>
-                <span className="font-mono-num text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight mt-0.5">
+                <span className="font-mono-num text-[13px] font-bold text-slate-800 dark:text-slate-100 leading-tight mt-0.5">
                   {count}×
                 </span>
                 <span
-                  className={`font-mono-num text-[11px] leading-tight ${
+                  className={`font-mono-num text-xs leading-tight ${
                     isLatest
                       ? 'font-bold text-emerald-600 dark:text-emerald-400'
                       : 'text-slate-400 dark:text-slate-400'
@@ -528,17 +528,17 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                 Matrice Cifre 0–9 (Linia 4)
               </h2>
-              <span className="text-xs font-semibold font-mono-num text-slate-500 dark:text-slate-400">
+              <span className="text-[13px] font-semibold font-mono-num text-slate-500 dark:text-slate-400">
                 · {scopeLabel}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Strict pe cele 5 numere principale (fără <span className="font-mono-num font-semibold">0</span> în față): apariții (<span className="font-mono-num font-semibold">×</span>), prezență (<span className="font-mono-num font-semibold">%</span>) și absență (<span className="font-mono-num font-semibold">−N</span>).
             </p>
           </div>
 
           {filteredDraws.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
               <span className="text-slate-500 dark:text-slate-400">
                 Lider:{' '}
                 <strong className="font-mono-num text-amber-600 dark:text-amber-400">
@@ -573,25 +573,25 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <button
               type="button"
               onClick={() => setDigitInteractionMode('filter')}
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 digitInteractionMode === 'filter'
                   ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Filter className="w-3.5 h-3.5 shrink-0" />
+              <Filter className="w-4 h-4 shrink-0" />
               <span className="truncate">Filtrează</span>
             </button>
             <button
               type="button"
               onClick={() => setDigitInteractionMode('select')}
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 digitInteractionMode === 'select'
                   ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <Sparkles className="w-4 h-4 shrink-0" />
               <span className="truncate">Pt. Generator</span>
             </button>
           </div>
@@ -602,13 +602,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               onClick={() =>
                 setDigitHighlightMode((m) => (m === 'hot' ? 'default' : 'hot'))
               }
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 digitHighlightMode === 'hot'
                   ? 'border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-500/60'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
               }`}
             >
-              <Flame className="w-3.5 h-3.5 shrink-0" />
+              <Flame className="w-4 h-4 shrink-0" />
               <span className="truncate">Top 3 Fierbinți</span>
             </button>
             <button
@@ -616,13 +616,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               onClick={() =>
                 setDigitHighlightMode((m) => (m === 'due' ? 'default' : 'due'))
               }
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+              className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 digitHighlightMode === 'due'
                   ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
               }`}
             >
-              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <Clock className="w-4 h-4 shrink-0" />
               <span className="truncate">Top 3 Absente</span>
             </button>
           </div>
@@ -631,7 +631,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         {/* Selection Bar when in Generator Select Mode */}
         {digitInteractionMode === 'select' && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-            <div className="text-xs text-slate-600 dark:text-slate-300">
+            <div className="text-[13px] text-slate-600 dark:text-slate-300">
               {requiredDigitsList.length === 0 && excludedDigitsList.length === 0 ? (
                 <span>
                   Apasă o cifră pentru <strong className="text-emerald-600 dark:text-emerald-400">Obligatorie (+)</strong>, încă o dată pentru <strong className="text-red-600 dark:text-red-400">Exclusă (×)</strong>.
@@ -662,9 +662,9 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setDigitModes({})}
-                  className="min-h-[38px] px-2.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                   <span>Golește</span>
                 </button>
               )}
@@ -672,9 +672,9 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 type="button"
                 disabled={requiredDigitsList.length === 0 && excludedDigitsList.length === 0}
                 onClick={() => onSendDigitsToGenerator(requiredDigitsList, excludedDigitsList)}
-                className="min-h-[38px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                className="min-h-[38px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
               >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <Sparkles className="w-4 h-4 shrink-0" />
                 <span>
                   Trimite în Generator ({requiredDigitsList.length + excludedDigitsList.length})
                 </span>
@@ -731,7 +731,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 } ${isDimmed ? 'opacity-40' : ''}`}
               >
                 <span
-                  className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-xs font-bold ${
+                  className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] font-bold ${
                     isRequired
                       ? 'bg-emerald-600 text-white'
                       : isExcluded
@@ -743,14 +743,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 >
                   {dig}
                 </span>
-                <span className="font-mono-num text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight mt-0.5">
+                <span className="font-mono-num text-[13px] font-bold text-slate-800 dark:text-slate-100 leading-tight mt-0.5">
                   {count}×
                 </span>
-                <span className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+                <span className="font-mono-num text-xs text-slate-500 dark:text-slate-400 leading-tight">
                   {presencePct}%
                 </span>
                 <span
-                  className={`font-mono-num text-[11px] leading-tight ${
+                  className={`font-mono-num text-xs leading-tight ${
                     isLatest
                       ? 'font-bold text-emerald-600 dark:text-emerald-400'
                       : 'text-slate-400 dark:text-slate-400'
@@ -769,7 +769,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Cifre distincte 0–9 pe extragere
             </span>
-            <div className="grid grid-cols-5 gap-2 text-center text-xs">
+            <div className="grid grid-cols-5 gap-2 text-center text-[13px]">
               {[
                 { label: '≤4 cifre', val: stats.distinctDigitsBuckets.le4 },
                 { label: '5 cifre', val: stats.distinctDigitsBuckets.d5 },
@@ -800,12 +800,12 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                 Matrice Euro (1–12)
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-[13px] text-slate-500 dark:text-slate-400">
                 Frecvența și absența numerelor Euro în aceleași {filteredDraws.length} extrageri.
               </p>
             </div>
             {filteredDraws.length > 0 && (
-              <span className="text-xs font-mono-num font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-[13px] font-mono-num font-semibold text-emerald-600 dark:text-emerald-400">
                 1P·1I: {((stats.euroSplit.p1i1 / totalDraws) * 100).toFixed(1)}%
               </span>
             )}
@@ -816,25 +816,25 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               <button
                 type="button"
                 onClick={() => setEuroInteractionMode('filter')}
-                className={`min-h-[34px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+                className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                   euroInteractionMode === 'filter'
                     ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Filter className="w-3.5 h-3.5 shrink-0" />
+                <Filter className="w-4 h-4 shrink-0" />
                 <span className="truncate">Filtrează</span>
               </button>
               <button
                 type="button"
                 onClick={() => setEuroInteractionMode('select')}
-                className={`min-h-[34px] px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+                className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                   euroInteractionMode === 'select'
                     ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <Sparkles className="w-4 h-4 shrink-0" />
                 <span className="truncate">Pt. Generator</span>
               </button>
             </div>
@@ -842,7 +842,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
           {euroInteractionMode === 'select' && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-              <div className="text-xs text-slate-600 dark:text-slate-300">
+              <div className="text-[13px] text-slate-600 dark:text-slate-300">
                 {selectedEurosForGen.length === 0 ? (
                   <span>Apasă numere Euro pentru Generator (1 fix sau 2+ bază).</span>
                 ) : (
@@ -859,9 +859,9 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedEurosForGen([])}
-                    className="min-h-[36px] px-2.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[36px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-4 h-4" />
                     <span>Golește</span>
                   </button>
                 )}
@@ -869,9 +869,9 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   type="button"
                   disabled={selectedEurosForGen.length === 0}
                   onClick={() => onSendEurosToGenerator(selectedEurosForGen)}
-                  className="min-h-[36px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                  className="min-h-[36px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <Sparkles className="w-4 h-4 shrink-0" />
                   <span>Trimite Euro ({selectedEurosForGen.length})</span>
                 </button>
               </div>
@@ -907,11 +907,11 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   }`}
                 >
                   <span
-                    className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-xs font-bold ${PARITY_META[category].bgClass}`}
+                    className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] font-bold ${PARITY_META[category].bgClass}`}
                   >
                     {e}
                   </span>
-                  <span className="font-mono-num text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5">
+                  <span className="font-mono-num text-[13px] font-bold text-slate-800 dark:text-slate-100 mt-0.5">
                     {count}×
                   </span>
                   <span
@@ -929,7 +929,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           </div>
 
           {filteredDraws.length > 0 && (
-            <div className="pt-2 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-3 gap-2 text-center text-xs">
+            <div className="pt-2 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-3 gap-2 text-center text-[13px]">
               <div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
                   1P · 1I (Mixt)
@@ -964,7 +964,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Distribuția Tiparelor în Istoric
             </h2>
-            <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
+            <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400">
               Cum se împart extragerile reale pe Culori (X/4) și distanțele Linia 2 &amp; Linia 3.
             </p>
           </div>
@@ -989,7 +989,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               return (
                 <div
                   key={c}
-                  className="grid grid-cols-[4.5rem_1fr_5.5rem] items-center gap-2.5 text-xs"
+                  className="grid grid-cols-[5rem_1fr_5.75rem] items-center gap-2.5 text-[13px]"
                 >
                   <span className="font-mono-num font-semibold text-slate-700 dark:text-slate-200">
                     Culori {c}/4
@@ -1028,7 +1028,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 return (
                   <div
                     key={item.label}
-                    className="flex items-center justify-between text-xs font-mono-num"
+                    className="flex items-center justify-between text-[13px] font-mono-num"
                   >
                     <span className="text-slate-600 dark:text-slate-300">
                       Pas {item.label}
@@ -1057,7 +1057,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 return (
                   <div
                     key={item.label}
-                    className="flex items-center justify-between text-xs font-mono-num"
+                    className="flex items-center justify-between text-[13px] font-mono-num"
                   >
                     <span className="text-slate-600 dark:text-slate-300">
                       {item.label}
@@ -1080,7 +1080,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Clase Paritate Cifre (PP / PI / IP / II)
             </h2>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-[13px] text-slate-500 dark:text-slate-400">
               Pondere reală în extrageri
             </span>
           </div>
@@ -1099,7 +1099,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   key={cat}
                   className="rounded-xl bg-slate-50 dark:bg-[#1b273d] p-3 space-y-2.5"
                 >
-                  <div className="flex items-center justify-between text-xs font-bold">
+                  <div className="flex items-center justify-between text-[13px] font-bold">
                     <span className="inline-flex items-center gap-1.5 text-slate-900 dark:text-slate-100">
                       <span
                         className={`w-2.5 h-2.5 rounded-xs ${meta.dotBgClass}`}
@@ -1146,7 +1146,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Linia 1 · Distanța |c1 − c2| (0–9)
             </h2>
-            <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
+            <span className="text-[13px] font-mono-num text-slate-500 dark:text-slate-400">
               Pondere reală
             </span>
           </div>
@@ -1188,7 +1188,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                       })}
                     </div>
                   </div>
-                  <span className="font-mono-num text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                  <span className="font-mono-num text-[13px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
                     {distPct}%
                   </span>
                 </div>

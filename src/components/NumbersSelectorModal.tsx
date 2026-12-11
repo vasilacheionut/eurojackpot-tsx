@@ -28,6 +28,7 @@ import {
   matchesMainLine1Diffs,
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
+  matchesMainLine4Digits,
   matchesSearchNumbers,
   PARITY_META,
   parseDigitDiffs,
@@ -57,6 +58,8 @@ interface NumbersSelectorModalProps {
   initialSearchEuroLine2: string;
   initialSearchLine3: string;
   initialLine3MatchMode: SearchMatchMode;
+  initialSearchLine4: string;
+  initialLine4MatchMode: SearchMatchMode;
   savedNumberPresets: SavedNumberListPreset[];
   onSaveNumberPreset: (
     name: string,
@@ -72,7 +75,9 @@ interface NumbersSelectorModalProps {
     overrideLine2MatchMode?: SearchMatchMode,
     overrideEuroLine2Diffs?: number[],
     overrideLine3Diffs?: number[],
-    overrideLine3MatchMode?: SearchMatchMode
+    overrideLine3MatchMode?: SearchMatchMode,
+    overrideLine4Digits?: number[],
+    overrideLine4MatchMode?: SearchMatchMode
   ) => void;
   onDeleteNumberPreset: (id: string) => void;
   onRenameNumberPreset: (id: string, name: string) => void;
@@ -90,7 +95,9 @@ interface NumbersSelectorModalProps {
     line2MatchMode: SearchMatchMode,
     searchEuroLine2: string,
     searchLine3: string,
-    line3MatchMode: SearchMatchMode
+    line3MatchMode: SearchMatchMode,
+    searchLine4: string,
+    line4MatchMode: SearchMatchMode
   ) => void;
 }
 
@@ -112,6 +119,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   initialSearchEuroLine2,
   initialSearchLine3,
   initialLine3MatchMode,
+  initialSearchLine4,
+  initialLine4MatchMode,
   savedNumberPresets,
   onSaveNumberPreset,
   onDeleteNumberPreset,
@@ -139,6 +148,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   const [draftLine3, setDraftLine3] = useState(initialSearchLine3);
   const [draftLine3MatchMode, setDraftLine3MatchMode] =
     useState<SearchMatchMode>(initialLine3MatchMode);
+  const [draftLine4, setDraftLine4] = useState(initialSearchLine4);
+  const [draftLine4MatchMode, setDraftLine4MatchMode] =
+    useState<SearchMatchMode>(initialLine4MatchMode);
 
   const [showSavedLists, setShowSavedLists] = useState(false);
   const [presetNameInput, setPresetNameInput] = useState('');
@@ -161,6 +173,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       setDraftEuroLine2(initialSearchEuroLine2);
       setDraftLine3(initialSearchLine3);
       setDraftLine3MatchMode(initialLine3MatchMode);
+      setDraftLine4(initialSearchLine4);
+      setDraftLine4MatchMode(initialLine4MatchMode);
       setShowSavedLists(savedNumberPresets.length > 0);
       setPresetNameInput('');
       setEditingPresetId(null);
@@ -182,6 +196,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     initialSearchEuroLine2,
     initialSearchLine3,
     initialLine3MatchMode,
+    initialSearchLine4,
+    initialLine4MatchMode,
     savedNumberPresets.length,
   ]);
 
@@ -210,6 +226,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     [draftEuroLine2]
   );
   const draftLine3Diffs = useMemo(() => parseDigitDiffs(draftLine3), [draftLine3]);
+  const draftLine4Digits = useMemo(() => parseDigitDiffs(draftLine4), [draftLine4]);
 
   const liveMatchCount = useMemo(() => {
     if (!isOpen) return 0;
@@ -221,7 +238,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         matchesEuroLine1Diffs(draw, draftEuroLine1Diffs, draftEuroLine1MatchMode) &&
         matchesMainLine2Diffs(draw, draftLine2Diffs, draftLine2MatchMode) &&
         matchesEuroLine2Diffs(draw, draftEuroLine2Diffs) &&
-        matchesMainLine3Diffs(draw, draftLine3Diffs, draftLine3MatchMode)
+        matchesMainLine3Diffs(draw, draftLine3Diffs, draftLine3MatchMode) &&
+        matchesMainLine4Digits(draw, draftLine4Digits, draftLine4MatchMode)
     ).length;
   }, [
     isOpen,
@@ -239,6 +257,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftEuroLine2Diffs,
     draftLine3Diffs,
     draftLine3MatchMode,
+    draftLine4Digits,
+    draftLine4MatchMode,
   ]);
 
   const latestMainSet = useMemo(
@@ -279,6 +299,14 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     () => new Set(allDraws[0] ? getDrawMetrics(allDraws[0]).line3 : []),
     [allDraws]
   );
+  const latestMainLine4Set = useMemo(() => {
+    const counts = allDraws[0] ? getDrawMetrics(allDraws[0]).digitCounts : [];
+    const present = new Set<number>();
+    counts.forEach((cnt, digit) => {
+      if (cnt > 0) present.add(digit);
+    });
+    return present;
+  }, [allDraws]);
 
   if (!isOpen) return null;
 
@@ -368,10 +396,33 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     setDraftEuroLine2(nextVal);
   };
 
+  const adjustLine4ModeForCount = (
+    count: number,
+    prevMode: SearchMatchMode
+  ): SearchMatchMode => {
+    if (count === 5 && prevMode === 'min5') return 'all';
+    if (
+      (count < 5 && prevMode === 'min5') ||
+      (count <= 4 && prevMode === 'min4') ||
+      (count <= 3 && prevMode === 'min3') ||
+      (count <= 2 && prevMode === 'min2')
+    ) {
+      return 'all';
+    }
+    return prevMode;
+  };
+
   const handleDraftLine3Change = (nextVal: string) => {
     setDraftLine3(nextVal);
     setDraftLine3MatchMode((prev) =>
       adjustLine2MainModeForCount(parseDigitDiffs(nextVal).length, prev)
+    );
+  };
+
+  const handleDraftLine4Change = (nextVal: string) => {
+    setDraftLine4(nextVal);
+    setDraftLine4MatchMode((prev) =>
+      adjustLine4ModeForCount(parseDigitDiffs(nextVal).length, prev)
     );
   };
 
@@ -422,6 +473,13 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       ? draftLine3Diffs.filter((d) => d !== diff)
       : [...draftLine3Diffs, diff].sort((a, b) => a - b);
     handleDraftLine3Change(next.join(', '));
+  };
+
+  const toggleLine4Digit = (digit: number) => {
+    const next = draftLine4Digits.includes(digit)
+      ? draftLine4Digits.filter((d) => d !== digit)
+      : [...draftLine4Digits, digit].sort((a, b) => a - b);
+    handleDraftLine4Change(next.join(', '));
   };
 
   const getMainMatchModeOptions = (
@@ -487,6 +545,44 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           { id: 'any', label: '≥1' },
         ];
 
+  const getMainLine4MatchModeOptions = (
+    count: number
+  ): Array<{ id: SearchMatchMode; label: string }> =>
+    count >= 6
+      ? [
+          { id: 'all', label: 'Toate' },
+          { id: 'min5', label: '≥5' },
+          { id: 'min4', label: '≥4' },
+          { id: 'min3', label: '≥3' },
+          { id: 'min2', label: '≥2' },
+          { id: 'any', label: '≥1' },
+        ]
+      : count === 5
+      ? [
+          { id: 'all', label: 'Toate' },
+          { id: 'min4', label: '≥4' },
+          { id: 'min3', label: '≥3' },
+          { id: 'min2', label: '≥2' },
+          { id: 'any', label: '≥1' },
+        ]
+      : count === 4
+      ? [
+          { id: 'all', label: 'Toate' },
+          { id: 'min3', label: '≥3' },
+          { id: 'min2', label: '≥2' },
+          { id: 'any', label: '≥1' },
+        ]
+      : count === 3
+      ? [
+          { id: 'all', label: 'Toate' },
+          { id: 'min2', label: '≥2' },
+          { id: 'any', label: '≥1' },
+        ]
+      : [
+          { id: 'all', label: 'Toate' },
+          { id: 'any', label: '≥1' },
+        ];
+
   const matchModeOptions = getMainMatchModeOptions(draftNums.length);
   const euroMatchModeOptions = getEuroMatchModeOptions(draftEuros.length);
   const line1MatchModeOptions = getMainMatchModeOptions(draftLine1Diffs.length);
@@ -498,6 +594,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   );
   const line3MatchModeOptions = getMainLine2MatchModeOptions(
     draftLine3Diffs.length
+  );
+  const line4MatchModeOptions = getMainLine4MatchModeOptions(
+    draftLine4Digits.length
   );
 
   const effectiveDraftMode: SearchMatchMode =
@@ -526,6 +625,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftLine3Diffs.length === 4 && draftLine3MatchMode === 'all'
       ? 'min4'
       : draftLine3MatchMode;
+  const effectiveDraftLine4Mode: SearchMatchMode =
+    draftLine4Digits.length === 5 && draftLine4MatchMode === 'min5'
+      ? 'all'
+      : draftLine4MatchMode;
 
   const hasAnyDraftSelection =
     draftNums.length > 0 ||
@@ -534,7 +637,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftEuroLine1Diffs.length > 0 ||
     draftLine2Diffs.length > 0 ||
     draftEuroLine2Diffs.length > 0 ||
-    draftLine3Diffs.length > 0;
+    draftLine3Diffs.length > 0 ||
+    draftLine4Digits.length > 0;
 
   const defaultPresetNameHint = formatPresetDefaultName();
 
@@ -560,7 +664,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       effectiveDraftLine2Mode,
       draftEuroLine2Diffs,
       draftLine3Diffs,
-      effectiveDraftLine3Mode
+      effectiveDraftLine3Mode,
+      draftLine4Digits,
+      effectiveDraftLine4Mode
     );
     setPresetNameInput('');
     setShowSavedLists(true);
@@ -643,7 +749,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
               <div className="flex items-center gap-2">
                 {presetFeedback && (
-                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
+                  <span className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
                     {presetFeedback}
                   </span>
                 )}
@@ -651,7 +757,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowSavedLists(true)}
-                    className="min-h-[32px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="min-h-[32px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Salvează lista
                   </button>
@@ -683,14 +789,14 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     }
                     className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                    <BookmarkPlus className="w-4 h-4 shrink-0" />
                     <span>Salvează</span>
                   </button>
                 </form>
 
                 {savedNumberPresets.length === 0 ? (
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Nu ai liste salvate încă. Selectează numere sau distanțe mai jos și apasă Salvează.
+                  <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                    Nu ai liste salvate încă. Selectează numere, distanțe sau cifre mai jos și apasă Salvează.
                   </p>
                 ) : (
                   <div className="max-h-44 overflow-y-auto divide-y divide-slate-200/80 dark:divide-[#22304a] border-t border-slate-200/80 dark:border-[#22304a]">
@@ -734,6 +840,12 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         presetL3.length === 4 && rawPresetL3Mode === 'all'
                           ? 'min4'
                           : rawPresetL3Mode;
+                      const presetL4 = preset.line4Digits ?? [];
+                      const rawPresetL4Mode = preset.line4MatchMode ?? 'all';
+                      const presetL4Mode: SearchMatchMode =
+                        presetL4.length === 5 && rawPresetL4Mode === 'min5'
+                          ? 'all'
+                          : rawPresetL4Mode;
                       const isCurrent = areNumberListsEqual(
                         draftNums,
                         effectiveDraftMode,
@@ -760,7 +872,11 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         draftLine3Diffs,
                         effectiveDraftLine3Mode,
                         presetL3,
-                        presetL3Mode
+                        presetL3Mode,
+                        draftLine4Digits,
+                        effectiveDraftLine4Mode,
+                        presetL4,
+                        presetL4Mode
                       );
                       const isEditing = editingPresetId === preset.id;
 
@@ -786,7 +902,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                 aria-label="Redenumește lista de numere"
                                 placeholder={defaultPresetNameHint}
                                 autoFocus
-                                className="min-w-0 flex-1 min-h-[34px] rounded-lg bg-white dark:bg-[#0f172a] border border-sky-500 px-2 text-xs text-slate-900 dark:text-slate-100 focus-visible:outline-none"
+                                className="min-w-0 flex-1 min-h-[34px] rounded-lg bg-white dark:bg-[#0f172a] border border-sky-500 px-2 text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none"
                               />
                               <button
                                 type="button"
@@ -794,7 +910,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                 aria-label="Confirmă redenumirea"
                                 className="min-h-[34px] min-w-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center justify-center shrink-0 cursor-pointer"
                               >
-                                <Check className="w-3.5 h-3.5" />
+                                <Check className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
@@ -802,7 +918,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                 aria-label="Anulează redenumirea"
                                 className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-200 dark:bg-[#1b273d] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 cursor-pointer"
                               >
-                                <X className="w-3.5 h-3.5" />
+                                <X className="w-4 h-4" />
                               </button>
                             </div>
                           ) : (
@@ -823,6 +939,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                   setDraftEuroLine2(presetEuroL2.join(', '));
                                   setDraftLine3(presetL3.join(', '));
                                   setDraftLine3MatchMode(presetL3Mode);
+                                  setDraftLine4(presetL4.join(', '));
+                                  setDraftLine4MatchMode(presetL4Mode);
                                   flashPresetFeedback(`Încărcat: ${preset.name}`);
                                 }}
                                 title="Apasă pentru a încărca această listă de numere"
@@ -839,12 +957,12 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                     {preset.name}
                                   </span>
                                   {isCurrent && (
-                                    <span className="text-[11px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
+                                    <span className="text-xs font-bold text-blue-600 dark:text-sky-400 shrink-0">
                                       · Activ
                                     </span>
                                   )}
                                 </div>
-                                <div className="font-mono-num text-xs text-slate-500 dark:text-slate-400 truncate">
+                                <div className="font-mono-num text-[13px] text-slate-500 dark:text-slate-400 truncate">
                                   {[
                                     preset.numbers.length > 0
                                       ? `${preset.numbers.length} nr. (${preset.numbers.join(', ')})${
@@ -891,6 +1009,13 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                             : ''
                                         }`
                                       : '',
+                                    presetL4.length > 0
+                                      ? `L4 (${presetL4.join(', ')})${
+                                          presetL4.length >= 2
+                                            ? ` · ${formatSearchMatchModeLabel(presetL4Mode)}`
+                                            : ''
+                                        }`
+                                      : '',
                                   ]
                                     .filter(Boolean)
                                     .join(' + ')}
@@ -908,7 +1033,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                   title="Redenumește lista"
                                   className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#1b273d] inline-flex items-center justify-center transition-colors cursor-pointer"
                                 >
-                                  <Pencil className="w-3.5 h-3.5" />
+                                  <Pencil className="w-4 h-4" />
                                 </button>
                                 <button
                                   type="button"
@@ -917,7 +1042,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                   title="Șterge lista"
                                   className="min-h-[34px] min-w-[34px] rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center justify-center transition-colors cursor-pointer"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Trash2 className="w-4 h-4" />
                                 </button>
                               </div>
                             </>
@@ -933,7 +1058,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 2: Numere principale (1–50) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
+            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 Numere principale (1–50){' '}
                 {draftNums.length > 0 && (
@@ -1047,7 +1172,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 3: Numere Euro (1–12) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
+            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 Numere Euro (1–12){' '}
                 {draftEuros.length > 0 && (
@@ -1163,9 +1288,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 4: Distanțe cifre |c1−c2| · Principale (Linia 1, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
+            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                <span className="w-[18px] h-[18px] mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
+                <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
                   L1
                 </span>
                 <span className="min-w-0">
@@ -1283,9 +1408,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 5: Distanțe cifre |c1−c2| · Euro (Linia 1 Euro, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
+            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                <span className="w-[18px] h-[18px] mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800">
+                <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800">
                   E
                 </span>
                 <span className="min-w-0">
@@ -1311,7 +1436,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             <div className="relative">
               <span
                 aria-hidden="true"
-                className="text-[11px] font-mono-num font-bold text-teal-600 dark:text-teal-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="text-xs font-mono-num font-bold text-teal-600 dark:text-teal-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               >
                 E·L1
               </span>
@@ -1322,7 +1447,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 placeholder="Distanțe L1 Euro 0–9 (ex: 7, 8)"
                 value={draftEuroLine1}
                 onChange={(e) => handleDraftEuroLine1Change(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-11 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-12 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
               />
               {draftEuroLine1.trim() !== '' && (
                 <button
@@ -1403,9 +1528,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 6: Distanțe alăturate |nᵢ₊₁−nᵢ| · Principale (Linia 2, 1–49) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
+            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                <span className="w-[18px] h-[18px] mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
+                <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
                   L2
                 </span>
                 <span className="min-w-0">
@@ -1523,9 +1648,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 7: Distanță alăturată Euro |e2−e1| (Linia 2 Euro, 1–11) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
+            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                <span className="w-[18px] h-[18px] mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800">
+                <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800">
                   E
                 </span>
                 <span className="min-w-0">
@@ -1551,7 +1676,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             <div className="relative">
               <span
                 aria-hidden="true"
-                className="text-[11px] font-mono-num font-bold text-amber-600 dark:text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="text-xs font-mono-num font-bold text-amber-600 dark:text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               >
                 E·L2
               </span>
@@ -1562,7 +1687,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 placeholder="Distanță L2 Euro 1–11 (ex: 1, 3)"
                 value={draftEuroLine2}
                 onChange={(e) => handleDraftEuroLine2Change(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-11 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-12 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
               />
               {draftEuroLine2.trim() !== '' && (
                 <button
@@ -1618,9 +1743,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 8: Tranziții marginale |c2ᵢ−c1ᵢ₊₁| · Principale (Linia 3, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
+            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                <span className="w-[18px] h-[18px] mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
+                <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
                   L3
                 </span>
                 <span className="min-w-0">
@@ -1735,6 +1860,126 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               </div>
             )}
           </section>
+
+          {/* Group 9: Cifre singulare 0–9 · Principale (Linia 4, 0–9) */}
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
+            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+              <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">
+                  L4
+                </span>
+                <span className="min-w-0">
+                  Cifre prezente · Principale (0–9){' '}
+                  {draftLine4Digits.length > 0 && (
+                    <span className="font-mono-num text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                      · {draftLine4Digits.length} alese
+                    </span>
+                  )}
+                </span>
+              </span>
+              {draftLine4Digits.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleDraftLine4Change('')}
+                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Resetează
+                </button>
+              )}
+            </div>
+
+            <div className="relative">
+              <span
+                aria-hidden="true"
+                className="text-xs font-mono-num font-bold text-emerald-600 dark:text-emerald-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              >
+                L4
+              </span>
+              <input
+                type="text"
+                inputMode="text"
+                aria-label="Caută cifre prezente pe Linia 4 0–9 separate prin virgulă"
+                placeholder="Cifre L4 0–9 (ex: 1, 2, 4, 7)"
+                value={draftLine4}
+                onChange={(e) => handleDraftLine4Change(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              />
+              {draftLine4.trim() !== '' && (
+                <button
+                  type="button"
+                  onClick={() => handleDraftLine4Change('')}
+                  aria-label="Șterge cifrele L4"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#243451] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-10 gap-1">
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => {
+                const active = draftLine4Digits.includes(digit);
+                const isLatest = latestMainLine4Set.has(digit);
+                return (
+                  <button
+                    key={`l4-${digit}`}
+                    type="button"
+                    onClick={() => toggleLine4Digit(digit)}
+                    aria-pressed={active}
+                    title={`Cifra L4 ${digit}${isLatest ? ' · Ultima extragere' : ''}`}
+                    className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
+                      active
+                        ? 'bg-emerald-600 text-white ring-2 ring-amber-400'
+                        : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
+                    }`}
+                  >
+                    {digit}
+                    {isLatest && (
+                      <span
+                        className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {draftLine4Digits.length >= 2 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">
+                  Testare{' '}
+                  <strong className="font-mono-num text-slate-800 dark:text-slate-200">
+                    {draftLine4Digits.length}
+                  </strong>{' '}
+                  cifre L4 (indiferent de ordine):
+                </span>
+                <div className="inline-flex flex-wrap items-center p-0.5 rounded-xl bg-slate-200/70 dark:bg-[#0b1220] border border-slate-200 dark:border-[#26354f]">
+                  {line4MatchModeOptions.map((opt) => {
+                    const isActive =
+                      draftLine4MatchMode === opt.id ||
+                      (draftLine4Digits.length === 5 &&
+                        draftLine4MatchMode === 'min5' &&
+                        opt.id === 'all');
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setDraftLine4MatchMode(opt.id)}
+                        className={`min-h-[32px] px-2.5 rounded-lg text-[13px] font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          isActive
+                            ? 'bg-white dark:bg-[#1e2d47] text-emerald-600 dark:text-emerald-400 shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
         </div>
 
         {/* Footer */}
@@ -1755,7 +2000,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               setDraftEuroLine2('');
               setDraftLine3('');
               setDraftLine3MatchMode('all');
-              onApply('', 'all', '', 'all', '', 'all', '', 'all', '', 'all', '', '', 'all');
+              setDraftLine4('');
+              setDraftLine4MatchMode('all');
+              onApply('', 'all', '', 'all', '', 'all', '', 'all', '', 'all', '', '', 'all', '', 'all');
               onClose();
             }}
             className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] transition-colors cursor-pointer"
@@ -1778,7 +2025,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 draftLine2MatchMode,
                 draftEuroLine2,
                 draftLine3,
-                draftLine3MatchMode
+                draftLine3MatchMode,
+                draftLine4,
+                draftLine4MatchMode
               );
               onClose();
             }}

@@ -39,7 +39,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             <button
               type="button"
               onClick={() => setExampleMode('latest')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 exampleMode === 'latest'
                   ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -50,7 +50,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             <button
               type="button"
               onClick={() => setExampleMode('classic')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 exampleMode === 'classic'
                   ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -67,7 +67,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
             Ideea sistemului
           </h3>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             În loc să privești numerele doar ca valori izolate, metoda transformă fiecare extragere într-o{' '}
             <strong className="text-slate-900 dark:text-white">
               amprentă geometrică pe cifre și distanțe
@@ -83,7 +83,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
           <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
             Cum se citește cardul și cum funcționează metoda
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400">
             Explicațiile de mai jos sunt calculate în timp real pentru cardul{' '}
             <span className="font-mono-num font-semibold text-slate-700 dark:text-slate-200">
               {activeDraw.date}
@@ -99,18 +99,18 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             Prima linie sintetizează echilibrul clasic al celor 5 numere principale: data extragerii, raportul par/impar (
-            <code className="font-mono-num text-xs font-semibold text-slate-800 dark:text-slate-200">
+            <code className="font-mono-num text-[13px] font-semibold text-slate-800 dark:text-slate-200">
               {m.p}P · {m.i}I
             </code>
             ) și distribuția pe cele două jumătăți ale grilei 1–50 (
-            <code className="font-mono-num text-xs font-semibold text-slate-800 dark:text-slate-200">
+            <code className="font-mono-num text-[13px] font-semibold text-slate-800 dark:text-slate-200">
               1–25: {m.lowCount} · 26–50: {m.highCount}
             </code>
             ).
           </p>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             A doua linie arată câte dintre cele 4 clase de paritate pe cifre apar în extragere (
-            <code className="font-mono-num text-xs font-semibold text-slate-800 dark:text-slate-200">
+            <code className="font-mono-num text-[13px] font-semibold text-slate-800 dark:text-slate-200">
               Culori {m.culori}/4
             </code>
             ) și numărul exact de bile din fiecare clasă prezentă.
@@ -123,10 +123,10 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             2. Rândul 1 — Paritatea 2D pe ambele cifre (PP, PI, IP, II)
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Fiecare număr este privit ca pereche de două cifre (<code className="font-mono-num text-xs">c1</code> zecile, <code className="font-mono-num text-xs">c2</code> unitățile; pentru <code className="font-mono-num text-xs">1–9</code> se consideră <code className="font-mono-num text-xs">c1 = 0</code>, cifră pară). Astfel rezultă patru culori structurale:
+            Fiecare număr este privit ca pereche de două cifre (<code className="font-mono-num text-[13px]">c1</code> zecile, <code className="font-mono-num text-[13px]">c2</code> unitățile; pentru <code className="font-mono-num text-[13px]">1–9</code> se consideră <code className="font-mono-num text-[13px]">c1 = 0</code>, cifră pară). Astfel rezultă patru culori structurale:
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[13px] sm:text-sm">
             {CATEGORIES.map((cat) => {
               const meta = PARITY_META[cat];
               return (
@@ -135,7 +135,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
                   className="flex items-start gap-2.5 py-1"
                 >
                   <span
-                    className={`px-2 py-0.5 rounded font-mono-num text-xs font-bold shrink-0 ${meta.bgClass}`}
+                    className={`px-2 py-0.5 rounded font-mono-num text-[13px] font-bold shrink-0 ${meta.bgClass}`}
                   >
                     {cat}
                   </span>
@@ -150,7 +150,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             })}
           </div>
 
-          <div className="text-xs font-mono-num text-slate-600 dark:text-slate-300 pt-1">
+          <div className="text-[13px] font-mono-num text-slate-600 dark:text-slate-300 pt-1">
             Pe exemplul {activeDraw.date}:{' '}
             {activeDraw.mainNumbers
               .map(
@@ -167,9 +167,9 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             3. Rândul 2 — Distanța internă |c1 − c2| (Linia 1 în filtre)
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Bila violet de sub fiecare număr principal (și bila teal pentru numerele Euro) măsoară diferența absolută dintre cele două cifre ale numărului respectiv — un indicator al „deschiderii” interne a numărului (de la <code className="font-mono-num text-xs">0</code> pentru duble precum <code className="font-mono-num text-xs">22</code> până la <code className="font-mono-num text-xs">9</code> pentru <code className="font-mono-num text-xs">09</code>).
+            Bila violet de sub fiecare număr principal (și bila teal pentru numerele Euro) măsoară diferența absolută dintre cele două cifre ale numărului respectiv — un indicator al „deschiderii” interne a numărului (de la <code className="font-mono-num text-[13px]">0</code> pentru duble precum <code className="font-mono-num text-[13px]">22</code> până la <code className="font-mono-num text-[13px]">9</code> pentru <code className="font-mono-num text-[13px]">09</code>).
           </p>
-          <div className="text-xs font-mono-num text-violet-700 dark:text-violet-300 leading-relaxed">
+          <div className="text-[13px] font-mono-num text-violet-700 dark:text-violet-300 leading-relaxed">
             Principale:{' '}
             {activeDraw.mainNumbers
               .map(
@@ -193,9 +193,9 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             4. Rândul 3 — Pasul între numere alăturate |nᵢ₊₁ − nᵢ| (Linia 2 în filtre)
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Bilele albastre plasate între numerele principale consecutive (și bila aurie între cele două numere Euro) arată distanța numerică pe șirul sortat, evidențiind zonele compacte (<code className="font-mono-num text-xs">1–3</code>) față de salturile mari.
+            Bilele albastre plasate între numerele principale consecutive (și bila aurie între cele două numere Euro) arată distanța numerică pe șirul sortat, evidențiind zonele compacte (<code className="font-mono-num text-[13px]">1–3</code>) față de salturile mari.
           </p>
-          <div className="text-xs font-mono-num text-blue-700 dark:text-blue-300 leading-relaxed">
+          <div className="text-[13px] font-mono-num text-blue-700 dark:text-blue-300 leading-relaxed">
             Principale:{' '}
             {m.line2
               .map(
@@ -214,9 +214,9 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             5. Rândul 4 — Tranziția între cifrele marginale |c2ᵢ − c1ᵢ₊₁| (Linia 3 în filtre)
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Bilele portocalii leagă ultima cifră (<code className="font-mono-num text-xs">c2</code>) a unui număr de prima cifră (<code className="font-mono-num text-xs">c1</code>) a numărului următor. Această tranziție surprinde continuitatea cifrelor de-a lungul biletului (ex: valoare <code className="font-mono-num text-xs">0</code> când cifra finală se repetă ca cifră inițială a următorului număr).
+            Bilele portocalii leagă ultima cifră (<code className="font-mono-num text-[13px]">c2</code>) a unui număr de prima cifră (<code className="font-mono-num text-[13px]">c1</code>) a numărului următor. Această tranziție surprinde continuitatea cifrelor de-a lungul biletului (ex: valoare <code className="font-mono-num text-[13px]">0</code> când cifra finală se repetă ca cifră inițială a următorului număr).
           </p>
-          <div className="text-xs font-mono-num text-orange-700 dark:text-orange-300 leading-relaxed">
+          <div className="text-[13px] font-mono-num text-orange-700 dark:text-orange-300 leading-relaxed">
             Tranziții:{' '}
             {m.line3
               .map(
@@ -233,9 +233,9 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             6. Linia 4 — Spectrul cifrelor singulare 0–9 (strict pe cele 5 principale)
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Sub fiecare variantă apare inventarul complet al cifrelor de la <code className="font-mono-num text-xs">0</code> la <code className="font-mono-num text-xs">9</code> extrase din cele 5 numere principale (fără <code className="font-mono-num text-xs">0</code> în față pentru numerele <code className="font-mono-num text-xs">1–9</code> și fără numerele Euro). Sub fiecare cifră vezi exact de câte ori apare în extragere, iar cifrele cu <code className="font-mono-num text-xs">0</code> indică cifrele absente din variantă.
+            Sub fiecare variantă apare inventarul complet al cifrelor de la <code className="font-mono-num text-[13px]">0</code> la <code className="font-mono-num text-[13px]">9</code> extrase din cele 5 numere principale (fără <code className="font-mono-num text-[13px]">0</code> în față pentru numerele <code className="font-mono-num text-[13px]">1–9</code> și fără numerele Euro). Sub fiecare cifră vezi exact de câte ori apare în extragere, iar cifrele cu <code className="font-mono-num text-[13px]">0</code> indică cifrele absente din variantă.
           </p>
-          <div className="text-xs font-mono-num text-emerald-700 dark:text-emerald-300 leading-relaxed">
+          <div className="text-[13px] font-mono-num text-emerald-700 dark:text-emerald-300 leading-relaxed">
             Prezente ({m.distinctDigits}/10):{' '}
             {m.digitCounts
               .map((cnt, d) => (cnt > 0 ? `${d}(${cnt}×)` : null))
@@ -252,17 +252,17 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         {/* Step 7: Workflow in App */}
         <div className="pt-4 space-y-2">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
-            7. Cum aplici metoda în celelalte secțiuni
+            7. Cum aplici metoda în celealte secțiuni
           </h3>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
             <li>
-              <strong className="text-slate-900 dark:text-white">Extrageri &amp; Filtre:</strong> panoul pornește pliat (cu rezumat <code className="font-mono-num text-xs">Activ</code> și buton <code className="font-mono-num text-xs">Reset</code> protejat prin confirmare). Poți restrânge istoricul după an și condiții pe <code className="font-mono-num text-xs">Culori</code>, <code className="font-mono-num text-xs">P / I</code>, jumătăți, clasele <code className="font-mono-num text-xs">PP / PI / IP / II</code>, poziția bilelor (<code className="font-mono-num text-xs">Bila 1–5</code>, <code className="font-mono-num text-xs">Euro 1–2</code>) și <code className="font-mono-num text-xs">Linia 1–4</code> (inclusiv repetări exacte <code className="font-mono-num text-xs">&gt;= / &lt;= / =</code> pe fiecare cifră <code className="font-mono-num text-xs">0–9</code>), căuta și testa numere principale (<code className="font-mono-num text-xs">1–50</code>), <strong className="text-slate-900 dark:text-white">numere Euro 1–12</strong>, <strong className="text-slate-900 dark:text-white">distanțele cifrelor L1 (|c1−c2|, 0–9)</strong>, <strong className="text-slate-900 dark:text-white">distanțele alăturate L2 (|nᵢ₊₁−nᵢ|, 1–49 / Euro 1–11)</strong> și <strong className="text-slate-900 dark:text-white">tranzițiile marginale L3 (|c2ᵢ−c1ᵢ₊₁|, 0–9)</strong> (direct prin click pe bilele de pe card sau din fereastra pe tot ecranul <strong className="text-slate-900 dark:text-white">Liste numere salvate</strong>, cu previzualizare live identică cu <code className="font-mono-num text-xs">Filtre</code>), și folosi <strong className="text-slate-900 dark:text-white">Liste filtre salvate</strong>.
+              <strong className="text-slate-900 dark:text-white">Extrageri &amp; Filtre:</strong> panoul pornește pliat (cu rezumat <code className="font-mono-num text-[13px]">Activ</code> și buton <code className="font-mono-num text-[13px]">Reset</code> protejat prin confirmare). Poți restrânge istoricul după an și condiții pe <code className="font-mono-num text-[13px]">Culori</code>, <code className="font-mono-num text-[13px]">P / I</code>, jumătăți, clasele <code className="font-mono-num text-[13px]">PP / PI / IP / II</code>, poziția bilelor (<code className="font-mono-num text-[13px]">Bila 1–5</code>, <code className="font-mono-num text-[13px]">Euro 1–2</code>) și <code className="font-mono-num text-[13px]">Linia 1–4</code> (inclusiv repetări exacte <code className="font-mono-num text-[13px]">&gt;= / &lt;= / =</code> pe fiecare cifră <code className="font-mono-num text-[13px]">0–9</code>), căuta și testa numere principale (<code className="font-mono-num text-[13px]">1–50</code>), <strong className="text-slate-900 dark:text-white">numere Euro 1–12</strong>, <strong className="text-slate-900 dark:text-white">distanțele cifrelor L1 (|c1−c2|, 0–9)</strong>, <strong className="text-slate-900 dark:text-white">distanțele alăturate L2 (|nᵢ₊₁−nᵢ|, 1–49 / Euro 1–11)</strong>, <strong className="text-slate-900 dark:text-white">tranzițiile marginale L3 (|c2ᵢ−c1ᵢ₊₁|, 0–9)</strong> și <strong className="text-slate-900 dark:text-white">cifrele singulare L4 (0–9)</strong> (direct prin click pe bilele/cifrele de pe card sau din fereastra pe tot ecranul <strong className="text-slate-900 dark:text-white">Liste numere salvate</strong>, cu previzualizare live identică cu <code className="font-mono-num text-[13px]">Filtre</code>), și folosi <strong className="text-slate-900 dark:text-white">Liste filtre salvate</strong>.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Matrice:</strong> analizezi frecvența și absența pentru <code className="font-mono-num text-xs">1–50</code>, <code className="font-mono-num text-xs">Euro 1–12</code> și <strong className="text-slate-900 dark:text-white">Matrice Cifre 0–9 (Linia 4)</strong> pe setul filtrat, cu trecere directă în istoricul filtrat sau trimitere în Generator (numere principale fixe/bază, <strong className="text-slate-900 dark:text-white">numere Euro fixe/bază</strong> și cifre obligatorii/excluse).
+              <strong className="text-slate-900 dark:text-white">Matrice:</strong> analizezi frecvența și absența pentru <code className="font-mono-num text-[13px]">1–50</code>, <code className="font-mono-num text-[13px]">Euro 1–12</code> și <strong className="text-slate-900 dark:text-white">Matrice Cifre 0–9 (Linia 4)</strong> pe setul filtrat, cu trecere directă în istoricul filtrat sau trimitere în Generator (numere principale fixe/bază, <strong className="text-slate-900 dark:text-white">numere Euro fixe/bază</strong> și cifre obligatorii/excluse).
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Generator &amp; Backtest:</strong> pornește pliat și curat (toate filtrele pe <code className="font-mono-num text-xs">Orice</code>), folosind aceeași structură ca în Extrageri: fereastră separată <strong className="text-slate-900 dark:text-white">Filtre Generator</strong> (cu acoperire istorică live, repetări pe cifre <code className="font-mono-num text-xs">0–9</code> și <strong className="text-slate-900 dark:text-white">Liste filtre salvate</strong> independente), <strong className="text-slate-900 dark:text-white">Liste numere salvate</strong> partajate cu Extrageri și selecție separată pentru <code className="font-mono-num text-xs">Numere fixe / bază</code> și <code className="font-mono-num text-xs">Euro fixe (1) / bază (2+)</code>, plus simulare istorică walk-forward (<code className="font-mono-num text-xs">Cat. 1–12</code>).
+              <strong className="text-slate-900 dark:text-white">Generator &amp; Backtest:</strong> pornește pliat și curat (toate filtrele pe <code className="font-mono-num text-[13px]">Orice</code>), folosind aceeași structură ca în Extrageri: fereastră separată <strong className="text-slate-900 dark:text-white">Filtre Generator</strong> (cu acoperire istorică live, repetări pe cifre <code className="font-mono-num text-[13px]">0–9</code> și <strong className="text-slate-900 dark:text-white">Liste filtre salvate</strong> independente), <strong className="text-slate-900 dark:text-white">Liste numere salvate</strong> partajate cu Extrageri și selecție separată pentru <code className="font-mono-num text-[13px]">Numere fixe / bază</code> și <code className="font-mono-num text-[13px]">Euro fixe (1) / bază (2+)</code>, plus simulare istorică walk-forward (<code className="font-mono-num text-[13px]">Cat. 1–12</code>).
             </li>
           </ul>
         </div>
