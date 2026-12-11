@@ -16,7 +16,7 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import type { Draw, Generator2Config } from '../types/eurojackpot';
+import type { BacktestResult, Draw, Generator2Config } from '../types/eurojackpot';
 import {
   analyzeGeneratedBatch,
   getActiveRuleEntries,
@@ -32,9 +32,11 @@ import {
   DEFAULT_GENERATOR2_CONFIG,
   getGenerator2ActiveChips,
   isGenerator2Modified,
+  runHistoricalBacktestV2,
   summarizeGenerator2Config,
 } from '../utils/generator2Solver';
 import { DrawCard } from './DrawCard';
+import { BacktestPanel } from './BacktestPanel';
 
 interface Generator2TabProps {
   allDraws: Draw[];
@@ -75,6 +77,23 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [importFeedback, setImportFeedback] = useState(false);
+  const [btWindow, setBtWindow] = useState<number>(100);
+  const [btTicketsPerDraw, setBtTicketsPerDraw] = useState<number>(5);
+  const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
+  const [isBacktesting, setIsBacktesting] = useState(false);
+
+  const handleRunBacktest = () => {
+    if (allDraws.length === 0) return;
+    setIsBacktesting(true);
+    setTimeout(() => {
+      const result = runHistoricalBacktestV2(config, allDraws, {
+        windowSize: btWindow,
+        ticketsPerDraw: btTicketsPerDraw,
+      });
+      setBacktestResult(result);
+      setIsBacktesting(false);
+    }, 10);
+  };
 
   const historicalMatches = useMemo(
     () => countGenerator2HistoricalMatches(config, allDraws),
@@ -570,6 +589,19 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             })}
           </div>
         )}
+
+        <BacktestPanel
+          allDrawsLength={allDraws.length}
+          subtitle="Simulare walk-forward cu regulile curente din Extrageri (Generator 2), fără acces la extragerile viitoare."
+          btWindow={btWindow}
+          btTicketsPerDraw={btTicketsPerDraw}
+          isBacktesting={isBacktesting}
+          backtestResult={backtestResult}
+          strictMode
+          onWindowChange={setBtWindow}
+          onTicketsPerDrawChange={setBtTicketsPerDraw}
+          onRunBacktest={handleRunBacktest}
+        />
       </div>
     </div>
   );

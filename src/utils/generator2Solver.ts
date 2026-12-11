@@ -1,6 +1,10 @@
 import type {
   AdvancedFilterRuleKey,
   AdvancedFilterRules,
+  BacktestHit,
+  BacktestResult,
+  BacktestTier,
+  BacktestTierCount,
   Draw,
   EuroSearchMatchMode,
   FilterOperator,
@@ -14,6 +18,8 @@ import {
   analyzeNumber,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_HEADER_QUICK_FILTERS,
+  EUROJACKPOT_PRIZE_TIERS,
+  evaluateEurojackpotTier,
   formatAdvancedRuleLabel,
   formatEuroSearchMatchModeLabel,
   formatSearchMatchModeLabel,
@@ -1095,14 +1101,22 @@ export function generateCombinationsV2(
   config: Generator2Config,
   historicalDraws: Draw[],
   lockedMap?: Record<number, Draw>,
-  options?: { maxBacktrackSteps?: number }
+  options?: {
+    maxBacktrackSteps?: number;
+    sampleLimit?: number;
+    precomputedHistoricalKeys?: Set<string>;
+    latestMainNumbers?: number[];
+    precomputedValidEuroPairs?: Array<[number, number]>;
+    precomputedSpec?: CompiledMainSolverSpec;
+  }
 ): {
   combos: Draw[];
   impossible: boolean;
   unfilledCount: number;
 } {
   const norm = normalizeGenerator2Config(config);
-  const validEuroPairs = getValidEuroPairsV2(norm);
+  const validEuroPairs =
+    options?.precomputedValidEuroPairs ?? getValidEuroPairsV2(norm);
   if (validEuroPairs.length === 0) {
     const lockedOnly: Draw[] = [];
     if (lockedMap) {
@@ -1119,16 +1133,20 @@ export function generateCombinationsV2(
     };
   }
 
-  const latestMainSet = new Set(
-    historicalDraws.length > 0 ? historicalDraws[0].mainNumbers : []
-  );
-  const spec = compileMainSolverSpec(norm, latestMainSet);
+  const latestMainNums =
+    options?.latestMainNumbers ??
+    (historicalDraws.length > 0 ? historicalDraws[0].mainNumbers : []);
+  const latestMainSet = new Set(latestMainNums);
+  const spec =
+    options?.precomputedSpec ?? compileMainSolverSpec(norm, latestMainSet);
 
-  const historicalKeys = new Set(
-    historicalDraws.map((d) =>
-      [...d.mainNumbers].sort((a, b) => a - b).join(',')
-    )
-  );
+  const historicalKeys =
+    options?.precomputedHistoricalKeys ??
+    new Set(
+      historicalDraws.map((d) =>
+        [...d.mainNumbers].sort((a, b) => a - b).join(',')
+      )
+    );
   const generatedKeys = new Set<string>();
   const usedFreq = new Map<number, number>();
   const usedEuroFreq = new Map<number, number>();
@@ -1183,7 +1201,7 @@ export function generateCombinationsV2(
     );
 
     if (allowRandomFastPath) {
-      const sampleLimit = 900;
+      const sampleLimit = options?.sampleLimit ?? 900;
       let bestCandidate: number[] | null = null;
       let bestScore = Infinity;
 
@@ -1512,3 +1530,161 @@ export function isGenerator2Modified(cfg: Generator2Config): boolean {
     getActiveRuleEntries(cfg.advancedRules).length > 0
   );
 }
+
+export function runHistoricalBacktestV2(
+  config: Generator2Config,
+  historicalDraws: Draw[],
+  options?: {
+    windowSize?: number;
+    ticketsPerDraw?: number;
+  }
+): BacktestResult {
+  const totalAvailable = historicalDraws.length;
+  const requestedWindow = options?.windowSize ?? 100;
+  const drawsTested =
+    requestedWindow <= 0
+      ? totalAvailable
+      : Math.min(totalAvailable, requestedWindow);
+  const ticketsPerDraw = Math.max(
+    1,
+    Math.min(10, options?.ticketsPerDraw ?? config.count)
+  );
+
+  const tierMap = new Map<BacktestTier, BacktestTierCount>();
+  for (const def of EUROJACKPOT_PRIZE_TIERS) {
+    tierMap.set(def.tier, {
+      tier: def.tier,
+      label: def.label,
+      pattern: def.pattern,
+      count: 0,
+    });
+  }
+
+  if (drawsTested === 0) {
+    return {
+      drawsTested: 0,
+      ticketsPerDraw,
+      totalTickets: 0,
+      winningTickets: 0,
+      drawsWithAnyPrize: 0,
+      filterMatchDraws: 0,
+      relaxedTickets: 0,
+      unfilledTickets: 0,
+      tierCounts: Array.from(tierMap.values()),
+      bestHit: null,
+      topHits: [],
+      windowStartDate: '',
+      windowEndDate: '',
+    };
+  }
+
+  // historicalDraws is sorted newest-first ([0] newest .. [N-1] oldest).
+  // Walk chronologically from oldest draw in test window up to newest (0),
+  // keeping strictly prior draws in priorKeys to prevent look-ahead bias.
+  const priorKeys = new Set<string>();
+  for (let i = totalAvailable - 1; i >= drawsTested; i--) {
+    priorKeys.add([...historicalDraws[i].mainNumbers].sort((a, b) => a - b).join(','));
+  }
+
+  const simConfig = normalizeGenerator2Config({
+    ...config,
+    count: ticketsPerDraw,
+  });
+  const precomputedValidEuroPairs = getValidEuroPairsV2(simConfig);
+  const staticSpec = !simConfig.excludeLatest
+    ? compileMainSolverSpec(simConfig, new Set<number>())
+    : undefined;
+
+  let totalTickets = 0;
+  let winningTickets = 0;
+  let drawsWithAnyPrize = 0;
+  let filterMatchDraws = 0;
+  let unfilledTickets = 0;
+  const allHits: BacktestHit[] = [];
+
+  for (let idx = drawsTested - 1; idx >= 0; idx--) {
+    const draw = historicalDraws[idx];
+    const prevDraw = idx + 1 < totalAvailable ? historicalDraws[idx + 1] : undefined;
+    const prevLatestSet = prevDraw ? new Set(prevDraw.mainNumbers) : undefined;
+
+    if (matchesGenerator2Draw(draw, simConfig, prevLatestSet)) {
+      filterMatchDraws++;
+    }
+
+    const { combos, unfilledCount } = generateCombinationsV2(
+      simConfig,
+      [],
+      undefined,
+      {
+        precomputedHistoricalKeys: priorKeys,
+        latestMainNumbers: prevDraw?.mainNumbers ?? [],
+        precomputedValidEuroPairs,
+        precomputedSpec: staticSpec,
+        sampleLimit: 350,
+        maxBacktrackSteps: 12000,
+      }
+    );
+
+    totalTickets += combos.length;
+    unfilledTickets += unfilledCount;
+
+    const actualMainSet = new Set(draw.mainNumbers);
+    const actualEuroSet = new Set(draw.euroNumbers);
+    let drawWon = false;
+
+    for (const ticket of combos) {
+      let mainMatches = 0;
+      for (const n of ticket.mainNumbers) {
+        if (actualMainSet.has(n)) mainMatches++;
+      }
+      let euroMatches = 0;
+      for (const e of ticket.euroNumbers) {
+        if (actualEuroSet.has(e)) euroMatches++;
+      }
+
+      const tier = evaluateEurojackpotTier(mainMatches, euroMatches);
+      if (tier !== null) {
+        winningTickets++;
+        drawWon = true;
+        const entry = tierMap.get(tier)!;
+        entry.count++;
+
+        const def = EUROJACKPOT_PRIZE_TIERS.find((t) => t.tier === tier)!;
+        allHits.push({
+          date: draw.date,
+          tier,
+          pattern: def.pattern,
+          mainMatches,
+          euroMatches,
+          ticketMain: ticket.mainNumbers,
+          ticketEuro: ticket.euroNumbers,
+          actualMain: draw.mainNumbers,
+          actualEuro: draw.euroNumbers,
+        });
+      }
+    }
+
+    if (drawWon) drawsWithAnyPrize++;
+
+    priorKeys.add([...draw.mainNumbers].sort((a, b) => a - b).join(','));
+  }
+
+  allHits.sort((a, b) => a.tier - b.tier);
+
+  return {
+    drawsTested,
+    ticketsPerDraw,
+    totalTickets,
+    winningTickets,
+    drawsWithAnyPrize,
+    filterMatchDraws,
+    relaxedTickets: 0,
+    unfilledTickets,
+    tierCounts: Array.from(tierMap.values()),
+    bestHit: allHits[0] ?? null,
+    topHits: allHits.slice(0, 8),
+    windowStartDate: historicalDraws[drawsTested - 1]?.date ?? '',
+    windowEndDate: historicalDraws[0]?.date ?? '',
+  };
+}
+

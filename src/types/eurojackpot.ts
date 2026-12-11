@@ -232,6 +232,7 @@ export interface BacktestResult {
   drawsWithAnyPrize: number;
   filterMatchDraws: number;
   relaxedTickets: number;
+  unfilledTickets?: number;
   tierCounts: BacktestTierCount[];
   bestHit: BacktestHit | null;
   topHits: BacktestHit[];

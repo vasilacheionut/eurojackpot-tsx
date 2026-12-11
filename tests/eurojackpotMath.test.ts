@@ -13,6 +13,7 @@ import {
   generateCombinationsV2,
   getGenerator2ActiveChips,
   matchesGenerator2Draw,
+  runHistoricalBacktestV2,
   summarizeGenerator2Config,
 } from '../src/utils/generator2Solver.ts';
 import {
@@ -1406,6 +1407,70 @@ describe('Generator 2 Solver (Extrageri-based singular & combined rules)', () =>
       assert.equal(historicalKeys.has(c.mainNumbers.join(',')), false);
       assert.equal(matchesGenerator2Draw(c, cfg, latestMain), true);
     }
+  });
+
+  it('runs a strict walk-forward backtest on real historical draws with Extrageri rules', () => {
+    const realDraws = loadRealDraws();
+    const cfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      excludeLatest: true,
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        piEvenCounts: [2, 3],
+        culoriCounts: [3, 4],
+      },
+      searchLine4: '7',
+      line4MatchMode: 'all',
+    };
+
+    const res = runHistoricalBacktestV2(cfg, realDraws, {
+      windowSize: 40,
+      ticketsPerDraw: 3,
+    });
+
+    assert.equal(res.drawsTested, 40);
+    assert.equal(res.ticketsPerDraw, 3);
+    assert.equal(res.totalTickets, 120);
+    assert.equal(res.relaxedTickets, 0);
+    assert.equal(res.unfilledTickets, 0);
+    assert.equal(res.tierCounts.length, 12);
+
+    const sumTiers = res.tierCounts.reduce((acc, t) => acc + t.count, 0);
+    assert.equal(sumTiers, res.winningTickets);
+    assert.ok(res.drawsWithAnyPrize <= res.drawsTested);
+    assert.ok(res.filterMatchDraws >= 0 && res.filterMatchDraws <= res.drawsTested);
+
+    for (const hit of res.topHits) {
+      assert.equal(
+        matchesGenerator2Draw(
+          {
+            year: 2026,
+            date: hit.date,
+            mainNumbers: hit.ticketMain,
+            euroNumbers: hit.ticketEuro,
+          },
+          cfg
+        ),
+        true
+      );
+    }
+
+    // Impossible strict rules report unfilledTickets without relaxing
+    const impossibleRes = runHistoricalBacktestV2(
+      {
+        ...DEFAULT_GENERATOR2_CONFIG,
+        headerFilters: {
+          ...DEFAULT_HEADER_QUICK_FILTERS,
+          ppCounts: [3],
+          piCounts: [3],
+        },
+      },
+      realDraws,
+      { windowSize: 10, ticketsPerDraw: 2 }
+    );
+    assert.equal(impossibleRes.totalTickets, 0);
+    assert.equal(impossibleRes.unfilledTickets, 20);
+    assert.equal(impossibleRes.winningTickets, 0);
   });
 });
 
