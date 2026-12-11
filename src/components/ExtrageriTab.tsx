@@ -11,6 +11,8 @@ import type {
   AdvancedFilterRuleKey,
   AdvancedFilterRules,
   Draw,
+  HeaderQuickFilters,
+  ParityCategory,
   SavedNumberListPreset,
 } from '../types/eurojackpot';
 import {
@@ -18,6 +20,7 @@ import {
   formatEuroSearchMatchModeLabel,
   formatSearchMatchModeLabel,
   getActiveRuleEntries,
+  hasActiveHeaderQuickFilters,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
@@ -48,6 +51,7 @@ interface ExtrageriTabProps {
   line3MatchMode: SearchMatchMode;
   searchLine4: string;
   line4MatchMode: SearchMatchMode;
+  headerFilters: HeaderQuickFilters;
   advancedRules: AdvancedFilterRules;
   savedNumberPresets: SavedNumberListPreset[];
   isLoading: boolean;
@@ -60,6 +64,7 @@ interface ExtrageriTabProps {
   onEuroLine2Change: (euroL2Str: string) => void;
   onLine3Change: (l3Str: string) => void;
   onLine4Change: (l4Str: string) => void;
+  onHeaderFiltersChange: (next: HeaderQuickFilters) => void;
   onOpenNumbersModal: () => void;
   onOpenAdvancedModal: () => void;
   onRemoveAdvancedRule: (key: AdvancedFilterRuleKey) => void;
@@ -88,6 +93,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   line3MatchMode,
   searchLine4,
   line4MatchMode,
+  headerFilters,
   advancedRules,
   savedNumberPresets,
   isLoading,
@@ -100,6 +106,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
   onEuroLine2Change,
   onLine3Change,
   onLine4Change,
+  onHeaderFiltersChange,
   onOpenNumbersModal,
   onOpenAdvancedModal,
   onRemoveAdvancedRule,
@@ -128,6 +135,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
     line3MatchMode,
     searchLine4,
     line4MatchMode,
+    headerFilters,
     advancedRules,
     filteredDraws.length,
   ]);
@@ -197,6 +205,24 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
       ? searchedLine4.filter((d) => d !== digit)
       : [...searchedLine4, digit].sort((a, b) => a - b);
     onLine4Change(next.join(', '));
+  };
+
+  const toggleHeaderCount = (key: keyof HeaderQuickFilters, value: number) => {
+    const cur = headerFilters[key];
+    const next = cur.includes(value)
+      ? cur.filter((v) => v !== value)
+      : [...cur, value].sort((a, b) => a - b);
+    onHeaderFiltersChange({ ...headerFilters, [key]: next });
+  };
+
+  const toggleParityCategoryCount = (cat: ParityCategory, count: number) => {
+    const keyMap: Record<ParityCategory, keyof HeaderQuickFilters> = {
+      PP: 'ppCounts',
+      PI: 'piCounts',
+      IP: 'ipCounts',
+      II: 'iiCounts',
+    };
+    toggleHeaderCount(keyMap[cat], count);
   };
 
   const mainSelectionChipLabel =
@@ -301,7 +327,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
     searchedLine2.length > 0 ||
     searchedEuroLine2.length > 0 ||
     searchedLine3.length > 0 ||
-    searchedLine4.length > 0;
+    searchedLine4.length > 0 ||
+    hasActiveHeaderQuickFilters(headerFilters);
   const hasAnyFilterActive =
     selectedYear !== 'all' ||
     hasQuickNumberSelection ||
@@ -382,6 +409,39 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           )})`
         : `L4: ${searchedLine4[0]}`
     );
+  }
+  if (headerFilters.piEvenCounts.length > 0) {
+    collapsedActiveParts.push(
+      headerFilters.piEvenCounts.length === 1
+        ? `${headerFilters.piEvenCounts[0]}P·${5 - headerFilters.piEvenCounts[0]}I`
+        : `P/I (${headerFilters.piEvenCounts.length})`
+    );
+  }
+  if (headerFilters.halvesLowCounts.length > 0) {
+    collapsedActiveParts.push(
+      headerFilters.halvesLowCounts.length === 1
+        ? `1–25:${headerFilters.halvesLowCounts[0]}·26–50:${5 - headerFilters.halvesLowCounts[0]}`
+        : `Jum. (${headerFilters.halvesLowCounts.length})`
+    );
+  }
+  if (headerFilters.culoriCounts.length > 0) {
+    collapsedActiveParts.push(
+      headerFilters.culoriCounts.length === 1
+        ? `Culori ${headerFilters.culoriCounts[0]}/4`
+        : `Culori (${headerFilters.culoriCounts.join(', ')})`
+    );
+  }
+  if (headerFilters.ppCounts.length > 0) {
+    collapsedActiveParts.push(`PP: ${headerFilters.ppCounts.join(', ')}`);
+  }
+  if (headerFilters.piCounts.length > 0) {
+    collapsedActiveParts.push(`PI: ${headerFilters.piCounts.join(', ')}`);
+  }
+  if (headerFilters.ipCounts.length > 0) {
+    collapsedActiveParts.push(`IP: ${headerFilters.ipCounts.join(', ')}`);
+  }
+  if (headerFilters.iiCounts.length > 0) {
+    collapsedActiveParts.push(`II: ${headerFilters.iiCounts.join(', ')}`);
   }
   if (selectedYear !== 'all') {
     collapsedActiveParts.push(`An ${selectedYear}`);
@@ -672,6 +732,112 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       <X className="w-3.5 h-3.5 opacity-75" />
                     </button>
                   )}
+                  {headerFilters.piEvenCounts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onHeaderFiltersChange({ ...headerFilters, piEvenCounts: [] })
+                      }
+                      title="Elimină filtrul de paritate P · I"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>
+                        {headerFilters.piEvenCounts.length === 1
+                          ? `${headerFilters.piEvenCounts[0]}P · ${5 - headerFilters.piEvenCounts[0]}I`
+                          : `P/I: ${headerFilters.piEvenCounts
+                              .map((p) => `${p}P·${5 - p}I`)
+                              .join(', ')}`}
+                      </span>
+                      <X className="w-3.5 h-3.5 opacity-75" />
+                    </button>
+                  )}
+                  {headerFilters.halvesLowCounts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onHeaderFiltersChange({ ...headerFilters, halvesLowCounts: [] })
+                      }
+                      title="Elimină filtrul de jumătăți 1–25 / 26–50"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>
+                        {headerFilters.halvesLowCounts.length === 1
+                          ? `1–25:${headerFilters.halvesLowCounts[0]} · 26–50:${5 - headerFilters.halvesLowCounts[0]}`
+                          : `Jum.: ${headerFilters.halvesLowCounts
+                              .map((l) => `${l}/${5 - l}`)
+                              .join(', ')}`}
+                      </span>
+                      <X className="w-3.5 h-3.5 opacity-75" />
+                    </button>
+                  )}
+                  {headerFilters.culoriCounts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onHeaderFiltersChange({ ...headerFilters, culoriCounts: [] })
+                      }
+                      title="Elimină filtrul Culori"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>
+                        Culori:{' '}
+                        {headerFilters.culoriCounts.map((c) => `${c}/4`).join(', ')}
+                      </span>
+                      <X className="w-3.5 h-3.5 opacity-75" />
+                    </button>
+                  )}
+                  {headerFilters.ppCounts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onHeaderFiltersChange({ ...headerFilters, ppCounts: [] })
+                      }
+                      title="Elimină filtrul PP"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>PP: {headerFilters.ppCounts.join(', ')}</span>
+                      <X className="w-3.5 h-3.5 opacity-75" />
+                    </button>
+                  )}
+                  {headerFilters.piCounts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onHeaderFiltersChange({ ...headerFilters, piCounts: [] })
+                      }
+                      title="Elimină filtrul PI"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>PI: {headerFilters.piCounts.join(', ')}</span>
+                      <X className="w-3.5 h-3.5 opacity-75" />
+                    </button>
+                  )}
+                  {headerFilters.ipCounts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onHeaderFiltersChange({ ...headerFilters, ipCounts: [] })
+                      }
+                      title="Elimină filtrul IP"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-purple-500/30 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>IP: {headerFilters.ipCounts.join(', ')}</span>
+                      <X className="w-3.5 h-3.5 opacity-75" />
+                    </button>
+                  )}
+                  {headerFilters.iiCounts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onHeaderFiltersChange({ ...headerFilters, iiCounts: [] })
+                      }
+                      title="Elimină filtrul II"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-red-500/30 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>II: {headerFilters.iiCounts.join(', ')}</span>
+                      <X className="w-3.5 h-3.5 opacity-75" />
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -720,6 +886,15 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 highlightedEuroLine2Diffs={searchedEuroLine2}
                 highlightedLine3Diffs={searchedLine3}
                 highlightedLine4Digits={searchedLine4}
+                highlightedPIEvenCounts={headerFilters.piEvenCounts}
+                highlightedHalvesLowCounts={headerFilters.halvesLowCounts}
+                highlightedCuloriCounts={headerFilters.culoriCounts}
+                highlightedParityCategoryCounts={{
+                  PP: headerFilters.ppCounts,
+                  PI: headerFilters.piCounts,
+                  IP: headerFilters.ipCounts,
+                  II: headerFilters.iiCounts,
+                }}
                 onSelectNumber={toggleMainBall}
                 onSelectEuroNumber={toggleEuroBall}
                 onSelectLine1Diff={toggleMainLine1Ball}
@@ -728,6 +903,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 onSelectEuroLine2Diff={toggleEuroLine2Ball}
                 onSelectLine3Diff={toggleMainLine3Ball}
                 onSelectLine4Digit={toggleMainLine4Digit}
+                onSelectPIEvenCount={(p) => toggleHeaderCount('piEvenCounts', p)}
+                onSelectHalvesLowCount={(l) => toggleHeaderCount('halvesLowCounts', l)}
+                onSelectCuloriCount={(c) => toggleHeaderCount('culoriCounts', c)}
+                onSelectParityCategoryCount={toggleParityCategoryCount}
               />
             ))}
           </div>

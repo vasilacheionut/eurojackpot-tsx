@@ -14,6 +14,10 @@ interface DrawCardProps {
   highlightedEuroLine2Diffs?: number[];
   highlightedLine3Diffs?: number[];
   highlightedLine4Digits?: number[];
+  highlightedPIEvenCounts?: number[];
+  highlightedHalvesLowCounts?: number[];
+  highlightedCuloriCounts?: number[];
+  highlightedParityCategoryCounts?: Partial<Record<ParityCategory, number[]>>;
   onSelectNumber?: (num: number) => void;
   onSelectEuroNumber?: (num: number) => void;
   onSelectLine1Diff?: (diff: number) => void;
@@ -22,6 +26,10 @@ interface DrawCardProps {
   onSelectEuroLine2Diff?: (diff: number) => void;
   onSelectLine3Diff?: (diff: number) => void;
   onSelectLine4Digit?: (digit: number) => void;
+  onSelectPIEvenCount?: (evenCount: number) => void;
+  onSelectHalvesLowCount?: (lowCount: number) => void;
+  onSelectCuloriCount?: (culoriCount: number) => void;
+  onSelectParityCategoryCount?: (category: ParityCategory, count: number) => void;
 }
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
@@ -37,6 +45,10 @@ export const DrawCard: React.FC<DrawCardProps> = ({
   highlightedEuroLine2Diffs,
   highlightedLine3Diffs,
   highlightedLine4Digits,
+  highlightedPIEvenCounts,
+  highlightedHalvesLowCounts,
+  highlightedCuloriCounts,
+  highlightedParityCategoryCounts,
   onSelectNumber,
   onSelectEuroNumber,
   onSelectLine1Diff,
@@ -45,6 +57,10 @@ export const DrawCard: React.FC<DrawCardProps> = ({
   onSelectEuroLine2Diff,
   onSelectLine3Diff,
   onSelectLine4Digit,
+  onSelectPIEvenCount,
+  onSelectHalvesLowCount,
+  onSelectCuloriCount,
+  onSelectParityCategoryCount,
 }) => {
   const m = getDrawMetrics(draw);
   const countsMap: Record<ParityCategory, number> = {
@@ -288,41 +304,165 @@ export const DrawCard: React.FC<DrawCardProps> = ({
   return (
     <article className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-2.5 py-3.5 sm:p-4 shadow-sm dark:shadow-xs transition-colors overflow-hidden">
       {/* Line 1: Date · P/I · Interval halves (single consistent row) */}
-      <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+      <div className="flex items-center justify-between gap-1 min-[350px]:gap-2 py-0.5 whitespace-nowrap">
         <span className="font-display font-bold text-sm min-[350px]:text-[15px] sm:text-base text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
           {draw.date}
         </span>
-        <span className="font-mono-num text-xs min-[350px]:text-[13px] font-semibold text-slate-700 dark:text-slate-300 shrink-0">
-          {m.p}P · {m.i}I
-        </span>
-        <span className="font-mono-num text-xs min-[350px]:text-[13px] font-medium text-slate-600 dark:text-slate-400 shrink-0">
-          1–25: {m.lowCount} · 26–50: {m.highCount}
-        </span>
+
+        {(() => {
+          const isPIHighlighted = highlightedPIEvenCounts?.includes(m.p) ?? false;
+          const piCls = `font-mono-num text-xs min-[350px]:text-[13px] font-semibold shrink-0 select-none transition-all ${
+            onSelectPIEvenCount || isPIHighlighted
+              ? `px-1.5 py-0.5 rounded-md border ${
+                  isPIHighlighted
+                    ? 'bg-sky-600 text-white border-sky-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-sky-600 dark:text-white dark:border-sky-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
+                    : 'bg-slate-100/90 text-slate-700 border-slate-200/90 hover:border-sky-400 dark:bg-[#1a253a]/80 dark:text-slate-200 dark:border-[#26354f] dark:hover:border-sky-500/60'
+                }`
+              : 'text-slate-700 dark:text-slate-300'
+          }`;
+
+          if (onSelectPIEvenCount) {
+            return (
+              <button
+                type="button"
+                onClick={() => onSelectPIEvenCount(m.p)}
+                aria-pressed={isPIHighlighted}
+                title={`Filtrează după paritate ${m.p}P · ${m.i}I`}
+                className={`${piCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+              >
+                {m.p}P · {m.i}I
+              </button>
+            );
+          }
+
+          return <span className={piCls}>{m.p}P · {m.i}I</span>;
+        })()}
+
+        {(() => {
+          const isHalvesHighlighted =
+            highlightedHalvesLowCounts?.includes(m.lowCount) ?? false;
+          const halvesCls = `font-mono-num text-xs min-[350px]:text-[13px] shrink-0 select-none transition-all ${
+            onSelectHalvesLowCount || isHalvesHighlighted
+              ? `px-1.5 py-0.5 rounded-md border ${
+                  isHalvesHighlighted
+                    ? 'bg-indigo-600 text-white border-indigo-600 font-semibold ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-indigo-600 dark:text-white dark:border-indigo-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
+                    : 'bg-slate-100/90 text-slate-700 border-slate-200/90 font-medium hover:border-indigo-400 dark:bg-[#1a253a]/80 dark:text-slate-300 dark:border-[#26354f] dark:hover:border-indigo-500/60'
+                }`
+              : 'font-medium text-slate-600 dark:text-slate-400'
+          }`;
+
+          if (onSelectHalvesLowCount) {
+            return (
+              <button
+                type="button"
+                onClick={() => onSelectHalvesLowCount(m.lowCount)}
+                aria-pressed={isHalvesHighlighted}
+                title={`Filtrează după jumătăți 1–25:${m.lowCount} · 26–50:${m.highCount}`}
+                className={`${halvesCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+              >
+                1–25:{m.lowCount} · 26–50:{m.highCount}
+              </button>
+            );
+          }
+
+          return (
+            <span className={halvesCls}>
+              1–25:{m.lowCount} · 26–50:{m.highCount}
+            </span>
+          );
+        })()}
       </div>
 
       {/* Line 2: Culori X/4 · Parity category counts (single consistent row) */}
-      <div className="flex items-center justify-between gap-2 mt-1.5 pb-2.5 mb-3.5 border-b border-slate-200/75 dark:border-[#22304a] text-xs min-[350px]:text-[13px] font-semibold whitespace-nowrap overflow-x-auto">
-        <div className="flex items-center gap-2">
-          <span className={culoriColorClass}>Culori {m.culori}/4</span>
+      <div className="flex items-center justify-between gap-2 mt-1.5 pt-0.5 pb-2.5 mb-3.5 border-b border-slate-200/75 dark:border-[#22304a] text-xs min-[350px]:text-[13px] font-semibold whitespace-nowrap overflow-x-auto">
+        <div className="flex items-center gap-1.5 px-0.5">
+          {(() => {
+            const isCuloriHighlighted =
+              highlightedCuloriCounts?.includes(m.culori) ?? false;
+            const culoriCls = `select-none transition-all shrink-0 ${
+              onSelectCuloriCount || isCuloriHighlighted
+                ? `px-1.5 py-0.5 rounded-md border ${
+                    isCuloriHighlighted
+                      ? 'bg-blue-600 text-white border-blue-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-blue-600 dark:text-white dark:border-blue-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
+                      : `${culoriColorClass} bg-slate-100/90 border-slate-200/90 hover:border-blue-400 dark:bg-[#1a253a]/80 dark:border-[#26354f] dark:hover:border-sky-500/60`
+                  }`
+                : culoriColorClass
+            }`;
+
+            if (onSelectCuloriCount) {
+              return (
+                <button
+                  type="button"
+                  onClick={() => onSelectCuloriCount(m.culori)}
+                  aria-pressed={isCuloriHighlighted}
+                  title={`Filtrează după Culori ${m.culori}/4`}
+                  className={`${culoriCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+                >
+                  Culori {m.culori}/4
+                </button>
+              );
+            }
+
+            return <span className={culoriCls}>Culori {m.culori}/4</span>;
+          })()}
+
           <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
             ·
           </span>
-          <span className="flex items-center gap-2 font-mono-num">
-            {activeCategories.map((cat) => (
-              <span
-                key={cat}
-                className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200"
-              >
-                <span
-                  className={`w-2 h-2 rounded-[2px] inline-block shrink-0 ${PARITY_META[cat].dotBgClass}`}
-                  aria-hidden="true"
-                />
-                <span>
-                  {countsMap[cat]}
-                  {cat}
+
+          <span className="flex items-center gap-1.5 font-mono-num">
+            {activeCategories.map((cat) => {
+              const countVal = countsMap[cat];
+              const isCatHighlighted =
+                highlightedParityCategoryCounts?.[cat]?.includes(countVal) ?? false;
+              const catCls = `inline-flex items-center gap-1 select-none transition-all ${
+                onSelectParityCategoryCount || isCatHighlighted
+                  ? `px-1.5 py-0.5 rounded-md border ${
+                      isCatHighlighted
+                        ? `${PARITY_META[cat].bgClass} border-transparent ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e]`
+                        : 'bg-slate-100/90 text-slate-700 border-slate-200/90 hover:border-slate-300 dark:bg-[#1a253a]/80 dark:text-slate-200 dark:border-[#26354f] dark:hover:border-slate-500'
+                    }`
+                  : 'text-slate-700 dark:text-slate-200'
+              }`;
+              const dotCls = isCatHighlighted
+                ? 'bg-white/90'
+                : PARITY_META[cat].dotBgClass;
+
+              if (onSelectParityCategoryCount) {
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => onSelectParityCategoryCount(cat, countVal)}
+                    aria-pressed={isCatHighlighted}
+                    title={`Filtrează după ${countVal}${cat} (${PARITY_META[cat].label})`}
+                    className={`${catCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-[2px] inline-block shrink-0 ${dotCls}`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {countVal}
+                      {cat}
+                    </span>
+                  </button>
+                );
+              }
+
+              return (
+                <span key={cat} className={catCls}>
+                  <span
+                    className={`w-2 h-2 rounded-[2px] inline-block shrink-0 ${dotCls}`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {countVal}
+                    {cat}
+                  </span>
                 </span>
-              </span>
-            ))}
+              );
+            })}
           </span>
         </div>
       </div>

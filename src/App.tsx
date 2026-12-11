@@ -15,6 +15,7 @@ import type {
   AdvancedFilterRules,
   Draw,
   GeneratorConfig,
+  HeaderQuickFilters,
   SavedFilterPreset,
   SavedGeneratorFilterPreset,
   SavedNumberListPreset,
@@ -24,12 +25,15 @@ import {
   applyGeneratorFilterRules,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_GENERATOR_CONFIG,
+  DEFAULT_HEADER_QUICK_FILTERS,
   formatPresetDefaultName,
   generateCombinations,
+  hasActiveHeaderQuickFilters,
   matchesAdvancedRules,
   matchesEuroLine1Diffs,
   matchesEuroLine2Diffs,
   matchesEuroSearchNumbers,
+  matchesHeaderQuickFilters,
   matchesMainLine1Diffs,
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
@@ -38,6 +42,7 @@ import {
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
   normalizeGeneratorConfig,
+  normalizeHeaderQuickFilters,
   normalizeSearchMatchMode,
   parseDigitDiffs,
   parseEuroNumbers,
@@ -231,6 +236,14 @@ export default function App() {
       return 'all';
     }
   });
+  const [headerFilters, setHeaderFilters] = useState<HeaderQuickFilters>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
+      return normalizeHeaderQuickFilters(saved.headerFilters);
+    } catch {
+      return DEFAULT_HEADER_QUICK_FILTERS;
+    }
+  });
   const [advancedRules, setAdvancedRules] = useState<AdvancedFilterRules>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
@@ -373,6 +386,7 @@ export default function App() {
               ).sort((a, b) => a - b)
             : [],
           line4MatchMode: normalizeSearchMatchMode(item.line4MatchMode),
+          headerFilters: normalizeHeaderQuickFilters(item.headerFilters),
         }))
         .filter(
           (item) =>
@@ -383,7 +397,8 @@ export default function App() {
             (item.line2Diffs?.length ?? 0) > 0 ||
             (item.euroLine2Diffs?.length ?? 0) > 0 ||
             (item.line3Diffs?.length ?? 0) > 0 ||
-            (item.line4Digits?.length ?? 0) > 0
+            (item.line4Digits?.length ?? 0) > 0 ||
+            hasActiveHeaderQuickFilters(item.headerFilters)
         );
     } catch {
       return [];
@@ -555,6 +570,7 @@ export default function App() {
           line3MatchMode,
           line4: searchLine4,
           line4MatchMode,
+          headerFilters,
           modalRules: advancedRules,
         })
       );
@@ -578,6 +594,7 @@ export default function App() {
     line3MatchMode,
     searchLine4,
     line4MatchMode,
+    headerFilters,
     advancedRules,
   ]);
 
@@ -677,7 +694,8 @@ export default function App() {
       overrideLine3Diffs?: number[],
       overrideLine3MatchMode?: SearchMatchMode,
       overrideLine4Digits?: number[],
-      overrideLine4MatchMode?: SearchMatchMode
+      overrideLine4MatchMode?: SearchMatchMode,
+      overrideHeaderFilters?: HeaderQuickFilters
     ) => {
       const numbers = overrideNumbers ?? parsePoolNumbers(searchNumber);
       const euroNumbers = overrideEuros ?? parseEuroNumbers(searchEuro);
@@ -689,6 +707,9 @@ export default function App() {
         overrideEuroLine2Diffs ?? parseLine2EuroDiffs(searchEuroLine2);
       const line3Diffs = overrideLine3Diffs ?? parseDigitDiffs(searchLine3);
       const line4Digits = overrideLine4Digits ?? parseDigitDiffs(searchLine4);
+      const resolvedHeaderFilters = normalizeHeaderQuickFilters(
+        overrideHeaderFilters ?? headerFilters
+      );
       if (
         numbers.length === 0 &&
         euroNumbers.length === 0 &&
@@ -697,7 +718,8 @@ export default function App() {
         line2Diffs.length === 0 &&
         euroLine2Diffs.length === 0 &&
         line3Diffs.length === 0 &&
-        line4Digits.length === 0
+        line4Digits.length === 0 &&
+        !hasActiveHeaderQuickFilters(resolvedHeaderFilters)
       ) {
         return;
       }
@@ -731,6 +753,7 @@ export default function App() {
         line4Digits,
         line4MatchMode:
           overrideLine4MatchMode ?? (overrideLine4Digits ? 'all' : line4MatchMode),
+        headerFilters: resolvedHeaderFilters,
       };
       setSavedNumberPresets((prev) => [entry, ...prev]);
     },
@@ -750,6 +773,7 @@ export default function App() {
       line3MatchMode,
       searchLine4,
       line4MatchMode,
+      headerFilters,
     ]
   );
 
@@ -769,7 +793,8 @@ export default function App() {
       nextLine3: string,
       nextLine3MatchMode: SearchMatchMode,
       nextLine4: string,
-      nextLine4MatchMode: SearchMatchMode
+      nextLine4MatchMode: SearchMatchMode,
+      nextHeaderFilters: HeaderQuickFilters
     ) => {
       setSearchNumber(nextNumber);
       setSearchMatchMode(nextMatchMode);
@@ -786,6 +811,7 @@ export default function App() {
       setLine3MatchMode(nextLine3MatchMode);
       setSearchLine4(nextLine4);
       setLine4MatchMode(nextLine4MatchMode);
+      setHeaderFilters(normalizeHeaderQuickFilters(nextHeaderFilters));
     },
     []
   );
@@ -1144,6 +1170,7 @@ export default function App() {
       const matchEuroL2 = matchesEuroLine2Diffs(draw, searchEuroL2);
       const matchL3 = matchesMainLine3Diffs(draw, searchL3, line3MatchMode);
       const matchL4 = matchesMainLine4Digits(draw, searchL4, line4MatchMode);
+      const matchHeader = matchesHeaderQuickFilters(draw, headerFilters);
       const matchAdv = matchesAdvancedRules(draw, advancedRules);
       return (
         matchYear &&
@@ -1155,6 +1182,7 @@ export default function App() {
         matchEuroL2 &&
         matchL3 &&
         matchL4 &&
+        matchHeader &&
         matchAdv
       );
     });
@@ -1176,6 +1204,7 @@ export default function App() {
     line3MatchMode,
     searchLine4,
     line4MatchMode,
+    headerFilters,
     advancedRules,
   ]);
 
@@ -1196,6 +1225,7 @@ export default function App() {
     setLine3MatchMode('all');
     setSearchLine4('');
     setLine4MatchMode('all');
+    setHeaderFilters(DEFAULT_HEADER_QUICK_FILTERS);
     setAdvancedRules(DEFAULT_ADVANCED_RULES);
     try {
       localStorage.removeItem(STORAGE_KEY_FILTERS);
@@ -1417,6 +1447,7 @@ export default function App() {
             line3MatchMode={line3MatchMode}
             searchLine4={searchLine4}
             line4MatchMode={line4MatchMode}
+            headerFilters={headerFilters}
             advancedRules={advancedRules}
             savedNumberPresets={savedNumberPresets}
             isLoading={isLoading}
@@ -1429,6 +1460,7 @@ export default function App() {
             onEuroLine2Change={handleEuroLine2Change}
             onLine3Change={handleLine3Change}
             onLine4Change={handleLine4Change}
+            onHeaderFiltersChange={setHeaderFilters}
             onOpenNumbersModal={() => setIsNumbersModalOpen(true)}
             onOpenAdvancedModal={() => setIsFilterModalOpen(true)}
             onRemoveAdvancedRule={(key) =>
@@ -1538,6 +1570,7 @@ export default function App() {
         line3MatchMode={line3MatchMode}
         searchLine4={searchLine4}
         line4MatchMode={line4MatchMode}
+        headerFilters={headerFilters}
         savedFilterPresets={savedFilterPresets}
         onSaveFilterPreset={handleSaveFilterPreset}
         onDeleteFilterPreset={handleDeleteFilterPreset}
@@ -1566,6 +1599,7 @@ export default function App() {
         initialLine3MatchMode={line3MatchMode}
         initialSearchLine4={searchLine4}
         initialLine4MatchMode={line4MatchMode}
+        initialHeaderFilters={headerFilters}
         savedNumberPresets={savedNumberPresets}
         onSaveNumberPreset={handleSaveNumberPreset}
         onDeleteNumberPreset={handleDeleteNumberPreset}

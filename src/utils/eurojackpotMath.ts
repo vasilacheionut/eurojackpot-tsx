@@ -13,11 +13,12 @@ import type {
   FilterRule,
   FilterScope,
   GeneratorConfig,
+  HeaderQuickFilters,
   NumberAnalysis,
   ParityCategory,
   SearchMatchMode,
 } from '../types/eurojackpot';
-export type { EuroSearchMatchMode, SearchMatchMode };
+export type { EuroSearchMatchMode, HeaderQuickFilters, SearchMatchMode };
 
 export const PARITY_META: Record<
   ParityCategory,
@@ -636,6 +637,103 @@ export function matchesMainLine4Digits(
   if (mode === 'min4') return hits >= Math.min(4, searchDigits.length);
   if (mode === 'min5') return hits >= Math.min(5, searchDigits.length);
   return hits === searchDigits.length;
+}
+
+export const DEFAULT_HEADER_QUICK_FILTERS: HeaderQuickFilters = {
+  piEvenCounts: [],
+  halvesLowCounts: [],
+  culoriCounts: [],
+  ppCounts: [],
+  piCounts: [],
+  ipCounts: [],
+  iiCounts: [],
+};
+
+function normalizeCountArray(raw: unknown, min: number, max: number): number[] {
+  if (!Array.isArray(raw)) return [];
+  return Array.from(
+    new Set(
+      raw.filter(
+        (n: unknown): n is number =>
+          typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max
+      )
+    )
+  ).sort((a, b) => a - b);
+}
+
+export function normalizeHeaderQuickFilters(
+  raw?: Partial<HeaderQuickFilters> | null
+): HeaderQuickFilters {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      piEvenCounts: [],
+      halvesLowCounts: [],
+      culoriCounts: [],
+      ppCounts: [],
+      piCounts: [],
+      ipCounts: [],
+      iiCounts: [],
+    };
+  }
+  return {
+    piEvenCounts: normalizeCountArray(raw.piEvenCounts, 0, 5),
+    halvesLowCounts: normalizeCountArray(raw.halvesLowCounts, 0, 5),
+    culoriCounts: normalizeCountArray(raw.culoriCounts, 1, 4),
+    ppCounts: normalizeCountArray(raw.ppCounts, 0, 5),
+    piCounts: normalizeCountArray(raw.piCounts, 0, 5),
+    ipCounts: normalizeCountArray(raw.ipCounts, 0, 5),
+    iiCounts: normalizeCountArray(raw.iiCounts, 0, 5),
+  };
+}
+
+export function hasActiveHeaderQuickFilters(
+  filters?: Partial<HeaderQuickFilters> | null
+): boolean {
+  if (!filters) return false;
+  return (
+    (filters.piEvenCounts?.length ?? 0) > 0 ||
+    (filters.halvesLowCounts?.length ?? 0) > 0 ||
+    (filters.culoriCounts?.length ?? 0) > 0 ||
+    (filters.ppCounts?.length ?? 0) > 0 ||
+    (filters.piCounts?.length ?? 0) > 0 ||
+    (filters.ipCounts?.length ?? 0) > 0 ||
+    (filters.iiCounts?.length ?? 0) > 0
+  );
+}
+
+export function matchesHeaderQuickFilters(
+  draw: Draw,
+  filters?: Partial<HeaderQuickFilters> | null
+): boolean {
+  if (!hasActiveHeaderQuickFilters(filters)) return true;
+  const norm = normalizeHeaderQuickFilters(filters);
+  const m = getDrawMetrics(draw);
+
+  if (norm.piEvenCounts.length > 0 && !norm.piEvenCounts.includes(m.p)) {
+    return false;
+  }
+  if (
+    norm.halvesLowCounts.length > 0 &&
+    !norm.halvesLowCounts.includes(m.lowCount)
+  ) {
+    return false;
+  }
+  if (norm.culoriCounts.length > 0 && !norm.culoriCounts.includes(m.culori)) {
+    return false;
+  }
+  if (norm.ppCounts.length > 0 && !norm.ppCounts.includes(m.pp)) {
+    return false;
+  }
+  if (norm.piCounts.length > 0 && !norm.piCounts.includes(m.pi)) {
+    return false;
+  }
+  if (norm.ipCounts.length > 0 && !norm.ipCounts.includes(m.ip)) {
+    return false;
+  }
+  if (norm.iiCounts.length > 0 && !norm.iiCounts.includes(m.ii)) {
+    return false;
+  }
+  return true;
 }
 
 function pickUniqueRandom(k: number, candidates: number[]): number[] {
@@ -2066,7 +2164,9 @@ export function areNumberListsEqual(
   aL4Digits: number[] = [],
   aL4Mode: SearchMatchMode = 'all',
   bL4Digits: number[] = [],
-  bL4Mode: SearchMatchMode = 'all'
+  bL4Mode: SearchMatchMode = 'all',
+  aHeader?: Partial<HeaderQuickFilters> | null,
+  bHeader?: Partial<HeaderQuickFilters> | null
 ): boolean {
   const normA = [...new Set(aNums)].sort((x, y) => x - y);
   const normB = [...new Set(bNums)].sort((x, y) => x - y);
@@ -2116,6 +2216,22 @@ export function areNumberListsEqual(
   const effL4ModeA = normL4A.length === 5 && aL4Mode === 'min5' ? 'all' : aL4Mode;
   const effL4ModeB = normL4B.length === 5 && bL4Mode === 'min5' ? 'all' : bL4Mode;
   if (normL4A.length > 1 && effL4ModeA !== effL4ModeB) return false;
+
+  const ha = normalizeHeaderQuickFilters(aHeader);
+  const hb = normalizeHeaderQuickFilters(bHeader);
+  const headerKeys: Array<keyof HeaderQuickFilters> = [
+    'piEvenCounts',
+    'halvesLowCounts',
+    'culoriCounts',
+    'ppCounts',
+    'piCounts',
+    'ipCounts',
+    'iiCounts',
+  ];
+  for (const hk of headerKeys) {
+    if (ha[hk].length !== hb[hk].length) return false;
+    if (!ha[hk].every((v, idx) => v === hb[hk][idx])) return false;
+  }
   return true;
 }
 

@@ -15,6 +15,7 @@ import {
   clearGeneratorFilterRules,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_GENERATOR_CONFIG,
+  DEFAULT_HEADER_QUICK_FILTERS,
   DEMO_DRAW,
   EUROJACKPOT_PRIZE_TIERS,
   evaluateEurojackpotTier,
@@ -27,11 +28,13 @@ import {
   getGeneratorActiveRuleChips,
   getGeneratorDigitBounds,
   getSingularDigitCounts,
+  hasActiveHeaderQuickFilters,
   matchesAdvancedRules,
   matchesEuroLine1Diffs,
   matchesEuroLine2Diffs,
   matchesEuroSearchNumbers,
   matchesGeneratorFilters,
+  matchesHeaderQuickFilters,
   matchesMainLine1Diffs,
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
@@ -40,6 +43,7 @@ import {
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
   normalizeGeneratorConfig,
+  normalizeHeaderQuickFilters,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
@@ -1069,6 +1073,136 @@ describe('Saved Generator Preset Helpers', () => {
         'all',
         [1, 4, 7],
         'any'
+      ),
+      false
+    );
+  });
+
+  it('normalizes, matches, and compares header quick filters (P/I, halves, Culori, PP/PI/IP/II)', () => {
+    // 08.12.2026 example: main [1, 4, 17, 24, 47]
+    // -> p=2 (i=3), lowCount=4 (highCount=1), culori=3, pp=2 (4,24), pi=2 (1,47), ip=0, ii=1 (17)
+    const draw: Draw = {
+      year: 2026,
+      date: '08.12.2026',
+      mainNumbers: [1, 4, 17, 24, 47],
+      euroNumbers: [7, 8],
+    };
+
+    assert.equal(hasActiveHeaderQuickFilters(DEFAULT_HEADER_QUICK_FILTERS), false);
+    assert.equal(matchesHeaderQuickFilters(draw, DEFAULT_HEADER_QUICK_FILTERS), true);
+
+    const normalized = normalizeHeaderQuickFilters({
+      piEvenCounts: [3, 2, -1, 6, 2],
+      halvesLowCounts: [4, 4, 9],
+      culoriCounts: [0, 3, 5, 4],
+      ppCounts: [2],
+      piCounts: [2, 1],
+      ipCounts: [0],
+      iiCounts: [1],
+    });
+    assert.deepEqual(normalized, {
+      piEvenCounts: [2, 3],
+      halvesLowCounts: [4],
+      culoriCounts: [3, 4],
+      ppCounts: [2],
+      piCounts: [1, 2],
+      ipCounts: [0],
+      iiCounts: [1],
+    });
+    assert.equal(hasActiveHeaderQuickFilters(normalized), true);
+    assert.equal(matchesHeaderQuickFilters(draw, normalized), true);
+
+    // Individual mismatches
+    assert.equal(matchesHeaderQuickFilters(draw, { piEvenCounts: [3] }), false);
+    assert.equal(matchesHeaderQuickFilters(draw, { halvesLowCounts: [2, 3] }), false);
+    assert.equal(matchesHeaderQuickFilters(draw, { culoriCounts: [4] }), false);
+    assert.equal(matchesHeaderQuickFilters(draw, { ppCounts: [1] }), false);
+    assert.equal(matchesHeaderQuickFilters(draw, { piCounts: [3] }), false);
+    assert.equal(matchesHeaderQuickFilters(draw, { ipCounts: [1] }), false);
+    assert.equal(matchesHeaderQuickFilters(draw, { iiCounts: [2] }), false);
+
+    // Cross-category AND: selecting 2PP + 2PI requires BOTH PP=2 and PI=2
+    assert.equal(
+      matchesHeaderQuickFilters(draw, { ppCounts: [2], piCounts: [2] }),
+      true
+    );
+    assert.equal(
+      matchesHeaderQuickFilters(draw, { ppCounts: [2], piCounts: [1] }),
+      false
+    );
+
+    // Saved number preset equality checks headerFilters structurally
+    assert.equal(
+      areNumberListsEqual(
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        [],
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        { piEvenCounts: [3, 2], ppCounts: [2], piCounts: [2] },
+        { piEvenCounts: [2, 3], ppCounts: [2], piCounts: [2], iiCounts: [] }
+      ),
+      true
+    );
+    assert.equal(
+      areNumberListsEqual(
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        [],
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        { ppCounts: [2] },
+        { piCounts: [2] }
       ),
       false
     );

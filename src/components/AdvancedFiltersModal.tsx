@@ -14,6 +14,7 @@ import type {
   Draw,
   FilterOperator,
   FilterScope,
+  HeaderQuickFilters,
   SavedFilterPreset,
 } from '../types/eurojackpot';
 import {
@@ -25,6 +26,7 @@ import {
   matchesEuroLine1Diffs,
   matchesEuroLine2Diffs,
   matchesEuroSearchNumbers,
+  matchesHeaderQuickFilters,
   matchesMainLine1Diffs,
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
@@ -62,6 +64,7 @@ interface AdvancedFiltersModalProps {
   line3MatchMode?: SearchMatchMode;
   searchLine4?: string;
   line4MatchMode?: SearchMatchMode;
+  headerFilters?: HeaderQuickFilters;
   savedFilterPresets: SavedFilterPreset[];
   onSaveFilterPreset: (name: string, rules: AdvancedFilterRules) => void;
   onDeleteFilterPreset: (id: string) => void;
@@ -90,6 +93,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   line3MatchMode = 'all',
   searchLine4 = '',
   line4MatchMode = 'all',
+  headerFilters,
   savedFilterPresets,
   onSaveFilterPreset,
   onDeleteFilterPreset,
@@ -151,6 +155,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
       const matchEuroL2 = matchesEuroLine2Diffs(draw, searchEuroL2);
       const matchL3 = matchesMainLine3Diffs(draw, searchL3, line3MatchMode);
       const matchL4 = matchesMainLine4Digits(draw, searchL4, line4MatchMode);
+      const matchHeader = matchesHeaderQuickFilters(draw, headerFilters);
       return (
         matchYear &&
         matchNum &&
@@ -160,7 +165,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
         matchL2 &&
         matchEuroL2 &&
         matchL3 &&
-        matchL4
+        matchL4 &&
+        matchHeader
       );
     });
   }, [
@@ -181,6 +187,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     line3MatchMode,
     searchLine4,
     line4MatchMode,
+    headerFilters,
   ]);
 
   const liveMatchCount = useMemo(() => {

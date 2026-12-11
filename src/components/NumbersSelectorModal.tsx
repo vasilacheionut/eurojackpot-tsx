@@ -12,24 +12,30 @@ import {
 import type {
   AdvancedFilterRules,
   Draw,
+  HeaderQuickFilters,
+  ParityCategory,
   SavedNumberListPreset,
 } from '../types/eurojackpot';
 import {
   analyzeNumber,
   areNumberListsEqual,
+  DEFAULT_HEADER_QUICK_FILTERS,
   formatEuroSearchMatchModeLabel,
   formatPresetDefaultName,
   formatSearchMatchModeLabel,
   getDrawMetrics,
+  hasActiveHeaderQuickFilters,
   matchesAdvancedRules,
   matchesEuroLine1Diffs,
   matchesEuroLine2Diffs,
   matchesEuroSearchNumbers,
+  matchesHeaderQuickFilters,
   matchesMainLine1Diffs,
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
   matchesMainLine4Digits,
   matchesSearchNumbers,
+  normalizeHeaderQuickFilters,
   PARITY_META,
   parseDigitDiffs,
   parseEuroNumbers,
@@ -60,6 +66,7 @@ interface NumbersSelectorModalProps {
   initialLine3MatchMode: SearchMatchMode;
   initialSearchLine4: string;
   initialLine4MatchMode: SearchMatchMode;
+  initialHeaderFilters: HeaderQuickFilters;
   savedNumberPresets: SavedNumberListPreset[];
   onSaveNumberPreset: (
     name: string,
@@ -77,7 +84,8 @@ interface NumbersSelectorModalProps {
     overrideLine3Diffs?: number[],
     overrideLine3MatchMode?: SearchMatchMode,
     overrideLine4Digits?: number[],
-    overrideLine4MatchMode?: SearchMatchMode
+    overrideLine4MatchMode?: SearchMatchMode,
+    overrideHeaderFilters?: HeaderQuickFilters
   ) => void;
   onDeleteNumberPreset: (id: string) => void;
   onRenameNumberPreset: (id: string, name: string) => void;
@@ -97,7 +105,8 @@ interface NumbersSelectorModalProps {
     searchLine3: string,
     line3MatchMode: SearchMatchMode,
     searchLine4: string,
-    line4MatchMode: SearchMatchMode
+    line4MatchMode: SearchMatchMode,
+    headerFilters: HeaderQuickFilters
   ) => void;
 }
 
@@ -121,6 +130,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   initialLine3MatchMode,
   initialSearchLine4,
   initialLine4MatchMode,
+  initialHeaderFilters,
   savedNumberPresets,
   onSaveNumberPreset,
   onDeleteNumberPreset,
@@ -151,6 +161,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   const [draftLine4, setDraftLine4] = useState(initialSearchLine4);
   const [draftLine4MatchMode, setDraftLine4MatchMode] =
     useState<SearchMatchMode>(initialLine4MatchMode);
+  const [draftHeaderFilters, setDraftHeaderFilters] =
+    useState<HeaderQuickFilters>(() =>
+      normalizeHeaderQuickFilters(initialHeaderFilters)
+    );
 
   const [showSavedLists, setShowSavedLists] = useState(false);
   const [presetNameInput, setPresetNameInput] = useState('');
@@ -175,6 +189,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       setDraftLine3MatchMode(initialLine3MatchMode);
       setDraftLine4(initialSearchLine4);
       setDraftLine4MatchMode(initialLine4MatchMode);
+      setDraftHeaderFilters(normalizeHeaderQuickFilters(initialHeaderFilters));
       setShowSavedLists(savedNumberPresets.length > 0);
       setPresetNameInput('');
       setEditingPresetId(null);
@@ -198,6 +213,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     initialLine3MatchMode,
     initialSearchLine4,
     initialLine4MatchMode,
+    initialHeaderFilters,
     savedNumberPresets.length,
   ]);
 
@@ -239,7 +255,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         matchesMainLine2Diffs(draw, draftLine2Diffs, draftLine2MatchMode) &&
         matchesEuroLine2Diffs(draw, draftEuroLine2Diffs) &&
         matchesMainLine3Diffs(draw, draftLine3Diffs, draftLine3MatchMode) &&
-        matchesMainLine4Digits(draw, draftLine4Digits, draftLine4MatchMode)
+        matchesMainLine4Digits(draw, draftLine4Digits, draftLine4MatchMode) &&
+        matchesHeaderQuickFilters(draw, draftHeaderFilters)
     ).length;
   }, [
     isOpen,
@@ -259,6 +276,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftLine3MatchMode,
     draftLine4Digits,
     draftLine4MatchMode,
+    draftHeaderFilters,
   ]);
 
   const latestMainSet = useMemo(
@@ -299,14 +317,18 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     () => new Set(allDraws[0] ? getDrawMetrics(allDraws[0]).line3 : []),
     [allDraws]
   );
+  const latestMetrics = useMemo(
+    () => (allDraws[0] ? getDrawMetrics(allDraws[0]) : null),
+    [allDraws]
+  );
   const latestMainLine4Set = useMemo(() => {
-    const counts = allDraws[0] ? getDrawMetrics(allDraws[0]).digitCounts : [];
+    const counts = latestMetrics?.digitCounts ?? [];
     const present = new Set<number>();
     counts.forEach((cnt, digit) => {
       if (cnt > 0) present.add(digit);
     });
     return present;
-  }, [allDraws]);
+  }, [latestMetrics]);
 
   if (!isOpen) return null;
 
@@ -482,6 +504,19 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     handleDraftLine4Change(next.join(', '));
   };
 
+  const toggleHeaderCount = (
+    key: keyof HeaderQuickFilters,
+    value: number
+  ) => {
+    setDraftHeaderFilters((prev) => {
+      const cur = prev[key];
+      const next = cur.includes(value)
+        ? cur.filter((v) => v !== value)
+        : [...cur, value].sort((a, b) => a - b);
+      return { ...prev, [key]: next };
+    });
+  };
+
   const getMainMatchModeOptions = (
     count: number
   ): Array<{ id: SearchMatchMode; label: string }> =>
@@ -638,7 +673,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftLine2Diffs.length > 0 ||
     draftEuroLine2Diffs.length > 0 ||
     draftLine3Diffs.length > 0 ||
-    draftLine4Digits.length > 0;
+    draftLine4Digits.length > 0 ||
+    hasActiveHeaderQuickFilters(draftHeaderFilters);
 
   const defaultPresetNameHint = formatPresetDefaultName();
 
@@ -666,7 +702,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       draftLine3Diffs,
       effectiveDraftLine3Mode,
       draftLine4Digits,
-      effectiveDraftLine4Mode
+      effectiveDraftLine4Mode,
+      draftHeaderFilters
     );
     setPresetNameInput('');
     setShowSavedLists(true);
@@ -846,6 +883,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         presetL4.length === 5 && rawPresetL4Mode === 'min5'
                           ? 'all'
                           : rawPresetL4Mode;
+                      const presetHeader = normalizeHeaderQuickFilters(preset.headerFilters);
                       const isCurrent = areNumberListsEqual(
                         draftNums,
                         effectiveDraftMode,
@@ -876,7 +914,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         draftLine4Digits,
                         effectiveDraftLine4Mode,
                         presetL4,
-                        presetL4Mode
+                        presetL4Mode,
+                        draftHeaderFilters,
+                        presetHeader
                       );
                       const isEditing = editingPresetId === preset.id;
 
@@ -941,6 +981,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                   setDraftLine3MatchMode(presetL3Mode);
                                   setDraftLine4(presetL4.join(', '));
                                   setDraftLine4MatchMode(presetL4Mode);
+                                  setDraftHeaderFilters(presetHeader);
                                   flashPresetFeedback(`Încărcat: ${preset.name}`);
                                 }}
                                 title="Apasă pentru a încărca această listă de numere"
@@ -1015,6 +1056,33 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                             ? ` · ${formatSearchMatchModeLabel(presetL4Mode)}`
                                             : ''
                                         }`
+                                      : '',
+                                    presetHeader.piEvenCounts.length > 0
+                                      ? `P/I (${presetHeader.piEvenCounts
+                                          .map((p) => `${p}P·${5 - p}I`)
+                                          .join(', ')})`
+                                      : '',
+                                    presetHeader.halvesLowCounts.length > 0
+                                      ? `Jum. (${presetHeader.halvesLowCounts
+                                          .map((l) => `${l}/${5 - l}`)
+                                          .join(', ')})`
+                                      : '',
+                                    presetHeader.culoriCounts.length > 0
+                                      ? `Culori (${presetHeader.culoriCounts
+                                          .map((c) => `${c}/4`)
+                                          .join(', ')})`
+                                      : '',
+                                    presetHeader.ppCounts.length > 0
+                                      ? `PP (${presetHeader.ppCounts.join(', ')})`
+                                      : '',
+                                    presetHeader.piCounts.length > 0
+                                      ? `PI (${presetHeader.piCounts.join(', ')})`
+                                      : '',
+                                    presetHeader.ipCounts.length > 0
+                                      ? `IP (${presetHeader.ipCounts.join(', ')})`
+                                      : '',
+                                    presetHeader.iiCounts.length > 0
+                                      ? `II (${presetHeader.iiCounts.join(', ')})`
                                       : '',
                                   ]
                                     .filter(Boolean)
@@ -1980,6 +2048,253 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               </div>
             )}
           </section>
+          {/* Group 10: Paritate (P · I) & Jumătăți (1–25 : 26–50) */}
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-3">
+            {/* Paritate P · I */}
+            <div className="space-y-2">
+              <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+                <span className="min-w-0 flex-1 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                  Paritate (P · I){' '}
+                  {draftHeaderFilters.piEvenCounts.length > 0 && (
+                    <span className="font-mono-num text-sky-600 dark:text-sky-400 whitespace-nowrap">
+                      · {draftHeaderFilters.piEvenCounts.length} alese
+                    </span>
+                  )}
+                </span>
+                {draftHeaderFilters.piEvenCounts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraftHeaderFilters((prev) => ({ ...prev, piEvenCounts: [] }))
+                    }
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Resetează
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                {[0, 1, 2, 3, 4, 5].map((pCount) => {
+                  const active = draftHeaderFilters.piEvenCounts.includes(pCount);
+                  const isLatest = latestMetrics?.p === pCount;
+                  return (
+                    <button
+                      key={`pi-pat-${pCount}`}
+                      type="button"
+                      onClick={() => toggleHeaderCount('piEvenCounts', pCount)}
+                      aria-pressed={active}
+                      title={`Paritate ${pCount}P · ${5 - pCount}I${isLatest ? ' · Ultima extragere' : ''}`}
+                      className={`relative h-9 rounded-lg font-mono-num text-xs sm:text-[13px] font-bold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-sky-600 text-white ring-2 ring-amber-400'
+                          : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
+                      }`}
+                    >
+                      {pCount}P·{5 - pCount}I
+                      {isLatest && (
+                        <span
+                          className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-sky-400"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Jumătăți 1–25 : 26–50 */}
+            <div className="pt-2.5 border-t border-slate-200/80 dark:border-[#22304a] space-y-2">
+              <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+                <span className="min-w-0 flex-1 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                  Jumătăți (1–25 · 26–50){' '}
+                  {draftHeaderFilters.halvesLowCounts.length > 0 && (
+                    <span className="font-mono-num text-indigo-600 dark:text-indigo-400 whitespace-nowrap">
+                      · {draftHeaderFilters.halvesLowCounts.length} alese
+                    </span>
+                  )}
+                </span>
+                {draftHeaderFilters.halvesLowCounts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraftHeaderFilters((prev) => ({
+                        ...prev,
+                        halvesLowCounts: [],
+                      }))
+                    }
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Resetează
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                {[0, 1, 2, 3, 4, 5].map((lowCount) => {
+                  const active = draftHeaderFilters.halvesLowCounts.includes(lowCount);
+                  const isLatest = latestMetrics?.lowCount === lowCount;
+                  return (
+                    <button
+                      key={`halves-${lowCount}`}
+                      type="button"
+                      onClick={() => toggleHeaderCount('halvesLowCounts', lowCount)}
+                      aria-pressed={active}
+                      title={`Jumătăți 1–25:${lowCount} · 26–50:${5 - lowCount}${isLatest ? ' · Ultima extragere' : ''}`}
+                      className={`relative h-9 px-2 rounded-lg font-mono-num text-xs sm:text-[13px] font-bold transition-all whitespace-nowrap cursor-pointer ${
+                        active
+                          ? 'bg-indigo-600 text-white ring-2 ring-amber-400'
+                          : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
+                      }`}
+                    >
+                      1–25:{lowCount} · 26–50:{5 - lowCount}
+                      {isLatest && (
+                        <span
+                          className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-400"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* Group 11: Culori & Clase 2D (PP · PI · IP · II) */}
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-3">
+            {/* Culori X/4 */}
+            <div className="space-y-2">
+              <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+                <span className="min-w-0 flex-1 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                  Culori distincte (1–4){' '}
+                  {draftHeaderFilters.culoriCounts.length > 0 && (
+                    <span className="font-mono-num text-blue-600 dark:text-sky-400 whitespace-nowrap">
+                      · {draftHeaderFilters.culoriCounts.length} alese
+                    </span>
+                  )}
+                </span>
+                {draftHeaderFilters.culoriCounts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraftHeaderFilters((prev) => ({ ...prev, culoriCounts: [] }))
+                    }
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Resetează
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5">
+                {[1, 2, 3, 4].map((cVal) => {
+                  const active = draftHeaderFilters.culoriCounts.includes(cVal);
+                  const isLatest = latestMetrics?.culori === cVal;
+                  return (
+                    <button
+                      key={`culori-${cVal}`}
+                      type="button"
+                      onClick={() => toggleHeaderCount('culoriCounts', cVal)}
+                      aria-pressed={active}
+                      title={`Culori ${cVal}/4${isLatest ? ' · Ultima extragere' : ''}`}
+                      className={`relative h-9 rounded-lg font-mono-num text-xs sm:text-[13px] font-bold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-blue-600 text-white ring-2 ring-amber-400'
+                          : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
+                      }`}
+                    >
+                      {cVal}/4
+                      {isLatest && (
+                        <span
+                          className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-sky-400"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Individual Parity Classes: PP, PI, IP, II */}
+            {(
+              [
+                { cat: 'PP' as ParityCategory, key: 'ppCounts' as const, latestVal: latestMetrics?.pp },
+                { cat: 'PI' as ParityCategory, key: 'piCounts' as const, latestVal: latestMetrics?.pi },
+                { cat: 'IP' as ParityCategory, key: 'ipCounts' as const, latestVal: latestMetrics?.ip },
+                { cat: 'II' as ParityCategory, key: 'iiCounts' as const, latestVal: latestMetrics?.ii },
+              ] as const
+            ).map(({ cat, key, latestVal }) => {
+              const selectedArr = draftHeaderFilters[key];
+              const meta = PARITY_META[cat];
+              return (
+                <div
+                  key={`cat-grid-${cat}`}
+                  className="pt-2.5 border-t border-slate-200/80 dark:border-[#22304a] space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[13px]">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+                      <span
+                        className={`w-2.5 h-2.5 rounded-[2px] inline-block shrink-0 ${meta.dotBgClass}`}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {cat} ({meta.label})
+                      </span>
+                      {selectedArr.length > 0 && (
+                        <span className={`font-mono-num ${meta.textClass} whitespace-nowrap`}>
+                          · {selectedArr.map((v) => `${v}${cat}`).join(', ')}
+                        </span>
+                      )}
+                    </span>
+                    {selectedArr.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraftHeaderFilters((prev) => ({ ...prev, [key]: [] }))
+                        }
+                        className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Resetează
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {[0, 1, 2, 3, 4, 5].map((cnt) => {
+                      const active = selectedArr.includes(cnt);
+                      const isLatest = latestVal === cnt;
+                      return (
+                        <button
+                          key={`${cat}-${cnt}`}
+                          type="button"
+                          onClick={() => toggleHeaderCount(key, cnt)}
+                          aria-pressed={active}
+                          title={`${cnt}${cat} (${meta.label})${isLatest ? ' · Ultima extragere' : ''}`}
+                          className={`relative h-9 rounded-lg font-mono-num text-xs sm:text-[13px] font-bold transition-all cursor-pointer ${
+                            active
+                              ? `${meta.bgClass} ring-2 ring-amber-400`
+                              : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
+                          }`}
+                        >
+                          {cnt}
+                          {cat}
+                          {isLatest && (
+                            <span
+                              className={`absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full ${meta.dotBgClass}`}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
         </div>
 
         {/* Footer */}
@@ -2002,7 +2317,25 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               setDraftLine3MatchMode('all');
               setDraftLine4('');
               setDraftLine4MatchMode('all');
-              onApply('', 'all', '', 'all', '', 'all', '', 'all', '', 'all', '', '', 'all', '', 'all');
+              setDraftHeaderFilters(DEFAULT_HEADER_QUICK_FILTERS);
+              onApply(
+                '',
+                'all',
+                '',
+                'all',
+                '',
+                'all',
+                '',
+                'all',
+                '',
+                'all',
+                '',
+                '',
+                'all',
+                '',
+                'all',
+                DEFAULT_HEADER_QUICK_FILTERS
+              );
               onClose();
             }}
             className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] transition-colors cursor-pointer"
@@ -2027,7 +2360,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 draftLine3,
                 draftLine3MatchMode,
                 draftLine4,
-                draftLine4MatchMode
+                draftLine4MatchMode,
+                draftHeaderFilters
               );
               onClose();
             }}

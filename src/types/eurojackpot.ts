@@ -126,6 +126,16 @@ export interface SavedGeneratorPreset {
   config: GeneratorConfig;
 }
 
+export interface HeaderQuickFilters {
+  piEvenCounts: number[];
+  halvesLowCounts: number[];
+  culoriCounts: number[];
+  ppCounts: number[];
+  piCounts: number[];
+  ipCounts: number[];
+  iiCounts: number[];
+}
+
 export interface SavedNumberListPreset {
   id: string;
   name: string;
@@ -145,6 +155,7 @@ export interface SavedNumberListPreset {
   line3MatchMode?: SearchMatchMode;
   line4Digits?: number[];
   line4MatchMode?: SearchMatchMode;
+  headerFilters?: Partial<HeaderQuickFilters>;
 }
 
 export interface SavedFilterPreset {
