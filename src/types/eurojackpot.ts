@@ -172,7 +172,36 @@ export interface SavedGeneratorFilterPreset {
   config: GeneratorConfig;
 }
 
-export type TabId = 'extrageri' | 'generator' | 'matrice' | 'despre' | 'json';
+export interface Generator2Config {
+  count: number;
+  diverseSpread: boolean;
+  excludeLatest: boolean;
+  searchNumber: string;
+  searchMatchMode: SearchMatchMode;
+  searchEuro: string;
+  euroMatchMode: EuroSearchMatchMode;
+  searchLine1: string;
+  line1MatchMode: SearchMatchMode;
+  searchEuroLine1: string;
+  euroLine1MatchMode: EuroSearchMatchMode;
+  searchLine2: string;
+  line2MatchMode: SearchMatchMode;
+  searchEuroLine2: string;
+  searchLine3: string;
+  line3MatchMode: SearchMatchMode;
+  searchLine4: string;
+  line4MatchMode: SearchMatchMode;
+  headerFilters: HeaderQuickFilters;
+  advancedRules: AdvancedFilterRules;
+}
+
+export type TabId =
+  | 'extrageri'
+  | 'generator'
+  | 'generator2'
+  | 'matrice'
+  | 'despre'
+  | 'json';
 
 export type BacktestTier = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 

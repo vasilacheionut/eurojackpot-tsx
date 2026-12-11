@@ -10,10 +10,12 @@ import {
   ZoomIn,
   ZoomOut,
   Home,
+  Wand2,
 } from 'lucide-react';
 import type {
   AdvancedFilterRules,
   Draw,
+  Generator2Config,
   GeneratorConfig,
   HeaderQuickFilters,
   SavedFilterPreset,
@@ -27,6 +29,7 @@ import {
   DEFAULT_GENERATOR_CONFIG,
   formatPresetDefaultName,
   generateCombinations,
+  getActiveRuleEntries,
   hasActiveHeaderQuickFilters,
   normalizeAdvancedRules,
   normalizeGeneratorConfig,
@@ -40,6 +43,11 @@ import {
   type SearchMatchMode,
 } from './utils/eurojackpotMath';
 import {
+  DEFAULT_GENERATOR2_CONFIG,
+  generateCombinationsV2,
+  normalizeGenerator2Config,
+} from './utils/generator2Solver';
+import {
   loadSavedFilterPresets,
   loadSavedGeneratorFilterPresets,
   loadSavedNumberPresets,
@@ -51,6 +59,9 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 
 const GeneratorTab = React.lazy(() =>
   import('./components/GeneratorTab').then((m) => ({ default: m.GeneratorTab }))
+);
+const Generator2Tab = React.lazy(() =>
+  import('./components/Generator2Tab').then((m) => ({ default: m.Generator2Tab }))
 );
 const MatriceTab = React.lazy(() =>
   import('./components/MatriceTab').then((m) => ({ default: m.MatriceTab }))
@@ -77,6 +88,7 @@ const STORAGE_KEY_DRAWS_CUSTOM = 'ej_draws_custom_v14';
 const STORAGE_KEY_THEME = 'ej_theme_v14';
 const STORAGE_KEY_ZOOM = 'ej_zoom_v14';
 const STORAGE_KEY_GENERATOR = 'ej_generator_state_v14';
+const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
 const STORAGE_KEY_GENERATOR_FILTER_PRESETS = 'ej_generator_filter_presets_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
@@ -88,9 +100,15 @@ function parseDrawTimestamp(dateStr: string): number {
   return Date.UTC(yyyy, mm - 1, dd);
 }
 
-const NAV_ITEMS: Array<{ id: TabId; label: string; Icon: React.FC<{ className?: string }> }> = [
+const NAV_ITEMS: Array<{
+  id: TabId;
+  label: string;
+  mobileLabel?: string;
+  Icon: React.FC<{ className?: string }>;
+}> = [
   { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
   { id: 'generator', label: 'Generator', Icon: Sparkles },
+  { id: 'generator2', label: 'Generator 2', mobileLabel: 'Gen 2', Icon: Wand2 },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'despre', label: 'Despre', Icon: BookOpen },
   { id: 'json', label: 'JSON', Icon: Database },
@@ -155,8 +173,8 @@ export default function App() {
     handleResetFilters,
   } = useExtrageriFilters(allDraws);
 
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [isNumbersModalOpen, setIsNumbersModalOpen] = useState(false);
+  const [filterModalTarget, setFilterModalTarget] = useState<'extrageri' | 'generator2' | null>(null);
+  const [numbersModalTarget, setNumbersModalTarget] = useState<'extrageri' | 'generator2' | null>(null);
 
   const [savedNumberPresets, setSavedNumberPresets] = useState<SavedNumberListPreset[]>(
     () => loadSavedNumberPresets(STORAGE_KEY_NUMBER_PRESETS)
@@ -179,6 +197,20 @@ export default function App() {
   const [generatedCombos, setGeneratedCombos] = useState<Draw[]>([]);
   const [lockedCombos, setLockedCombos] = useState<Record<number, Draw>>({});
   const [genStatusMessage, setGenStatusMessage] = useState('');
+
+  const [generator2Config, setGenerator2Config] = useState<Generator2Config>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_GENERATOR2) || '{}');
+      return normalizeGenerator2Config(saved);
+    } catch {
+      return DEFAULT_GENERATOR2_CONFIG;
+    }
+  });
+  const [generatedCombos2, setGeneratedCombos2] = useState<Draw[]>([]);
+  const [lockedCombos2, setLockedCombos2] = useState<Record<number, Draw>>({});
+  const [gen2StatusMessage, setGen2StatusMessage] = useState('');
+  const [gen2Impossible, setGen2Impossible] = useState(false);
+  const [gen2UnfilledCount, setGen2UnfilledCount] = useState(0);
 
   // Sync theme on <html> and meta theme-color
   useEffect(() => {
@@ -249,7 +281,7 @@ export default function App() {
     };
   }, [zoomOn]);
 
-  // Persist generator config
+  // Persist generator configs
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY_GENERATOR, JSON.stringify(generatorConfig));
@@ -257,6 +289,14 @@ export default function App() {
       // ignore
     }
   }, [generatorConfig]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_GENERATOR2, JSON.stringify(generator2Config));
+    } catch {
+      // ignore
+    }
+  }, [generator2Config]);
 
   useEffect(() => {
     try {
@@ -519,6 +559,135 @@ export default function App() {
     []
   );
 
+  const runGenerator2WithDraws = useCallback(
+    (cfg: Generator2Config, drawsData: Draw[], lockedMap?: Record<number, Draw>) => {
+      const { combos, impossible, unfilledCount } = generateCombinationsV2(
+        cfg,
+        drawsData,
+        lockedMap
+      );
+      setGeneratedCombos2(combos);
+      setGen2Impossible(impossible);
+      setGen2UnfilledCount(unfilledCount);
+      setGen2StatusMessage(
+        `${combos.length} variante · Fără duplicate din istoric · Reguli respectate strict`
+      );
+    },
+    []
+  );
+
+  const handleChangeGenerator2Config = useCallback((next: Generator2Config) => {
+    setGenerator2Config(next);
+    setLockedCombos2((prev) => {
+      const pruned: Record<number, Draw> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        const idx = Number(k);
+        if (idx < next.count) pruned[idx] = v;
+      }
+      return pruned;
+    });
+  }, []);
+
+  const handleToggleLock2 = useCallback(
+    (index: number) => {
+      setLockedCombos2((prev) => {
+        const next = { ...prev };
+        if (next[index]) {
+          delete next[index];
+        } else if (generatedCombos2[index]) {
+          next[index] = generatedCombos2[index];
+        }
+        return next;
+      });
+    },
+    [generatedCombos2]
+  );
+
+  const handleRegenerateOne2 = useCallback(
+    (index: number) => {
+      if (lockedCombos2[index]) return;
+      const keepMap: Record<number, Draw> = {};
+      generatedCombos2.forEach((combo, idx) => {
+        if (idx !== index) keepMap[idx] = combo;
+      });
+      runGenerator2WithDraws(generator2Config, allDraws, keepMap);
+    },
+    [lockedCombos2, generatedCombos2, generator2Config, allDraws, runGenerator2WithDraws]
+  );
+
+  const hasActiveExtrageriFilters = useMemo(
+    () =>
+      searchNumber.trim() !== '' ||
+      searchEuro.trim() !== '' ||
+      searchLine1.trim() !== '' ||
+      searchEuroLine1.trim() !== '' ||
+      searchLine2.trim() !== '' ||
+      searchEuroLine2.trim() !== '' ||
+      searchLine3.trim() !== '' ||
+      searchLine4.trim() !== '' ||
+      hasActiveHeaderQuickFilters(headerFilters) ||
+      getActiveRuleEntries(advancedRules).length > 0,
+    [
+      searchNumber,
+      searchEuro,
+      searchLine1,
+      searchEuroLine1,
+      searchLine2,
+      searchEuroLine2,
+      searchLine3,
+      searchLine4,
+      headerFilters,
+      advancedRules,
+    ]
+  );
+
+  const handleImportExtrageriToGen2 = useCallback(() => {
+    const nextCfg: Generator2Config = normalizeGenerator2Config({
+      ...generator2Config,
+      searchNumber,
+      searchMatchMode,
+      searchEuro,
+      euroMatchMode,
+      searchLine1,
+      line1MatchMode,
+      searchEuroLine1,
+      euroLine1MatchMode,
+      searchLine2,
+      line2MatchMode,
+      searchEuroLine2,
+      searchLine3,
+      line3MatchMode,
+      searchLine4,
+      line4MatchMode,
+      headerFilters,
+      advancedRules,
+    });
+    setGenerator2Config(nextCfg);
+    setLockedCombos2({});
+    runGenerator2WithDraws(nextCfg, allDraws);
+  }, [
+    generator2Config,
+    searchNumber,
+    searchMatchMode,
+    searchEuro,
+    euroMatchMode,
+    searchLine1,
+    line1MatchMode,
+    searchEuroLine1,
+    euroLine1MatchMode,
+    searchLine2,
+    line2MatchMode,
+    searchEuroLine2,
+    searchLine3,
+    line3MatchMode,
+    searchLine4,
+    line4MatchMode,
+    headerFilters,
+    advancedRules,
+    allDraws,
+    runGenerator2WithDraws,
+  ]);
+
   const handleChangeGeneratorConfig = useCallback((next: GeneratorConfig) => {
     setGeneratorConfig(next);
     setLockedCombos((prev) => {
@@ -575,6 +744,7 @@ export default function App() {
                   `Bază personalizată local (${draws.length} extrageri salvate offline)`
                 );
                 runGeneratorWithDraws(generatorConfig, draws);
+                runGenerator2WithDraws(generator2Config, draws);
                 return;
               }
             }
@@ -602,6 +772,7 @@ export default function App() {
           // ignore quota error
         }
         runGeneratorWithDraws(generatorConfig, draws);
+        runGenerator2WithDraws(generator2Config, draws);
       } catch (err) {
         try {
           const cached = localStorage.getItem(STORAGE_KEY_DRAWS);
@@ -612,6 +783,7 @@ export default function App() {
               `Mod offline: încărcat din localStorage (${draws.length} extrageri)`
             );
             runGeneratorWithDraws(generatorConfig, draws);
+            runGenerator2WithDraws(generator2Config, draws);
           } else {
             setSourceLabel('Eroare la încărcarea draws.json.');
             if (forceNetwork) throw err;
@@ -636,8 +808,10 @@ export default function App() {
     return Array.from(new Set(allDraws.map((d) => d.year))).sort((a, b) => b - a);
   }, [allDraws]);
 
-  const handleOpenNumbersModal = useCallback(() => setIsNumbersModalOpen(true), []);
-  const handleOpenAdvancedModal = useCallback(() => setIsFilterModalOpen(true), []);
+  const handleOpenNumbersModal = useCallback(() => setNumbersModalTarget('extrageri'), []);
+  const handleOpenAdvancedModal = useCallback(() => setFilterModalTarget('extrageri'), []);
+  const handleOpenGen2NumbersModal = useCallback(() => setNumbersModalTarget('generator2'), []);
+  const handleOpenGen2AdvancedModal = useCallback(() => setFilterModalTarget('generator2'), []);
   const handleRemoveAdvancedRule = useCallback(
     (key: keyof AdvancedFilterRules) =>
       setAdvancedRules((prev) => ({
@@ -729,6 +903,7 @@ export default function App() {
       // ignore
     }
     runGeneratorWithDraws(generatorConfig, draws);
+    runGenerator2WithDraws(generator2Config, draws);
   };
 
   const handleAddDraw = (draw: Draw) => {
@@ -746,6 +921,7 @@ export default function App() {
       // ignore
     }
     runGeneratorWithDraws(generatorConfig, nextDraws, lockedCombos);
+    runGenerator2WithDraws(generator2Config, nextDraws, lockedCombos2);
   };
 
   const handleSelectYearFromJson = (year: string) => {
@@ -908,6 +1084,30 @@ export default function App() {
           </Suspense>
         )}
 
+        {activeTab === 'generator2' && (
+          <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
+            <Generator2Tab
+              allDraws={allDraws}
+              config={generator2Config}
+              generatedCombos={generatedCombos2}
+              lockedIndices={lockedCombos2}
+              statusMessage={gen2StatusMessage}
+              isImpossible={gen2Impossible}
+              unfilledCount={gen2UnfilledCount}
+              hasActiveExtrageriFilters={hasActiveExtrageriFilters}
+              onChangeConfig={handleChangeGenerator2Config}
+              onOpenNumbersModal={handleOpenGen2NumbersModal}
+              onOpenAdvancedModal={handleOpenGen2AdvancedModal}
+              onImportFromExtrageri={handleImportExtrageriToGen2}
+              onGenerate={() =>
+                runGenerator2WithDraws(generator2Config, allDraws, lockedCombos2)
+              }
+              onToggleLock={handleToggleLock2}
+              onRegenerateOne={handleRegenerateOne2}
+            />
+          </Suspense>
+        )}
+
         {activeTab === 'matrice' && (
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
             <MatriceTab
@@ -946,90 +1146,293 @@ export default function App() {
       {/* Mobile Bottom Tab Bar (Thumb Zone) */}
       <nav
         aria-label="Meniu mobil"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none grid grid-cols-6 items-center"
       >
-        {NAV_ITEMS.map(({ id, label, Icon }) => {
+        {NAV_ITEMS.map(({ id, label, mobileLabel, Icon }) => {
           const isActive = activeTab === id;
           return (
             <button
               key={id}
               type="button"
               onClick={() => handleTabChange(id)}
-              className={`min-h-[50px] flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[50px] flex flex-col items-center justify-center gap-0.5 text-[11px] min-[375px]:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'text-blue-600 dark:text-sky-400'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              <Icon className="w-[22px] h-[22px]" />
-              <span>{label}</span>
+              <Icon className="w-[21px] h-[21px]" />
+              <span>{mobileLabel ?? label}</span>
             </button>
           );
         })}
       </nav>
 
-      {isFilterModalOpen && (
+      {filterModalTarget !== null && (
         <Suspense fallback={null}>
           <AdvancedFiltersModal
-            isOpen={isFilterModalOpen}
-            initialRules={advancedRules}
+            isOpen={filterModalTarget !== null}
+            initialRules={
+              filterModalTarget === 'generator2'
+                ? generator2Config.advancedRules
+                : advancedRules
+            }
             allDraws={allDraws}
-            selectedYear={selectedYear}
-            searchNumber={searchNumber}
-            searchMatchMode={searchMatchMode}
-            searchEuro={searchEuro}
-            euroMatchMode={euroMatchMode}
-            searchLine1={searchLine1}
-            line1MatchMode={line1MatchMode}
-            searchEuroLine1={searchEuroLine1}
-            euroLine1MatchMode={euroLine1MatchMode}
-            searchLine2={searchLine2}
-            line2MatchMode={line2MatchMode}
-            searchEuroLine2={searchEuroLine2}
-            searchLine3={searchLine3}
-            line3MatchMode={line3MatchMode}
-            searchLine4={searchLine4}
-            line4MatchMode={line4MatchMode}
-            headerFilters={headerFilters}
+            selectedYear={filterModalTarget === 'generator2' ? 'all' : selectedYear}
+            searchNumber={
+              filterModalTarget === 'generator2'
+                ? generator2Config.searchNumber
+                : searchNumber
+            }
+            searchMatchMode={
+              filterModalTarget === 'generator2'
+                ? generator2Config.searchMatchMode
+                : searchMatchMode
+            }
+            searchEuro={
+              filterModalTarget === 'generator2'
+                ? generator2Config.searchEuro
+                : searchEuro
+            }
+            euroMatchMode={
+              filterModalTarget === 'generator2'
+                ? generator2Config.euroMatchMode
+                : euroMatchMode
+            }
+            searchLine1={
+              filterModalTarget === 'generator2'
+                ? generator2Config.searchLine1
+                : searchLine1
+            }
+            line1MatchMode={
+              filterModalTarget === 'generator2'
+                ? generator2Config.line1MatchMode
+                : line1MatchMode
+            }
+            searchEuroLine1={
+              filterModalTarget === 'generator2'
+                ? generator2Config.searchEuroLine1
+                : searchEuroLine1
+            }
+            euroLine1MatchMode={
+              filterModalTarget === 'generator2'
+                ? generator2Config.euroLine1MatchMode
+                : euroLine1MatchMode
+            }
+            searchLine2={
+              filterModalTarget === 'generator2'
+                ? generator2Config.searchLine2
+                : searchLine2
+            }
+            line2MatchMode={
+              filterModalTarget === 'generator2'
+                ? generator2Config.line2MatchMode
+                : line2MatchMode
+            }
+            searchEuroLine2={
+              filterModalTarget === 'generator2'
+                ? generator2Config.searchEuroLine2
+                : searchEuroLine2
+            }
+            searchLine3={
+              filterModalTarget === 'generator2'
+                ? generator2Config.searchLine3
+                : searchLine3
+            }
+            line3MatchMode={
+              filterModalTarget === 'generator2'
+                ? generator2Config.line3MatchMode
+                : line3MatchMode
+            }
+            searchLine4={
+              filterModalTarget === 'generator2'
+                ? generator2Config.searchLine4
+                : searchLine4
+            }
+            line4MatchMode={
+              filterModalTarget === 'generator2'
+                ? generator2Config.line4MatchMode
+                : line4MatchMode
+            }
+            headerFilters={
+              filterModalTarget === 'generator2'
+                ? generator2Config.headerFilters
+                : headerFilters
+            }
             savedFilterPresets={savedFilterPresets}
             onSaveFilterPreset={handleSaveFilterPreset}
             onDeleteFilterPreset={handleDeleteFilterPreset}
             onRenameFilterPreset={handleRenameFilterPreset}
-            onClose={() => setIsFilterModalOpen(false)}
-            onApply={(rules) => setAdvancedRules(rules)}
+            onClose={() => setFilterModalTarget(null)}
+            onApply={(rules) => {
+              if (filterModalTarget === 'generator2') {
+                handleChangeGenerator2Config({
+                  ...generator2Config,
+                  advancedRules: rules,
+                });
+              } else {
+                setAdvancedRules(rules);
+              }
+            }}
           />
         </Suspense>
       )}
 
-      {isNumbersModalOpen && (
+      {numbersModalTarget !== null && (
         <Suspense fallback={null}>
           <NumbersSelectorModal
-            isOpen={isNumbersModalOpen}
+            isOpen={numbersModalTarget !== null}
             allDraws={allDraws}
-            selectedYear={selectedYear}
-            advancedRules={advancedRules}
-            initialSearchNumber={searchNumber}
-            initialSearchMatchMode={searchMatchMode}
-            initialSearchEuro={searchEuro}
-            initialEuroMatchMode={euroMatchMode}
-            initialSearchLine1={searchLine1}
-            initialLine1MatchMode={line1MatchMode}
-            initialSearchEuroLine1={searchEuroLine1}
-            initialEuroLine1MatchMode={euroLine1MatchMode}
-            initialSearchLine2={searchLine2}
-            initialLine2MatchMode={line2MatchMode}
-            initialSearchEuroLine2={searchEuroLine2}
-            initialSearchLine3={searchLine3}
-            initialLine3MatchMode={line3MatchMode}
-            initialSearchLine4={searchLine4}
-            initialLine4MatchMode={line4MatchMode}
-            initialHeaderFilters={headerFilters}
+            selectedYear={numbersModalTarget === 'generator2' ? 'all' : selectedYear}
+            advancedRules={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.advancedRules
+                : advancedRules
+            }
+            initialSearchNumber={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.searchNumber
+                : searchNumber
+            }
+            initialSearchMatchMode={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.searchMatchMode
+                : searchMatchMode
+            }
+            initialSearchEuro={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.searchEuro
+                : searchEuro
+            }
+            initialEuroMatchMode={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.euroMatchMode
+                : euroMatchMode
+            }
+            initialSearchLine1={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.searchLine1
+                : searchLine1
+            }
+            initialLine1MatchMode={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.line1MatchMode
+                : line1MatchMode
+            }
+            initialSearchEuroLine1={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.searchEuroLine1
+                : searchEuroLine1
+            }
+            initialEuroLine1MatchMode={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.euroLine1MatchMode
+                : euroLine1MatchMode
+            }
+            initialSearchLine2={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.searchLine2
+                : searchLine2
+            }
+            initialLine2MatchMode={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.line2MatchMode
+                : line2MatchMode
+            }
+            initialSearchEuroLine2={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.searchEuroLine2
+                : searchEuroLine2
+            }
+            initialSearchLine3={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.searchLine3
+                : searchLine3
+            }
+            initialLine3MatchMode={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.line3MatchMode
+                : line3MatchMode
+            }
+            initialSearchLine4={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.searchLine4
+                : searchLine4
+            }
+            initialLine4MatchMode={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.line4MatchMode
+                : line4MatchMode
+            }
+            initialHeaderFilters={
+              numbersModalTarget === 'generator2'
+                ? generator2Config.headerFilters
+                : headerFilters
+            }
             savedNumberPresets={savedNumberPresets}
             onSaveNumberPreset={handleSaveNumberPreset}
             onDeleteNumberPreset={handleDeleteNumberPreset}
             onRenameNumberPreset={handleRenameNumberPreset}
-            onClose={() => setIsNumbersModalOpen(false)}
-            onApply={handleApplyNumbersSelection}
+            onClose={() => setNumbersModalTarget(null)}
+            onApply={(
+              nextNum,
+              nextNumMode,
+              nextEuro,
+              nextEuroMode,
+              nextL1,
+              nextL1Mode,
+              nextEuroL1,
+              nextEuroL1Mode,
+              nextL2,
+              nextL2Mode,
+              nextEuroL2,
+              nextL3,
+              nextL3Mode,
+              nextL4,
+              nextL4Mode,
+              nextHeader
+            ) => {
+              if (numbersModalTarget === 'generator2') {
+                handleChangeGenerator2Config({
+                  ...generator2Config,
+                  searchNumber: nextNum,
+                  searchMatchMode: nextNumMode,
+                  searchEuro: nextEuro,
+                  euroMatchMode: nextEuroMode,
+                  searchLine1: nextL1,
+                  line1MatchMode: nextL1Mode,
+                  searchEuroLine1: nextEuroL1,
+                  euroLine1MatchMode: nextEuroL1Mode,
+                  searchLine2: nextL2,
+                  line2MatchMode: nextL2Mode,
+                  searchEuroLine2: nextEuroL2,
+                  searchLine3: nextL3,
+                  line3MatchMode: nextL3Mode,
+                  searchLine4: nextL4,
+                  line4MatchMode: nextL4Mode,
+                  headerFilters: nextHeader,
+                });
+              } else {
+                handleApplyNumbersSelection(
+                  nextNum,
+                  nextNumMode,
+                  nextEuro,
+                  nextEuroMode,
+                  nextL1,
+                  nextL1Mode,
+                  nextEuroL1,
+                  nextEuroL1Mode,
+                  nextL2,
+                  nextL2Mode,
+                  nextEuroL2,
+                  nextL3,
+                  nextL3Mode,
+                  nextL4,
+                  nextL4Mode,
+                  nextHeader
+                );
+              }
+            }}
           />
         </Suspense>
       )}

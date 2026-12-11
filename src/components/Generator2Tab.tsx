@@ -1,0 +1,576 @@
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowDownToLine,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Download,
+  Lock,
+  RefreshCw,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  Unlock,
+  Wand2,
+  X,
+} from 'lucide-react';
+import type { Draw, Generator2Config } from '../types/eurojackpot';
+import {
+  analyzeGeneratedBatch,
+  getActiveRuleEntries,
+  hasActiveHeaderQuickFilters,
+  parseDigitDiffs,
+  parseEuroNumbers,
+  parseLine2EuroDiffs,
+  parseLine2MainDiffs,
+  parsePoolNumbers,
+} from '../utils/eurojackpotMath';
+import {
+  countGenerator2HistoricalMatches,
+  DEFAULT_GENERATOR2_CONFIG,
+  getGenerator2ActiveChips,
+  isGenerator2Modified,
+  summarizeGenerator2Config,
+} from '../utils/generator2Solver';
+import { DrawCard } from './DrawCard';
+
+interface Generator2TabProps {
+  allDraws: Draw[];
+  config: Generator2Config;
+  generatedCombos: Draw[];
+  lockedIndices: Record<number, Draw>;
+  statusMessage: string;
+  isImpossible: boolean;
+  unfilledCount: number;
+  hasActiveExtrageriFilters: boolean;
+  onChangeConfig: (next: Generator2Config) => void;
+  onOpenNumbersModal: () => void;
+  onOpenAdvancedModal: () => void;
+  onImportFromExtrageri: () => void;
+  onGenerate: () => void;
+  onToggleLock: (index: number) => void;
+  onRegenerateOne: (index: number) => void;
+}
+
+export const Generator2Tab: React.FC<Generator2TabProps> = ({
+  allDraws,
+  config,
+  generatedCombos,
+  lockedIndices,
+  statusMessage,
+  isImpossible,
+  unfilledCount,
+  hasActiveExtrageriFilters,
+  onChangeConfig,
+  onOpenNumbersModal,
+  onOpenAdvancedModal,
+  onImportFromExtrageri,
+  onGenerate,
+  onToggleLock,
+  onRegenerateOne,
+}) => {
+  const [copied, setCopied] = useState(false);
+  const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [importFeedback, setImportFeedback] = useState(false);
+
+  const historicalMatches = useMemo(
+    () => countGenerator2HistoricalMatches(config, allDraws),
+    [config, allDraws]
+  );
+
+  const historicalPercent =
+    allDraws.length > 0
+      ? ((historicalMatches / allDraws.length) * 100).toFixed(1)
+      : '0.0';
+
+  const batchSummary = useMemo(
+    () => analyzeGeneratedBatch(generatedCombos, allDraws),
+    [generatedCombos, allDraws]
+  );
+
+  const activeChips = useMemo(
+    () => getGenerator2ActiveChips(config),
+    [config]
+  );
+
+  const advancedActiveCount = useMemo(
+    () => getActiveRuleEntries(config.advancedRules).length,
+    [config.advancedRules]
+  );
+
+  const selectorActiveCount = useMemo(() => {
+    let count = 0;
+    if (parsePoolNumbers(config.searchNumber).length > 0) count++;
+    if (parseEuroNumbers(config.searchEuro).length > 0) count++;
+    if (parseDigitDiffs(config.searchLine1).length > 0) count++;
+    if (parseDigitDiffs(config.searchEuroLine1).length > 0) count++;
+    if (parseLine2MainDiffs(config.searchLine2).length > 0) count++;
+    if (parseLine2EuroDiffs(config.searchEuroLine2).length > 0) count++;
+    if (parseDigitDiffs(config.searchLine3).length > 0) count++;
+    if (parseDigitDiffs(config.searchLine4).length > 0) count++;
+    if (hasActiveHeaderQuickFilters(config.headerFilters)) {
+      const hf = config.headerFilters;
+      if (hf.piEvenCounts.length > 0) count++;
+      if (hf.halvesLowCounts.length > 0) count++;
+      if (hf.culoriCounts.length > 0) count++;
+      if (hf.ppCounts.length > 0) count++;
+      if (hf.piCounts.length > 0) count++;
+      if (hf.ipCounts.length > 0) count++;
+      if (hf.iiCounts.length > 0) count++;
+    }
+    return count;
+  }, [config]);
+
+  const isModified = useMemo(() => isGenerator2Modified(config), [config]);
+  const showConfirmReset = confirmResetOpen && isModified;
+  const lockedCount = Object.keys(lockedIndices).length;
+
+  const formatCombosText = () =>
+    generatedCombos
+      .map(
+        (c) =>
+          `${c.date}: ${c.mainNumbers.join(' - ')} + Euro ${c.euroNumbers.join(' - ')}`
+      )
+      .join('\n');
+
+  const handleCopy = async () => {
+    if (!generatedCombos.length) return;
+    try {
+      await navigator.clipboard.writeText(formatCombosText());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
+  const handleExportTxt = () => {
+    if (!generatedCombos.length) return;
+    const blob = new Blob([formatCombosText()], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `eurojackpot-generator2-${new Date().toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportClick = () => {
+    onImportFromExtrageri();
+    setImportFeedback(true);
+    setTimeout(() => setImportFeedback(false), 1800);
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-5 items-start">
+      {/* Left Column: Extrageri-style Filter & Selection Controls for Generator 2 */}
+      <div
+        className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs ${
+          isControlsCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-2' : 'p-3.5 sm:p-4 space-y-3'
+        }`}
+      >
+        {/* Header: Tipar istoric + Reset + Collapse */}
+        <div className="flex items-center justify-between gap-2 flex-nowrap">
+          <div className="min-w-0 flex items-center gap-1 truncate text-xs min-[350px]:text-[13px] sm:text-sm">
+            <span className="text-slate-500 dark:text-slate-400 font-semibold whitespace-nowrap">
+              Tipar istoric:
+            </span>
+            <span
+              className={`tabular-nums font-bold whitespace-nowrap ${
+                isImpossible || historicalMatches === 0
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-emerald-700 dark:text-emerald-400'
+              }`}
+            >
+              {allDraws.length > 0
+                ? `${historicalMatches}/${allDraws.length} (${historicalPercent}%)`
+                : '—'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              disabled={!isModified}
+              onClick={() => setConfirmResetOpen((v) => !v)}
+              aria-expanded={showConfirmReset}
+              title={
+                isModified
+                  ? 'Resetează toate regulile la Oricare (libere)'
+                  : 'Toate regulile sunt deja libere'
+              }
+              className={`min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                isModified
+                  ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              <RotateCcw className="w-4 h-4 shrink-0" />
+              <span>Reset</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsControlsCollapsed((v) => !v)}
+              aria-expanded={!isControlsCollapsed}
+              aria-label={
+                isControlsCollapsed
+                  ? 'Extinde panoul Generator 2'
+                  : 'Pliază panoul Generator 2'
+              }
+              title={isControlsCollapsed ? 'Extinde panoul' : 'Pliază panoul'}
+              className="min-h-[34px] min-w-[34px] px-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              {isControlsCollapsed ? (
+                <ChevronDown className="w-[18px] h-[18px] shrink-0" />
+              ) : (
+                <ChevronUp className="w-[18px] h-[18px] shrink-0" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Inline Reset Confirmation */}
+        {showConfirmReset && (
+          <div
+            role="alertdialog"
+            aria-label="Confirmare resetare reguli Generator 2"
+            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/25 text-[13px]"
+          >
+            <span className="font-medium text-amber-800 dark:text-amber-200">
+              Eliberezi toate regulile (Oricare)?
+            </span>
+            <div className="flex items-center gap-1.5 ml-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => setConfirmResetOpen(false)}
+                className="min-h-[34px] px-3 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Nu
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmResetOpen(false);
+                  onChangeConfig({
+                    ...DEFAULT_GENERATOR2_CONFIG,
+                    count: config.count,
+                  });
+                }}
+                className="min-h-[34px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Da, resetează
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Collapsed 1-line Summary */}
+        {isControlsCollapsed && (
+          <button
+            type="button"
+            onClick={() => setIsControlsCollapsed(false)}
+            className="w-full text-left text-[13px] font-mono-num text-sky-700 dark:text-sky-400 hover:underline truncate cursor-pointer"
+          >
+            Activ: {summarizeGenerator2Config(config)}
+          </button>
+        )}
+
+        {/* Expanded Controls */}
+        {!isControlsCollapsed && (
+          <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-[#22304a]">
+            {/* Row 1: Variant count + Import from Extrageri */}
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="Număr de variante Generator 2"
+                value={config.count}
+                onChange={(e) =>
+                  onChangeConfig({ ...config, count: Number(e.target.value) })
+                }
+                className="min-w-[125px] flex-1 min-h-[44px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              >
+                <option value={1}>1 variantă</option>
+                <option value={3}>3 variante</option>
+                <option value={5}>5 variante</option>
+                <option value={10}>10 variante</option>
+                <option value={15}>15 variante</option>
+                <option value={20}>20 variante</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={handleImportClick}
+                disabled={!hasActiveExtrageriFilters && !importFeedback}
+                title={
+                  hasActiveExtrageriFilters
+                    ? 'Importă în Generator 2 toate filtrele și selecțiile active din tab-ul Extrageri'
+                    : 'Nu există filtre active în tab-ul Extrageri'
+                }
+                className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                  importFeedback
+                    ? 'border-emerald-500/50 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                {importFeedback ? (
+                  <>
+                    <Check className="w-4 h-4 shrink-0" />
+                    <span>Preluat</span>
+                  </>
+                ) : (
+                  <>
+                    <ArrowDownToLine className="w-4 h-4 shrink-0" />
+                    <span>Preia din Extrageri</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Row 2: Two Exact Extrageri Modals (Filtre + Liste numere salvate & Selecție) */}
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={onOpenAdvancedModal}
+                className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+                  advancedActiveCount > 0
+                    ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                <span>
+                  {advancedActiveCount > 0
+                    ? `Filtre (${advancedActiveCount})`
+                    : 'Filtre'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenNumbersModal}
+                className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+                  selectorActiveCount > 0
+                    ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
+                }`}
+              >
+                <Wand2 className="w-4 h-4 shrink-0" />
+                <span className="truncate">
+                  {selectorActiveCount > 0
+                    ? `Liste & Selecție (${selectorActiveCount})`
+                    : 'Liste & Selecție'}
+                </span>
+              </button>
+            </div>
+
+            {/* Row 3: Quick Solver Options */}
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 pt-0.5">
+              <label className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={config.excludeLatest}
+                  onChange={(e) =>
+                    onChangeConfig({ ...config, excludeLatest: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
+                />
+                <span className="truncate">Fără ultima extragere</span>
+              </label>
+
+              <label className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={config.diverseSpread}
+                  onChange={(e) =>
+                    onChangeConfig({ ...config, diverseSpread: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
+                />
+                <span className="truncate">Diversitate maximă</span>
+              </label>
+            </div>
+
+            {/* Row 4: Singular / Combined Active Rules Chips */}
+            <div className="pt-2 border-t border-slate-100 dark:border-[#22304a]">
+              {activeChips.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {activeChips.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => onChangeConfig(chip.clear(config))}
+                      title="Elimină această regulă singulară"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>{chip.label}</span>
+                      <X className="w-3.5 h-3.5 opacity-75" />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                  Toate regulile sunt libere (<strong className="text-slate-700 dark:text-slate-200">Oricare</strong>). Alege o singură regulă sau combină oricâte din <em>Filtre</em> sau <em>Liste & Selecție</em>.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Primary Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+          <button
+            type="button"
+            onClick={onGenerate}
+            className="min-h-[44px] flex-1 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Sparkles className="w-[18px] h-[18px] shrink-0" />
+            <span>
+              {lockedCount > 0
+                ? `Regenerează (${config.count - lockedCount} libere)`
+                : 'Generează'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            disabled={generatedCombos.length === 0}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {copied ? (
+              <>
+                <Check className="w-[18px] h-[18px] text-emerald-500 shrink-0" />
+                <span>Copiat</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-[18px] h-[18px] shrink-0" />
+                <span>Copiază</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {(isImpossible || unfilledCount > 0) && (
+          <div
+            role="status"
+            className="rounded-xl border border-amber-500/35 bg-amber-50 dark:bg-amber-950/35 px-3 py-2 text-[13px] text-amber-800 dark:text-amber-200 flex items-start gap-2"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              {isImpossible
+                ? 'Combinația de reguli este matematic imposibilă (0 variante valide). Elimină una dintre reguli.'
+                : `S-au putut construi strict doar ${generatedCombos.length} din ${config.count} variante unice fără a încălca regulile.`}
+            </span>
+          </div>
+        )}
+
+        {statusMessage && !isImpossible && unfilledCount === 0 && (
+          <p className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
+            {statusMessage}
+          </p>
+        )}
+      </div>
+
+      {/* Right Column: Batch Coverage Summary + Generated Variant Cards */}
+      <div className="space-y-4">
+        {generatedCombos.length > 0 && (
+          <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+              <span className="text-slate-500 dark:text-slate-400">
+                Acoperire lot:{' '}
+                <strong className="font-mono-num text-slate-900 dark:text-white">
+                  {batchSummary.uniqueMainCount}/50
+                </strong>{' '}
+                nr. ·{' '}
+                <strong className="font-mono-num text-slate-900 dark:text-white">
+                  {batchSummary.uniqueEuroCount}/12
+                </strong>{' '}
+                Euro
+              </span>
+              {allDraws.length > 0 && (
+                <span className="text-slate-500 dark:text-slate-400">
+                  Max potrivire istoric:{' '}
+                  <strong className="font-mono-num text-emerald-600 dark:text-emerald-400">
+                    {batchSummary.maxHistOverlap}/5
+                  </strong>
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleExportTxt}
+              className="min-h-[34px] px-3 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>Export .txt</span>
+            </button>
+          </div>
+        )}
+
+        {generatedCombos.length === 0 ? (
+          <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-6 text-center space-y-2 shadow-xs">
+            <p className="font-semibold text-slate-800 dark:text-slate-100">
+              Nicio variantă validă pentru regulile curente
+            </p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              {isImpossible
+                ? 'Generator 2 nu relaxează regulile strict incompatibile. Elimină un cip activ din panoul stâng și apasă Generează.'
+                : 'Apasă Generează pentru a construi variante noi pe regulile selectate.'}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
+            {generatedCombos.map((combo, idx) => {
+              const isLocked = Boolean(lockedIndices[idx]);
+              return (
+                <div key={`${combo.date}-${idx}`} className="space-y-1.5">
+                  <DrawCard draw={combo} />
+                  <div className="px-1.5 flex items-center justify-between gap-2 text-[13px]">
+                    <button
+                      type="button"
+                      onClick={() => onToggleLock(idx)}
+                      className={`min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1.5 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        isLocked
+                          ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {isLocked ? (
+                        <>
+                          <Lock className="w-4 h-4" />
+                          <span>Păstrată</span>
+                        </>
+                      ) : (
+                        <>
+                          <Unlock className="w-4 h-4" />
+                          <span>Păstrează</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => onRegenerateOne(idx)}
+                      className="min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1.5 font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <RefreshCw className="w-4 h-4" />
+                      <span>Regenerează</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

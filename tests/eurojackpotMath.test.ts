@@ -2,7 +2,19 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AdvancedFilterRules, Draw, GeneratorConfig } from '../src/types/eurojackpot.ts';
+import type {
+  AdvancedFilterRules,
+  Draw,
+  Generator2Config,
+  GeneratorConfig,
+} from '../src/types/eurojackpot.ts';
+import {
+  DEFAULT_GENERATOR2_CONFIG,
+  generateCombinationsV2,
+  getGenerator2ActiveChips,
+  matchesGenerator2Draw,
+  summarizeGenerator2Config,
+} from '../src/utils/generator2Solver.ts';
 import {
   analyzeNumber,
   applyGeneratorFilterRules,
@@ -1208,3 +1220,192 @@ describe('Saved Generator Preset Helpers', () => {
     );
   });
 });
+
+describe('Generator 2 Solver (Extrageri-based singular & combined rules)', () => {
+  it('supports every rule layer singularly when all other rules are Oricare', () => {
+    const singularConfigs: Array<{ name: string; cfg: Generator2Config }> = [
+      {
+        name: 'L3 singular',
+        cfg: {
+          ...DEFAULT_GENERATOR2_CONFIG,
+          count: 3,
+          searchLine3: '1, 3, 5, 0',
+          line3MatchMode: 'min4',
+        },
+      },
+      {
+        name: 'L2 + Euro L2 singular',
+        cfg: {
+          ...DEFAULT_GENERATOR2_CONFIG,
+          count: 3,
+          searchLine2: '3, 7, 13, 23',
+          line2MatchMode: 'min4',
+          searchEuroLine2: '1',
+        },
+      },
+      {
+        name: 'L1 + Euro L1 singular',
+        cfg: {
+          ...DEFAULT_GENERATOR2_CONFIG,
+          count: 3,
+          searchLine1: '1, 2, 3, 4, 6',
+          line1MatchMode: 'min5',
+          searchEuroLine1: '7, 8',
+          euroLine1MatchMode: 'all',
+        },
+      },
+      {
+        name: 'Main min3 + Euro fixed pair',
+        cfg: {
+          ...DEFAULT_GENERATOR2_CONFIG,
+          count: 4,
+          searchNumber: '1, 4, 17, 24, 47',
+          searchMatchMode: 'min3',
+          searchEuro: '7, 8',
+          euroMatchMode: 'all',
+        },
+      },
+      {
+        name: 'Header P/I singular (2P·3I)',
+        cfg: {
+          ...DEFAULT_GENERATOR2_CONFIG,
+          count: 4,
+          headerFilters: { ...DEFAULT_HEADER_QUICK_FILTERS, piEvenCounts: [2] },
+        },
+      },
+      {
+        name: 'Header halves singular (1-25: 4)',
+        cfg: {
+          ...DEFAULT_GENERATOR2_CONFIG,
+          count: 4,
+          headerFilters: { ...DEFAULT_HEADER_QUICK_FILTERS, halvesLowCounts: [4] },
+        },
+      },
+      {
+        name: 'Header culori singular (3/4)',
+        cfg: {
+          ...DEFAULT_GENERATOR2_CONFIG,
+          count: 4,
+          headerFilters: { ...DEFAULT_HEADER_QUICK_FILTERS, culoriCounts: [3] },
+        },
+      },
+      {
+        name: 'Header categories singular (2PP) and combined (2PP 2PI 1II)',
+        cfg: {
+          ...DEFAULT_GENERATOR2_CONFIG,
+          count: 4,
+          headerFilters: {
+            ...DEFAULT_HEADER_QUICK_FILTERS,
+            ppCounts: [2],
+            piCounts: [2],
+            iiCounts: [1],
+          },
+        },
+      },
+      {
+        name: 'L4 singular digits (1, 2, 4, 7)',
+        cfg: {
+          ...DEFAULT_GENERATOR2_CONFIG,
+          count: 4,
+          searchLine4: '1, 2, 4, 7',
+          line4MatchMode: 'all',
+        },
+      },
+      {
+        name: 'Advanced rule singular (bila1 <= 5, l1 >= 5 all, digit2 = 3)',
+        cfg: {
+          ...DEFAULT_GENERATOR2_CONFIG,
+          count: 3,
+          advancedRules: {
+            ...DEFAULT_ADVANCED_RULES,
+            bila1: { op: '<=', val: '5' },
+            l1: { op: '>=', val: '5', scope: 'all' },
+            digit2: { op: '=', val: '3' },
+          },
+        },
+      },
+    ];
+
+    for (const { name, cfg } of singularConfigs) {
+      const res = generateCombinationsV2(cfg, [DEMO_DRAW]);
+      assert.equal(res.impossible, false, `${name} should not be impossible`);
+      assert.equal(res.combos.length, cfg.count, `${name} should fill requested count`);
+      for (const combo of res.combos) {
+        assert.equal(
+          matchesGenerator2Draw(combo, cfg),
+          true,
+          `${name} generated combo must strictly match rules`
+        );
+      }
+    }
+  });
+
+  it('detects impossible combinations cleanly without returning rule-violating variants', () => {
+    const impossibleCfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: 5,
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        ppCounts: [3],
+        piCounts: [3], // 3 + 3 > 5 balls
+      },
+    };
+    const res = generateCombinationsV2(impossibleCfg, []);
+    assert.equal(res.impossible, true);
+    assert.equal(res.combos.length, 0);
+    assert.equal(res.unfilledCount, 5);
+
+    const impossibleEuroCfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: 3,
+      searchEuro: '1, 3',
+      euroMatchMode: 'all',
+      advancedRules: {
+        ...DEFAULT_ADVANCED_RULES,
+        euroP: { op: '=', val: '2' }, // 1 and 3 are odd, euroP = 2 requires 2 even Euro balls
+      },
+    };
+    const euroRes = generateCombinationsV2(impossibleEuroCfg, []);
+    assert.equal(euroRes.impossible, true);
+    assert.equal(euroRes.combos.length, 0);
+  });
+
+  it('builds individual removable chips per singular rule and avoids historical duplicates', () => {
+    const realDraws = loadRealDraws();
+    const historicalKeys = new Set(realDraws.map((d) => d.mainNumbers.join(',')));
+
+    const cfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: 6,
+      excludeLatest: true,
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        piEvenCounts: [2],
+        ppCounts: [2],
+      },
+      searchLine4: '7',
+      line4MatchMode: 'all',
+    };
+
+    const chips = getGenerator2ActiveChips(cfg);
+    assert.deepEqual(
+      chips.map((c) => c.id),
+      ['searchLine4', 'hf_pi', 'hf_PP', 'excludeLatest']
+    );
+    const afterClearOne = chips[1].clear(cfg);
+    assert.deepEqual(afterClearOne.headerFilters.piEvenCounts, []);
+    assert.deepEqual(afterClearOne.headerFilters.ppCounts, [2]);
+    assert.ok(summarizeGenerator2Config(DEFAULT_GENERATOR2_CONFIG).includes('Oricare'));
+
+    const latestMain = new Set(realDraws[0].mainNumbers);
+    const res = generateCombinationsV2(cfg, realDraws);
+    assert.equal(res.combos.length, 6);
+    assert.equal(res.impossible, false);
+
+    for (const c of res.combos) {
+      assert.equal(historicalKeys.has(c.mainNumbers.join(',')), false);
+      assert.equal(matchesGenerator2Draw(c, cfg, latestMain), true);
+    }
+  });
+});
+

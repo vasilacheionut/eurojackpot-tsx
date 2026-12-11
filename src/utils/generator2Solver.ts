@@ -1,0 +1,1514 @@
+import type {
+  AdvancedFilterRuleKey,
+  AdvancedFilterRules,
+  Draw,
+  EuroSearchMatchMode,
+  FilterOperator,
+  FilterRule,
+  Generator2Config,
+  HeaderQuickFilters,
+  ParityCategory,
+  SearchMatchMode,
+} from '../types/eurojackpot';
+import {
+  analyzeNumber,
+  DEFAULT_ADVANCED_RULES,
+  DEFAULT_HEADER_QUICK_FILTERS,
+  formatAdvancedRuleLabel,
+  formatEuroSearchMatchModeLabel,
+  formatSearchMatchModeLabel,
+  getActiveRuleEntries,
+  hasActiveHeaderQuickFilters,
+  matchesAdvancedRules,
+  matchesEuroLine1Diffs,
+  matchesEuroLine2Diffs,
+  matchesEuroSearchNumbers,
+  matchesHeaderQuickFilters,
+  matchesMainLine1Diffs,
+  matchesMainLine2Diffs,
+  matchesMainLine3Diffs,
+  matchesMainLine4Digits,
+  matchesSearchNumbers,
+  normalizeAdvancedRules,
+  normalizeEuroSearchMatchMode,
+  normalizeHeaderQuickFilters,
+  normalizeSearchMatchMode,
+  parseContainsDigits,
+  parseDigitDiffs,
+  parseEuroNumbers,
+  parseLine2EuroDiffs,
+  parseLine2MainDiffs,
+  parsePoolNumbers,
+} from './eurojackpotMath';
+
+export const DEFAULT_GENERATOR2_CONFIG: Generator2Config = {
+  count: 5,
+  diverseSpread: true,
+  excludeLatest: false,
+  searchNumber: '',
+  searchMatchMode: 'all',
+  searchEuro: '',
+  euroMatchMode: 'all',
+  searchLine1: '',
+  line1MatchMode: 'all',
+  searchEuroLine1: '',
+  euroLine1MatchMode: 'all',
+  searchLine2: '',
+  line2MatchMode: 'all',
+  searchEuroLine2: '',
+  searchLine3: '',
+  line3MatchMode: 'all',
+  searchLine4: '',
+  line4MatchMode: 'all',
+  headerFilters: { ...DEFAULT_HEADER_QUICK_FILTERS },
+  advancedRules: { ...DEFAULT_ADVANCED_RULES },
+};
+
+export function normalizeGenerator2Config(
+  raw?: Partial<Generator2Config> | null
+): Generator2Config {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      headerFilters: normalizeHeaderQuickFilters(null),
+      advancedRules: normalizeAdvancedRules(DEFAULT_ADVANCED_RULES),
+    };
+  }
+  const rawCount = Number(raw.count);
+  const count = Number.isInteger(rawCount)
+    ? Math.max(1, Math.min(50, rawCount))
+    : DEFAULT_GENERATOR2_CONFIG.count;
+
+  return {
+    count,
+    diverseSpread:
+      typeof raw.diverseSpread === 'boolean'
+        ? raw.diverseSpread
+        : DEFAULT_GENERATOR2_CONFIG.diverseSpread,
+    excludeLatest:
+      typeof raw.excludeLatest === 'boolean'
+        ? raw.excludeLatest
+        : DEFAULT_GENERATOR2_CONFIG.excludeLatest,
+    searchNumber: typeof raw.searchNumber === 'string' ? raw.searchNumber : '',
+    searchMatchMode: normalizeSearchMatchMode(raw.searchMatchMode),
+    searchEuro: typeof raw.searchEuro === 'string' ? raw.searchEuro : '',
+    euroMatchMode: normalizeEuroSearchMatchMode(raw.euroMatchMode),
+    searchLine1: typeof raw.searchLine1 === 'string' ? raw.searchLine1 : '',
+    line1MatchMode: normalizeSearchMatchMode(raw.line1MatchMode),
+    searchEuroLine1:
+      typeof raw.searchEuroLine1 === 'string' ? raw.searchEuroLine1 : '',
+    euroLine1MatchMode: normalizeEuroSearchMatchMode(raw.euroLine1MatchMode),
+    searchLine2: typeof raw.searchLine2 === 'string' ? raw.searchLine2 : '',
+    line2MatchMode: normalizeSearchMatchMode(raw.line2MatchMode),
+    searchEuroLine2:
+      typeof raw.searchEuroLine2 === 'string' ? raw.searchEuroLine2 : '',
+    searchLine3: typeof raw.searchLine3 === 'string' ? raw.searchLine3 : '',
+    line3MatchMode: normalizeSearchMatchMode(raw.line3MatchMode),
+    searchLine4: typeof raw.searchLine4 === 'string' ? raw.searchLine4 : '',
+    line4MatchMode: normalizeSearchMatchMode(raw.line4MatchMode),
+    headerFilters: normalizeHeaderQuickFilters(raw.headerFilters),
+    advancedRules:
+      raw.advancedRules && typeof raw.advancedRules === 'object'
+        ? normalizeAdvancedRules(raw.advancedRules)
+        : normalizeAdvancedRules(DEFAULT_ADVANCED_RULES),
+  };
+}
+
+function compareOp(actual: number, op: FilterOperator, target: number): boolean {
+  if (op === '=') return actual === target;
+  return op === '<=' ? actual <= target : actual >= target;
+}
+
+function requiredMainMatchHits(len: number, mode: SearchMatchMode): number {
+  if (len === 0) return 0;
+  if (len === 1) return 1;
+  if (mode === 'any') return 1;
+  if (mode === 'min2') return Math.min(2, len);
+  if (mode === 'min3') return Math.min(3, len);
+  if (mode === 'min4') return Math.min(4, len);
+  if (mode === 'min5') return Math.min(5, len);
+  return len;
+}
+
+function requiredEuroMatchHits(len: number, mode: EuroSearchMatchMode): number {
+  if (len === 0) return 0;
+  if (len === 1) return 1;
+  if (mode === 'any') return 1;
+  if (mode === 'min2') return Math.min(2, len);
+  return len;
+}
+
+export function matchesGenerator2Draw(
+  draw: Draw,
+  cfg: Generator2Config,
+  latestMainSet?: Set<number>
+): boolean {
+  const searchNums = parsePoolNumbers(cfg.searchNumber);
+  if (cfg.excludeLatest && latestMainSet && latestMainSet.size > 0) {
+    const fixedSet =
+      cfg.searchMatchMode === 'all' && searchNums.length <= 5
+        ? new Set(searchNums)
+        : null;
+    for (const n of draw.mainNumbers) {
+      if (latestMainSet.has(n) && !(fixedSet && fixedSet.has(n))) {
+        return false;
+      }
+    }
+  }
+
+  const searchEuros = parseEuroNumbers(cfg.searchEuro);
+  const searchL1 = parseDigitDiffs(cfg.searchLine1);
+  const searchEuroL1 = parseDigitDiffs(cfg.searchEuroLine1);
+  const searchL2 = parseLine2MainDiffs(cfg.searchLine2);
+  const searchEuroL2 = parseLine2EuroDiffs(cfg.searchEuroLine2);
+  const searchL3 = parseDigitDiffs(cfg.searchLine3);
+  const searchL4 = parseDigitDiffs(cfg.searchLine4);
+
+  return (
+    matchesSearchNumbers(draw, searchNums, cfg.searchMatchMode) &&
+    matchesEuroSearchNumbers(draw, searchEuros, cfg.euroMatchMode) &&
+    matchesMainLine1Diffs(draw, searchL1, cfg.line1MatchMode) &&
+    matchesEuroLine1Diffs(draw, searchEuroL1, cfg.euroLine1MatchMode) &&
+    matchesMainLine2Diffs(draw, searchL2, cfg.line2MatchMode) &&
+    matchesEuroLine2Diffs(draw, searchEuroL2) &&
+    matchesMainLine3Diffs(draw, searchL3, cfg.line3MatchMode) &&
+    matchesMainLine4Digits(draw, searchL4, cfg.line4MatchMode) &&
+    matchesHeaderQuickFilters(draw, cfg.headerFilters) &&
+    matchesAdvancedRules(draw, cfg.advancedRules)
+  );
+}
+
+export function countGenerator2HistoricalMatches(
+  cfg: Generator2Config,
+  allDraws: Draw[]
+): number {
+  const searchNums = parsePoolNumbers(cfg.searchNumber);
+  const searchEuros = parseEuroNumbers(cfg.searchEuro);
+  const searchL1 = parseDigitDiffs(cfg.searchLine1);
+  const searchEuroL1 = parseDigitDiffs(cfg.searchEuroLine1);
+  const searchL2 = parseLine2MainDiffs(cfg.searchLine2);
+  const searchEuroL2 = parseLine2EuroDiffs(cfg.searchEuroLine2);
+  const searchL3 = parseDigitDiffs(cfg.searchLine3);
+  const searchL4 = parseDigitDiffs(cfg.searchLine4);
+
+  let count = 0;
+  for (const draw of allDraws) {
+    if (
+      matchesSearchNumbers(draw, searchNums, cfg.searchMatchMode) &&
+      matchesEuroSearchNumbers(draw, searchEuros, cfg.euroMatchMode) &&
+      matchesMainLine1Diffs(draw, searchL1, cfg.line1MatchMode) &&
+      matchesEuroLine1Diffs(draw, searchEuroL1, cfg.euroLine1MatchMode) &&
+      matchesMainLine2Diffs(draw, searchL2, cfg.line2MatchMode) &&
+      matchesEuroLine2Diffs(draw, searchEuroL2) &&
+      matchesMainLine3Diffs(draw, searchL3, cfg.line3MatchMode) &&
+      matchesMainLine4Digits(draw, searchL4, cfg.line4MatchMode) &&
+      matchesHeaderQuickFilters(draw, cfg.headerFilters) &&
+      matchesAdvancedRules(draw, cfg.advancedRules)
+    ) {
+      count++;
+    }
+  }
+  return count;
+}
+
+export function getValidEuroPairsV2(
+  cfg: Generator2Config
+): Array<[number, number]> {
+  const searchEuros = parseEuroNumbers(cfg.searchEuro);
+  const searchEuroL1 = parseDigitDiffs(cfg.searchEuroLine1);
+  const searchEuroL2 = parseLine2EuroDiffs(cfg.searchEuroLine2);
+  const adv = cfg.advancedRules;
+
+  const euro1Rule = parseSingleRule(adv.euro1);
+  const euro2Rule = parseSingleRule(adv.euro2);
+  const euroPRule = parseSingleRule(adv.euroP);
+
+  const reqEuroHits = requiredEuroMatchHits(searchEuros.length, cfg.euroMatchMode);
+  const reqEuroL1Hits = requiredEuroMatchHits(
+    searchEuroL1.length,
+    cfg.euroLine1MatchMode
+  );
+  if (reqEuroHits > 2 || reqEuroL1Hits > 2) return [];
+
+  const valid: Array<[number, number]> = [];
+  for (let a = 1; a <= 11; a++) {
+    if (euro1Rule && !compareOp(a, euro1Rule.op, euro1Rule.num)) continue;
+    const d1 = analyzeNumber(a).digitDiff;
+
+    for (let b = a + 1; b <= 12; b++) {
+      if (euro2Rule && !compareOp(b, euro2Rule.op, euro2Rule.num)) continue;
+      if (euroPRule) {
+        const pCount = (a % 2 === 0 ? 1 : 0) + (b % 2 === 0 ? 1 : 0);
+        if (!compareOp(pCount, euroPRule.op, euroPRule.num)) continue;
+      }
+
+      if (searchEuroL2.length > 0 && !searchEuroL2.includes(b - a)) continue;
+
+      if (searchEuros.length > 0) {
+        let hits = 0;
+        for (const e of searchEuros) {
+          if (e === a || e === b) hits++;
+        }
+        if (hits < reqEuroHits) continue;
+      }
+
+      if (searchEuroL1.length > 0) {
+        const d2 = analyzeNumber(b).digitDiff;
+        let hits = 0;
+        for (const diff of searchEuroL1) {
+          if (diff === d1 || diff === d2) hits++;
+        }
+        if (hits < reqEuroL1Hits) continue;
+      }
+
+      valid.push([a, b]);
+    }
+  }
+  return valid;
+}
+
+function parseSingleRule(
+  rule?: FilterRule
+): { op: FilterOperator; num: number } | null {
+  if (!rule || !rule.val.trim()) return null;
+  const num = Number(rule.val.trim());
+  if (Number.isNaN(num)) return null;
+  return { op: rule.op, num };
+}
+
+function buildAllowedSet(
+  maxVal: number,
+  minVal: number,
+  quickList: number[],
+  advRule?: FilterRule | null,
+  inverseAdvRule?: FilterRule | null
+): Set<number> {
+  const allowed = new Set<number>();
+  const quickSet = quickList.length > 0 ? new Set(quickList) : null;
+  const parsedAdv = advRule ? parseSingleRule(advRule) : null;
+  const parsedInv = inverseAdvRule ? parseSingleRule(inverseAdvRule) : null;
+
+  for (let v = minVal; v <= maxVal; v++) {
+    if (quickSet && !quickSet.has(v)) continue;
+    if (parsedAdv && !compareOp(v, parsedAdv.op, parsedAdv.num)) continue;
+    if (parsedInv && !compareOp(5 - v, parsedInv.op, parsedInv.num)) continue;
+    allowed.add(v);
+  }
+  return allowed;
+}
+
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function buildOrderedCandidates(
+  domain: number[],
+  usedFreq: Map<number, number>,
+  diverseSpread: boolean
+): number[] {
+  if (!diverseSpread || usedFreq.size === 0) {
+    return shuffleArray(domain);
+  }
+  const byFreq = new Map<number, number[]>();
+  for (const n of domain) {
+    const f = usedFreq.get(n) ?? 0;
+    let bucket = byFreq.get(f);
+    if (!bucket) {
+      bucket = [];
+      byFreq.set(f, bucket);
+    }
+    bucket.push(n);
+  }
+  const sortedFreqs = Array.from(byFreq.keys()).sort((a, b) => a - b);
+  const out: number[] = [];
+  for (const f of sortedFreqs) {
+    const shuffled = shuffleArray(byFreq.get(f)!);
+    for (const n of shuffled) out.push(n);
+  }
+  return out;
+}
+
+interface CompiledMainSolverSpec {
+  impossible: boolean;
+  posDomains: number[][];
+  unionDomain: number[];
+  fixedNumbers: number[];
+  searchNums: number[];
+  searchNumsBitSet: Uint8Array;
+  reqMainHits: number;
+  searchL1Mask: number;
+  reqL1Hits: number;
+  l2IdxMap: Int8Array;
+  reqL2Hits: number;
+  searchL3Mask: number;
+  reqL3Hits: number;
+  searchL4Mask: number;
+  reqL4Hits: number;
+  allowedP: Set<number>;
+  allowedLow: Set<number>;
+  allowedCulori: Set<number>;
+  allowedPP: Set<number>;
+  allowedPI: Set<number>;
+  allowedIP: Set<number>;
+  allowedII: Set<number>;
+  minDigitOcc: number[];
+  maxDigitOcc: number[];
+  minDistinctDigits: number;
+  maxDistinctDigits: number;
+  l1Adv: { op: FilterOperator; num: number; scope: 'any' | 'all' } | null;
+  l2Adv: { op: FilterOperator; num: number; scope: 'any' | 'all' } | null;
+  l3Adv: { op: FilterOperator; num: number; scope: 'any' | 'all' } | null;
+}
+
+function getNumberDigits(n: number): [number] | [number, number] {
+  if (n < 10) return [n];
+  return [Math.floor(n / 10), n % 10];
+}
+
+function compileMainSolverSpec(
+  cfg: Generator2Config,
+  latestMainSet: Set<number>
+): CompiledMainSolverSpec {
+  const adv = cfg.advancedRules;
+  const header = normalizeHeaderQuickFilters(cfg.headerFilters);
+
+  const searchNums = parsePoolNumbers(cfg.searchNumber);
+  const searchL1 = parseDigitDiffs(cfg.searchLine1);
+  const searchL2 = parseLine2MainDiffs(cfg.searchLine2);
+  const searchL3 = parseDigitDiffs(cfg.searchLine3);
+  const searchL4 = parseDigitDiffs(cfg.searchLine4);
+
+  const reqMainHits = requiredMainMatchHits(searchNums.length, cfg.searchMatchMode);
+  const reqL1Hits = requiredMainMatchHits(searchL1.length, cfg.line1MatchMode);
+  const reqL2Hits = requiredMainMatchHits(searchL2.length, cfg.line2MatchMode);
+  const reqL3Hits = requiredMainMatchHits(searchL3.length, cfg.line3MatchMode);
+  const reqL4Hits = requiredMainMatchHits(searchL4.length, cfg.line4MatchMode);
+
+  const fixedNumbers =
+    cfg.searchMatchMode === 'all' && searchNums.length <= 5 ? searchNums : [];
+  const fixedSet = new Set(fixedNumbers);
+
+  let impossible =
+    reqMainHits > 5 ||
+    reqL1Hits > 5 ||
+    reqL2Hits > 4 ||
+    reqL3Hits > 4 ||
+    reqL4Hits > 10;
+
+  const allowedP = buildAllowedSet(5, 0, header.piEvenCounts, adv.p, adv.i);
+  const allowedLow = buildAllowedSet(
+    5,
+    0,
+    header.halvesLowCounts,
+    adv.low,
+    adv.high
+  );
+  const allowedCulori = buildAllowedSet(4, 1, header.culoriCounts, adv.culori);
+  const allowedPP = buildAllowedSet(5, 0, header.ppCounts, adv.pp);
+  const allowedPI = buildAllowedSet(5, 0, header.piCounts, adv.pi);
+  const allowedIP = buildAllowedSet(5, 0, header.ipCounts, adv.ip);
+  const allowedII = buildAllowedSet(5, 0, header.iiCounts, adv.ii);
+
+  if (
+    allowedP.size === 0 ||
+    allowedLow.size === 0 ||
+    allowedCulori.size === 0 ||
+    allowedPP.size === 0 ||
+    allowedPI.size === 0 ||
+    allowedIP.size === 0 ||
+    allowedII.size === 0
+  ) {
+    impossible = true;
+  }
+
+  // Cross-check min/max sum across PP, PI, IP, II
+  const minSumCats =
+    Math.min(...allowedPP) +
+    Math.min(...allowedPI) +
+    Math.min(...allowedIP) +
+    Math.min(...allowedII);
+  const maxSumCats =
+    Math.max(...allowedPP) +
+    Math.max(...allowedPI) +
+    Math.max(...allowedIP) +
+    Math.max(...allowedII);
+  if (minSumCats > 5 || maxSumCats < 5) {
+    impossible = true;
+  }
+
+  const minDigitOcc = Array<number>(10).fill(0);
+  const maxDigitOcc = Array<number>(10).fill(10);
+
+  const containsDigits = parseContainsDigits(adv.containsDigit?.val ?? '');
+  for (const d of containsDigits) {
+    minDigitOcc[d] = Math.max(minDigitOcc[d], 1);
+  }
+  if (cfg.line4MatchMode === 'all') {
+    for (const d of searchL4) {
+      minDigitOcc[d] = Math.max(minDigitOcc[d], 1);
+    }
+  }
+  for (let d = 0; d < 10; d++) {
+    const rule = parseSingleRule(adv[`digit${d}` as AdvancedFilterRuleKey]);
+    if (!rule) continue;
+    if (rule.op === '=') {
+      minDigitOcc[d] = Math.max(minDigitOcc[d], rule.num);
+      maxDigitOcc[d] = Math.min(maxDigitOcc[d], rule.num);
+    } else if (rule.op === '>=') {
+      minDigitOcc[d] = Math.max(minDigitOcc[d], rule.num);
+    } else {
+      maxDigitOcc[d] = Math.min(maxDigitOcc[d], rule.num);
+    }
+  }
+
+  let minDistinctDigits = 0;
+  let maxDistinctDigits = 10;
+  const distRule = parseSingleRule(adv.distinctDigits);
+  if (distRule) {
+    if (distRule.op === '=') {
+      minDistinctDigits = distRule.num;
+      maxDistinctDigits = distRule.num;
+    } else if (distRule.op === '>=') {
+      minDistinctDigits = Math.max(0, distRule.num);
+    } else {
+      maxDistinctDigits = Math.min(10, distRule.num);
+    }
+  }
+  if (minDistinctDigits > maxDistinctDigits || minDistinctDigits > 10) {
+    impossible = true;
+  }
+
+  for (let d = 0; d < 10; d++) {
+    if (minDigitOcc[d] > maxDigitOcc[d]) {
+      impossible = true;
+    }
+  }
+  const minTotalDigitsNeeded = minDigitOcc.reduce((a, b) => a + b, 0);
+  if (minTotalDigitsNeeded > 10) {
+    impossible = true;
+  }
+
+  const l1Parsed = parseSingleRule(adv.l1);
+  const l1Adv = l1Parsed
+    ? { ...l1Parsed, scope: adv.l1?.scope ?? 'any' }
+    : null;
+  const l2Parsed = parseSingleRule(adv.l2);
+  const l2Adv = l2Parsed
+    ? { ...l2Parsed, scope: adv.l2?.scope ?? 'any' }
+    : null;
+  const l3Parsed = parseSingleRule(adv.l3);
+  const l3Adv = l3Parsed
+    ? { ...l3Parsed, scope: adv.l3?.scope ?? 'any' }
+    : null;
+
+  const onlyLowHalf = allowedLow.size === 1 && allowedLow.has(5);
+  const onlyHighHalf = allowedLow.size === 1 && allowedLow.has(0);
+  const onlyEvenBalls = allowedP.size === 1 && allowedP.has(5);
+  const onlyOddBalls = allowedP.size === 1 && allowedP.has(0);
+
+  const bilaRules = [0, 1, 2, 3, 4].map((idx) =>
+    parseSingleRule(adv[`bila${idx + 1}` as AdvancedFilterRuleKey])
+  );
+
+  const posDomains: number[][] = [];
+  const unionSet = new Set<number>();
+
+  for (let pos = 0; pos < 5; pos++) {
+    const bRule = bilaRules[pos];
+    const domain: number[] = [];
+    for (let n = 1 + pos; n <= 50 - (4 - pos); n++) {
+      if (cfg.excludeLatest && latestMainSet.has(n) && !fixedSet.has(n)) {
+        continue;
+      }
+      if (bRule && !compareOp(n, bRule.op, bRule.num)) continue;
+      if (onlyLowHalf && n > 25) continue;
+      if (onlyHighHalf && n <= 25) continue;
+      if (onlyEvenBalls && n % 2 !== 0) continue;
+      if (onlyOddBalls && n % 2 === 0) continue;
+
+      const info = analyzeNumber(n);
+      if (l1Adv && l1Adv.scope === 'all' && !compareOp(info.digitDiff, l1Adv.op, l1Adv.num)) {
+        continue;
+      }
+
+      if (info.category === 'PP' && allowedPP.size === 1 && allowedPP.has(0)) continue;
+      if (info.category === 'PI' && allowedPI.size === 1 && allowedPI.has(0)) continue;
+      if (info.category === 'IP' && allowedIP.size === 1 && allowedIP.has(0)) continue;
+      if (info.category === 'II' && allowedII.size === 1 && allowedII.has(0)) continue;
+
+      const digs = getNumberDigits(n);
+      if (digs.length === 1) {
+        if (maxDigitOcc[digs[0]] < 1) continue;
+      } else if (digs[0] === digs[1]) {
+        if (maxDigitOcc[digs[0]] < 2) continue;
+      } else {
+        if (maxDigitOcc[digs[0]] < 1 || maxDigitOcc[digs[1]] < 1) continue;
+      }
+
+      domain.push(n);
+      unionSet.add(n);
+    }
+
+    if (domain.length === 0) impossible = true;
+    posDomains.push(domain);
+  }
+
+  for (const f of fixedNumbers) {
+    if (!unionSet.has(f)) {
+      impossible = true;
+    }
+  }
+
+  const searchNumsBitSet = new Uint8Array(51);
+  for (const n of searchNums) searchNumsBitSet[n] = 1;
+
+  let searchL1Mask = 0;
+  for (const d of searchL1) searchL1Mask |= 1 << d;
+
+  const l2IdxMap = new Int8Array(50).fill(-1);
+  searchL2.forEach((d, idx) => {
+    l2IdxMap[d] = idx;
+  });
+
+  let searchL3Mask = 0;
+  for (const d of searchL3) searchL3Mask |= 1 << d;
+
+  let searchL4Mask = 0;
+  for (const d of searchL4) searchL4Mask |= 1 << d;
+
+  return {
+    impossible,
+    posDomains,
+    unionDomain: Array.from(unionSet).sort((a, b) => a - b),
+    fixedNumbers,
+    searchNums,
+    searchNumsBitSet,
+    reqMainHits,
+    searchL1Mask,
+    reqL1Hits,
+    l2IdxMap,
+    reqL2Hits,
+    searchL3Mask,
+    reqL3Hits,
+    searchL4Mask,
+    reqL4Hits,
+    allowedP,
+    allowedLow,
+    allowedCulori,
+    allowedPP,
+    allowedPI,
+    allowedIP,
+    allowedII,
+    minDigitOcc,
+    maxDigitOcc,
+    minDistinctDigits,
+    maxDistinctDigits,
+    l1Adv,
+    l2Adv,
+    l3Adv,
+  };
+}
+
+function canReachSetCount(
+  current: number,
+  remaining: number,
+  allowed: Set<number>
+): boolean {
+  const maxReach = current + remaining;
+  for (const v of allowed) {
+    if (v >= current && v <= maxReach) return true;
+  }
+  return false;
+}
+
+function runBacktrackPass(
+  spec: CompiledMainSolverSpec,
+  historicalKeys: Set<string>,
+  generatedKeys: Set<string>,
+  usedFreq: Map<number, number>,
+  diverseSpread: boolean,
+  maxSteps: number,
+  searchAbove: Uint8Array,
+  digitOccAbove: Uint8Array[],
+  oddDigitOccAbove: Uint8Array[],
+  evenDigitOccAbove: Uint8Array[]
+): number[] | null {
+  const orderedPosDomains = spec.posDomains.map((dom) =>
+    buildOrderedCandidates(dom, usedFreq, diverseSpread)
+  );
+
+  const minP = Math.min(...spec.allowedP);
+  const maxP = Math.max(...spec.allowedP);
+  const maxI = 5 - minP;
+  const minPP = Math.min(...spec.allowedPP);
+  const minPI = Math.min(...spec.allowedPI);
+  const minIP = Math.min(...spec.allowedIP);
+  const minII = Math.min(...spec.allowedII);
+
+  const chosen = [0, 0, 0, 0, 0];
+  const digitCounts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  let steps = 0;
+  const fixedSet = new Set(spec.fixedNumbers);
+
+  const dfs = (
+    pos: number,
+    prevNum: number,
+    prevC2: number,
+    curP: number,
+    curLow: number,
+    curPP: number,
+    curPI: number,
+    curIP: number,
+    curII: number,
+    curMainHits: number,
+    curL1Mask: number,
+    curL1Hits: number,
+    curL2Mask: bigint,
+    curL2Hits: number,
+    curL3Mask: number,
+    curL3Hits: number,
+    curL4Mask: number,
+    curL4Hits: number,
+    curDistinctDigits: number,
+    curFixedMatched: number,
+    hasL1Any: boolean,
+    hasL2Any: boolean,
+    hasL3Any: boolean
+  ): number[] | null => {
+    if (steps >= maxSteps) return null;
+    if (pos === 5) {
+      if (curFixedMatched < spec.fixedNumbers.length) return null;
+      if (spec.l1Adv && spec.l1Adv.scope === 'any' && !hasL1Any) return null;
+      if (spec.l2Adv && spec.l2Adv.scope === 'any' && !hasL2Any) return null;
+      if (spec.l3Adv && spec.l3Adv.scope === 'any' && !hasL3Any) return null;
+
+      const key = chosen.join(',');
+      if (generatedKeys.has(key) || historicalKeys.has(key)) return null;
+      return [...chosen];
+    }
+
+    const rem = 4 - pos;
+    const domain = orderedPosDomains[pos];
+
+    for (let i = 0; i < domain.length; i++) {
+      steps++;
+      if (steps >= maxSteps) return null;
+
+      const n = domain[i];
+      if (n <= prevNum) continue;
+
+      const nextFixedMatched = curFixedMatched + (fixedSet.has(n) ? 1 : 0);
+      if (nextFixedMatched + rem < spec.fixedNumbers.length) continue;
+
+      const nextMainHits = curMainHits + spec.searchNumsBitSet[n];
+      if (
+        spec.reqMainHits > 0 &&
+        nextMainHits + Math.min(rem, searchAbove[n]) < spec.reqMainHits
+      ) {
+        continue;
+      }
+
+      const info = analyzeNumber(n);
+
+      // Line 1 & L1 adv
+      const nextHasL1Any =
+        hasL1Any ||
+        !spec.l1Adv ||
+        spec.l1Adv.scope === 'all' ||
+        compareOp(info.digitDiff, spec.l1Adv.op, spec.l1Adv.num);
+      if (rem === 0 && spec.l1Adv && !nextHasL1Any) continue;
+
+      const l1Bit = 1 << info.digitDiff;
+      const isNewL1Target =
+        (spec.searchL1Mask & l1Bit) !== 0 && (curL1Mask & l1Bit) === 0;
+      const nextL1Mask = curL1Mask | l1Bit;
+      const nextL1Hits = curL1Hits + (isNewL1Target ? 1 : 0);
+      if (spec.reqL1Hits > 0 && nextL1Hits + rem < spec.reqL1Hits) continue;
+
+      // Line 2 & Line 3 (edges when pos > 0)
+      let nextL2Mask = curL2Mask;
+      let nextL2Hits = curL2Hits;
+      let nextL3Mask = curL3Mask;
+      let nextL3Hits = curL3Hits;
+      let nextHasL2Any = hasL2Any;
+      let nextHasL3Any = hasL3Any;
+
+      if (pos > 0) {
+        const d2 = n - prevNum;
+        if (spec.l2Adv) {
+          const ok2 = compareOp(d2, spec.l2Adv.op, spec.l2Adv.num);
+          if (spec.l2Adv.scope === 'all' && !ok2) continue;
+          if (ok2) nextHasL2Any = true;
+        }
+        if (rem === 0 && spec.l2Adv && !nextHasL2Any) continue;
+
+        if (spec.l2IdxMap[d2] !== -1) {
+          const bit2 = 1n << BigInt(d2);
+          if ((curL2Mask & bit2) === 0n) {
+            nextL2Mask = curL2Mask | bit2;
+            nextL2Hits = curL2Hits + 1;
+          }
+        }
+        if (spec.reqL2Hits > 0 && nextL2Hits + rem < spec.reqL2Hits) continue;
+
+        const d3 = Math.abs(prevC2 - info.c1);
+        if (spec.l3Adv) {
+          const ok3 = compareOp(d3, spec.l3Adv.op, spec.l3Adv.num);
+          if (spec.l3Adv.scope === 'all' && !ok3) continue;
+          if (ok3) nextHasL3Any = true;
+        }
+        if (rem === 0 && spec.l3Adv && !nextHasL3Any) continue;
+
+        const l3Bit = 1 << d3;
+        if ((spec.searchL3Mask & l3Bit) !== 0 && (curL3Mask & l3Bit) === 0) {
+          nextL3Mask = curL3Mask | l3Bit;
+          nextL3Hits = curL3Hits + 1;
+        }
+        if (spec.reqL3Hits > 0 && nextL3Hits + rem < spec.reqL3Hits) continue;
+      }
+
+      // Parity & Halves & Categories & Culori bounds
+      const nextP = curP + (n % 2 === 0 ? 1 : 0);
+      if (!canReachSetCount(nextP, rem, spec.allowedP)) continue;
+      const nextI = pos + 1 - nextP;
+
+      const nextLow = curLow + (n <= 25 ? 1 : 0);
+      if (!canReachSetCount(nextLow, rem, spec.allowedLow)) continue;
+
+      const nextPP = curPP + (info.category === 'PP' ? 1 : 0);
+      if (!canReachSetCount(nextPP, rem, spec.allowedPP)) continue;
+
+      const nextPI = curPI + (info.category === 'PI' ? 1 : 0);
+      if (!canReachSetCount(nextPI, rem, spec.allowedPI)) continue;
+
+      const nextIP = curIP + (info.category === 'IP' ? 1 : 0);
+      if (!canReachSetCount(nextIP, rem, spec.allowedIP)) continue;
+
+      const nextII = curII + (info.category === 'II' ? 1 : 0);
+      if (!canReachSetCount(nextII, rem, spec.allowedII)) continue;
+
+      // Joint deficit checks across PP/PI/IP/II and P/I
+      const defPP = nextPP < minPP ? minPP - nextPP : 0;
+      const defPI = nextPI < minPI ? minPI - nextPI : 0;
+      const defIP = nextIP < minIP ? minIP - nextIP : 0;
+      const defII = nextII < minII ? minII - nextII : 0;
+      if (defPP + defPI + defIP + defII > rem) continue;
+      if (nextP + defPP + defIP > maxP) continue;
+      if (nextI + defPI + defII > maxI) continue;
+
+      const nextCulori =
+        (nextPP > 0 ? 1 : 0) +
+        (nextPI > 0 ? 1 : 0) +
+        (nextIP > 0 ? 1 : 0) +
+        (nextII > 0 ? 1 : 0);
+      if (!canReachSetCount(nextCulori, Math.min(rem, 4 - nextCulori), spec.allowedCulori)) {
+        continue;
+      }
+
+      // Line 4 singular digits & repetition limits
+      const digs = getNumberDigits(n);
+      const dA = digs[0];
+      const dB = digs.length === 2 ? digs[1] : -1;
+
+      digitCounts[dA]++;
+      if (dB !== -1) digitCounts[dB]++;
+
+      let digitBad = digitCounts[dA] > spec.maxDigitOcc[dA];
+      if (!digitBad && dB !== -1 && digitCounts[dB] > spec.maxDigitOcc[dB]) {
+        digitBad = true;
+      }
+
+      let nextDistinct = curDistinctDigits;
+      let nextL4Mask = curL4Mask;
+      let nextL4Hits = curL4Hits;
+
+      if (!digitBad) {
+        if (digitCounts[dA] === 1) nextDistinct++;
+        else if (dB === dA && digitCounts[dA] === 2) nextDistinct++;
+        if (dB !== -1 && dB !== dA && digitCounts[dB] === 1) nextDistinct++;
+
+        if (nextDistinct > spec.maxDistinctDigits) digitBad = true;
+        if (!digitBad && nextDistinct + rem * 2 < spec.minDistinctDigits) {
+          digitBad = true;
+        }
+
+        if (!digitBad) {
+          const bitA = 1 << dA;
+          if ((spec.searchL4Mask & bitA) !== 0 && (nextL4Mask & bitA) === 0) {
+            nextL4Mask |= bitA;
+            nextL4Hits++;
+          }
+          if (dB !== -1) {
+            const bitB = 1 << dB;
+            if ((spec.searchL4Mask & bitB) !== 0 && (nextL4Mask & bitB) === 0) {
+              nextL4Mask |= bitB;
+              nextL4Hits++;
+            }
+          }
+          if (spec.reqL4Hits > 0 && nextL4Hits + rem * 2 < spec.reqL4Hits) {
+            digitBad = true;
+          }
+        }
+
+        if (!digitBad) {
+          const maxRemDig = rem * 2;
+          const mustAllBeOdd = nextP === maxP && nextPP >= minPP && nextIP >= minIP;
+          const mustAllBeEven = nextI === maxI && nextPI >= minPI && nextII >= minII;
+          const occLookup = mustAllBeOdd
+            ? oddDigitOccAbove
+            : mustAllBeEven
+              ? evenDigitOccAbove
+              : digitOccAbove;
+          for (let d = 0; d < 10; d++) {
+            const need = spec.minDigitOcc[d] - digitCounts[d];
+            if (need > 0 && (need > maxRemDig || occLookup[d][n] < need)) {
+              digitBad = true;
+              break;
+            }
+          }
+        }
+      }
+
+      if (!digitBad) {
+        chosen[pos] = n;
+        const found = dfs(
+          pos + 1,
+          n,
+          info.c2,
+          nextP,
+          nextLow,
+          nextPP,
+          nextPI,
+          nextIP,
+          nextII,
+          nextMainHits,
+          nextL1Mask,
+          nextL1Hits,
+          nextL2Mask,
+          nextL2Hits,
+          nextL3Mask,
+          nextL3Hits,
+          nextL4Mask,
+          nextL4Hits,
+          nextDistinct,
+          nextFixedMatched,
+          nextHasL1Any,
+          nextHasL2Any,
+          nextHasL3Any
+        );
+        if (found) return found;
+      }
+
+      digitCounts[dA]--;
+      if (dB !== -1) digitCounts[dB]--;
+    }
+
+    return null;
+  };
+
+  return dfs(
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0n,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    false,
+    false,
+    false
+  );
+}
+
+function solveMainBacktrackingV2(
+  spec: CompiledMainSolverSpec,
+  cfg: Generator2Config,
+  historicalKeys: Set<string>,
+  generatedKeys: Set<string>,
+  usedFreq: Map<number, number>,
+  maxSteps: number
+): number[] | null {
+  if (spec.impossible) return null;
+
+  const searchAbove = new Uint8Array(51);
+  for (let n = 0; n <= 50; n++) {
+    let c = 0;
+    for (const s of spec.searchNums) {
+      if (s > n) c++;
+    }
+    searchAbove[n] = c;
+  }
+
+  const digitOccAbove = Array.from({ length: 10 }, () => new Uint8Array(51));
+  const oddDigitOccAbove = Array.from({ length: 10 }, () => new Uint8Array(51));
+  const evenDigitOccAbove = Array.from({ length: 10 }, () => new Uint8Array(51));
+
+  for (const cand of spec.unionDomain) {
+    const digs = getNumberDigits(cand);
+    const isEven = cand % 2 === 0;
+    for (const d of digs) {
+      for (let prev = 0; prev < cand; prev++) {
+        digitOccAbove[d][prev]++;
+        if (isEven) evenDigitOccAbove[d][prev]++;
+        else oddDigitOccAbove[d][prev]++;
+      }
+    }
+  }
+
+  const firstTry = runBacktrackPass(
+    spec,
+    historicalKeys,
+    generatedKeys,
+    usedFreq,
+    cfg.diverseSpread,
+    maxSteps,
+    searchAbove,
+    digitOccAbove,
+    oddDigitOccAbove,
+    evenDigitOccAbove
+  );
+  if (firstTry || !cfg.diverseSpread) return firstTry;
+
+  // Fallback pass without strict frequency ordering so valid sparse combinations are never missed
+  return runBacktrackPass(
+    spec,
+    historicalKeys,
+    generatedKeys,
+    usedFreq,
+    false,
+    maxSteps,
+    searchAbove,
+    digitOccAbove,
+    oddDigitOccAbove,
+    evenDigitOccAbove
+  );
+}
+
+function pickRandomMainSample(
+  spec: CompiledMainSolverSpec,
+  usedFreq: Map<number, number>,
+  diverseSpread: boolean
+): number[] | null {
+  if (spec.unionDomain.length < 5) return null;
+  const picked = [...spec.fixedNumbers];
+  const pickedSet = new Set(picked);
+
+  // If searchNums exists with >=K mode, pre-pick required hits when helpful
+  if (
+    spec.searchNums.length > 0 &&
+    picked.length < 5 &&
+    spec.reqMainHits > picked.length
+  ) {
+    const eligPool = spec.searchNums.filter(
+      (n) => !pickedSet.has(n) && spec.unionDomain.includes(n)
+    );
+    if (eligPool.length < spec.reqMainHits - picked.length) return null;
+    const ordered = buildOrderedCandidates(eligPool, usedFreq, diverseSpread);
+    for (let i = 0; i < spec.reqMainHits - spec.fixedNumbers.length; i++) {
+      picked.push(ordered[i]);
+      pickedSet.add(ordered[i]);
+    }
+  }
+
+  // Ensure required singular digits (minDigitOcc) are seeded early when possible
+  for (let d = 0; d < 10 && picked.length < 5; d++) {
+    if (spec.minDigitOcc[d] <= 0) continue;
+    let have = 0;
+    for (const n of picked) {
+      for (const dg of getNumberDigits(n)) {
+        if (dg === d) have++;
+      }
+    }
+    if (have >= spec.minDigitOcc[d]) continue;
+    const matching = spec.unionDomain.filter(
+      (n) => !pickedSet.has(n) && getNumberDigits(n).includes(d)
+    );
+    if (matching.length === 0) break;
+    const orderedMatch = buildOrderedCandidates(matching, usedFreq, diverseSpread);
+    const chosen =
+      orderedMatch[Math.floor(Math.random() * Math.min(orderedMatch.length, 6))];
+    picked.push(chosen);
+    pickedSet.add(chosen);
+  }
+
+  const remainingCandidates = buildOrderedCandidates(
+    spec.unionDomain.filter((n) => !pickedSet.has(n)),
+    usedFreq,
+    diverseSpread
+  );
+
+  if (remainingCandidates.length < 5 - picked.length) return null;
+  if (!diverseSpread) {
+    for (let i = 0; picked.length < 5; i++) {
+      picked.push(remainingCandidates[i]);
+    }
+  } else {
+    // Soft low-frequency preference while keeping ALL domain elements reachable
+    const pool = [...remainingCandidates];
+    while (picked.length < 5 && pool.length > 0) {
+      // Bias index toward lower-frequency front while preserving full reachability
+      const u = Math.random();
+      const idx = Math.floor(u * u * pool.length);
+      picked.push(pool[idx]);
+      pool.splice(idx, 1);
+    }
+  }
+
+  return picked.sort((a, b) => a - b);
+}
+
+function chooseEuroPairForVariant(
+  validPairs: Array<[number, number]>,
+  usedEuroFreq: Map<number, number>,
+  diverseSpread: boolean
+): [number, number] {
+  if (!diverseSpread || validPairs.length <= 1) {
+    return validPairs[Math.floor(Math.random() * validPairs.length)];
+  }
+  const scored = shuffleArray(validPairs).sort((a, b) => {
+    const scoreA = (usedEuroFreq.get(a[0]) ?? 0) + (usedEuroFreq.get(a[1]) ?? 0);
+    const scoreB = (usedEuroFreq.get(b[0]) ?? 0) + (usedEuroFreq.get(b[1]) ?? 0);
+    return scoreA - scoreB;
+  });
+  return scored[0];
+}
+
+export function generateCombinationsV2(
+  config: Generator2Config,
+  historicalDraws: Draw[],
+  lockedMap?: Record<number, Draw>,
+  options?: { maxBacktrackSteps?: number }
+): {
+  combos: Draw[];
+  impossible: boolean;
+  unfilledCount: number;
+} {
+  const norm = normalizeGenerator2Config(config);
+  const validEuroPairs = getValidEuroPairsV2(norm);
+  if (validEuroPairs.length === 0) {
+    const lockedOnly: Draw[] = [];
+    if (lockedMap) {
+      for (let i = 0; i < norm.count; i++) {
+        if (lockedMap[i]) {
+          lockedOnly.push({ ...lockedMap[i], date: `Varianta #${i + 1}` });
+        }
+      }
+    }
+    return {
+      combos: lockedOnly,
+      impossible: true,
+      unfilledCount: norm.count - lockedOnly.length,
+    };
+  }
+
+  const latestMainSet = new Set(
+    historicalDraws.length > 0 ? historicalDraws[0].mainNumbers : []
+  );
+  const spec = compileMainSolverSpec(norm, latestMainSet);
+
+  const historicalKeys = new Set(
+    historicalDraws.map((d) =>
+      [...d.mainNumbers].sort((a, b) => a - b).join(',')
+    )
+  );
+  const generatedKeys = new Set<string>();
+  const usedFreq = new Map<number, number>();
+  const usedEuroFreq = new Map<number, number>();
+
+  if (lockedMap) {
+    for (let i = 0; i < norm.count; i++) {
+      const locked = lockedMap[i];
+      if (locked) {
+        generatedKeys.add([...locked.mainNumbers].sort((a, b) => a - b).join(','));
+        for (const n of locked.mainNumbers) {
+          usedFreq.set(n, (usedFreq.get(n) ?? 0) + 1);
+        }
+        for (const e of locked.euroNumbers) {
+          usedEuroFreq.set(e, (usedEuroFreq.get(e) ?? 0) + 1);
+        }
+      }
+    }
+  }
+
+  const results: Draw[] = [];
+  let unfilledCount = 0;
+
+  // Use random fast-path only when strict positional/L2/L3 constraints aren't tight
+  const searchL2 = parseLine2MainDiffs(norm.searchLine2);
+  const searchL3 = parseDigitDiffs(norm.searchLine3);
+  const allowRandomFastPath =
+    !spec.impossible &&
+    searchL2.length === 0 &&
+    searchL3.length === 0 &&
+    !spec.l2Adv &&
+    !spec.l3Adv;
+
+  for (let i = 0; i < norm.count; i++) {
+    if (lockedMap && lockedMap[i]) {
+      results.push({
+        ...lockedMap[i],
+        date: `Varianta #${i + 1}`,
+      });
+      continue;
+    }
+
+    if (spec.impossible) {
+      unfilledCount++;
+      continue;
+    }
+
+    let main: number[] | null = null;
+    const euro = chooseEuroPairForVariant(
+      validEuroPairs,
+      usedEuroFreq,
+      norm.diverseSpread
+    );
+
+    if (allowRandomFastPath) {
+      const sampleLimit = 900;
+      let bestCandidate: number[] | null = null;
+      let bestScore = Infinity;
+
+      for (let guard = 0; guard < sampleLimit; guard++) {
+        const candMain = pickRandomMainSample(spec, usedFreq, norm.diverseSpread);
+        if (!candMain) break;
+        const key = candMain.join(',');
+        if (generatedKeys.has(key) || historicalKeys.has(key)) continue;
+
+        const testDraw: Draw = {
+          year: new Date().getFullYear(),
+          date: 'temp',
+          mainNumbers: candMain,
+          euroNumbers: euro,
+        };
+        if (!matchesGenerator2Draw(testDraw, norm, latestMainSet)) continue;
+
+        if (!norm.diverseSpread) {
+          bestCandidate = candMain;
+          break;
+        }
+        const score = candMain.reduce((acc, n) => acc + (usedFreq.get(n) ?? 0), 0);
+        if (score < bestScore) {
+          bestScore = score;
+          bestCandidate = candMain;
+          if (score === 0) break;
+        }
+        if (guard > 200 && bestCandidate) break;
+      }
+
+      if (bestCandidate) {
+        main = bestCandidate;
+      }
+    }
+
+    if (!main) {
+      main = solveMainBacktrackingV2(
+        spec,
+        norm,
+        historicalKeys,
+        generatedKeys,
+        usedFreq,
+        options?.maxBacktrackSteps ?? 60000
+      );
+    }
+
+    if (!main) {
+      unfilledCount++;
+      continue;
+    }
+
+    // Final exact verification guarantee
+    const finalDraw: Draw = {
+      year: new Date().getFullYear(),
+      date: `Varianta #${i + 1}`,
+      mainNumbers: main,
+      euroNumbers: euro,
+    };
+    if (!matchesGenerator2Draw(finalDraw, norm, latestMainSet)) {
+      unfilledCount++;
+      continue;
+    }
+
+    generatedKeys.add(main.join(','));
+    for (const n of main) {
+      usedFreq.set(n, (usedFreq.get(n) ?? 0) + 1);
+    }
+    for (const e of euro) {
+      usedEuroFreq.set(e, (usedEuroFreq.get(e) ?? 0) + 1);
+    }
+    results.push(finalDraw);
+  }
+
+  return {
+    combos: results,
+    impossible: results.length === 0 && unfilledCount > 0,
+    unfilledCount,
+  };
+}
+
+export interface Generator2ActiveChip {
+  id: string;
+  label: string;
+  clear: (cfg: Generator2Config) => Generator2Config;
+}
+
+export function getGenerator2ActiveChips(
+  cfg: Generator2Config
+): Generator2ActiveChip[] {
+  const chips: Generator2ActiveChip[] = [];
+
+  const nums = parsePoolNumbers(cfg.searchNumber);
+  if (nums.length > 0) {
+    const label =
+      nums.length === 1
+        ? `Nr. ${nums[0]}`
+        : nums.length <= 4
+          ? `Nr. ${nums.join(', ')} (${formatSearchMatchModeLabel(cfg.searchMatchMode)})`
+          : `${nums.length} nr. (${formatSearchMatchModeLabel(
+              nums.length === 5 && cfg.searchMatchMode === 'all'
+                ? 'min5'
+                : cfg.searchMatchMode
+            )})`;
+    chips.push({
+      id: 'searchNumber',
+      label,
+      clear: (c) => ({ ...c, searchNumber: '', searchMatchMode: 'all' }),
+    });
+  }
+
+  const euros = parseEuroNumbers(cfg.searchEuro);
+  if (euros.length > 0) {
+    const label =
+      euros.length === 1
+        ? `Euro ${euros[0]}`
+        : euros.length <= 3
+          ? `Euro ${euros.join(', ')} (${formatEuroSearchMatchModeLabel(
+              euros.length >= 3 && cfg.euroMatchMode === 'all'
+                ? 'min2'
+                : cfg.euroMatchMode
+            )})`
+          : `${euros.length} Euro (${formatEuroSearchMatchModeLabel(
+              cfg.euroMatchMode === 'all' ? 'min2' : cfg.euroMatchMode
+            )})`;
+    chips.push({
+      id: 'searchEuro',
+      label,
+      clear: (c) => ({ ...c, searchEuro: '', euroMatchMode: 'all' }),
+    });
+  }
+
+  const l1 = parseDigitDiffs(cfg.searchLine1);
+  if (l1.length > 0) {
+    const label =
+      l1.length === 1
+        ? `L1: ${l1[0]}`
+        : `L1: ${l1.join(', ')} (${formatSearchMatchModeLabel(
+            l1.length === 5 && cfg.line1MatchMode === 'all'
+              ? 'min5'
+              : cfg.line1MatchMode
+          )})`;
+    chips.push({
+      id: 'searchLine1',
+      label,
+      clear: (c) => ({ ...c, searchLine1: '', line1MatchMode: 'all' }),
+    });
+  }
+
+  const el1 = parseDigitDiffs(cfg.searchEuroLine1);
+  if (el1.length > 0) {
+    const label =
+      el1.length === 1
+        ? `L1 Euro: ${el1[0]}`
+        : `L1 Euro: ${el1.join(', ')} (${formatEuroSearchMatchModeLabel(
+            el1.length >= 3 && cfg.euroLine1MatchMode === 'all'
+              ? 'min2'
+              : cfg.euroLine1MatchMode
+          )})`;
+    chips.push({
+      id: 'searchEuroLine1',
+      label,
+      clear: (c) => ({ ...c, searchEuroLine1: '', euroLine1MatchMode: 'all' }),
+    });
+  }
+
+  const l2 = parseLine2MainDiffs(cfg.searchLine2);
+  if (l2.length > 0) {
+    const label =
+      l2.length === 1
+        ? `L2: ${l2[0]}`
+        : `L2: ${l2.join(', ')} (${formatSearchMatchModeLabel(
+            l2.length === 4 && cfg.line2MatchMode === 'all'
+              ? 'min4'
+              : cfg.line2MatchMode
+          )})`;
+    chips.push({
+      id: 'searchLine2',
+      label,
+      clear: (c) => ({ ...c, searchLine2: '', line2MatchMode: 'all' }),
+    });
+  }
+
+  const el2 = parseLine2EuroDiffs(cfg.searchEuroLine2);
+  if (el2.length > 0) {
+    chips.push({
+      id: 'searchEuroLine2',
+      label: `L2 Euro: ${el2.join(', ')}`,
+      clear: (c) => ({ ...c, searchEuroLine2: '' }),
+    });
+  }
+
+  const l3 = parseDigitDiffs(cfg.searchLine3);
+  if (l3.length > 0) {
+    const label =
+      l3.length === 1
+        ? `L3: ${l3[0]}`
+        : `L3: ${l3.join(', ')} (${formatSearchMatchModeLabel(
+            l3.length === 4 && cfg.line3MatchMode === 'all'
+              ? 'min4'
+              : cfg.line3MatchMode
+          )})`;
+    chips.push({
+      id: 'searchLine3',
+      label,
+      clear: (c) => ({ ...c, searchLine3: '', line3MatchMode: 'all' }),
+    });
+  }
+
+  const l4 = parseDigitDiffs(cfg.searchLine4);
+  if (l4.length > 0) {
+    const label =
+      l4.length === 1
+        ? `L4: ${l4[0]}`
+        : `L4: ${l4.join(', ')} (${formatSearchMatchModeLabel(cfg.line4MatchMode)})`;
+    chips.push({
+      id: 'searchLine4',
+      label,
+      clear: (c) => ({ ...c, searchLine4: '', line4MatchMode: 'all' }),
+    });
+  }
+
+  const hf = cfg.headerFilters;
+  if (hf.piEvenCounts.length > 0) {
+    chips.push({
+      id: 'hf_pi',
+      label: `P/I: ${hf.piEvenCounts.map((p) => `${p}P·${5 - p}I`).join(', ')}`,
+      clear: (c) => ({
+        ...c,
+        headerFilters: { ...c.headerFilters, piEvenCounts: [] },
+      }),
+    });
+  }
+  if (hf.halvesLowCounts.length > 0) {
+    chips.push({
+      id: 'hf_halves',
+      label: `Jum.: ${hf.halvesLowCounts.map((l) => `${l}/${5 - l}`).join(', ')}`,
+      clear: (c) => ({
+        ...c,
+        headerFilters: { ...c.headerFilters, halvesLowCounts: [] },
+      }),
+    });
+  }
+  if (hf.culoriCounts.length > 0) {
+    chips.push({
+      id: 'hf_culori',
+      label: `Culori: ${hf.culoriCounts.map((n) => `${n}/4`).join(', ')}`,
+      clear: (c) => ({
+        ...c,
+        headerFilters: { ...c.headerFilters, culoriCounts: [] },
+      }),
+    });
+  }
+
+  const catKeys: Array<{ cat: ParityCategory; field: keyof HeaderQuickFilters }> = [
+    { cat: 'PP', field: 'ppCounts' },
+    { cat: 'PI', field: 'piCounts' },
+    { cat: 'IP', field: 'ipCounts' },
+    { cat: 'II', field: 'iiCounts' },
+  ];
+  for (const { cat, field } of catKeys) {
+    if (hf[field].length > 0) {
+      chips.push({
+        id: `hf_${cat}`,
+        label: `${cat}: ${hf[field].join(', ')}`,
+        clear: (c) => ({
+          ...c,
+          headerFilters: { ...c.headerFilters, [field]: [] },
+        }),
+      });
+    }
+  }
+
+  for (const [key] of getActiveRuleEntries(cfg.advancedRules)) {
+    chips.push({
+      id: `adv_${key}`,
+      label: formatAdvancedRuleLabel(key, cfg.advancedRules[key]),
+      clear: (c) => ({
+        ...c,
+        advancedRules: {
+          ...c.advancedRules,
+          [key]: { ...DEFAULT_ADVANCED_RULES[key] },
+        },
+      }),
+    });
+  }
+
+  if (cfg.excludeLatest) {
+    chips.push({
+      id: 'excludeLatest',
+      label: 'Fără ultima extragere',
+      clear: (c) => ({ ...c, excludeLatest: false }),
+    });
+  }
+
+  if (!cfg.diverseSpread) {
+    chips.push({
+      id: 'diverseSpread',
+      label: 'Diversitate: Oricare',
+      clear: (c) => ({ ...c, diverseSpread: true }),
+    });
+  }
+
+  return chips;
+}
+
+export function summarizeGenerator2Config(cfg: Generator2Config): string {
+  const chips = getGenerator2ActiveChips(cfg);
+  const head = `${cfg.count} var.`;
+  if (chips.length === 0) return `${head} · Toate regulile libere (Oricare)`;
+  return `${head} · ${chips.map((c) => c.label).join(' · ')}`;
+}
+
+export function isGenerator2Modified(cfg: Generator2Config): boolean {
+  return (
+    cfg.excludeLatest ||
+    !cfg.diverseSpread ||
+    cfg.searchNumber.trim() !== '' ||
+    cfg.searchEuro.trim() !== '' ||
+    cfg.searchLine1.trim() !== '' ||
+    cfg.searchEuroLine1.trim() !== '' ||
+    cfg.searchLine2.trim() !== '' ||
+    cfg.searchEuroLine2.trim() !== '' ||
+    cfg.searchLine3.trim() !== '' ||
+    cfg.searchLine4.trim() !== '' ||
+    hasActiveHeaderQuickFilters(cfg.headerFilters) ||
+    getActiveRuleEntries(cfg.advancedRules).length > 0
+  );
+}
