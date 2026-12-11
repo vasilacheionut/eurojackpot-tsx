@@ -10,29 +10,22 @@ import {
   ZoomIn,
   ZoomOut,
   Home,
-  Wand2,
 } from 'lucide-react';
 import type {
   AdvancedFilterRules,
   Draw,
   Generator2Config,
-  GeneratorConfig,
   HeaderQuickFilters,
   SavedFilterPreset,
-  SavedGeneratorFilterPreset,
   SavedNumberListPreset,
   TabId,
 } from './types/eurojackpot';
 import {
-  applyGeneratorFilterRules,
   DEFAULT_ADVANCED_RULES,
-  DEFAULT_GENERATOR_CONFIG,
   formatPresetDefaultName,
-  generateCombinations,
   getActiveRuleEntries,
   hasActiveHeaderQuickFilters,
   normalizeAdvancedRules,
-  normalizeGeneratorConfig,
   normalizeHeaderQuickFilters,
   parseDigitDiffs,
   parseEuroNumbers,
@@ -49,7 +42,6 @@ import {
 } from './utils/generator2Solver';
 import {
   loadSavedFilterPresets,
-  loadSavedGeneratorFilterPresets,
   loadSavedNumberPresets,
 } from './utils/presetStorage';
 import { useExtrageriFilters } from './hooks/useExtrageriFilters';
@@ -57,9 +49,6 @@ import { ExtrageriTab } from './components/ExtrageriTab';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 
-const GeneratorTab = React.lazy(() =>
-  import('./components/GeneratorTab').then((m) => ({ default: m.GeneratorTab }))
-);
 const Generator2Tab = React.lazy(() =>
   import('./components/Generator2Tab').then((m) => ({ default: m.Generator2Tab }))
 );
@@ -87,9 +76,7 @@ const STORAGE_KEY_DRAWS = 'ej_draws_cache_v14';
 const STORAGE_KEY_DRAWS_CUSTOM = 'ej_draws_custom_v14';
 const STORAGE_KEY_THEME = 'ej_theme_v14';
 const STORAGE_KEY_ZOOM = 'ej_zoom_v14';
-const STORAGE_KEY_GENERATOR = 'ej_generator_state_v14';
 const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
-const STORAGE_KEY_GENERATOR_FILTER_PRESETS = 'ej_generator_filter_presets_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
 const DRAWS_URL = `${import.meta.env.BASE_URL}draws.json`;
@@ -103,12 +90,10 @@ function parseDrawTimestamp(dateStr: string): number {
 const NAV_ITEMS: Array<{
   id: TabId;
   label: string;
-  mobileLabel?: string;
   Icon: React.FC<{ className?: string }>;
 }> = [
   { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
   { id: 'generator', label: 'Generator', Icon: Sparkles },
-  { id: 'generator2', label: 'Generator 2', mobileLabel: 'Gen 2', Icon: Wand2 },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'despre', label: 'Despre', Icon: BookOpen },
   { id: 'json', label: 'JSON', Icon: Database },
@@ -173,8 +158,8 @@ export default function App() {
     handleResetFilters,
   } = useExtrageriFilters(allDraws);
 
-  const [filterModalTarget, setFilterModalTarget] = useState<'extrageri' | 'generator2' | null>(null);
-  const [numbersModalTarget, setNumbersModalTarget] = useState<'extrageri' | 'generator2' | null>(null);
+  const [filterModalTarget, setFilterModalTarget] = useState<'extrageri' | 'generator' | null>(null);
+  const [numbersModalTarget, setNumbersModalTarget] = useState<'extrageri' | 'generator' | null>(null);
 
   const [savedNumberPresets, setSavedNumberPresets] = useState<SavedNumberListPreset[]>(
     () => loadSavedNumberPresets(STORAGE_KEY_NUMBER_PRESETS)
@@ -182,21 +167,6 @@ export default function App() {
   const [savedFilterPresets, setSavedFilterPresets] = useState<SavedFilterPreset[]>(
     () => loadSavedFilterPresets(STORAGE_KEY_FILTER_PRESETS)
   );
-
-  const [generatorConfig, setGeneratorConfig] = useState<GeneratorConfig>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_GENERATOR) || '{}');
-      return normalizeGeneratorConfig(saved);
-    } catch {
-      return DEFAULT_GENERATOR_CONFIG;
-    }
-  });
-  const [savedGeneratorFilterPresets, setSavedGeneratorFilterPresets] = useState<
-    SavedGeneratorFilterPreset[]
-  >(() => loadSavedGeneratorFilterPresets(STORAGE_KEY_GENERATOR_FILTER_PRESETS));
-  const [generatedCombos, setGeneratedCombos] = useState<Draw[]>([]);
-  const [lockedCombos, setLockedCombos] = useState<Record<number, Draw>>({});
-  const [genStatusMessage, setGenStatusMessage] = useState('');
 
   const [generator2Config, setGenerator2Config] = useState<Generator2Config>(() => {
     try {
@@ -281,15 +251,7 @@ export default function App() {
     };
   }, [zoomOn]);
 
-  // Persist generator configs
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_GENERATOR, JSON.stringify(generatorConfig));
-    } catch {
-      // ignore
-    }
-  }, [generatorConfig]);
-
+  // Persist generator config
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY_GENERATOR2, JSON.stringify(generator2Config));
@@ -297,17 +259,6 @@ export default function App() {
       // ignore
     }
   }, [generator2Config]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_GENERATOR_FILTER_PRESETS,
-        JSON.stringify(savedGeneratorFilterPresets)
-      );
-    } catch {
-      // ignore
-    }
-  }, [savedGeneratorFilterPresets]);
 
   // Persist saved number lists & saved filter lists
   useEffect(() => {
@@ -331,42 +282,6 @@ export default function App() {
       // ignore
     }
   }, [savedFilterPresets]);
-
-
-
-  const handleSaveGeneratorFilterPreset = useCallback(
-    (rawName: string, cfg: GeneratorConfig) => {
-      const now = new Date();
-      const trimmed = rawName.trim();
-      const name = trimmed || formatPresetDefaultName(now);
-      const entry: SavedGeneratorFilterPreset = {
-        id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
-        name,
-        createdAt: now.toISOString(),
-        config: applyGeneratorFilterRules(
-          DEFAULT_GENERATOR_CONFIG,
-          normalizeGeneratorConfig(cfg)
-        ),
-      };
-      setSavedGeneratorFilterPresets((prev) => [entry, ...prev]);
-    },
-    []
-  );
-
-  const handleDeleteGeneratorFilterPreset = useCallback((id: string) => {
-    setSavedGeneratorFilterPresets((prev) => prev.filter((item) => item.id !== id));
-  }, []);
-
-  const handleRenameGeneratorFilterPreset = useCallback(
-    (id: string, rawName: string) => {
-      const trimmed = rawName.trim();
-      const nextName = trimmed || formatPresetDefaultName();
-      setSavedGeneratorFilterPresets((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, name: nextName } : item))
-      );
-    },
-    []
-  );
 
   const handleSaveNumberPreset = useCallback(
     (
@@ -468,17 +383,6 @@ export default function App() {
     ]
   );
 
-  const handleLoadGeneratorNumberPreset = useCallback(
-    (preset: SavedNumberListPreset) => {
-      setGeneratorConfig((prev) => ({
-        ...prev,
-        poolText: preset.numbers.join(', '),
-        euroPoolText: (preset.euroNumbers ?? []).join(', '),
-      }));
-    },
-    []
-  );
-
   const handleDeleteNumberPreset = useCallback((id: string) => {
     setSavedNumberPresets((prev) => prev.filter((item) => item.id !== id));
   }, []);
@@ -520,40 +424,6 @@ export default function App() {
       const nextName = trimmed || formatPresetDefaultName();
       setSavedFilterPresets((prev) =>
         prev.map((item) => (item.id === id ? { ...item, name: nextName } : item))
-      );
-    },
-    []
-  );
-
-  const runGeneratorWithDraws = useCallback(
-    (cfg: GeneratorConfig, drawsData: Draw[], lockedMap?: Record<number, Draw>) => {
-      const {
-        combos,
-        poolCount,
-        fixedCount,
-        euroPoolCount,
-        euroFixedCount,
-        relaxedCount,
-      } = generateCombinations(cfg, drawsData, lockedMap);
-      setGeneratedCombos(combos);
-      const poolNote =
-        poolCount > 0
-          ? ` · Bază: ${poolCount} nr.`
-          : fixedCount > 0
-          ? ` · Fixe: ${fixedCount} nr.`
-          : '';
-      const euroNote =
-        euroPoolCount > 0
-          ? ` · Bază Euro: ${euroPoolCount}`
-          : euroFixedCount > 0
-          ? ` · Euro fix: ${euroFixedCount}`
-          : '';
-      const relaxedNote =
-        relaxedCount > 0
-          ? ` · ${relaxedCount} variantă relaxată (tipar imposibil strict)`
-          : '';
-      setGenStatusMessage(
-        `${combos.length} variante${poolNote}${euroNote} · Fără duplicate din istoric${relaxedNote}`
       );
     },
     []
@@ -688,45 +558,6 @@ export default function App() {
     runGenerator2WithDraws,
   ]);
 
-  const handleChangeGeneratorConfig = useCallback((next: GeneratorConfig) => {
-    setGeneratorConfig(next);
-    setLockedCombos((prev) => {
-      const pruned: Record<number, Draw> = {};
-      for (const [k, v] of Object.entries(prev)) {
-        const idx = Number(k);
-        if (idx < next.count) pruned[idx] = v;
-      }
-      return pruned;
-    });
-  }, []);
-
-  const handleToggleLock = useCallback(
-    (index: number) => {
-      setLockedCombos((prev) => {
-        const next = { ...prev };
-        if (next[index]) {
-          delete next[index];
-        } else if (generatedCombos[index]) {
-          next[index] = generatedCombos[index];
-        }
-        return next;
-      });
-    },
-    [generatedCombos]
-  );
-
-  const handleRegenerateOne = useCallback(
-    (index: number) => {
-      if (lockedCombos[index]) return;
-      const keepMap: Record<number, Draw> = {};
-      generatedCombos.forEach((combo, idx) => {
-        if (idx !== index) keepMap[idx] = combo;
-      });
-      runGeneratorWithDraws(generatorConfig, allDraws, keepMap);
-    },
-    [lockedCombos, generatedCombos, generatorConfig, allDraws, runGeneratorWithDraws]
-  );
-
   const loadDraws = useCallback(
     async (forceNetwork = false) => {
       setIsLoading(true);
@@ -743,7 +574,6 @@ export default function App() {
                 setSourceLabel(
                   `Bază personalizată local (${draws.length} extrageri salvate offline)`
                 );
-                runGeneratorWithDraws(generatorConfig, draws);
                 runGenerator2WithDraws(generator2Config, draws);
                 return;
               }
@@ -771,7 +601,6 @@ export default function App() {
         } catch {
           // ignore quota error
         }
-        runGeneratorWithDraws(generatorConfig, draws);
         runGenerator2WithDraws(generator2Config, draws);
       } catch (err) {
         try {
@@ -782,7 +611,6 @@ export default function App() {
             setSourceLabel(
               `Mod offline: încărcat din localStorage (${draws.length} extrageri)`
             );
-            runGeneratorWithDraws(generatorConfig, draws);
             runGenerator2WithDraws(generator2Config, draws);
           } else {
             setSourceLabel('Eroare la încărcarea draws.json.');
@@ -810,8 +638,8 @@ export default function App() {
 
   const handleOpenNumbersModal = useCallback(() => setNumbersModalTarget('extrageri'), []);
   const handleOpenAdvancedModal = useCallback(() => setFilterModalTarget('extrageri'), []);
-  const handleOpenGen2NumbersModal = useCallback(() => setNumbersModalTarget('generator2'), []);
-  const handleOpenGen2AdvancedModal = useCallback(() => setFilterModalTarget('generator2'), []);
+  const handleOpenGen2NumbersModal = useCallback(() => setNumbersModalTarget('generator'), []);
+  const handleOpenGen2AdvancedModal = useCallback(() => setFilterModalTarget('generator'), []);
   const handleRemoveAdvancedRule = useCallback(
     (key: keyof AdvancedFilterRules) =>
       setAdvancedRules((prev) => ({
@@ -853,25 +681,29 @@ export default function App() {
   };
 
   const handleSendToGenerator = (nums: number[]) => {
-    const nextConfig: GeneratorConfig = {
-      ...generatorConfig,
-      poolText: [...nums].sort((a, b) => a - b).join(', '),
-    };
-    setGeneratorConfig(nextConfig);
-    setLockedCombos({});
-    runGeneratorWithDraws(nextConfig, allDraws);
+    const sorted = [...nums].sort((a, b) => a - b);
+    const nextConfig: Generator2Config = normalizeGenerator2Config({
+      ...generator2Config,
+      searchNumber: sorted.join(', '),
+      searchMatchMode: sorted.length <= 5 ? 'all' : 'min5',
+    });
+    setGenerator2Config(nextConfig);
+    setLockedCombos2({});
+    runGenerator2WithDraws(nextConfig, allDraws);
     setActiveTab('generator');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSendEurosToGenerator = (euros: number[]) => {
-    const nextConfig: GeneratorConfig = {
-      ...generatorConfig,
-      euroPoolText: [...euros].sort((a, b) => a - b).join(', '),
-    };
-    setGeneratorConfig(nextConfig);
-    setLockedCombos({});
-    runGeneratorWithDraws(nextConfig, allDraws);
+    const sorted = [...euros].sort((a, b) => a - b);
+    const nextConfig: Generator2Config = normalizeGenerator2Config({
+      ...generator2Config,
+      searchEuro: sorted.join(', '),
+      euroMatchMode: sorted.length <= 2 ? 'all' : 'min2',
+    });
+    setGenerator2Config(nextConfig);
+    setLockedCombos2({});
+    runGenerator2WithDraws(nextConfig, allDraws);
     setActiveTab('generator');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -880,15 +712,31 @@ export default function App() {
     requiredDigits: number[],
     excludedDigits: number[]
   ) => {
-    const nextConfig: GeneratorConfig = {
-      ...generatorConfig,
-      requiredDigits: [...requiredDigits].sort((a, b) => a - b),
-      excludedDigits: [...excludedDigits].sort((a, b) => a - b),
-      digitRules: {},
+    const reqSorted = [...requiredDigits].sort((a, b) => a - b);
+    const excSet = new Set(excludedDigits);
+    const nextAdvancedRules: AdvancedFilterRules = {
+      ...generator2Config.advancedRules,
     };
-    setGeneratorConfig(nextConfig);
-    setLockedCombos({});
-    runGeneratorWithDraws(nextConfig, allDraws);
+    for (let d = 0; d <= 9; d++) {
+      const key = `digit${d}` as keyof AdvancedFilterRules;
+      if (excSet.has(d)) {
+        nextAdvancedRules[key] = { op: '=', val: '0' };
+      } else if (
+        nextAdvancedRules[key].op === '=' &&
+        nextAdvancedRules[key].val.trim() === '0'
+      ) {
+        nextAdvancedRules[key] = { ...DEFAULT_ADVANCED_RULES[key] };
+      }
+    }
+    const nextConfig: Generator2Config = normalizeGenerator2Config({
+      ...generator2Config,
+      searchLine4: reqSorted.join(', '),
+      line4MatchMode: 'all',
+      advancedRules: nextAdvancedRules,
+    });
+    setGenerator2Config(nextConfig);
+    setLockedCombos2({});
+    runGenerator2WithDraws(nextConfig, allDraws);
     setActiveTab('generator');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -902,7 +750,6 @@ export default function App() {
     } catch {
       // ignore
     }
-    runGeneratorWithDraws(generatorConfig, draws);
     runGenerator2WithDraws(generator2Config, draws);
   };
 
@@ -920,7 +767,6 @@ export default function App() {
     } catch {
       // ignore
     }
-    runGeneratorWithDraws(generatorConfig, nextDraws, lockedCombos);
     runGenerator2WithDraws(generator2Config, nextDraws, lockedCombos2);
   };
 
@@ -1059,33 +905,6 @@ export default function App() {
 
         {activeTab === 'generator' && (
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
-            <GeneratorTab
-              allDraws={allDraws}
-              config={generatorConfig}
-              savedNumberPresets={savedNumberPresets}
-              savedFilterPresets={savedGeneratorFilterPresets}
-              generatedCombos={generatedCombos}
-              lockedIndices={lockedCombos}
-              statusMessage={genStatusMessage}
-              onChangeConfig={handleChangeGeneratorConfig}
-              onSaveNumberPreset={handleSaveNumberPreset}
-              onLoadNumberPreset={handleLoadGeneratorNumberPreset}
-              onDeleteNumberPreset={handleDeleteNumberPreset}
-              onRenameNumberPreset={handleRenameNumberPreset}
-              onSaveFilterPreset={handleSaveGeneratorFilterPreset}
-              onDeleteFilterPreset={handleDeleteGeneratorFilterPreset}
-              onRenameFilterPreset={handleRenameGeneratorFilterPreset}
-              onGenerate={() =>
-                runGeneratorWithDraws(generatorConfig, allDraws, lockedCombos)
-              }
-              onToggleLock={handleToggleLock}
-              onRegenerateOne={handleRegenerateOne}
-            />
-          </Suspense>
-        )}
-
-        {activeTab === 'generator2' && (
-          <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
             <Generator2Tab
               allDraws={allDraws}
               config={generator2Config}
@@ -1146,9 +965,9 @@ export default function App() {
       {/* Mobile Bottom Tab Bar (Thumb Zone) */}
       <nav
         aria-label="Meniu mobil"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none grid grid-cols-6 items-center"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none grid grid-cols-5 items-center"
       >
-        {NAV_ITEMS.map(({ id, label, mobileLabel, Icon }) => {
+        {NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
           return (
             <button
@@ -1162,7 +981,7 @@ export default function App() {
               }`}
             >
               <Icon className="w-[21px] h-[21px]" />
-              <span>{mobileLabel ?? label}</span>
+              <span>{label}</span>
             </button>
           );
         })}
@@ -1173,89 +992,89 @@ export default function App() {
           <AdvancedFiltersModal
             isOpen={filterModalTarget !== null}
             initialRules={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.advancedRules
                 : advancedRules
             }
             allDraws={allDraws}
-            selectedYear={filterModalTarget === 'generator2' ? 'all' : selectedYear}
+            selectedYear={filterModalTarget === 'generator' ? 'all' : selectedYear}
             searchNumber={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.searchNumber
                 : searchNumber
             }
             searchMatchMode={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.searchMatchMode
                 : searchMatchMode
             }
             searchEuro={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.searchEuro
                 : searchEuro
             }
             euroMatchMode={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.euroMatchMode
                 : euroMatchMode
             }
             searchLine1={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.searchLine1
                 : searchLine1
             }
             line1MatchMode={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.line1MatchMode
                 : line1MatchMode
             }
             searchEuroLine1={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.searchEuroLine1
                 : searchEuroLine1
             }
             euroLine1MatchMode={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.euroLine1MatchMode
                 : euroLine1MatchMode
             }
             searchLine2={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.searchLine2
                 : searchLine2
             }
             line2MatchMode={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.line2MatchMode
                 : line2MatchMode
             }
             searchEuroLine2={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.searchEuroLine2
                 : searchEuroLine2
             }
             searchLine3={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.searchLine3
                 : searchLine3
             }
             line3MatchMode={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.line3MatchMode
                 : line3MatchMode
             }
             searchLine4={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.searchLine4
                 : searchLine4
             }
             line4MatchMode={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.line4MatchMode
                 : line4MatchMode
             }
             headerFilters={
-              filterModalTarget === 'generator2'
+              filterModalTarget === 'generator'
                 ? generator2Config.headerFilters
                 : headerFilters
             }
@@ -1265,7 +1084,7 @@ export default function App() {
             onRenameFilterPreset={handleRenameFilterPreset}
             onClose={() => setFilterModalTarget(null)}
             onApply={(rules) => {
-              if (filterModalTarget === 'generator2') {
+              if (filterModalTarget === 'generator') {
                 handleChangeGenerator2Config({
                   ...generator2Config,
                   advancedRules: rules,
@@ -1283,89 +1102,89 @@ export default function App() {
           <NumbersSelectorModal
             isOpen={numbersModalTarget !== null}
             allDraws={allDraws}
-            selectedYear={numbersModalTarget === 'generator2' ? 'all' : selectedYear}
+            selectedYear={numbersModalTarget === 'generator' ? 'all' : selectedYear}
             advancedRules={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.advancedRules
                 : advancedRules
             }
             initialSearchNumber={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.searchNumber
                 : searchNumber
             }
             initialSearchMatchMode={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.searchMatchMode
                 : searchMatchMode
             }
             initialSearchEuro={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.searchEuro
                 : searchEuro
             }
             initialEuroMatchMode={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.euroMatchMode
                 : euroMatchMode
             }
             initialSearchLine1={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.searchLine1
                 : searchLine1
             }
             initialLine1MatchMode={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.line1MatchMode
                 : line1MatchMode
             }
             initialSearchEuroLine1={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.searchEuroLine1
                 : searchEuroLine1
             }
             initialEuroLine1MatchMode={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.euroLine1MatchMode
                 : euroLine1MatchMode
             }
             initialSearchLine2={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.searchLine2
                 : searchLine2
             }
             initialLine2MatchMode={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.line2MatchMode
                 : line2MatchMode
             }
             initialSearchEuroLine2={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.searchEuroLine2
                 : searchEuroLine2
             }
             initialSearchLine3={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.searchLine3
                 : searchLine3
             }
             initialLine3MatchMode={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.line3MatchMode
                 : line3MatchMode
             }
             initialSearchLine4={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.searchLine4
                 : searchLine4
             }
             initialLine4MatchMode={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.line4MatchMode
                 : line4MatchMode
             }
             initialHeaderFilters={
-              numbersModalTarget === 'generator2'
+              numbersModalTarget === 'generator'
                 ? generator2Config.headerFilters
                 : headerFilters
             }
@@ -1392,7 +1211,7 @@ export default function App() {
               nextL4Mode,
               nextHeader
             ) => {
-              if (numbersModalTarget === 'generator2') {
+              if (numbersModalTarget === 'generator') {
                 handleChangeGenerator2Config({
                   ...generator2Config,
                   searchNumber: nextNum,

@@ -172,7 +172,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `eurojackpot-generator2-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.download = `eurojackpot-generator-${new Date().toISOString().slice(0, 10)}.txt`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -187,7 +187,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-5 items-start">
-      {/* Left Column: Extrageri-style Filter & Selection Controls for Generator 2 */}
+      {/* Left Column: Extrageri-style Filter & Selection Controls for Generator */}
       <div
         className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs ${
           isControlsCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-2' : 'p-3.5 sm:p-4 space-y-3'
@@ -239,8 +239,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               aria-expanded={!isControlsCollapsed}
               aria-label={
                 isControlsCollapsed
-                  ? 'Extinde panoul Generator 2'
-                  : 'Pliază panoul Generator 2'
+                  ? 'Extinde panoul Generator'
+                  : 'Pliază panoul Generator'
               }
               title={isControlsCollapsed ? 'Extinde panoul' : 'Pliază panoul'}
               className="min-h-[34px] min-w-[34px] px-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
@@ -258,7 +258,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         {showConfirmReset && (
           <div
             role="alertdialog"
-            aria-label="Confirmare resetare reguli Generator 2"
+            aria-label="Confirmare resetare reguli Generator"
             className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/25 text-[13px]"
           >
             <span className="font-medium text-amber-800 dark:text-amber-200">
@@ -306,7 +306,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             {/* Row 1: Variant count + Import from Extrageri */}
             <div className="flex items-center gap-2">
               <select
-                aria-label="Număr de variante Generator 2"
+                aria-label="Număr de variante Generator"
                 value={config.count}
                 onChange={(e) =>
                   onChangeConfig({ ...config, count: Number(e.target.value) })
@@ -327,7 +327,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 disabled={!hasActiveExtrageriFilters && !importFeedback}
                 title={
                   hasActiveExtrageriFilters
-                    ? 'Importă în Generator 2 toate filtrele și selecțiile active din tab-ul Extrageri'
+                    ? 'Importă în Generator toate filtrele și selecțiile active din tab-ul Extrageri'
                     : 'Nu există filtre active în tab-ul Extrageri'
                 }
                 className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
@@ -540,7 +540,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </p>
             <p className="text-sm text-slate-500 dark:text-slate-400">
               {isImpossible
-                ? 'Generator 2 nu relaxează regulile strict incompatibile. Elimină un cip activ din panoul stâng și apasă Generează.'
+                ? 'Generatorul nu relaxează regulile strict incompatibile. Elimină un cip activ din panoul stâng și apasă Generează.'
                 : 'Apasă Generează pentru a construi variante noi pe regulile selectate.'}
             </p>
           </div>
@@ -592,7 +592,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
         <BacktestPanel
           allDrawsLength={allDraws.length}
-          subtitle="Simulare walk-forward cu regulile curente din Extrageri (Generator 2), fără acces la extragerile viitoare."
+          subtitle="Simulare walk-forward cu regulile curente din Extrageri, fără acces la extragerile viitoare."
           btWindow={btWindow}
           btTicketsPerDraw={btTicketsPerDraw}
           isBacktesting={isBacktesting}

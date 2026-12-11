@@ -1,15 +1,11 @@
 import type {
   SavedFilterPreset,
-  SavedGeneratorFilterPreset,
   SavedNumberListPreset,
 } from '../types/eurojackpot';
 import {
-  applyGeneratorFilterRules,
-  DEFAULT_GENERATOR_CONFIG,
   hasActiveHeaderQuickFilters,
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
-  normalizeGeneratorConfig,
   normalizeHeaderQuickFilters,
   normalizeSearchMatchMode,
 } from './eurojackpotMath';
@@ -101,38 +97,6 @@ export function loadSavedFilterPresets(storageKey: string): SavedFilterPreset[] 
             ? item.createdAt
             : new Date().toISOString(),
         rules: normalizeAdvancedRules(item.rules),
-      }));
-  } catch {
-    return [];
-  }
-}
-
-export function loadSavedGeneratorFilterPresets(
-  storageKey: string
-): SavedGeneratorFilterPreset[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(storageKey) || '[]');
-    if (!Array.isArray(raw)) return [];
-    return raw
-      .filter(
-        (item): item is SavedGeneratorFilterPreset =>
-          Boolean(item) &&
-          typeof item === 'object' &&
-          typeof item.id === 'string' &&
-          typeof item.name === 'string' &&
-          typeof item.config === 'object'
-      )
-      .map((item) => ({
-        id: item.id,
-        name: item.name,
-        createdAt:
-          typeof item.createdAt === 'string'
-            ? item.createdAt
-            : new Date().toISOString(),
-        config: applyGeneratorFilterRules(
-          DEFAULT_GENERATOR_CONFIG,
-          normalizeGeneratorConfig(item.config)
-        ),
       }));
   } catch {
     return [];

@@ -6,7 +6,6 @@ import type {
   AdvancedFilterRules,
   Draw,
   Generator2Config,
-  GeneratorConfig,
 } from '../src/types/eurojackpot.ts';
 import {
   DEFAULT_GENERATOR2_CONFIG,
@@ -18,16 +17,9 @@ import {
 } from '../src/utils/generator2Solver.ts';
 import {
   analyzeNumber,
-  applyGeneratorFilterRules,
   areAdvancedRulesEqual,
-  areGeneratorConfigsEqual,
-  areGeneratorFilterRulesEqual,
   areNumberListsEqual,
-  buildConfigFromDraw,
-  buildOptimalConfigFromHistory,
-  clearGeneratorFilterRules,
   DEFAULT_ADVANCED_RULES,
-  DEFAULT_GENERATOR_CONFIG,
   DEFAULT_HEADER_QUICK_FILTERS,
   DEMO_DRAW,
   EUROJACKPOT_PRIZE_TIERS,
@@ -35,18 +27,12 @@ import {
   formatEuroSearchMatchModeLabel,
   formatPresetDefaultName,
   formatSearchMatchModeLabel,
-  generateCombinations,
   getDrawMetrics,
-  getEffectiveGeneratorDigitRules,
-  getGeneratorActiveRuleChips,
-  getGeneratorDigitBounds,
-  getSingularDigitCounts,
   hasActiveHeaderQuickFilters,
   matchesAdvancedRules,
   matchesEuroLine1Diffs,
   matchesEuroLine2Diffs,
   matchesEuroSearchNumbers,
-  matchesGeneratorFilters,
   matchesHeaderQuickFilters,
   matchesMainLine1Diffs,
   matchesMainLine2Diffs,
@@ -55,18 +41,13 @@ import {
   matchesSearchNumbers,
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
-  normalizeGeneratorConfig,
   normalizeHeaderQuickFilters,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
   parseLine2MainDiffs,
   parsePoolNumbers,
-  runHistoricalBacktest,
-  setGeneratorDigitRule,
   summarizeAdvancedRules,
-  summarizeGeneratorConfig,
-  summarizeGeneratorFilterRules,
   validateDrawsPayload,
 } from '../src/utils/eurojackpotMath.ts';
 
@@ -241,186 +222,7 @@ describe('matchesAdvancedRules', () => {
   });
 });
 
-describe('Combinatorial Generator Rules & Backtracking Solver', () => {
-  it('enforces 2P3I, balanced halves, 4/4 colors, and Euro 1P1I', () => {
-    const cfg: GeneratorConfig = {
-      ...DEFAULT_GENERATOR_CONFIG,
-      count: 10,
-      piRule: '2p3i',
-      halfRule: 'balanced',
-      colorsRule: '4',
-      euroRule: '1p1i',
-      minPP: 1,
-      minPI: 1,
-      minIP: 1,
-      minII: 1,
-    };
-
-    const { combos, relaxedCount } = generateCombinations(cfg, [DEMO_DRAW]);
-    assert.equal(combos.length, 10);
-    assert.equal(relaxedCount, 0);
-
-    for (const combo of combos) {
-      assert.equal(combo.mainNumbers.length, 5);
-      assert.equal(new Set(combo.mainNumbers).size, 5);
-      assert.equal(matchesGeneratorFilters(combo.mainNumbers, cfg), true);
-
-      const m = getDrawMetrics(combo);
-      assert.equal(m.p, 2);
-      assert.equal(m.culori, 4);
-      assert.ok(m.lowCount === 2 || m.lowCount === 3);
-
-      const euroEvens = combo.euroNumbers.filter((n) => n % 2 === 0).length;
-      assert.equal(euroEvens, 1);
-    }
-  });
-
-  it('solves tight Line 1-3 bounds via backtracking without relaxing', () => {
-    const tightCfg: GeneratorConfig = {
-      ...DEFAULT_GENERATOR_CONFIG,
-      count: 5,
-      piRule: 'balanced',
-      halfRule: 'balanced',
-      colorsRule: '3',
-      l1Min: 1,
-      l1Max: 5,
-      l2Min: 3,
-      l2Max: 12,
-      l3Min: 0,
-      l3Max: 4,
-    };
-
-    const { combos, relaxedCount } = generateCombinations(tightCfg, [DEMO_DRAW]);
-    assert.equal(combos.length, 5);
-    assert.equal(relaxedCount, 0);
-    for (const combo of combos) {
-      assert.equal(matchesGeneratorFilters(combo.mainNumbers, tightCfg), true);
-    }
-  });
-
-  it('handles fixed numbers (1-4), reduced wheel (5+), excludeLatest, and locked variants', () => {
-    // Fixed numbers mode
-    const fixedCfg: GeneratorConfig = {
-      ...DEFAULT_GENERATOR_CONFIG,
-      count: 4,
-      piRule: 'any',
-      halfRule: 'any',
-      colorsRule: 'any',
-      l2Min: 1,
-      l2Max: 49,
-      poolText: '8, 17, 23',
-      excludeLatest: true,
-    };
-    const fixedRes = generateCombinations(fixedCfg, [DEMO_DRAW]);
-    assert.equal(fixedRes.fixedCount, 3);
-    assert.equal(fixedRes.poolCount, 0);
-    for (const c of fixedRes.combos) {
-      for (const f of [8, 17, 23]) {
-        assert.equal(c.mainNumbers.includes(f), true);
-      }
-      // Latest DEMO_DRAW numbers [2, 25, 27, 37, 50] must be excluded
-      for (const latestNum of DEMO_DRAW.mainNumbers) {
-        assert.equal(c.mainNumbers.includes(latestNum), false);
-      }
-    }
-
-    // Reduced wheel mode (7 numbers)
-    const wheelPool = [3, 9, 14, 22, 28, 35, 44];
-    const wheelCfg: GeneratorConfig = {
-      ...DEFAULT_GENERATOR_CONFIG,
-      count: 3,
-      piRule: 'any',
-      halfRule: 'any',
-      colorsRule: 'any',
-      l2Min: 1,
-      l2Max: 49,
-      poolText: wheelPool.join(', '),
-    };
-    const wheelRes = generateCombinations(wheelCfg, []);
-    assert.equal(wheelRes.poolCount, 7);
-    assert.equal(wheelRes.fixedCount, 0);
-    for (const c of wheelRes.combos) {
-      for (const n of c.mainNumbers) {
-        assert.equal(wheelPool.includes(n), true);
-      }
-    }
-
-    // Locked combo preservation & duplicate avoidance
-    const lockedCombo: Draw = {
-      year: 2026,
-      date: 'Varianta #1',
-      mainNumbers: [3, 9, 14, 22, 28],
-      euroNumbers: [1, 4],
-    };
-    const lockedRes = generateCombinations(wheelCfg, [], { 0: lockedCombo });
-    assert.deepEqual(lockedRes.combos[0].mainNumbers, lockedCombo.mainNumbers);
-    assert.notDeepEqual(lockedRes.combos[1].mainNumbers, lockedCombo.mainNumbers);
-  });
-
-  it('never generates an exact historical duplicate when matching rules allow fresh combos', () => {
-    const realDraws = loadRealDraws();
-    const historicalKeys = new Set(realDraws.map((d) => d.mainNumbers.join(',')));
-    const { combos } = generateCombinations(
-      { ...DEFAULT_GENERATOR_CONFIG, count: 10 },
-      realDraws
-    );
-    for (const c of combos) {
-      assert.equal(historicalKeys.has(c.mainNumbers.join(',')), false);
-    }
-  });
-
-  it('reports relaxedCount cleanly when constraints are mathematically impossible', () => {
-    const impossibleCfg: GeneratorConfig = {
-      ...DEFAULT_GENERATOR_CONFIG,
-      count: 2,
-      minPP: 3,
-      minPI: 3, // 3 + 3 > 5 main balls
-    };
-    const { combos, relaxedCount } = generateCombinations(impossibleCfg, []);
-    assert.equal(combos.length, 2);
-    assert.equal(relaxedCount, 2);
-  });
-
-  it('builds valid configs from history and reference draws, and parses pool text safely', () => {
-    const realDraws = loadRealDraws();
-    const opt = buildOptimalConfigFromHistory(realDraws, DEFAULT_GENERATOR_CONFIG);
-    assert.ok(opt.l1Min <= opt.l1Max);
-    assert.ok(opt.l2Min <= opt.l2Max);
-    assert.ok(opt.l3Min <= opt.l3Max);
-
-    const cloned = buildConfigFromDraw(DEMO_DRAW, DEFAULT_GENERATOR_CONFIG);
-    assert.equal(matchesGeneratorFilters(DEMO_DRAW.mainNumbers, cloned), true);
-
-    assert.deepEqual(parsePoolNumbers('50, 0, 51, 7; 7 12'), [7, 12, 50]);
-  });
-
-  it('enforces Line 4 singular digit bounds, required digits, and excluded digits', () => {
-    const digitCfg: GeneratorConfig = {
-      ...DEFAULT_GENERATOR_CONFIG,
-      count: 5,
-      minDistinctDigits: 5,
-      maxDistinctDigits: 6,
-      requiredDigits: [7, 9],
-      excludedDigits: [0, 4],
-    };
-
-    const { combos, relaxedCount } = generateCombinations(digitCfg, [DEMO_DRAW]);
-    assert.equal(combos.length, 5);
-    assert.equal(relaxedCount, 0);
-
-    for (const c of combos) {
-      assert.equal(matchesGeneratorFilters(c.mainNumbers, digitCfg), true);
-      const { digitCounts, distinctDigits } = getSingularDigitCounts(c.mainNumbers);
-      assert.ok(distinctDigits >= 5 && distinctDigits <= 6);
-      assert.equal(digitCounts[0], 0);
-      assert.equal(digitCounts[4], 0);
-      assert.ok(digitCounts[7] >= 1);
-      assert.ok(digitCounts[9] >= 1);
-    }
-  });
-});
-
-describe('Eurojackpot Prize Tiers & Walk-Forward Backtest', () => {
+describe('Eurojackpot Prize Tiers', () => {
   it('maps all 12 official Eurojackpot match combinations accurately', () => {
     assert.equal(EUROJACKPOT_PRIZE_TIERS.length, 12);
     assert.equal(evaluateEurojackpotTier(5, 2), 1);
@@ -442,39 +244,6 @@ describe('Eurojackpot Prize Tiers & Walk-Forward Backtest', () => {
     assert.equal(evaluateEurojackpotTier(0, 2), null);
     assert.equal(evaluateEurojackpotTier(0, 0), null);
   });
-
-  it('runs a consistent walk-forward backtest on real historical draws', () => {
-    const realDraws = loadRealDraws();
-    const cfg: GeneratorConfig = {
-      ...DEFAULT_GENERATOR_CONFIG,
-      piRule: 'balanced',
-      halfRule: 'balanced',
-      colorsRule: '3or4',
-      euroRule: '1p1i',
-    };
-
-    const res = runHistoricalBacktest(cfg, realDraws, {
-      windowSize: 60,
-      ticketsPerDraw: 5,
-    });
-
-    assert.equal(res.drawsTested, 60);
-    assert.equal(res.ticketsPerDraw, 5);
-    assert.equal(res.totalTickets, 300);
-    assert.equal(res.tierCounts.length, 12);
-    assert.equal(res.relaxedTickets, 0);
-
-    const sumTiers = res.tierCounts.reduce((acc, t) => acc + t.count, 0);
-    assert.equal(sumTiers, res.winningTickets);
-    assert.ok(res.drawsWithAnyPrize <= res.drawsTested);
-    assert.ok(res.drawsWithAnyPrize <= res.winningTickets);
-    assert.ok(res.filterMatchDraws >= 0 && res.filterMatchDraws <= res.drawsTested);
-
-    if (res.bestHit) {
-      assert.ok(res.topHits.length >= 1);
-      assert.equal(res.bestHit.tier, res.topHits[0].tier);
-    }
-  });
 });
 
 describe('validateDrawsPayload', () => {
@@ -491,37 +260,11 @@ describe('validateDrawsPayload', () => {
   });
 });
 
-describe('Saved Generator Preset Helpers', () => {
-  it('formats default [Data si Ora] label, normalizes partial configs, and compares equality accurately', () => {
+describe('Saved Preset & Filter Helpers', () => {
+  it('formats default [Data si Ora] label and parses pool text safely', () => {
     const sampleDate = new Date(2026, 11, 7, 6, 9); // 07.12.2026 06:09
     assert.equal(formatPresetDefaultName(sampleDate), '07.12.2026 06:09');
-
-    const normalized = normalizeGeneratorConfig({
-      count: 10,
-      colorsRule: '4',
-      requiredDigits: [9, 2, 9, 15],
-      excludedDigits: [0, -1],
-      poolText: '12, 5, 23',
-    });
-    assert.equal(normalized.count, 10);
-    assert.equal(normalized.colorsRule, '4');
-    assert.deepEqual(normalized.requiredDigits, [2, 9]);
-    assert.deepEqual(normalized.excludedDigits, [0]);
-
-    const equivalent = normalizeGeneratorConfig({
-      count: 10,
-      colorsRule: '4',
-      requiredDigits: [2, 9],
-      excludedDigits: [0],
-      poolText: '5 12 23',
-    });
-    assert.equal(areGeneratorConfigsEqual(normalized, equivalent), true);
-
-    const summary = summarizeGeneratorConfig(normalized);
-    assert.ok(summary.includes('10 var.'));
-    assert.ok(summary.includes('Culori 4/4'));
-    assert.ok(summary.includes('Fixe: 5,12,23'));
-    assert.ok(summary.includes('Cifre +2/−1'));
+    assert.deepEqual(parsePoolNumbers('50, 0, 51, 7; 7 12'), [7, 12, 50]);
   });
 
   it('supports >=4 and >=5 search modes and saved number/filter list helpers', () => {
@@ -553,41 +296,9 @@ describe('Saved Generator Preset Helpers', () => {
     assert.ok(rulesSummary.includes('Bila 1 >= 15'));
     assert.ok(rulesSummary.includes('Euro 2 >= 10'));
     assert.ok(rulesSummary.includes('Conține cifra: 2, 7'));
-
-    const defaultChips = getGeneratorActiveRuleChips(DEFAULT_GENERATOR_CONFIG);
-    assert.equal(defaultChips.length, 0);
-
-    const activeCfg: GeneratorConfig = {
-      ...DEFAULT_GENERATOR_CONFIG,
-      piRule: 'balanced',
-      halfRule: 'balanced',
-      colorsRule: '3or4',
-      poolText: '7, 14',
-      excludeLatest: true,
-      requiredDigits: [3],
-    };
-    assert.deepEqual(
-      getGeneratorActiveRuleChips(activeCfg).map((c) => c.key),
-      ['piRule', 'halfRule', 'colorsRule', 'requiredDigits', 'excludeLatest']
-    );
-    const clearedCfg = clearGeneratorFilterRules(activeCfg);
-    assert.equal(getGeneratorActiveRuleChips(clearedCfg).length, 0);
-    assert.equal(clearedCfg.poolText, '7, 14');
-
-    const targetWithPool: GeneratorConfig = {
-      ...DEFAULT_GENERATOR_CONFIG,
-      count: 10,
-      poolText: '8, 17, 23',
-    };
-    const appliedOnlyFilters = applyGeneratorFilterRules(targetWithPool, activeCfg);
-    assert.equal(appliedOnlyFilters.count, 10);
-    assert.equal(appliedOnlyFilters.poolText, '8, 17, 23');
-    assert.equal(areGeneratorFilterRulesEqual(appliedOnlyFilters, activeCfg), true);
-    assert.ok(summarizeGeneratorFilterRules(activeCfg).includes('P/I: 2P·3I / 3P·2I'));
-    assert.equal(summarizeGeneratorFilterRules(DEFAULT_GENERATOR_CONFIG), 'Fără filtre active');
   });
 
-  it('evaluates and solves per-digit repetition bounds (digit0..digit9 and generator digitRules)', () => {
+  it('evaluates per-digit repetition bounds (digit0..digit9)', () => {
     // 04.12.2026 example: [16, 22, 23, 42, 49] -> digits: 1x1, 2x4, 3x1, 4x2, 6x1, 9x1, and 0/5/7/8 = 0
     const sampleDraw: Draw = {
       year: 2026,
@@ -612,37 +323,9 @@ describe('Saved Generator Preset Helpers', () => {
       }),
       false
     );
-
-    let cfg = setGeneratorDigitRule(DEFAULT_GENERATOR_CONFIG, 2, { op: '=', count: 4 });
-    cfg = setGeneratorDigitRule(cfg, 5, { op: '=', count: 0 });
-    cfg = { ...cfg, count: 3 };
-
-    const eff = getEffectiveGeneratorDigitRules(cfg);
-    assert.deepEqual(eff[2], { op: '=', count: 4 });
-    assert.deepEqual(eff[5], { op: '=', count: 0 });
-
-    const bounds = getGeneratorDigitBounds(cfg);
-    assert.equal(bounds.minOcc[2], 4);
-    assert.equal(bounds.maxOcc[2], 4);
-    assert.equal(bounds.minOcc[5], 0);
-    assert.equal(bounds.maxOcc[5], 0);
-
-    const chips = getGeneratorActiveRuleChips(cfg);
-    assert.ok(chips.some((c) => c.key === 'digit_2' && c.label === 'Cifra 2 = 4'));
-    assert.ok(chips.some((c) => c.key === 'digit_5' && c.label === 'Cifra 5 = 0'));
-
-    const { combos, relaxedCount } = generateCombinations(cfg, [DEMO_DRAW]);
-    assert.equal(combos.length, 3);
-    assert.equal(relaxedCount, 0);
-    for (const c of combos) {
-      assert.equal(matchesGeneratorFilters(c.mainNumbers, cfg), true);
-      const { digitCounts } = getSingularDigitCounts(c.mainNumbers);
-      assert.equal(digitCounts[2], 4);
-      assert.equal(digitCounts[5], 0);
-    }
   });
 
-  it('parses, filters, and generates fixed (1) or base (2+) Euro 1-12 numbers', () => {
+  it('parses, filters, and compares Euro 1-12 search numbers and saved lists', () => {
     assert.deepEqual(parseEuroNumbers('12, 0, 13, 3; 3 7'), [3, 7, 12]);
     assert.equal(normalizeEuroSearchMatchMode('min2'), 'min2');
     assert.equal(normalizeEuroSearchMatchMode('invalid'), 'all');
@@ -659,54 +342,6 @@ describe('Saved Generator Preset Helpers', () => {
     assert.equal(matchesEuroSearchNumbers(DEMO_DRAW, [2, 7, 11], 'min2'), true);
     assert.equal(matchesEuroSearchNumbers(DEMO_DRAW, [2, 7, 9], 'min2'), false);
     assert.equal(matchesEuroSearchNumbers(DEMO_DRAW, [2, 7, 9], 'any'), true);
-
-    // Fixed 1 Euro number + 1P·1I rule
-    const fixedEuroCfg: GeneratorConfig = {
-      ...DEFAULT_GENERATOR_CONFIG,
-      count: 6,
-      euroRule: '1p1i',
-      euroPoolText: '7',
-    };
-    const fixedEuroRes = generateCombinations(fixedEuroCfg, []);
-    assert.equal(fixedEuroRes.euroFixedCount, 1);
-    assert.equal(fixedEuroRes.euroPoolCount, 0);
-    for (const c of fixedEuroRes.combos) {
-      assert.equal(c.euroNumbers.includes(7), true);
-      assert.equal(c.euroNumbers.length, 2);
-      assert.equal(new Set(c.euroNumbers).size, 2);
-      assert.equal(c.euroNumbers.filter((n) => n % 2 === 0).length, 1);
-    }
-
-    // Base of 3 Euro numbers [2, 4, 7] + 1P·1I rule
-    const baseEuroPool = [2, 4, 7];
-    const baseEuroCfg: GeneratorConfig = {
-      ...DEFAULT_GENERATOR_CONFIG,
-      count: 6,
-      euroRule: '1p1i',
-      euroPoolText: '7, 2, 4',
-    };
-    const baseEuroRes = generateCombinations(baseEuroCfg, []);
-    assert.equal(baseEuroRes.euroPoolCount, 3);
-    assert.equal(baseEuroRes.euroFixedCount, 0);
-    for (const c of baseEuroRes.combos) {
-      assert.equal(c.euroNumbers.length, 2);
-      assert.equal(new Set(c.euroNumbers).size, 2);
-      for (const e of c.euroNumbers) {
-        assert.equal(baseEuroPool.includes(e), true);
-      }
-      assert.equal(c.euroNumbers.filter((n) => n % 2 === 0).length, 1);
-    }
-
-    // Config equality & summary & saved number list comparison with Euro numbers
-    const cfgA = normalizeGeneratorConfig({ euroPoolText: '11, 3' });
-    const cfgB = normalizeGeneratorConfig({ euroPoolText: '3 11' });
-    assert.equal(areGeneratorConfigsEqual(cfgA, cfgB), true);
-    assert.ok(summarizeGeneratorConfig(cfgA).includes('Bază Euro 2'));
-    assert.ok(
-      summarizeGeneratorConfig(
-        normalizeGeneratorConfig({ euroPoolText: '9' })
-      ).includes('Euro fix: 9')
-    );
 
     assert.equal(
       areNumberListsEqual([1, 4], 'all', [4, 1], 'all', [7, 3], 'any', [3, 7], 'any'),
@@ -1222,7 +857,7 @@ describe('Saved Generator Preset Helpers', () => {
   });
 });
 
-describe('Generator 2 Solver (Extrageri-based singular & combined rules)', () => {
+describe('Generator Solver (Extrageri-based singular & combined rules)', () => {
   it('supports every rule layer singularly when all other rules are Oricare', () => {
     const singularConfigs: Array<{ name: string; cfg: Generator2Config }> = [
       {
@@ -1471,6 +1106,31 @@ describe('Generator 2 Solver (Extrageri-based singular & combined rules)', () =>
     assert.equal(impossibleRes.totalTickets, 0);
     assert.equal(impossibleRes.unfilledTickets, 20);
     assert.equal(impossibleRes.winningTickets, 0);
+  });
+
+  it('supports Matrice-style reduced pools (min5) and Euro wheels (min2)', () => {
+    const wheelPool = [3, 9, 14, 22, 28, 35, 44];
+    const euroPool = [2, 5, 9, 11];
+    const cfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: 4,
+      searchNumber: wheelPool.join(', '),
+      searchMatchMode: 'min5',
+      searchEuro: euroPool.join(', '),
+      euroMatchMode: 'min2',
+    };
+    const res = generateCombinationsV2(cfg, []);
+    assert.equal(res.impossible, false);
+    assert.equal(res.combos.length, 4);
+    for (const c of res.combos) {
+      assert.equal(matchesGenerator2Draw(c, cfg), true);
+      for (const n of c.mainNumbers) {
+        assert.equal(wheelPool.includes(n), true);
+      }
+      for (const e of c.euroNumbers) {
+        assert.equal(euroPool.includes(e), true);
+      }
+    }
   });
 });
 

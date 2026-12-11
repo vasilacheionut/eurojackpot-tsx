@@ -150,7 +150,7 @@ export const BacktestPanel: React.FC<BacktestPanelProps> = ({
 
           {strictMode && (backtestResult.unfilledTickets ?? 0) > 0 && (
             <p className="text-[13px] font-medium text-amber-600 dark:text-amber-400">
-              Notă: {backtestResult.unfilledTickets} sloturi nu au putut fi generate fără a încălca regulile stricte selectate (Generator 2 nu relaxează constrângerile).
+              Notă: {backtestResult.unfilledTickets} sloturi nu au putut fi generate fără a încălca regulile stricte selectate (generatorul nu relaxează constrângerile).
             </p>
           )}
 

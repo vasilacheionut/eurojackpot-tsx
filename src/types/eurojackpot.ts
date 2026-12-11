@@ -79,52 +79,8 @@ export interface FilterRule {
 
 export type AdvancedFilterRules = Record<AdvancedFilterRuleKey, FilterRule>;
 
-export type PIRule = 'balanced' | '2p3i' | '3p2i' | 'any';
-export type HalfRule = 'balanced' | 'any';
-export type ColorsRule = 'any' | '2' | '3' | '4' | '3or4';
-export type EuroRule = 'any' | '1p1i';
-
-export interface DigitRepeatRule {
-  op: FilterOperator;
-  count: number;
-}
-
-export interface GeneratorConfig {
-  count: number;
-  piRule: PIRule;
-  halfRule: HalfRule;
-  colorsRule: ColorsRule;
-  euroRule: EuroRule;
-  minPP: number;
-  minPI: number;
-  minIP: number;
-  minII: number;
-  l1Min: number;
-  l1Max: number;
-  l2Min: number;
-  l2Max: number;
-  l3Min: number;
-  l3Max: number;
-  minDistinctDigits: number;
-  maxDistinctDigits: number;
-  excludedDigits: number[];
-  requiredDigits: number[];
-  digitRules?: Partial<Record<number, DigitRepeatRule>>;
-  excludeLatest: boolean;
-  diverseSpread: boolean;
-  poolText: string;
-  euroPoolText: string;
-}
-
 export type SearchMatchMode = 'all' | 'min5' | 'min4' | 'min3' | 'min2' | 'any';
 export type EuroSearchMatchMode = 'all' | 'min2' | 'any';
-
-export interface SavedGeneratorPreset {
-  id: string;
-  name: string;
-  createdAt: string;
-  config: GeneratorConfig;
-}
 
 export interface HeaderQuickFilters {
   piEvenCounts: number[];
@@ -165,13 +121,6 @@ export interface SavedFilterPreset {
   rules: AdvancedFilterRules;
 }
 
-export interface SavedGeneratorFilterPreset {
-  id: string;
-  name: string;
-  createdAt: string;
-  config: GeneratorConfig;
-}
-
 export interface Generator2Config {
   count: number;
   diverseSpread: boolean;
@@ -198,7 +147,6 @@ export interface Generator2Config {
 export type TabId =
   | 'extrageri'
   | 'generator'
-  | 'generator2'
   | 'matrice'
   | 'despre'
   | 'json';
