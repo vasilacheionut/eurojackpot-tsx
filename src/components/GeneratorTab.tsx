@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import {
   Sparkles,
   Copy,
@@ -44,7 +44,12 @@ import {
   type EuroSearchMatchMode,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
-import { GeneratorFiltersModal } from './GeneratorFiltersModal';
+
+const GeneratorFiltersModal = React.lazy(() =>
+  import('./GeneratorFiltersModal').then((m) => ({
+    default: m.GeneratorFiltersModal,
+  }))
+);
 
 interface GeneratorTabProps {
   allDraws: Draw[];
@@ -1243,17 +1248,21 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
         </section>
       </div>
 
-      <GeneratorFiltersModal
-        isOpen={isFiltersModalOpen}
-        initialConfig={config}
-        allDraws={allDraws}
-        savedFilterPresets={savedFilterPresets}
-        onSaveFilterPreset={onSaveFilterPreset}
-        onDeleteFilterPreset={onDeleteFilterPreset}
-        onRenameFilterPreset={onRenameFilterPreset}
-        onClose={() => setIsFiltersModalOpen(false)}
-        onApply={(next) => onChangeConfig(next)}
-      />
+      {isFiltersModalOpen && (
+        <Suspense fallback={null}>
+          <GeneratorFiltersModal
+            isOpen={isFiltersModalOpen}
+            initialConfig={config}
+            allDraws={allDraws}
+            savedFilterPresets={savedFilterPresets}
+            onSaveFilterPreset={onSaveFilterPreset}
+            onDeleteFilterPreset={onDeleteFilterPreset}
+            onRenameFilterPreset={onRenameFilterPreset}
+            onClose={() => setIsFiltersModalOpen(false)}
+            onApply={(next) => onChangeConfig(next)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

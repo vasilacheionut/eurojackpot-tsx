@@ -136,6 +136,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   }, [isOpen, initialRules]);
 
   const baseScopeDraws = useMemo(() => {
+    if (!isOpen) return [];
     const searchNums = parsePoolNumbers(searchNumber);
     const searchEuros = parseEuroNumbers(searchEuro);
     const searchL1 = parseDigitDiffs(searchLine1);
@@ -170,6 +171,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
       );
     });
   }, [
+    isOpen,
     allDraws,
     selectedYear,
     searchNumber,

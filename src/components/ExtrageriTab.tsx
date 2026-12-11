@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   SlidersHorizontal,
   RotateCcw,
@@ -73,7 +73,7 @@ interface ExtrageriTabProps {
 
 const PAGE_SIZE = 60;
 
-export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
+export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   allDraws,
   filteredDraws,
   availableYears,
@@ -140,90 +140,157 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
     filteredDraws.length,
   ]);
 
-  const activeEntries = getActiveRuleEntries(advancedRules);
+  const activeEntries = useMemo(
+    () => getActiveRuleEntries(advancedRules),
+    [advancedRules]
+  );
   const activeAdvCount = activeEntries.length;
-  const searchedNums = parsePoolNumbers(searchNumber);
-  const searchedEuros = parseEuroNumbers(searchEuro);
-  const searchedLine1 = parseDigitDiffs(searchLine1);
-  const searchedEuroLine1 = parseDigitDiffs(searchEuroLine1);
-  const searchedLine2 = parseLine2MainDiffs(searchLine2);
-  const searchedEuroLine2 = parseLine2EuroDiffs(searchEuroLine2);
-  const searchedLine3 = parseDigitDiffs(searchLine3);
-  const searchedLine4 = parseDigitDiffs(searchLine4);
+  const searchedNums = useMemo(() => parsePoolNumbers(searchNumber), [searchNumber]);
+  const searchedEuros = useMemo(() => parseEuroNumbers(searchEuro), [searchEuro]);
+  const searchedLine1 = useMemo(() => parseDigitDiffs(searchLine1), [searchLine1]);
+  const searchedEuroLine1 = useMemo(
+    () => parseDigitDiffs(searchEuroLine1),
+    [searchEuroLine1]
+  );
+  const searchedLine2 = useMemo(() => parseLine2MainDiffs(searchLine2), [searchLine2]);
+  const searchedEuroLine2 = useMemo(
+    () => parseLine2EuroDiffs(searchEuroLine2),
+    [searchEuroLine2]
+  );
+  const searchedLine3 = useMemo(() => parseDigitDiffs(searchLine3), [searchLine3]);
+  const searchedLine4 = useMemo(() => parseDigitDiffs(searchLine4), [searchLine4]);
 
-  const toggleMainBall = (num: number) => {
-    const next = searchedNums.includes(num)
-      ? searchedNums.filter((n) => n !== num)
-      : [...searchedNums, num].sort((a, b) => a - b);
-    onNumberChange(next.join(', '));
-  };
+  const highlightedParityCategoryCounts = useMemo(
+    () => ({
+      PP: headerFilters.ppCounts,
+      PI: headerFilters.piCounts,
+      IP: headerFilters.ipCounts,
+      II: headerFilters.iiCounts,
+    }),
+    [
+      headerFilters.ppCounts,
+      headerFilters.piCounts,
+      headerFilters.ipCounts,
+      headerFilters.iiCounts,
+    ]
+  );
 
-  const toggleEuroBall = (num: number) => {
-    const next = searchedEuros.includes(num)
-      ? searchedEuros.filter((n) => n !== num)
-      : [...searchedEuros, num].sort((a, b) => a - b);
-    onEuroChange(next.join(', '));
-  };
+  const toggleMainBall = useCallback(
+    (num: number) => {
+      const next = searchedNums.includes(num)
+        ? searchedNums.filter((n) => n !== num)
+        : [...searchedNums, num].sort((a, b) => a - b);
+      onNumberChange(next.join(', '));
+    },
+    [searchedNums, onNumberChange]
+  );
 
-  const toggleMainLine1Ball = (diff: number) => {
-    const next = searchedLine1.includes(diff)
-      ? searchedLine1.filter((d) => d !== diff)
-      : [...searchedLine1, diff].sort((a, b) => a - b);
-    onLine1Change(next.join(', '));
-  };
+  const toggleEuroBall = useCallback(
+    (num: number) => {
+      const next = searchedEuros.includes(num)
+        ? searchedEuros.filter((n) => n !== num)
+        : [...searchedEuros, num].sort((a, b) => a - b);
+      onEuroChange(next.join(', '));
+    },
+    [searchedEuros, onEuroChange]
+  );
 
-  const toggleEuroLine1Ball = (diff: number) => {
-    const next = searchedEuroLine1.includes(diff)
-      ? searchedEuroLine1.filter((d) => d !== diff)
-      : [...searchedEuroLine1, diff].sort((a, b) => a - b);
-    onEuroLine1Change(next.join(', '));
-  };
+  const toggleMainLine1Ball = useCallback(
+    (diff: number) => {
+      const next = searchedLine1.includes(diff)
+        ? searchedLine1.filter((d) => d !== diff)
+        : [...searchedLine1, diff].sort((a, b) => a - b);
+      onLine1Change(next.join(', '));
+    },
+    [searchedLine1, onLine1Change]
+  );
 
-  const toggleMainLine2Ball = (diff: number) => {
-    const next = searchedLine2.includes(diff)
-      ? searchedLine2.filter((d) => d !== diff)
-      : [...searchedLine2, diff].sort((a, b) => a - b);
-    onLine2Change(next.join(', '));
-  };
+  const toggleEuroLine1Ball = useCallback(
+    (diff: number) => {
+      const next = searchedEuroLine1.includes(diff)
+        ? searchedEuroLine1.filter((d) => d !== diff)
+        : [...searchedEuroLine1, diff].sort((a, b) => a - b);
+      onEuroLine1Change(next.join(', '));
+    },
+    [searchedEuroLine1, onEuroLine1Change]
+  );
 
-  const toggleEuroLine2Ball = (diff: number) => {
-    const next = searchedEuroLine2.includes(diff)
-      ? searchedEuroLine2.filter((d) => d !== diff)
-      : [...searchedEuroLine2, diff].sort((a, b) => a - b);
-    onEuroLine2Change(next.join(', '));
-  };
+  const toggleMainLine2Ball = useCallback(
+    (diff: number) => {
+      const next = searchedLine2.includes(diff)
+        ? searchedLine2.filter((d) => d !== diff)
+        : [...searchedLine2, diff].sort((a, b) => a - b);
+      onLine2Change(next.join(', '));
+    },
+    [searchedLine2, onLine2Change]
+  );
 
-  const toggleMainLine3Ball = (diff: number) => {
-    const next = searchedLine3.includes(diff)
-      ? searchedLine3.filter((d) => d !== diff)
-      : [...searchedLine3, diff].sort((a, b) => a - b);
-    onLine3Change(next.join(', '));
-  };
+  const toggleEuroLine2Ball = useCallback(
+    (diff: number) => {
+      const next = searchedEuroLine2.includes(diff)
+        ? searchedEuroLine2.filter((d) => d !== diff)
+        : [...searchedEuroLine2, diff].sort((a, b) => a - b);
+      onEuroLine2Change(next.join(', '));
+    },
+    [searchedEuroLine2, onEuroLine2Change]
+  );
 
-  const toggleMainLine4Digit = (digit: number) => {
-    const next = searchedLine4.includes(digit)
-      ? searchedLine4.filter((d) => d !== digit)
-      : [...searchedLine4, digit].sort((a, b) => a - b);
-    onLine4Change(next.join(', '));
-  };
+  const toggleMainLine3Ball = useCallback(
+    (diff: number) => {
+      const next = searchedLine3.includes(diff)
+        ? searchedLine3.filter((d) => d !== diff)
+        : [...searchedLine3, diff].sort((a, b) => a - b);
+      onLine3Change(next.join(', '));
+    },
+    [searchedLine3, onLine3Change]
+  );
 
-  const toggleHeaderCount = (key: keyof HeaderQuickFilters, value: number) => {
-    const cur = headerFilters[key];
-    const next = cur.includes(value)
-      ? cur.filter((v) => v !== value)
-      : [...cur, value].sort((a, b) => a - b);
-    onHeaderFiltersChange({ ...headerFilters, [key]: next });
-  };
+  const toggleMainLine4Digit = useCallback(
+    (digit: number) => {
+      const next = searchedLine4.includes(digit)
+        ? searchedLine4.filter((d) => d !== digit)
+        : [...searchedLine4, digit].sort((a, b) => a - b);
+      onLine4Change(next.join(', '));
+    },
+    [searchedLine4, onLine4Change]
+  );
 
-  const toggleParityCategoryCount = (cat: ParityCategory, count: number) => {
-    const keyMap: Record<ParityCategory, keyof HeaderQuickFilters> = {
-      PP: 'ppCounts',
-      PI: 'piCounts',
-      IP: 'ipCounts',
-      II: 'iiCounts',
-    };
-    toggleHeaderCount(keyMap[cat], count);
-  };
+  const toggleHeaderCount = useCallback(
+    (key: keyof HeaderQuickFilters, value: number) => {
+      const cur = headerFilters[key];
+      const next = cur.includes(value)
+        ? cur.filter((v) => v !== value)
+        : [...cur, value].sort((a, b) => a - b);
+      onHeaderFiltersChange({ ...headerFilters, [key]: next });
+    },
+    [headerFilters, onHeaderFiltersChange]
+  );
+
+  const handleSelectPIEvenCount = useCallback(
+    (p: number) => toggleHeaderCount('piEvenCounts', p),
+    [toggleHeaderCount]
+  );
+  const handleSelectHalvesLowCount = useCallback(
+    (l: number) => toggleHeaderCount('halvesLowCounts', l),
+    [toggleHeaderCount]
+  );
+  const handleSelectCuloriCount = useCallback(
+    (c: number) => toggleHeaderCount('culoriCounts', c),
+    [toggleHeaderCount]
+  );
+
+  const toggleParityCategoryCount = useCallback(
+    (cat: ParityCategory, count: number) => {
+      const keyMap: Record<ParityCategory, keyof HeaderQuickFilters> = {
+        PP: 'ppCounts',
+        PI: 'piCounts',
+        IP: 'ipCounts',
+        II: 'iiCounts',
+      };
+      toggleHeaderCount(keyMap[cat], count);
+    },
+    [toggleHeaderCount]
+  );
 
   const mainSelectionChipLabel =
     searchedNums.length === 1
@@ -889,12 +956,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 highlightedPIEvenCounts={headerFilters.piEvenCounts}
                 highlightedHalvesLowCounts={headerFilters.halvesLowCounts}
                 highlightedCuloriCounts={headerFilters.culoriCounts}
-                highlightedParityCategoryCounts={{
-                  PP: headerFilters.ppCounts,
-                  PI: headerFilters.piCounts,
-                  IP: headerFilters.ipCounts,
-                  II: headerFilters.iiCounts,
-                }}
+                highlightedParityCategoryCounts={highlightedParityCategoryCounts}
                 onSelectNumber={toggleMainBall}
                 onSelectEuroNumber={toggleEuroBall}
                 onSelectLine1Diff={toggleMainLine1Ball}
@@ -903,9 +965,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 onSelectEuroLine2Diff={toggleEuroLine2Ball}
                 onSelectLine3Diff={toggleMainLine3Ball}
                 onSelectLine4Digit={toggleMainLine4Digit}
-                onSelectPIEvenCount={(p) => toggleHeaderCount('piEvenCounts', p)}
-                onSelectHalvesLowCount={(l) => toggleHeaderCount('halvesLowCounts', l)}
-                onSelectCuloriCount={(c) => toggleHeaderCount('culoriCounts', c)}
+                onSelectPIEvenCount={handleSelectPIEvenCount}
+                onSelectHalvesLowCount={handleSelectHalvesLowCount}
+                onSelectCuloriCount={handleSelectCuloriCount}
                 onSelectParityCategoryCount={toggleParityCategoryCount}
               />
             ))}
@@ -933,4 +995,4 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
       )}
     </div>
   );
-};
+});

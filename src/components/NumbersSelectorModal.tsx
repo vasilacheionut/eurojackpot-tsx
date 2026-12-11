@@ -17,6 +17,10 @@ import type {
   SavedNumberListPreset,
 } from '../types/eurojackpot';
 import {
+  adjustEuroModeForCount,
+  adjustLine2MainModeForCount,
+  adjustLine4ModeForCount,
+  adjustMainModeForCount,
   analyzeNumber,
   areNumberListsEqual,
   DEFAULT_HEADER_QUICK_FILTERS,
@@ -218,13 +222,14 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   ]);
 
   const baseScopeDraws = useMemo(() => {
+    if (!isOpen) return [];
     return allDraws.filter((draw) => {
       const matchYear =
         selectedYear === 'all' || String(draw.year) === selectedYear;
       const matchAdv = matchesAdvancedRules(draw, advancedRules);
       return matchYear && matchAdv;
     });
-  }, [allDraws, selectedYear, advancedRules]);
+  }, [isOpen, allDraws, selectedYear, advancedRules]);
 
   const draftNums = useMemo(() => parsePoolNumbers(draftNumber), [draftNumber]);
   const draftEuros = useMemo(() => parseEuroNumbers(draftEuro), [draftEuro]);
@@ -279,6 +284,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftHeaderFilters,
   ]);
 
+  const latestMetrics = useMemo(
+    () => (allDraws[0] ? getDrawMetrics(allDraws[0]) : null),
+    [allDraws]
+  );
   const latestMainSet = useMemo(
     () => new Set(allDraws[0]?.mainNumbers ?? []),
     [allDraws]
@@ -288,21 +297,19 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     [allDraws]
   );
   const latestMainLine1Set = useMemo(
-    () => new Set(allDraws[0] ? getDrawMetrics(allDraws[0]).line1 : []),
-    [allDraws]
+    () => new Set(latestMetrics ? latestMetrics.line1 : []),
+    [latestMetrics]
   );
   const latestEuroLine1Set = useMemo(
     () =>
       new Set(
-        allDraws[0]
-          ? getDrawMetrics(allDraws[0]).euroInfo.map((info) => info.digitDiff)
-          : []
+        latestMetrics ? latestMetrics.euroInfo.map((info) => info.digitDiff) : []
       ),
-    [allDraws]
+    [latestMetrics]
   );
   const latestMainLine2Set = useMemo(
-    () => new Set(allDraws[0] ? getDrawMetrics(allDraws[0]).line2 : []),
-    [allDraws]
+    () => new Set(latestMetrics ? latestMetrics.line2 : []),
+    [latestMetrics]
   );
   const latestEuroLine2Set = useMemo(
     () =>
@@ -314,12 +321,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     [allDraws]
   );
   const latestMainLine3Set = useMemo(
-    () => new Set(allDraws[0] ? getDrawMetrics(allDraws[0]).line3 : []),
-    [allDraws]
-  );
-  const latestMetrics = useMemo(
-    () => (allDraws[0] ? getDrawMetrics(allDraws[0]) : null),
-    [allDraws]
+    () => new Set(latestMetrics ? latestMetrics.line3 : []),
+    [latestMetrics]
   );
   const latestMainLine4Set = useMemo(() => {
     const counts = latestMetrics?.digitCounts ?? [];
@@ -336,48 +339,6 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     baseScopeDraws.length > 0
       ? ((liveMatchCount / baseScopeDraws.length) * 100).toFixed(1)
       : '0.0';
-
-  const adjustMainModeForCount = (
-    count: number,
-    prevMode: SearchMatchMode
-  ): SearchMatchMode => {
-    if (count > 5 && prevMode === 'all') return 'min2';
-    if (count === 5 && prevMode === 'all') return 'min5';
-    if (
-      (count < 5 && prevMode === 'min5') ||
-      (count <= 4 && prevMode === 'min4') ||
-      (count <= 3 && prevMode === 'min3') ||
-      (count <= 2 && prevMode === 'min2')
-    ) {
-      return 'all';
-    }
-    return prevMode;
-  };
-
-  const adjustLine2MainModeForCount = (
-    count: number,
-    prevMode: SearchMatchMode
-  ): SearchMatchMode => {
-    if (count > 4 && prevMode === 'all') return 'min2';
-    if (count === 4 && prevMode === 'all') return 'min4';
-    if (
-      (count < 4 && (prevMode === 'min4' || prevMode === 'min5')) ||
-      (count <= 3 && prevMode === 'min3') ||
-      (count <= 2 && prevMode === 'min2')
-    ) {
-      return 'all';
-    }
-    return prevMode;
-  };
-
-  const adjustEuroModeForCount = (
-    count: number,
-    prevMode: EuroSearchMatchMode
-  ): EuroSearchMatchMode => {
-    if (count > 2 && prevMode === 'all') return 'min2';
-    if (count <= 2 && prevMode === 'min2') return 'all';
-    return prevMode;
-  };
 
   const handleDraftNumberChange = (nextVal: string) => {
     setDraftNumber(nextVal);
@@ -416,22 +377,6 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
   const handleDraftEuroLine2Change = (nextVal: string) => {
     setDraftEuroLine2(nextVal);
-  };
-
-  const adjustLine4ModeForCount = (
-    count: number,
-    prevMode: SearchMatchMode
-  ): SearchMatchMode => {
-    if (count === 5 && prevMode === 'min5') return 'all';
-    if (
-      (count < 5 && prevMode === 'min5') ||
-      (count <= 4 && prevMode === 'min4') ||
-      (count <= 3 && prevMode === 'min3') ||
-      (count <= 2 && prevMode === 'min2')
-    ) {
-      return 'all';
-    }
-    return prevMode;
   };
 
   const handleDraftLine3Change = (nextVal: string) => {

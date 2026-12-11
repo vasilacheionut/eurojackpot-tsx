@@ -144,7 +144,7 @@ export const DEMO_DRAW: Draw = {
   euroNumbers: [2, 11],
 };
 
-export function analyzeNumber(num: number): NumberAnalysis {
+function computeNumberAnalysis(num: number): NumberAnalysis {
   const c1 = Math.floor(num / 10);
   const c2 = num % 10;
   const p1 = c1 % 2 === 0 ? 'P' : 'I';
@@ -155,6 +155,18 @@ export function analyzeNumber(num: number): NumberAnalysis {
     category: `${p1}${p2}` as ParityCategory,
     digitDiff: Math.abs(c1 - c2),
   };
+}
+
+const NUMBER_ANALYSIS_LUT: NumberAnalysis[] = Array.from(
+  { length: 51 },
+  (_, n) => computeNumberAnalysis(n)
+);
+
+export function analyzeNumber(num: number): NumberAnalysis {
+  if (Number.isInteger(num) && num >= 0 && num <= 50) {
+    return NUMBER_ANALYSIS_LUT[num];
+  }
+  return computeNumberAnalysis(num);
 }
 
 export function getSingularDigitCounts(mainNumbers: number[]): {
@@ -183,7 +195,24 @@ export function getSingularDigitCounts(mainNumbers: number[]): {
   return { digitCounts, distinctDigits, totalDigits };
 }
 
+interface CachedDrawMetrics {
+  mainRef: number[];
+  euroRef: number[];
+  metrics: DrawMetrics;
+}
+
+const DRAW_METRICS_CACHE = new WeakMap<Draw, CachedDrawMetrics>();
+
 export function getDrawMetrics(draw: Draw): DrawMetrics {
+  const cached = DRAW_METRICS_CACHE.get(draw);
+  if (
+    cached &&
+    cached.mainRef === draw.mainNumbers &&
+    cached.euroRef === draw.euroNumbers
+  ) {
+    return cached.metrics;
+  }
+
   const main = draw.mainNumbers;
   const euro = draw.euroNumbers;
   const mainInfo = main.map(analyzeNumber);
@@ -211,7 +240,7 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
 
   const { digitCounts, distinctDigits, totalDigits } = getSingularDigitCounts(main);
 
-  return {
+  const metrics: DrawMetrics = {
     culori,
     p,
     i,
@@ -230,6 +259,14 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
     mainInfo,
     euroInfo,
   };
+
+  DRAW_METRICS_CACHE.set(draw, {
+    mainRef: main,
+    euroRef: euro,
+    metrics,
+  });
+
+  return metrics;
 }
 
 function compareOp(actual: number, op: FilterOperator, target: number): boolean {
@@ -484,6 +521,64 @@ export function normalizeEuroSearchMatchMode(raw: unknown): EuroSearchMatchMode 
     return raw as EuroSearchMatchMode;
   }
   return 'all';
+}
+
+export function adjustMainModeForCount(
+  count: number,
+  prevMode: SearchMatchMode
+): SearchMatchMode {
+  if (count > 5 && prevMode === 'all') return 'min2';
+  if (count === 5 && prevMode === 'all') return 'min5';
+  if (
+    (count < 5 && prevMode === 'min5') ||
+    (count <= 4 && prevMode === 'min4') ||
+    (count <= 3 && prevMode === 'min3') ||
+    (count <= 2 && prevMode === 'min2')
+  ) {
+    return 'all';
+  }
+  return prevMode;
+}
+
+export function adjustLine2MainModeForCount(
+  count: number,
+  prevMode: SearchMatchMode
+): SearchMatchMode {
+  if (count > 4 && prevMode === 'all') return 'min2';
+  if (count === 4 && prevMode === 'all') return 'min4';
+  if (
+    (count < 4 && (prevMode === 'min4' || prevMode === 'min5')) ||
+    (count <= 3 && prevMode === 'min3') ||
+    (count <= 2 && prevMode === 'min2')
+  ) {
+    return 'all';
+  }
+  return prevMode;
+}
+
+export function adjustLine4ModeForCount(
+  count: number,
+  prevMode: SearchMatchMode
+): SearchMatchMode {
+  if (count === 5 && prevMode === 'min5') return 'all';
+  if (
+    (count < 5 && prevMode === 'min5') ||
+    (count <= 4 && prevMode === 'min4') ||
+    (count <= 3 && prevMode === 'min3') ||
+    (count <= 2 && prevMode === 'min2')
+  ) {
+    return 'all';
+  }
+  return prevMode;
+}
+
+export function adjustEuroModeForCount(
+  count: number,
+  prevMode: EuroSearchMatchMode
+): EuroSearchMatchMode {
+  if (count > 2 && prevMode === 'all') return 'min2';
+  if (count <= 2 && prevMode === 'min2') return 'all';
+  return prevMode;
 }
 
 export function matchesSearchNumbers(

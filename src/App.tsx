@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
   Sparkles,
@@ -25,25 +25,12 @@ import {
   applyGeneratorFilterRules,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_GENERATOR_CONFIG,
-  DEFAULT_HEADER_QUICK_FILTERS,
   formatPresetDefaultName,
   generateCombinations,
   hasActiveHeaderQuickFilters,
-  matchesAdvancedRules,
-  matchesEuroLine1Diffs,
-  matchesEuroLine2Diffs,
-  matchesEuroSearchNumbers,
-  matchesHeaderQuickFilters,
-  matchesMainLine1Diffs,
-  matchesMainLine2Diffs,
-  matchesMainLine3Diffs,
-  matchesMainLine4Digits,
-  matchesSearchNumbers,
   normalizeAdvancedRules,
-  normalizeEuroSearchMatchMode,
   normalizeGeneratorConfig,
   normalizeHeaderQuickFilters,
-  normalizeSearchMatchMode,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
@@ -52,21 +39,43 @@ import {
   type EuroSearchMatchMode,
   type SearchMatchMode,
 } from './utils/eurojackpotMath';
+import {
+  loadSavedFilterPresets,
+  loadSavedGeneratorFilterPresets,
+  loadSavedNumberPresets,
+} from './utils/presetStorage';
+import { useExtrageriFilters } from './hooks/useExtrageriFilters';
 import { ExtrageriTab } from './components/ExtrageriTab';
-import { GeneratorTab } from './components/GeneratorTab';
-import { MatriceTab } from './components/MatriceTab';
-import { DespreTab } from './components/DespreTab';
-import { JsonTab } from './components/JsonTab';
-import { AdvancedFiltersModal } from './components/AdvancedFiltersModal';
-import { NumbersSelectorModal } from './components/NumbersSelectorModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
+
+const GeneratorTab = React.lazy(() =>
+  import('./components/GeneratorTab').then((m) => ({ default: m.GeneratorTab }))
+);
+const MatriceTab = React.lazy(() =>
+  import('./components/MatriceTab').then((m) => ({ default: m.MatriceTab }))
+);
+const DespreTab = React.lazy(() =>
+  import('./components/DespreTab').then((m) => ({ default: m.DespreTab }))
+);
+const JsonTab = React.lazy(() =>
+  import('./components/JsonTab').then((m) => ({ default: m.JsonTab }))
+);
+const AdvancedFiltersModal = React.lazy(() =>
+  import('./components/AdvancedFiltersModal').then((m) => ({
+    default: m.AdvancedFiltersModal,
+  }))
+);
+const NumbersSelectorModal = React.lazy(() =>
+  import('./components/NumbersSelectorModal').then((m) => ({
+    default: m.NumbersSelectorModal,
+  }))
+);
 
 const STORAGE_KEY_DRAWS = 'ej_draws_cache_v14';
 const STORAGE_KEY_DRAWS_CUSTOM = 'ej_draws_custom_v14';
 const STORAGE_KEY_THEME = 'ej_theme_v14';
 const STORAGE_KEY_ZOOM = 'ej_zoom_v14';
-const STORAGE_KEY_FILTERS = 'ej_filters_state_v14';
 const STORAGE_KEY_GENERATOR = 'ej_generator_state_v14';
 const STORAGE_KEY_GENERATOR_FILTER_PRESETS = 'ej_generator_filter_presets_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
@@ -108,331 +117,53 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [sourceLabel, setSourceLabel] = useState('Se încarcă draws.json...');
 
-  const [selectedYear, setSelectedYear] = useState<string>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return typeof saved.year === 'string' ? saved.year : 'all';
-    } catch {
-      return 'all';
-    }
-  });
-  const [searchNumber, setSearchNumber] = useState<string>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return typeof saved.number === 'string' ? saved.number : '';
-    } catch {
-      return '';
-    }
-  });
-  const [searchMatchMode, setSearchMatchMode] = useState<SearchMatchMode>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return normalizeSearchMatchMode(saved.matchMode);
-    } catch {
-      return 'all';
-    }
-  });
-  const [searchEuro, setSearchEuro] = useState<string>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return typeof saved.euro === 'string' ? saved.euro : '';
-    } catch {
-      return '';
-    }
-  });
-  const [euroMatchMode, setEuroMatchMode] = useState<EuroSearchMatchMode>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return normalizeEuroSearchMatchMode(saved.euroMatchMode);
-    } catch {
-      return 'all';
-    }
-  });
-  const [searchLine1, setSearchLine1] = useState<string>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return typeof saved.line1 === 'string' ? saved.line1 : '';
-    } catch {
-      return '';
-    }
-  });
-  const [line1MatchMode, setLine1MatchMode] = useState<SearchMatchMode>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return normalizeSearchMatchMode(saved.line1MatchMode);
-    } catch {
-      return 'all';
-    }
-  });
-  const [searchEuroLine1, setSearchEuroLine1] = useState<string>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return typeof saved.euroLine1 === 'string' ? saved.euroLine1 : '';
-    } catch {
-      return '';
-    }
-  });
-  const [euroLine1MatchMode, setEuroLine1MatchMode] = useState<EuroSearchMatchMode>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return normalizeEuroSearchMatchMode(saved.euroLine1MatchMode);
-    } catch {
-      return 'all';
-    }
-  });
-  const [searchLine2, setSearchLine2] = useState<string>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return typeof saved.line2 === 'string' ? saved.line2 : '';
-    } catch {
-      return '';
-    }
-  });
-  const [line2MatchMode, setLine2MatchMode] = useState<SearchMatchMode>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return normalizeSearchMatchMode(saved.line2MatchMode);
-    } catch {
-      return 'all';
-    }
-  });
-  const [searchEuroLine2, setSearchEuroLine2] = useState<string>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return typeof saved.euroLine2 === 'string' ? saved.euroLine2 : '';
-    } catch {
-      return '';
-    }
-  });
-  const [searchLine3, setSearchLine3] = useState<string>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return typeof saved.line3 === 'string' ? saved.line3 : '';
-    } catch {
-      return '';
-    }
-  });
-  const [line3MatchMode, setLine3MatchMode] = useState<SearchMatchMode>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return normalizeSearchMatchMode(saved.line3MatchMode);
-    } catch {
-      return 'all';
-    }
-  });
-  const [searchLine4, setSearchLine4] = useState<string>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return typeof saved.line4 === 'string' ? saved.line4 : '';
-    } catch {
-      return '';
-    }
-  });
-  const [line4MatchMode, setLine4MatchMode] = useState<SearchMatchMode>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return normalizeSearchMatchMode(saved.line4MatchMode);
-    } catch {
-      return 'all';
-    }
-  });
-  const [headerFilters, setHeaderFilters] = useState<HeaderQuickFilters>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      return normalizeHeaderQuickFilters(saved.headerFilters);
-    } catch {
-      return DEFAULT_HEADER_QUICK_FILTERS;
-    }
-  });
-  const [advancedRules, setAdvancedRules] = useState<AdvancedFilterRules>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_FILTERS) || '{}');
-      if (saved.modalRules && typeof saved.modalRules === 'object') {
-        return normalizeAdvancedRules(saved.modalRules);
-      }
-    } catch {
-      // ignore
-    }
-    return DEFAULT_ADVANCED_RULES;
-  });
+  const {
+    selectedYear,
+    setSelectedYear,
+    searchNumber,
+    setSearchNumber,
+    searchMatchMode,
+    searchEuro,
+    setSearchEuro,
+    euroMatchMode,
+    setEuroMatchMode,
+    searchLine1,
+    line1MatchMode,
+    searchEuroLine1,
+    euroLine1MatchMode,
+    searchLine2,
+    line2MatchMode,
+    searchEuroLine2,
+    searchLine3,
+    line3MatchMode,
+    searchLine4,
+    line4MatchMode,
+    headerFilters,
+    setHeaderFilters,
+    advancedRules,
+    setAdvancedRules,
+    filteredDraws,
+    handleNumberChange,
+    handleEuroChange,
+    handleLine1Change,
+    handleEuroLine1Change,
+    handleLine2Change,
+    handleEuroLine2Change,
+    handleLine3Change,
+    handleLine4Change,
+    handleApplyNumbersSelection,
+    handleResetFilters,
+  } = useExtrageriFilters(allDraws);
+
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [isNumbersModalOpen, setIsNumbersModalOpen] = useState(false);
 
-  const [savedNumberPresets, setSavedNumberPresets] = useState<SavedNumberListPreset[]>(() => {
-    try {
-      const raw = JSON.parse(
-        localStorage.getItem(STORAGE_KEY_NUMBER_PRESETS) || '[]'
-      );
-      if (!Array.isArray(raw)) return [];
-      return raw
-        .filter(
-          (item): item is SavedNumberListPreset =>
-            Boolean(item) &&
-            typeof item === 'object' &&
-            typeof item.id === 'string' &&
-            typeof item.name === 'string' &&
-            Array.isArray(item.numbers)
-        )
-        .map((item) => ({
-          id: item.id,
-          name: item.name,
-          createdAt:
-            typeof item.createdAt === 'string'
-              ? item.createdAt
-              : new Date().toISOString(),
-          numbers: Array.from(
-            new Set(
-              item.numbers.filter(
-                (n: unknown): n is number =>
-                  typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 50
-              )
-            )
-          ).sort((a, b) => a - b),
-          matchMode: normalizeSearchMatchMode(item.matchMode),
-          euroNumbers: Array.isArray(item.euroNumbers)
-            ? Array.from(
-                new Set(
-                  item.euroNumbers.filter(
-                    (n: unknown): n is number =>
-                      typeof n === 'number' &&
-                      Number.isInteger(n) &&
-                      n >= 1 &&
-                      n <= 12
-                  )
-                )
-              ).sort((a, b) => a - b)
-            : [],
-          euroMatchMode: normalizeEuroSearchMatchMode(item.euroMatchMode),
-          line1Diffs: Array.isArray(item.line1Diffs)
-            ? Array.from(
-                new Set(
-                  item.line1Diffs.filter(
-                    (n: unknown): n is number =>
-                      typeof n === 'number' &&
-                      Number.isInteger(n) &&
-                      n >= 0 &&
-                      n <= 9
-                  )
-                )
-              ).sort((a, b) => a - b)
-            : [],
-          line1MatchMode: normalizeSearchMatchMode(item.line1MatchMode),
-          euroLine1Diffs: Array.isArray(item.euroLine1Diffs)
-            ? Array.from(
-                new Set(
-                  item.euroLine1Diffs.filter(
-                    (n: unknown): n is number =>
-                      typeof n === 'number' &&
-                      Number.isInteger(n) &&
-                      n >= 0 &&
-                      n <= 9
-                  )
-                )
-              ).sort((a, b) => a - b)
-            : [],
-          euroLine1MatchMode: normalizeEuroSearchMatchMode(item.euroLine1MatchMode),
-          line2Diffs: Array.isArray(item.line2Diffs)
-            ? Array.from(
-                new Set(
-                  item.line2Diffs.filter(
-                    (n: unknown): n is number =>
-                      typeof n === 'number' &&
-                      Number.isInteger(n) &&
-                      n >= 1 &&
-                      n <= 49
-                  )
-                )
-              ).sort((a, b) => a - b)
-            : [],
-          line2MatchMode: normalizeSearchMatchMode(item.line2MatchMode),
-          euroLine2Diffs: Array.isArray(item.euroLine2Diffs)
-            ? Array.from(
-                new Set(
-                  item.euroLine2Diffs.filter(
-                    (n: unknown): n is number =>
-                      typeof n === 'number' &&
-                      Number.isInteger(n) &&
-                      n >= 1 &&
-                      n <= 11
-                  )
-                )
-              ).sort((a, b) => a - b)
-            : [],
-          line3Diffs: Array.isArray(item.line3Diffs)
-            ? Array.from(
-                new Set(
-                  item.line3Diffs.filter(
-                    (n: unknown): n is number =>
-                      typeof n === 'number' &&
-                      Number.isInteger(n) &&
-                      n >= 0 &&
-                      n <= 9
-                  )
-                )
-              ).sort((a, b) => a - b)
-            : [],
-          line3MatchMode: normalizeSearchMatchMode(item.line3MatchMode),
-          line4Digits: Array.isArray(item.line4Digits)
-            ? Array.from(
-                new Set(
-                  item.line4Digits.filter(
-                    (n: unknown): n is number =>
-                      typeof n === 'number' &&
-                      Number.isInteger(n) &&
-                      n >= 0 &&
-                      n <= 9
-                  )
-                )
-              ).sort((a, b) => a - b)
-            : [],
-          line4MatchMode: normalizeSearchMatchMode(item.line4MatchMode),
-          headerFilters: normalizeHeaderQuickFilters(item.headerFilters),
-        }))
-        .filter(
-          (item) =>
-            item.numbers.length > 0 ||
-            (item.euroNumbers?.length ?? 0) > 0 ||
-            (item.line1Diffs?.length ?? 0) > 0 ||
-            (item.euroLine1Diffs?.length ?? 0) > 0 ||
-            (item.line2Diffs?.length ?? 0) > 0 ||
-            (item.euroLine2Diffs?.length ?? 0) > 0 ||
-            (item.line3Diffs?.length ?? 0) > 0 ||
-            (item.line4Digits?.length ?? 0) > 0 ||
-            hasActiveHeaderQuickFilters(item.headerFilters)
-        );
-    } catch {
-      return [];
-    }
-  });
-
-  const [savedFilterPresets, setSavedFilterPresets] = useState<SavedFilterPreset[]>(() => {
-    try {
-      const raw = JSON.parse(
-        localStorage.getItem(STORAGE_KEY_FILTER_PRESETS) || '[]'
-      );
-      if (!Array.isArray(raw)) return [];
-      return raw
-        .filter(
-          (item): item is SavedFilterPreset =>
-            Boolean(item) &&
-            typeof item === 'object' &&
-            typeof item.id === 'string' &&
-            typeof item.name === 'string' &&
-            typeof item.rules === 'object'
-        )
-        .map((item) => ({
-          id: item.id,
-          name: item.name,
-          createdAt:
-            typeof item.createdAt === 'string'
-              ? item.createdAt
-              : new Date().toISOString(),
-          rules: normalizeAdvancedRules(item.rules),
-        }));
-    } catch {
-      return [];
-    }
-  });
+  const [savedNumberPresets, setSavedNumberPresets] = useState<SavedNumberListPreset[]>(
+    () => loadSavedNumberPresets(STORAGE_KEY_NUMBER_PRESETS)
+  );
+  const [savedFilterPresets, setSavedFilterPresets] = useState<SavedFilterPreset[]>(
+    () => loadSavedFilterPresets(STORAGE_KEY_FILTER_PRESETS)
+  );
 
   const [generatorConfig, setGeneratorConfig] = useState<GeneratorConfig>(() => {
     try {
@@ -444,37 +175,7 @@ export default function App() {
   });
   const [savedGeneratorFilterPresets, setSavedGeneratorFilterPresets] = useState<
     SavedGeneratorFilterPreset[]
-  >(() => {
-    try {
-      const raw = JSON.parse(
-        localStorage.getItem(STORAGE_KEY_GENERATOR_FILTER_PRESETS) || '[]'
-      );
-      if (!Array.isArray(raw)) return [];
-      return raw
-        .filter(
-          (item): item is SavedGeneratorFilterPreset =>
-            Boolean(item) &&
-            typeof item === 'object' &&
-            typeof item.id === 'string' &&
-            typeof item.name === 'string' &&
-            typeof item.config === 'object'
-        )
-        .map((item) => ({
-          id: item.id,
-          name: item.name,
-          createdAt:
-            typeof item.createdAt === 'string'
-              ? item.createdAt
-              : new Date().toISOString(),
-          config: applyGeneratorFilterRules(
-            DEFAULT_GENERATOR_CONFIG,
-            normalizeGeneratorConfig(item.config)
-          ),
-        }));
-    } catch {
-      return [];
-    }
-  });
+  >(() => loadSavedGeneratorFilterPresets(STORAGE_KEY_GENERATOR_FILTER_PRESETS));
   const [generatedCombos, setGeneratedCombos] = useState<Draw[]>([]);
   const [lockedCombos, setLockedCombos] = useState<Record<number, Draw>>({});
   const [genStatusMessage, setGenStatusMessage] = useState('');
@@ -547,56 +248,6 @@ export default function App() {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [zoomOn]);
-
-  // Persist filters
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_FILTERS,
-        JSON.stringify({
-          year: selectedYear,
-          number: searchNumber,
-          matchMode: searchMatchMode,
-          euro: searchEuro,
-          euroMatchMode,
-          line1: searchLine1,
-          line1MatchMode,
-          euroLine1: searchEuroLine1,
-          euroLine1MatchMode,
-          line2: searchLine2,
-          line2MatchMode,
-          euroLine2: searchEuroLine2,
-          line3: searchLine3,
-          line3MatchMode,
-          line4: searchLine4,
-          line4MatchMode,
-          headerFilters,
-          modalRules: advancedRules,
-        })
-      );
-    } catch {
-      // ignore
-    }
-  }, [
-    selectedYear,
-    searchNumber,
-    searchMatchMode,
-    searchEuro,
-    euroMatchMode,
-    searchLine1,
-    line1MatchMode,
-    searchEuroLine1,
-    euroLine1MatchMode,
-    searchLine2,
-    line2MatchMode,
-    searchEuroLine2,
-    searchLine3,
-    line3MatchMode,
-    searchLine4,
-    line4MatchMode,
-    headerFilters,
-    advancedRules,
-  ]);
 
   // Persist generator config
   useEffect(() => {
@@ -775,45 +426,6 @@ export default function App() {
       line4MatchMode,
       headerFilters,
     ]
-  );
-
-  const handleApplyNumbersSelection = useCallback(
-    (
-      nextNumber: string,
-      nextMatchMode: SearchMatchMode,
-      nextEuro: string,
-      nextEuroMatchMode: EuroSearchMatchMode,
-      nextLine1: string,
-      nextLine1MatchMode: SearchMatchMode,
-      nextEuroLine1: string,
-      nextEuroLine1MatchMode: EuroSearchMatchMode,
-      nextLine2: string,
-      nextLine2MatchMode: SearchMatchMode,
-      nextEuroLine2: string,
-      nextLine3: string,
-      nextLine3MatchMode: SearchMatchMode,
-      nextLine4: string,
-      nextLine4MatchMode: SearchMatchMode,
-      nextHeaderFilters: HeaderQuickFilters
-    ) => {
-      setSearchNumber(nextNumber);
-      setSearchMatchMode(nextMatchMode);
-      setSearchEuro(nextEuro);
-      setEuroMatchMode(nextEuroMatchMode);
-      setSearchLine1(nextLine1);
-      setLine1MatchMode(nextLine1MatchMode);
-      setSearchEuroLine1(nextEuroLine1);
-      setEuroLine1MatchMode(nextEuroLine1MatchMode);
-      setSearchLine2(nextLine2);
-      setLine2MatchMode(nextLine2MatchMode);
-      setSearchEuroLine2(nextEuroLine2);
-      setSearchLine3(nextLine3);
-      setLine3MatchMode(nextLine3MatchMode);
-      setSearchLine4(nextLine4);
-      setLine4MatchMode(nextLine4MatchMode);
-      setHeaderFilters(normalizeHeaderQuickFilters(nextHeaderFilters));
-    },
-    []
   );
 
   const handleLoadGeneratorNumberPreset = useCallback(
@@ -1024,215 +636,16 @@ export default function App() {
     return Array.from(new Set(allDraws.map((d) => d.year))).sort((a, b) => b - a);
   }, [allDraws]);
 
-  const handleNumberChange = useCallback(
-    (nextVal: string) => {
-      setSearchNumber(nextVal);
-      const count = parsePoolNumbers(nextVal).length;
-      if (count > 5 && searchMatchMode === 'all') {
-        setSearchMatchMode('min2');
-      } else if (count === 5 && searchMatchMode === 'all') {
-        setSearchMatchMode('min5');
-      } else if (
-        (count < 5 && searchMatchMode === 'min5') ||
-        (count <= 4 && searchMatchMode === 'min4') ||
-        (count <= 3 && searchMatchMode === 'min3') ||
-        (count <= 2 && searchMatchMode === 'min2')
-      ) {
-        setSearchMatchMode('all');
-      }
-    },
-    [searchMatchMode]
+  const handleOpenNumbersModal = useCallback(() => setIsNumbersModalOpen(true), []);
+  const handleOpenAdvancedModal = useCallback(() => setIsFilterModalOpen(true), []);
+  const handleRemoveAdvancedRule = useCallback(
+    (key: keyof AdvancedFilterRules) =>
+      setAdvancedRules((prev) => ({
+        ...prev,
+        [key]: { ...DEFAULT_ADVANCED_RULES[key] },
+      })),
+    [setAdvancedRules]
   );
-
-  const handleEuroChange = useCallback(
-    (nextVal: string) => {
-      setSearchEuro(nextVal);
-      const count = parseEuroNumbers(nextVal).length;
-      if (count > 2 && euroMatchMode === 'all') {
-        setEuroMatchMode('min2');
-      } else if (count <= 2 && euroMatchMode === 'min2') {
-        setEuroMatchMode('all');
-      }
-    },
-    [euroMatchMode]
-  );
-
-  const handleLine1Change = useCallback(
-    (nextVal: string) => {
-      setSearchLine1(nextVal);
-      const count = parseDigitDiffs(nextVal).length;
-      if (count > 5 && line1MatchMode === 'all') {
-        setLine1MatchMode('min2');
-      } else if (count === 5 && line1MatchMode === 'all') {
-        setLine1MatchMode('min5');
-      } else if (
-        (count < 5 && line1MatchMode === 'min5') ||
-        (count <= 4 && line1MatchMode === 'min4') ||
-        (count <= 3 && line1MatchMode === 'min3') ||
-        (count <= 2 && line1MatchMode === 'min2')
-      ) {
-        setLine1MatchMode('all');
-      }
-    },
-    [line1MatchMode]
-  );
-
-  const handleEuroLine1Change = useCallback(
-    (nextVal: string) => {
-      setSearchEuroLine1(nextVal);
-      const count = parseDigitDiffs(nextVal).length;
-      if (count > 2 && euroLine1MatchMode === 'all') {
-        setEuroLine1MatchMode('min2');
-      } else if (count <= 2 && euroLine1MatchMode === 'min2') {
-        setEuroLine1MatchMode('all');
-      }
-    },
-    [euroLine1MatchMode]
-  );
-
-  const handleLine2Change = useCallback(
-    (nextVal: string) => {
-      setSearchLine2(nextVal);
-      const count = parseLine2MainDiffs(nextVal).length;
-      if (count > 4 && line2MatchMode === 'all') {
-        setLine2MatchMode('min2');
-      } else if (count === 4 && line2MatchMode === 'all') {
-        setLine2MatchMode('min4');
-      } else if (
-        (count < 4 && (line2MatchMode === 'min4' || line2MatchMode === 'min5')) ||
-        (count <= 3 && line2MatchMode === 'min3') ||
-        (count <= 2 && line2MatchMode === 'min2')
-      ) {
-        setLine2MatchMode('all');
-      }
-    },
-    [line2MatchMode]
-  );
-
-  const handleEuroLine2Change = useCallback((nextVal: string) => {
-    setSearchEuroLine2(nextVal);
-  }, []);
-
-  const handleLine3Change = useCallback(
-    (nextVal: string) => {
-      setSearchLine3(nextVal);
-      const count = parseDigitDiffs(nextVal).length;
-      if (count > 4 && line3MatchMode === 'all') {
-        setLine3MatchMode('min2');
-      } else if (count === 4 && line3MatchMode === 'all') {
-        setLine3MatchMode('min4');
-      } else if (
-        (count < 4 && (line3MatchMode === 'min4' || line3MatchMode === 'min5')) ||
-        (count <= 3 && line3MatchMode === 'min3') ||
-        (count <= 2 && line3MatchMode === 'min2')
-      ) {
-        setLine3MatchMode('all');
-      }
-    },
-    [line3MatchMode]
-  );
-
-  const handleLine4Change = useCallback(
-    (nextVal: string) => {
-      setSearchLine4(nextVal);
-      const count = parseDigitDiffs(nextVal).length;
-      if (count === 5 && line4MatchMode === 'min5') {
-        setLine4MatchMode('all');
-      } else if (
-        (count < 5 && line4MatchMode === 'min5') ||
-        (count <= 4 && line4MatchMode === 'min4') ||
-        (count <= 3 && line4MatchMode === 'min3') ||
-        (count <= 2 && line4MatchMode === 'min2')
-      ) {
-        setLine4MatchMode('all');
-      }
-    },
-    [line4MatchMode]
-  );
-
-  const filteredDraws = useMemo(() => {
-    const searchNums = parsePoolNumbers(searchNumber);
-    const searchEuros = parseEuroNumbers(searchEuro);
-    const searchL1 = parseDigitDiffs(searchLine1);
-    const searchEuroL1 = parseDigitDiffs(searchEuroLine1);
-    const searchL2 = parseLine2MainDiffs(searchLine2);
-    const searchEuroL2 = parseLine2EuroDiffs(searchEuroLine2);
-    const searchL3 = parseDigitDiffs(searchLine3);
-    const searchL4 = parseDigitDiffs(searchLine4);
-    return allDraws.filter((draw) => {
-      const matchYear =
-        selectedYear === 'all' || String(draw.year) === selectedYear;
-      const matchNum = matchesSearchNumbers(draw, searchNums, searchMatchMode);
-      const matchEuro = matchesEuroSearchNumbers(draw, searchEuros, euroMatchMode);
-      const matchL1 = matchesMainLine1Diffs(draw, searchL1, line1MatchMode);
-      const matchEuroL1 = matchesEuroLine1Diffs(draw, searchEuroL1, euroLine1MatchMode);
-      const matchL2 = matchesMainLine2Diffs(draw, searchL2, line2MatchMode);
-      const matchEuroL2 = matchesEuroLine2Diffs(draw, searchEuroL2);
-      const matchL3 = matchesMainLine3Diffs(draw, searchL3, line3MatchMode);
-      const matchL4 = matchesMainLine4Digits(draw, searchL4, line4MatchMode);
-      const matchHeader = matchesHeaderQuickFilters(draw, headerFilters);
-      const matchAdv = matchesAdvancedRules(draw, advancedRules);
-      return (
-        matchYear &&
-        matchNum &&
-        matchEuro &&
-        matchL1 &&
-        matchEuroL1 &&
-        matchL2 &&
-        matchEuroL2 &&
-        matchL3 &&
-        matchL4 &&
-        matchHeader &&
-        matchAdv
-      );
-    });
-  }, [
-    allDraws,
-    selectedYear,
-    searchNumber,
-    searchMatchMode,
-    searchEuro,
-    euroMatchMode,
-    searchLine1,
-    line1MatchMode,
-    searchEuroLine1,
-    euroLine1MatchMode,
-    searchLine2,
-    line2MatchMode,
-    searchEuroLine2,
-    searchLine3,
-    line3MatchMode,
-    searchLine4,
-    line4MatchMode,
-    headerFilters,
-    advancedRules,
-  ]);
-
-  const handleResetFilters = () => {
-    setSelectedYear('all');
-    setSearchNumber('');
-    setSearchMatchMode('all');
-    setSearchEuro('');
-    setEuroMatchMode('all');
-    setSearchLine1('');
-    setLine1MatchMode('all');
-    setSearchEuroLine1('');
-    setEuroLine1MatchMode('all');
-    setSearchLine2('');
-    setLine2MatchMode('all');
-    setSearchEuroLine2('');
-    setSearchLine3('');
-    setLine3MatchMode('all');
-    setSearchLine4('');
-    setLine4MatchMode('all');
-    setHeaderFilters(DEFAULT_HEADER_QUICK_FILTERS);
-    setAdvancedRules(DEFAULT_ADVANCED_RULES);
-    try {
-      localStorage.removeItem(STORAGE_KEY_FILTERS);
-    } catch {
-      // ignore
-    }
-  };
 
   const handleTabChange = (tab: TabId) => {
     setActiveTab(tab);
@@ -1461,67 +874,72 @@ export default function App() {
             onLine3Change={handleLine3Change}
             onLine4Change={handleLine4Change}
             onHeaderFiltersChange={setHeaderFilters}
-            onOpenNumbersModal={() => setIsNumbersModalOpen(true)}
-            onOpenAdvancedModal={() => setIsFilterModalOpen(true)}
-            onRemoveAdvancedRule={(key) =>
-              setAdvancedRules((prev) => ({
-                ...prev,
-                [key]: { ...DEFAULT_ADVANCED_RULES[key] },
-              }))
-            }
+            onOpenNumbersModal={handleOpenNumbersModal}
+            onOpenAdvancedModal={handleOpenAdvancedModal}
+            onRemoveAdvancedRule={handleRemoveAdvancedRule}
             onResetFilters={handleResetFilters}
           />
         )}
 
         {activeTab === 'generator' && (
-          <GeneratorTab
-            allDraws={allDraws}
-            config={generatorConfig}
-            savedNumberPresets={savedNumberPresets}
-            savedFilterPresets={savedGeneratorFilterPresets}
-            generatedCombos={generatedCombos}
-            lockedIndices={lockedCombos}
-            statusMessage={genStatusMessage}
-            onChangeConfig={handleChangeGeneratorConfig}
-            onSaveNumberPreset={handleSaveNumberPreset}
-            onLoadNumberPreset={handleLoadGeneratorNumberPreset}
-            onDeleteNumberPreset={handleDeleteNumberPreset}
-            onRenameNumberPreset={handleRenameNumberPreset}
-            onSaveFilterPreset={handleSaveGeneratorFilterPreset}
-            onDeleteFilterPreset={handleDeleteGeneratorFilterPreset}
-            onRenameFilterPreset={handleRenameGeneratorFilterPreset}
-            onGenerate={() =>
-              runGeneratorWithDraws(generatorConfig, allDraws, lockedCombos)
-            }
-            onToggleLock={handleToggleLock}
-            onRegenerateOne={handleRegenerateOne}
-          />
+          <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
+            <GeneratorTab
+              allDraws={allDraws}
+              config={generatorConfig}
+              savedNumberPresets={savedNumberPresets}
+              savedFilterPresets={savedGeneratorFilterPresets}
+              generatedCombos={generatedCombos}
+              lockedIndices={lockedCombos}
+              statusMessage={genStatusMessage}
+              onChangeConfig={handleChangeGeneratorConfig}
+              onSaveNumberPreset={handleSaveNumberPreset}
+              onLoadNumberPreset={handleLoadGeneratorNumberPreset}
+              onDeleteNumberPreset={handleDeleteNumberPreset}
+              onRenameNumberPreset={handleRenameNumberPreset}
+              onSaveFilterPreset={handleSaveGeneratorFilterPreset}
+              onDeleteFilterPreset={handleDeleteGeneratorFilterPreset}
+              onRenameFilterPreset={handleRenameGeneratorFilterPreset}
+              onGenerate={() =>
+                runGeneratorWithDraws(generatorConfig, allDraws, lockedCombos)
+              }
+              onToggleLock={handleToggleLock}
+              onRegenerateOne={handleRegenerateOne}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'matrice' && (
-          <MatriceTab
-            filteredDraws={filteredDraws}
-            scopeLabel={matrixScopeLabel}
-            onFilterByNumber={handleFilterFromMatrix}
-            onSendToGenerator={handleSendToGenerator}
-            onFilterByEuroNumber={handleFilterEuroFromMatrix}
-            onSendEurosToGenerator={handleSendEurosToGenerator}
-            onFilterByDigit={handleFilterByDigit}
-            onSendDigitsToGenerator={handleSendDigitsToGenerator}
-          />
+          <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
+            <MatriceTab
+              filteredDraws={filteredDraws}
+              scopeLabel={matrixScopeLabel}
+              onFilterByNumber={handleFilterFromMatrix}
+              onSendToGenerator={handleSendToGenerator}
+              onFilterByEuroNumber={handleFilterEuroFromMatrix}
+              onSendEurosToGenerator={handleSendEurosToGenerator}
+              onFilterByDigit={handleFilterByDigit}
+              onSendDigitsToGenerator={handleSendDigitsToGenerator}
+            />
+          </Suspense>
         )}
 
-        {activeTab === 'despre' && <DespreTab allDraws={allDraws} />}
+        {activeTab === 'despre' && (
+          <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
+            <DespreTab allDraws={allDraws} />
+          </Suspense>
+        )}
 
         {activeTab === 'json' && (
-          <JsonTab
-            allDraws={allDraws}
-            sourceLabel={sourceLabel}
-            onReloadNetwork={() => loadDraws(true)}
-            onImportDraws={handleImportDraws}
-            onAddDraw={handleAddDraw}
-            onSelectYear={handleSelectYearFromJson}
-          />
+          <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
+            <JsonTab
+              allDraws={allDraws}
+              sourceLabel={sourceLabel}
+              onReloadNetwork={() => loadDraws(true)}
+              onImportDraws={handleImportDraws}
+              onAddDraw={handleAddDraw}
+              onSelectYear={handleSelectYearFromJson}
+            />
+          </Suspense>
         )}
       </main>
 
@@ -1550,63 +968,71 @@ export default function App() {
         })}
       </nav>
 
-      <AdvancedFiltersModal
-        isOpen={isFilterModalOpen}
-        initialRules={advancedRules}
-        allDraws={allDraws}
-        selectedYear={selectedYear}
-        searchNumber={searchNumber}
-        searchMatchMode={searchMatchMode}
-        searchEuro={searchEuro}
-        euroMatchMode={euroMatchMode}
-        searchLine1={searchLine1}
-        line1MatchMode={line1MatchMode}
-        searchEuroLine1={searchEuroLine1}
-        euroLine1MatchMode={euroLine1MatchMode}
-        searchLine2={searchLine2}
-        line2MatchMode={line2MatchMode}
-        searchEuroLine2={searchEuroLine2}
-        searchLine3={searchLine3}
-        line3MatchMode={line3MatchMode}
-        searchLine4={searchLine4}
-        line4MatchMode={line4MatchMode}
-        headerFilters={headerFilters}
-        savedFilterPresets={savedFilterPresets}
-        onSaveFilterPreset={handleSaveFilterPreset}
-        onDeleteFilterPreset={handleDeleteFilterPreset}
-        onRenameFilterPreset={handleRenameFilterPreset}
-        onClose={() => setIsFilterModalOpen(false)}
-        onApply={(rules) => setAdvancedRules(rules)}
-      />
+      {isFilterModalOpen && (
+        <Suspense fallback={null}>
+          <AdvancedFiltersModal
+            isOpen={isFilterModalOpen}
+            initialRules={advancedRules}
+            allDraws={allDraws}
+            selectedYear={selectedYear}
+            searchNumber={searchNumber}
+            searchMatchMode={searchMatchMode}
+            searchEuro={searchEuro}
+            euroMatchMode={euroMatchMode}
+            searchLine1={searchLine1}
+            line1MatchMode={line1MatchMode}
+            searchEuroLine1={searchEuroLine1}
+            euroLine1MatchMode={euroLine1MatchMode}
+            searchLine2={searchLine2}
+            line2MatchMode={line2MatchMode}
+            searchEuroLine2={searchEuroLine2}
+            searchLine3={searchLine3}
+            line3MatchMode={line3MatchMode}
+            searchLine4={searchLine4}
+            line4MatchMode={line4MatchMode}
+            headerFilters={headerFilters}
+            savedFilterPresets={savedFilterPresets}
+            onSaveFilterPreset={handleSaveFilterPreset}
+            onDeleteFilterPreset={handleDeleteFilterPreset}
+            onRenameFilterPreset={handleRenameFilterPreset}
+            onClose={() => setIsFilterModalOpen(false)}
+            onApply={(rules) => setAdvancedRules(rules)}
+          />
+        </Suspense>
+      )}
 
-      <NumbersSelectorModal
-        isOpen={isNumbersModalOpen}
-        allDraws={allDraws}
-        selectedYear={selectedYear}
-        advancedRules={advancedRules}
-        initialSearchNumber={searchNumber}
-        initialSearchMatchMode={searchMatchMode}
-        initialSearchEuro={searchEuro}
-        initialEuroMatchMode={euroMatchMode}
-        initialSearchLine1={searchLine1}
-        initialLine1MatchMode={line1MatchMode}
-        initialSearchEuroLine1={searchEuroLine1}
-        initialEuroLine1MatchMode={euroLine1MatchMode}
-        initialSearchLine2={searchLine2}
-        initialLine2MatchMode={line2MatchMode}
-        initialSearchEuroLine2={searchEuroLine2}
-        initialSearchLine3={searchLine3}
-        initialLine3MatchMode={line3MatchMode}
-        initialSearchLine4={searchLine4}
-        initialLine4MatchMode={line4MatchMode}
-        initialHeaderFilters={headerFilters}
-        savedNumberPresets={savedNumberPresets}
-        onSaveNumberPreset={handleSaveNumberPreset}
-        onDeleteNumberPreset={handleDeleteNumberPreset}
-        onRenameNumberPreset={handleRenameNumberPreset}
-        onClose={() => setIsNumbersModalOpen(false)}
-        onApply={handleApplyNumbersSelection}
-      />
+      {isNumbersModalOpen && (
+        <Suspense fallback={null}>
+          <NumbersSelectorModal
+            isOpen={isNumbersModalOpen}
+            allDraws={allDraws}
+            selectedYear={selectedYear}
+            advancedRules={advancedRules}
+            initialSearchNumber={searchNumber}
+            initialSearchMatchMode={searchMatchMode}
+            initialSearchEuro={searchEuro}
+            initialEuroMatchMode={euroMatchMode}
+            initialSearchLine1={searchLine1}
+            initialLine1MatchMode={line1MatchMode}
+            initialSearchEuroLine1={searchEuroLine1}
+            initialEuroLine1MatchMode={euroLine1MatchMode}
+            initialSearchLine2={searchLine2}
+            initialLine2MatchMode={line2MatchMode}
+            initialSearchEuroLine2={searchEuroLine2}
+            initialSearchLine3={searchLine3}
+            initialLine3MatchMode={line3MatchMode}
+            initialSearchLine4={searchLine4}
+            initialLine4MatchMode={line4MatchMode}
+            initialHeaderFilters={headerFilters}
+            savedNumberPresets={savedNumberPresets}
+            onSaveNumberPreset={handleSaveNumberPreset}
+            onDeleteNumberPreset={handleDeleteNumberPreset}
+            onRenameNumberPreset={handleRenameNumberPreset}
+            onClose={() => setIsNumbersModalOpen(false)}
+            onApply={handleApplyNumbersSelection}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

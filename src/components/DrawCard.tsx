@@ -34,7 +34,7 @@ interface DrawCardProps {
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
 
-export const DrawCard: React.FC<DrawCardProps> = ({
+export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   draw,
   highlightedNumber = null,
   highlightedNumbers,
@@ -599,4 +599,4 @@ export const DrawCard: React.FC<DrawCardProps> = ({
       </div>
     </article>
   );
-};
+});
