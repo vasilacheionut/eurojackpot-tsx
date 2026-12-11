@@ -364,7 +364,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
         }`}
       >
         {/* Top Summary + Global Reset + Quick Collapse */}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] sm:text-sm">
           <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono-num whitespace-nowrap">
             Afișate: {filteredDraws.length} din {allDraws.length}
           </span>
@@ -380,7 +380,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                   ? 'Resetează numerele căutate, anul și filtrele avansate'
                   : 'Nu există filtre active de resetat'
               }
-              className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+              className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                 hasAnyFilterActive
                   ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
                   : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
@@ -407,7 +407,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           </div>
 
           {!isToolbarCollapsed && newest && oldest && (
-            <span className="w-full sm:w-auto sm:order-2 sm:mr-auto font-mono-num text-slate-500 dark:text-slate-400">
+            <span className="w-full sm:w-auto sm:order-2 sm:mr-auto font-mono-num text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
               <span
                 className="text-slate-300 dark:text-slate-600 hidden sm:inline mr-2.5"
                 aria-hidden="true"
@@ -423,7 +423,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           <div
             role="alertdialog"
             aria-label="Confirmare resetare filtre"
-            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/25 text-xs"
+            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/25 text-xs sm:text-[13px]"
           >
             <span className="font-medium text-amber-800 dark:text-amber-200">
               Resetezi anul, numerele și filtrele active?
@@ -454,7 +454,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           <button
             type="button"
             onClick={() => setIsToolbarCollapsed(false)}
-            className="w-full text-left text-[11px] font-mono-num text-sky-700 dark:text-sky-400 hover:underline truncate cursor-pointer"
+            className="w-full text-left text-xs sm:text-[13px] font-mono-num text-sky-700 dark:text-sky-400 hover:underline truncate cursor-pointer"
           >
             Activ: {collapsedActiveParts.join(' · ')}
           </button>
@@ -470,7 +470,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                   aria-label="Filtrează după an"
                   value={selectedYear}
                   onChange={(e) => onYearChange(e.target.value)}
-                  className="flex-1 lg:flex-none min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="flex-1 lg:flex-none min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] sm:text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   <option value="all">Toți anii</option>
                   {availableYears.map((yr) => (
@@ -483,7 +483,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAdvancedModal}
-                  className={`flex-1 lg:flex-none min-h-[42px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`flex-1 lg:flex-none min-h-[42px] px-3.5 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     activeAdvCount > 0
                       ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                       : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
@@ -517,7 +517,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
               <button
                 type="button"
                 onClick={onOpenNumbersModal}
-                className={`w-full min-h-[42px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+                className={`w-full min-h-[42px] px-3.5 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
                   hasQuickNumberSelection
                     ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                     : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'

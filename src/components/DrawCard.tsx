@@ -66,9 +66,9 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted =
       (highlightedNumbers ? highlightedNumbers.includes(num) : false) ||
       highlightedNumber === num;
-    const baseCls = `w-[31px] h-[31px] min-[350px]:w-9 min-[350px]:h-9 sm:w-10 sm:h-10 md:w-9 md:h-9 lg:w-10 lg:h-10 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
+    const baseCls = `w-[30px] h-[30px] min-[350px]:w-[34px] min-[350px]:h-[34px] sm:w-[38px] sm:h-[38px] md:w-[34px] md:h-[34px] lg:w-[38px] lg:h-[38px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
       isHighlighted
-        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
         : ''
     }`;
 
@@ -99,9 +99,9 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted = highlightedEuroNumbers
       ? highlightedEuroNumbers.includes(num)
       : false;
-    const baseCls = `w-[31px] h-[31px] min-[350px]:w-9 min-[350px]:h-9 sm:w-10 sm:h-10 md:w-9 md:h-9 lg:w-10 lg:h-10 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
+    const baseCls = `w-[30px] h-[30px] min-[350px]:w-[34px] min-[350px]:h-[34px] sm:w-[38px] sm:h-[38px] md:w-[34px] md:h-[34px] lg:w-[38px] lg:h-[38px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
       isHighlighted
-        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
         : ''
     }`;
 
@@ -130,9 +130,9 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted = highlightedLine1Diffs
       ? highlightedLine1Diffs.includes(info.digitDiff)
       : false;
-    const baseCls = `w-[26px] h-[26px] min-[350px]:w-[30px] min-[350px]:h-[30px] sm:w-8 sm:h-8 md:w-[30px] md:h-[30px] lg:w-8 lg:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800 select-none transition-transform duration-150 ${
+    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800 select-none transition-transform duration-150 ${
       isHighlighted
-        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-110'
+        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
         : ''
     }`;
     const title = `Distanță cifre ${draw.mainNumbers[idx]}: |${info.c1} − ${info.c2}| = ${info.digitDiff}`;
@@ -161,9 +161,9 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted = highlightedEuroLine1Diffs
       ? highlightedEuroLine1Diffs.includes(info.digitDiff)
       : false;
-    const baseCls = `w-[26px] h-[26px] min-[350px]:w-[30px] min-[350px]:h-[30px] sm:w-8 sm:h-8 md:w-[30px] md:h-[30px] lg:w-8 lg:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800 select-none transition-transform duration-150 ${
+    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800 select-none transition-transform duration-150 ${
       isHighlighted
-        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-110'
+        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
         : ''
     }`;
     const title = `Distanță cifre Euro ${draw.euroNumbers[idx]}: ${info.digitDiff}`;
@@ -192,9 +192,9 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted = highlightedLine2Diffs
       ? highlightedLine2Diffs.includes(diff)
       : false;
-    const baseCls = `w-[26px] h-[26px] min-[350px]:w-[30px] min-[350px]:h-[30px] sm:w-8 sm:h-8 md:w-[30px] md:h-[30px] lg:w-8 lg:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800 select-none transition-transform duration-150 ${
+    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800 select-none transition-transform duration-150 ${
       isHighlighted
-        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-110'
+        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
         : ''
     }`;
     const title = `Distanță alăturată: |${draw.mainNumbers[idx + 1]} − ${draw.mainNumbers[idx]}| = ${diff}`;
@@ -223,9 +223,9 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted = highlightedEuroLine2Diffs
       ? highlightedEuroLine2Diffs.includes(euroDiff)
       : false;
-    const baseCls = `w-[26px] h-[26px] min-[350px]:w-[30px] min-[350px]:h-[30px] sm:w-8 sm:h-8 md:w-[30px] md:h-[30px] lg:w-8 lg:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800 select-none transition-transform duration-150 ${
+    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800 select-none transition-transform duration-150 ${
       isHighlighted
-        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-110'
+        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
         : ''
     }`;
     const title = `Distanță Euro: |${draw.euroNumbers[1]} − ${draw.euroNumbers[0]}| = ${euroDiff}`;
@@ -254,9 +254,9 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted = highlightedLine3Diffs
       ? highlightedLine3Diffs.includes(edgeDiff)
       : false;
-    const baseCls = `w-[26px] h-[26px] min-[350px]:w-[30px] min-[350px]:h-[30px] sm:w-8 sm:h-8 md:w-[30px] md:h-[30px] lg:w-8 lg:h-8 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800 select-none transition-transform duration-150 ${
+    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800 select-none transition-transform duration-150 ${
       isHighlighted
-        ? 'ring-2 ring-offset-2 ring-amber-400 dark:ring-offset-[#131c2e] scale-110'
+        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
         : ''
     }`;
     const title = `Tranziție marginală: |${m.mainInfo[idx].c2} − ${m.mainInfo[idx + 1].c1}| = ${edgeDiff}`;
@@ -285,19 +285,19 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     <article className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] px-2.5 py-3.5 sm:p-4 shadow-xs transition-colors overflow-hidden">
       {/* Line 1: Date · P/I · Interval halves (single consistent row) */}
       <div className="flex items-center justify-between gap-2 whitespace-nowrap">
-        <span className="font-display font-bold text-sm min-[375px]:text-[15px] text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
+        <span className="font-display font-bold text-sm min-[350px]:text-[15px] sm:text-base text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
           {draw.date}
         </span>
-        <span className="font-mono-num text-[11px] min-[375px]:text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+        <span className="font-mono-num text-xs min-[350px]:text-[13px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
           {m.p}P · {m.i}I
         </span>
-        <span className="font-mono-num text-[11px] min-[375px]:text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">
+        <span className="font-mono-num text-xs min-[350px]:text-[13px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
           1–25: {m.lowCount} · 26–50: {m.highCount}
         </span>
       </div>
 
       {/* Line 2: Culori X/4 · Parity category counts (single consistent row) */}
-      <div className="flex items-center justify-between gap-2 mt-1.5 pb-2.5 mb-3 border-b border-slate-100 dark:border-[#22304a] text-[11px] min-[375px]:text-xs font-semibold whitespace-nowrap overflow-x-auto">
+      <div className="flex items-center justify-between gap-2 mt-1.5 pb-2.5 mb-3.5 border-b border-slate-100 dark:border-[#22304a] text-xs min-[350px]:text-[13px] font-semibold whitespace-nowrap overflow-x-auto">
         <div className="flex items-center gap-2">
           <span className={culoriColorClass}>Culori {m.culori}/4</span>
           <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
@@ -325,10 +325,10 @@ export const DrawCard: React.FC<DrawCardProps> = ({
 
       {/* 13-Column Centered Analytical Ball Matrix */}
       <div
-        className="grid w-full items-center justify-items-center gap-y-2"
+        className="grid w-full items-center justify-items-center gap-y-3"
         style={{
           gridTemplateColumns:
-            'minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.34fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr)',
+            'minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.42fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr)',
         }}
       >
         {/* Row 1: 5 Main Balls + '+' + 2 Euro Balls */}
@@ -385,8 +385,8 @@ export const DrawCard: React.FC<DrawCardProps> = ({
       </div>
 
       {/* Line 4: Singular Digits 0–9 Spectrum (5 main numbers only, no leading zero) */}
-      <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+      <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-2">
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <span className="font-semibold">Linia 4 · Cifre 0–9</span>
           <span className="font-mono-num">
             Prezente: <strong className="text-slate-800 dark:text-slate-200">{m.distinctDigits}/10</strong>
@@ -412,11 +412,11 @@ export const DrawCard: React.FC<DrawCardProps> = ({
                     : 'bg-slate-100/80 border border-transparent text-slate-400 dark:bg-[#1a253a]/70 dark:text-slate-600'
                 }`}
               >
-                <div className="text-[10px] leading-none font-semibold opacity-80">
+                <div className="text-[11px] min-[350px]:text-xs leading-none font-semibold opacity-85">
                   {digit}
                 </div>
                 <div
-                  className={`text-[11px] leading-tight mt-0.5 ${
+                  className={`text-xs min-[350px]:text-[13px] leading-tight mt-0.5 ${
                     isPresent ? 'font-bold' : 'font-medium'
                   }`}
                 >

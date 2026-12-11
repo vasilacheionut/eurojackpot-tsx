@@ -322,7 +322,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
           {/* Integrity Metrics */}
           <div className="pt-2 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
             <div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 Extrageri
               </div>
               <div className="font-mono-num font-bold text-slate-900 dark:text-white">
@@ -330,7 +330,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 Ultima dată
               </div>
               <div className="font-mono-num font-bold text-slate-900 dark:text-white">
@@ -338,7 +338,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 Dimensiune
               </div>
               <div className="font-mono-num font-bold text-slate-900 dark:text-white">
@@ -346,7 +346,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 Integritate
               </div>
               <div
@@ -369,7 +369,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
               type="button"
               onClick={handleReload}
               disabled={isReloading}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 whitespace-nowrap cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 shrink-0 ${isReloading ? 'animate-spin' : ''}`} />
               <span>Reîncarcă draws.json</span>
@@ -379,7 +379,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
               type="button"
               onClick={handleExportJson}
               disabled={allDraws.length === 0}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
               <Download className="w-4 h-4 shrink-0" />
               <span>Descarcă JSON</span>
@@ -389,7 +389,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
               type="button"
               onClick={handleExportCsv}
               disabled={allDraws.length === 0}
-              className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
               <FileSpreadsheet className="w-4 h-4 shrink-0" />
               <span>Export CSV (Excel)</span>
@@ -399,7 +399,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
               type="button"
               onClick={handleCopyJson}
               disabled={allDraws.length === 0}
-              className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
               {copiedJson ? (
                 <>
@@ -455,7 +455,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
             <button
               type="button"
               onClick={() => setShowJsonPreview((v) => !v)}
-              className="w-full min-h-[38px] flex items-center justify-between gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
+              className="w-full min-h-[38px] flex items-center justify-between gap-2 text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
             >
               <span>Inspectează structura JSON (ultimele 3 extrageri)</span>
               {showJsonPreview ? (
@@ -466,7 +466,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
             </button>
 
             {showJsonPreview && (
-              <pre className="mt-2 rounded-xl bg-slate-950 text-slate-100 p-3 text-[11px] font-mono-num overflow-x-auto leading-relaxed">
+              <pre className="mt-2 rounded-xl bg-slate-950 text-slate-100 p-3 text-xs font-mono-num overflow-x-auto leading-relaxed">
                 {jsonSnippet}
               </pre>
             )}
@@ -548,7 +548,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
 
             {previewDraw && (
               <div className="space-y-1.5 pt-1">
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                <span className="block text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                   Previzualizare card 2D
                 </span>
                 <DrawCard draw={previewDraw} />
@@ -557,7 +557,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
 
             <button
               type="submit"
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
             >
               <PlusCircle className="w-4 h-4 shrink-0" />
               <span>Salvează extragerea în istoric</span>

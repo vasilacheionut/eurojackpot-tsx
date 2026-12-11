@@ -502,11 +502,11 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 >
                   {n}
                 </span>
-                <span className="font-mono-num text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight mt-0.5">
+                <span className="font-mono-num text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight mt-0.5">
                   {count}×
                 </span>
                 <span
-                  className={`font-mono-num text-[10px] leading-tight ${
+                  className={`font-mono-num text-[11px] leading-tight ${
                     isLatest
                       ? 'font-bold text-emerald-600 dark:text-emerald-400'
                       : 'text-slate-400 dark:text-slate-400'
@@ -743,14 +743,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 >
                   {dig}
                 </span>
-                <span className="font-mono-num text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight mt-0.5">
+                <span className="font-mono-num text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight mt-0.5">
                   {count}×
                 </span>
-                <span className="font-mono-num text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                <span className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
                   {presencePct}%
                 </span>
                 <span
-                  className={`font-mono-num text-[10px] leading-tight ${
+                  className={`font-mono-num text-[11px] leading-tight ${
                     isLatest
                       ? 'font-bold text-emerald-600 dark:text-emerald-400'
                       : 'text-slate-400 dark:text-slate-400'
@@ -766,7 +766,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         {/* Distinct Digits Distribution Strip */}
         {filteredDraws.length > 0 && (
           <div className="pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-1.5">
-            <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Cifre distincte 0–9 pe extragere
             </span>
             <div className="grid grid-cols-5 gap-2 text-center text-xs">
@@ -778,7 +778,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 { label: '8+ cifre', val: stats.distinctDigitsBuckets.ge8 },
               ].map((b) => (
                 <div key={b.label}>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
                     {b.label}
                   </div>
                   <div className="font-mono-num font-bold text-slate-900 dark:text-white">
@@ -911,11 +911,11 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   >
                     {e}
                   </span>
-                  <span className="font-mono-num text-[11px] font-bold text-slate-800 dark:text-slate-100 mt-0.5">
+                  <span className="font-mono-num text-xs font-bold text-slate-800 dark:text-slate-100 mt-0.5">
                     {count}×
                   </span>
                   <span
-                    className={`font-mono-num text-[10px] ${
+                    className={`font-mono-num text-xs ${
                       gap === 0
                         ? 'font-bold text-emerald-600 dark:text-emerald-400'
                         : 'text-slate-400'
@@ -931,7 +931,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           {filteredDraws.length > 0 && (
             <div className="pt-2 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-3 gap-2 text-center text-xs">
               <div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   1P · 1I (Mixt)
                 </div>
                 <div className="font-mono-num font-bold text-slate-900 dark:text-white">
@@ -939,7 +939,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   2P · 0I (Pare)
                 </div>
                 <div className="font-mono-num font-bold text-slate-900 dark:text-white">
@@ -947,7 +947,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   0P · 2I (Impare)
                 </div>
                 <div className="font-mono-num font-bold text-slate-900 dark:text-white">
@@ -964,14 +964,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Distribuția Tiparelor în Istoric
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
               Cum se împart extragerile reale pe Culori (X/4) și distanțele Linia 2 &amp; Linia 3.
             </p>
           </div>
 
           {/* Culori X/4 bars */}
           <div className="space-y-2">
-            <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Culori distincte pe extragere (X/4)
             </span>
             {[3, 4, 2, 1].map((c) => {
@@ -1011,7 +1011,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           {/* Line 2 & Line 3 empirical intervals */}
           <div className="pt-3 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Linia 2 · Pași alăturați
               </span>
               {[
@@ -1042,7 +1042,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Linia 3 · Tranziții |c2 − c1|
               </span>
               {[

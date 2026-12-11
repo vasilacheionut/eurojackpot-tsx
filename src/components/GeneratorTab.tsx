@@ -283,7 +283,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
         }`}
       >
         {/* Top Summary + Reset + Quick Collapse */}
-        <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+        <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
           <div className="min-w-0 flex items-center gap-1.5 truncate">
             <span className="text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
               Tipar istoric:
@@ -312,7 +312,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   ? 'Resetează filtrele și numerele la setările implicite'
                   : 'Setările sunt deja la valorile implicite'
               }
-              className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+              className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                 isModifiedFromDefault
                   ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
                   : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
@@ -383,7 +383,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
           <button
             type="button"
             onClick={() => setIsControlsCollapsed(false)}
-            className="w-full text-left text-[11px] font-mono-num text-sky-700 dark:text-sky-400 hover:underline truncate cursor-pointer"
+            className="w-full text-left text-xs sm:text-[13px] font-mono-num text-sky-700 dark:text-sky-400 hover:underline truncate cursor-pointer"
           >
             Activ: {summarizeGeneratorConfig(config)}
           </button>
@@ -393,17 +393,17 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
         {!isControlsCollapsed && (
           <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-[#22304a]">
             {minClassSum > 5 && (
-              <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+              <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
                 Suma minimelor pe clase ({minClassSum}) depășește cele 5 bile principale.
               </p>
             )}
             {minClassSum <= 5 && hasInvalidRanges && (
-              <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+              <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
                 Un interval Min–Max de pe Linia 1–4 are Min mai mare decât Max.
               </p>
             )}
             {minClassSum <= 5 && !hasInvalidRanges && allDraws.length > 0 && historicalMatches === 0 && (
-              <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+              <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
                 Tipar rar (0 apariții exacte în istoric) — solverul caută combinații valide sau relaxează dacă este imposibil.
               </p>
             )}
@@ -417,7 +417,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   onChange={(e) =>
                     onChangeConfig({ ...config, count: Number(e.target.value) })
                   }
-                  className="flex-1 min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="flex-1 min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] sm:text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   <option value={1}>1 variantă</option>
                   <option value={3}>3 variante</option>
@@ -428,7 +428,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsFiltersModalOpen(true)}
-                  className={`flex-1 min-h-[42px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`flex-1 min-h-[42px] px-3.5 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     activeRuleChips.length > 0
                       ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                       : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
@@ -468,7 +468,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   type="button"
                   onClick={() => setShowSavedPresets((v) => !v)}
                   aria-expanded={showSavedPresets}
-                  className="min-h-[34px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                  className="min-h-[34px] inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
                 >
                   <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
                   <span>
@@ -486,7 +486,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
 
                 <div className="flex items-center gap-2">
                   {presetFeedback && (
-                    <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
+                    <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
                       {presetFeedback}
                     </span>
                   )}
@@ -494,7 +494,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowSavedPresets(true)}
-                      className="min-h-[30px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[32px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Salvează lista
                     </button>
@@ -505,14 +505,14 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="gen-pool-input"
-                  className="text-xs font-semibold text-slate-600 dark:text-slate-300"
+                  className="text-[13px] font-semibold text-slate-600 dark:text-slate-300"
                 >
                   Numere fixe (1–4) sau bază (5+)
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowPoolPicker((v) => !v)}
-                  className="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  className="text-[13px] font-semibold text-blue-600 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {showPoolPicker ? 'Ascunde panoul' : 'Alege din panou'}
                 </button>
@@ -528,7 +528,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   onChange={(e) =>
                     onChangeConfig({ ...config, poolText: e.target.value })
                   }
-                  className="w-full min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-3 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="w-full min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-3 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 />
                 {config.poolText.trim() !== '' && (
                   <button
@@ -547,7 +547,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   type="button"
                   disabled={allDraws.length === 0}
                   onClick={() => applySuggestedPool('top15')}
-                  className="min-h-[30px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[32px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Top 15 global
                 </button>
@@ -555,7 +555,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   type="button"
                   disabled={allDraws.length === 0}
                   onClick={() => applySuggestedPool('hot30')}
-                  className="min-h-[30px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[32px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Fierbinți (ult. 30)
                 </button>
@@ -563,19 +563,19 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   type="button"
                   disabled={allDraws.length === 0}
                   onClick={() => applySuggestedPool('due15')}
-                  className="min-h-[30px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[32px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Absente (15)
                 </button>
               </div>
 
               {selectedPool.length > 0 && selectedPool.length < 5 && (
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Mod <strong className="text-slate-700 dark:text-slate-200">Numere fixe</strong>: toate cele {selectedPool.length} nr. intră obligatoriu pe fiecare variantă.
                 </p>
               )}
               {selectedPool.length >= 5 && (
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Mod <strong className="text-slate-700 dark:text-slate-200">Bază reducere</strong>: variantele se formează strict din cele {selectedPool.length} numere selectate.
                 </p>
               )}
@@ -597,7 +597,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                               ? `${num} (${category}) · apărut la ultima extragere`
                               : `${num} (${category})`
                           }
-                          className={`relative h-8 rounded-lg font-mono-num text-[11px] font-bold transition-all cursor-pointer ${
+                          className={`relative h-9 rounded-lg font-mono-num text-[13px] font-bold transition-all cursor-pointer ${
                             active
                               ? `${PARITY_META[category].bgClass} ring-2 ring-amber-400`
                               : 'bg-slate-100 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#253553]'
@@ -617,7 +617,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                     })}
                   </div>
                   {latestDraw && (
-                    <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                    <p className="text-xs text-slate-400 dark:text-slate-500">
                       Punctul albastru marchează numerele din ultima extragere ({latestDraw.date}).
                     </p>
                   )}
@@ -629,14 +629,14 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="gen-euro-pool-input"
-                    className="text-xs font-semibold text-slate-600 dark:text-slate-300"
+                    className="text-[13px] font-semibold text-slate-600 dark:text-slate-300"
                   >
                     Euro fixe (1) sau bază (2+)
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowEuroPoolPicker((v) => !v)}
-                    className="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                    className="text-[13px] font-semibold text-blue-600 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {showEuroPoolPicker ? 'Ascunde 1–12' : 'Alege 1–12'}
                   </button>
@@ -652,7 +652,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                     onChange={(e) =>
                       onChangeConfig({ ...config, euroPoolText: e.target.value })
                     }
-                    className="w-full min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-3 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    className="w-full min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-3 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   />
                   {config.euroPoolText.trim() !== '' && (
                     <button
@@ -667,7 +667,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                 </div>
 
                 {selectedEuroPool.length === 1 && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Mod <strong className="text-slate-700 dark:text-slate-200">Euro fix</strong>: numărul{' '}
                     <strong className="font-mono-num text-slate-700 dark:text-slate-200">
                       {selectedEuroPool[0]}
@@ -676,7 +676,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   </p>
                 )}
                 {selectedEuroPool.length >= 2 && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Mod <strong className="text-slate-700 dark:text-slate-200">Bază Euro</strong>: cele 2 bile Euro se aleg strict din cele {selectedEuroPool.length} selectate.
                   </p>
                 )}
@@ -698,7 +698,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                                 ? `Euro ${num} (${category}) · apărut la ultima extragere`
                                 : `Euro ${num} (${category})`
                             }
-                            className={`relative h-8 rounded-lg font-mono-num text-[11px] font-bold transition-all cursor-pointer ${
+                            className={`relative h-9 rounded-lg font-mono-num text-[13px] font-bold transition-all cursor-pointer ${
                               active
                                 ? `${PARITY_META[category].bgClass} ring-2 ring-amber-400`
                                 : 'bg-slate-100 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#253553]'
@@ -731,7 +731,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                       onChange={(e) => setPresetNameInput(e.target.value)}
                       aria-label="Nume listă numere"
                       placeholder={`Implicit: ${defaultPresetNameHint}`}
-                      className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                      className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-[13px] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                     />
                     <button
                       type="submit"
@@ -741,7 +741,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                           ? 'Introdu cel puțin 1 număr principal sau Euro în casetă'
                           : 'Salvează numerele selectate într-o listă reutilizabilă'
                       }
-                      className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
                       <span>Salvează</span>
@@ -749,7 +749,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   </form>
 
                   {savedNumberPresets.length === 0 ? (
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Nu ai liste salvate încă. Introdu numere în casete și apasă Salvează.
                     </p>
                   ) : (
@@ -826,7 +826,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                                 >
                                   <div className="flex items-center gap-1.5 min-w-0">
                                     <span
-                                      className={`text-xs font-semibold truncate ${
+                                      className={`text-[13px] font-semibold truncate ${
                                         isCurrent
                                           ? 'text-blue-600 dark:text-sky-400'
                                           : 'text-slate-800 dark:text-slate-100'
@@ -835,12 +835,12 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                                       {preset.name}
                                     </span>
                                     {isCurrent && (
-                                      <span className="text-[10px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
+                                      <span className="text-[11px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
                                         · Activ
                                       </span>
                                     )}
                                   </div>
-                                  <div className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                  <div className="font-mono-num text-xs text-slate-500 dark:text-slate-400 truncate">
                                     {[
                                       preset.numbers.length > 0
                                         ? `${preset.numbers.length} nr. (${preset.numbers.join(', ')})${
@@ -905,7 +905,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
           <button
             type="button"
             onClick={onGenerate}
-            className="min-h-[42px] flex-1 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[42px] flex-1 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
             <span>
@@ -919,7 +919,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
             type="button"
             onClick={handleCopy}
             disabled={generatedCombos.length === 0}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copied ? (
               <>
@@ -1030,7 +1030,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
               <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
                 Backtest pe Istoric (Simulare Premii)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
                 Simulare walk-forward cu filtrele curente ale generatorului, fără acces la extragerile viitoare.
               </p>
             </div>
@@ -1042,7 +1042,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
               <select
                 value={btWindow}
                 onChange={(e) => setBtWindow(Number(e.target.value))}
-                className="min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-xs font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               >
                 <option value={50}>Ultimele 50 extrageri</option>
                 <option value={100}>Ultimele 100 extrageri</option>
@@ -1056,7 +1056,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
               <select
                 value={btTicketsPerDraw}
                 onChange={(e) => setBtTicketsPerDraw(Number(e.target.value))}
-                className="min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-xs font-mono-num text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               >
                 <option value={1}>1 variantă</option>
                 <option value={3}>3 variante</option>
@@ -1069,7 +1069,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
               type="button"
               disabled={allDraws.length === 0 || isBacktesting}
               onClick={handleRunBacktest}
-              className="col-span-2 sm:col-span-1 min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              className="col-span-2 sm:col-span-1 min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-[13px] sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <History className="w-4 h-4 shrink-0" />
               <span>{isBacktesting ? 'Se simulează...' : 'Simulează Backtest'}</span>
@@ -1077,7 +1077,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
           </div>
 
           {!backtestResult ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-[#22304a]">
+            <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-[#22304a]">
               Apasă <strong>Simulează Backtest</strong> pentru a vedea câte premii teoretice (Cat. 1–12) ar fi obținut regulile active pe extragerile trecute.
             </p>
           ) : (
@@ -1091,7 +1091,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   <strong className="font-mono-num text-base font-bold text-slate-900 dark:text-white">
                     {backtestResult.totalTickets}
                   </strong>
-                  <span className="block text-[11px] text-slate-400 font-mono-num">
+                  <span className="block text-xs text-slate-400 font-mono-num">
                     {backtestResult.drawsTested} ext. × {backtestResult.ticketsPerDraw}
                   </span>
                 </div>
@@ -1103,7 +1103,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   <strong className="font-mono-num text-base font-bold text-emerald-600 dark:text-emerald-400">
                     {backtestResult.winningTickets}
                   </strong>
-                  <span className="block text-[11px] text-slate-400 font-mono-num">
+                  <span className="block text-xs text-slate-400 font-mono-num">
                     {backtestResult.totalTickets > 0
                       ? ((backtestResult.winningTickets / backtestResult.totalTickets) * 100).toFixed(2)
                       : '0.00'}
@@ -1118,7 +1118,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   <strong className="font-mono-num text-base font-bold text-slate-900 dark:text-white">
                     {backtestResult.drawsWithAnyPrize} / {backtestResult.drawsTested}
                   </strong>
-                  <span className="block text-[11px] text-slate-400 font-mono-num">
+                  <span className="block text-xs text-slate-400 font-mono-num">
                     Tipar potrivit: {backtestResult.filterMatchDraws}
                   </span>
                 </div>
@@ -1132,21 +1132,21 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                       ? `Cat. ${backtestResult.bestHit.tier} (${backtestResult.bestHit.pattern})`
                       : 'Niciun premiu'}
                   </strong>
-                  <span className="block text-[11px] text-slate-400 font-mono-num">
+                  <span className="block text-xs text-slate-400 font-mono-num">
                     {backtestResult.windowStartDate} – {backtestResult.windowEndDate}
                   </span>
                 </div>
               </div>
 
               {backtestResult.relaxedTickets > 0 && (
-                <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
                   Notă: {backtestResult.relaxedTickets} bilete au fost relaxate automat deoarece constrângerile alese nu au putut fi satisfăcute strict.
                 </p>
               )}
 
               {/* 12 Prize Tiers Grid */}
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Distribuție premii pe categorii oficiale (Cat. 1–12)
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-4 gap-y-1.5 text-xs">
@@ -1163,7 +1163,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                         }
                       >
                         Cat. {t.tier}{' '}
-                        <span className="font-mono-num text-[11px] opacity-80">
+                        <span className="font-mono-num text-xs opacity-80">
                           ({t.pattern})
                         </span>
                       </span>
@@ -1184,7 +1184,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
               {/* Best Simulated Hits */}
               {backtestResult.topHits.length > 0 && (
                 <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Cele mai bune potriviri simulate
                   </span>
                   <div className="divide-y divide-slate-100 dark:divide-[#22304a]">
@@ -1205,7 +1205,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                               Cat. {hit.tier} ({hit.pattern})
                             </span>
                           </div>
-                          <div className="flex flex-wrap items-center gap-1 font-mono-num text-[11px]">
+                          <div className="flex flex-wrap items-center gap-1 font-mono-num text-xs">
                             {hit.ticketMain.map((n) => (
                               <span
                                 key={`m-${n}`}

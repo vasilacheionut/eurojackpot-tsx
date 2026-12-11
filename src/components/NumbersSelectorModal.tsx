@@ -593,7 +593,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             >
               Liste numere salvate &amp; Selecție
             </h2>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
               Se potrivesc:{' '}
               <span
                 className={`font-mono-num font-bold ${
@@ -625,9 +625,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 type="button"
                 onClick={() => setShowSavedLists((v) => !v)}
                 aria-expanded={showSavedLists}
-                className="min-h-[34px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                className="min-h-[34px] inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
               >
-                <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                <BookmarkPlus className="w-4 h-4 shrink-0" />
                 <span>
                   Liste numere salvate{' '}
                   <span className="font-mono-num text-slate-500 dark:text-slate-400">
@@ -635,15 +635,15 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                   </span>
                 </span>
                 {showSavedLists ? (
-                  <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                  <ChevronUp className="w-4 h-4 shrink-0" />
                 ) : (
-                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                  <ChevronDown className="w-4 h-4 shrink-0" />
                 )}
               </button>
 
               <div className="flex items-center gap-2">
                 {presetFeedback && (
-                  <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
+                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
                     {presetFeedback}
                   </span>
                 )}
@@ -651,7 +651,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowSavedLists(true)}
-                    className="min-h-[30px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="min-h-[32px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Salvează lista
                   </button>
@@ -671,7 +671,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     onChange={(e) => setPresetNameInput(e.target.value)}
                     aria-label="Nume listă numere"
                     placeholder={`Implicit: ${defaultPresetNameHint}`}
-                    className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-[13px] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   />
                   <button
                     type="submit"
@@ -681,7 +681,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         ? 'Selectează cel puțin 1 număr sau o distanță pentru a salva lista'
                         : 'Salvează selecția curentă într-o listă reutilizabilă'
                     }
-                    className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
                     <span>Salvează</span>
@@ -689,7 +689,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 </form>
 
                 {savedNumberPresets.length === 0 ? (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Nu ai liste salvate încă. Selectează numere sau distanțe mai jos și apasă Salvează.
                   </p>
                 ) : (
@@ -830,7 +830,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                               >
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   <span
-                                    className={`text-xs font-semibold truncate ${
+                                    className={`text-[13px] font-semibold truncate ${
                                       isCurrent
                                         ? 'text-blue-600 dark:text-sky-400'
                                         : 'text-slate-800 dark:text-slate-100'
@@ -839,12 +839,12 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                     {preset.name}
                                   </span>
                                   {isCurrent && (
-                                    <span className="text-[10px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
+                                    <span className="text-[11px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
                                       · Activ
                                     </span>
                                   )}
                                 </div>
-                                <div className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                <div className="font-mono-num text-xs text-slate-500 dark:text-slate-400 truncate">
                                   {[
                                     preset.numbers.length > 0
                                       ? `${preset.numbers.length} nr. (${preset.numbers.join(', ')})${
@@ -933,7 +933,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 2: Numere principale (1–50) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[11px]">
+            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
               <span className="min-w-0 flex-1 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 Numere principale (1–50){' '}
                 {draftNums.length > 0 && (
@@ -965,7 +965,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 placeholder="Caută nr. 1–50 (ex: 7, 23)"
                 value={draftNumber}
                 onChange={(e) => handleDraftNumberChange(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />
               {draftNumber.trim() !== '' && (
                 <button
@@ -991,7 +991,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     onClick={() => toggleMainBall(num)}
                     aria-pressed={active}
                     title={`Numărul ${num} (${category})${isLatest ? ' · Ultima extragere' : ''}`}
-                    className={`relative h-8 rounded-lg font-mono-num text-xs font-bold transition-all cursor-pointer ${
+                    className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
                       active
                         ? `${PARITY_META[category].bgClass} ring-2 ring-amber-400`
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
@@ -1010,7 +1010,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             </div>
 
             {draftNums.length >= 2 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
                 <span className="text-slate-500 dark:text-slate-400 font-medium">
                   Testare{' '}
                   <strong className="font-mono-num text-slate-800 dark:text-slate-200">
@@ -1030,7 +1030,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         key={opt.id}
                         type="button"
                         onClick={() => setDraftMatchMode(opt.id)}
-                        className={`min-h-[30px] px-2.5 rounded-lg text-xs font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[32px] px-2.5 rounded-lg text-[13px] font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isActive
                             ? 'bg-white dark:bg-[#1e2d47] text-blue-600 dark:text-sky-400 shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1047,7 +1047,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 3: Numere Euro (1–12) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[11px]">
+            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
               <span className="min-w-0 flex-1 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 Numere Euro (1–12){' '}
                 {draftEuros.length > 0 && (
@@ -1070,7 +1070,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             <div className="relative">
               <span
                 aria-hidden="true"
-                className="w-4 h-4 text-[11px] font-mono-num font-bold text-amber-600 dark:text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center pointer-events-none"
+                className="w-4 h-4 text-xs font-mono-num font-bold text-amber-600 dark:text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center pointer-events-none"
               >
                 E
               </span>
@@ -1081,7 +1081,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 placeholder="Caută Euro 1–12 (ex: 3, 7)"
                 value={draftEuro}
                 onChange={(e) => handleDraftEuroChange(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-8 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-8 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />
               {draftEuro.trim() !== '' && (
                 <button
@@ -1107,7 +1107,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     onClick={() => toggleEuroBall(num)}
                     aria-pressed={active}
                     title={`Euro ${num} (${category})${isLatest ? ' · Ultima extragere' : ''}`}
-                    className={`relative h-8 rounded-lg font-mono-num text-xs font-bold transition-all cursor-pointer ${
+                    className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
                       active
                         ? `${PARITY_META[category].bgClass} ring-2 ring-amber-400`
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
@@ -1126,7 +1126,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             </div>
 
             {draftEuros.length >= 2 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
                 <span className="text-slate-500 dark:text-slate-400 font-medium">
                   Testare{' '}
                   <strong className="font-mono-num text-slate-800 dark:text-slate-200">
@@ -1146,7 +1146,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         key={opt.id}
                         type="button"
                         onClick={() => setDraftEuroMatchMode(opt.id)}
-                        className={`min-h-[30px] px-2.5 rounded-lg text-xs font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[32px] px-2.5 rounded-lg text-[13px] font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isActive
                             ? 'bg-white dark:bg-[#1e2d47] text-blue-600 dark:text-sky-400 shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1163,9 +1163,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 4: Distanțe cifre |c1−c2| · Principale (Linia 1, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[11px]">
+            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                <span className="w-4 h-4 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
+                <span className="w-[18px] h-[18px] mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
                   L1
                 </span>
                 <span className="min-w-0">
@@ -1191,7 +1191,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             <div className="relative">
               <span
                 aria-hidden="true"
-                className="text-[11px] font-mono-num font-bold text-violet-600 dark:text-violet-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="text-xs font-mono-num font-bold text-violet-600 dark:text-violet-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               >
                 L1
               </span>
@@ -1202,7 +1202,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 placeholder="Distanțe L1 principale 0–9 (ex: 1, 4, 6)"
                 value={draftLine1}
                 onChange={(e) => handleDraftLine1Change(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
               />
               {draftLine1.trim() !== '' && (
                 <button
@@ -1227,7 +1227,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     onClick={() => toggleLine1Ball(diff)}
                     aria-pressed={active}
                     title={`Distanță L1 ${diff}${isLatest ? ' · Ultima extragere' : ''}`}
-                    className={`relative h-8 rounded-lg font-mono-num text-xs font-bold transition-all cursor-pointer ${
+                    className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
                       active
                         ? 'bg-violet-600 text-white ring-2 ring-amber-400'
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
@@ -1246,7 +1246,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             </div>
 
             {draftLine1Diffs.length >= 2 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
                 <span className="text-slate-500 dark:text-slate-400 font-medium">
                   Testare{' '}
                   <strong className="font-mono-num text-slate-800 dark:text-slate-200">
@@ -1266,7 +1266,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         key={opt.id}
                         type="button"
                         onClick={() => setDraftLine1MatchMode(opt.id)}
-                        className={`min-h-[30px] px-2.5 rounded-lg text-xs font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[32px] px-2.5 rounded-lg text-[13px] font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isActive
                             ? 'bg-white dark:bg-[#1e2d47] text-violet-600 dark:text-violet-400 shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1283,9 +1283,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 5: Distanțe cifre |c1−c2| · Euro (Linia 1 Euro, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[11px]">
+            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                <span className="w-4 h-4 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800">
+                <span className="w-[18px] h-[18px] mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800">
                   E
                 </span>
                 <span className="min-w-0">
@@ -1311,7 +1311,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             <div className="relative">
               <span
                 aria-hidden="true"
-                className="text-[10px] font-mono-num font-bold text-teal-600 dark:text-teal-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="text-[11px] font-mono-num font-bold text-teal-600 dark:text-teal-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               >
                 E·L1
               </span>
@@ -1322,7 +1322,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 placeholder="Distanțe L1 Euro 0–9 (ex: 7, 8)"
                 value={draftEuroLine1}
                 onChange={(e) => handleDraftEuroLine1Change(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-11 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-11 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
               />
               {draftEuroLine1.trim() !== '' && (
                 <button
@@ -1347,7 +1347,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     onClick={() => toggleEuroLine1Ball(diff)}
                     aria-pressed={active}
                     title={`Distanță Euro L1 ${diff}${isLatest ? ' · Ultima extragere' : ''}`}
-                    className={`relative h-8 rounded-lg font-mono-num text-xs font-bold transition-all cursor-pointer ${
+                    className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
                       active
                         ? 'bg-teal-600 text-white ring-2 ring-amber-400'
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
@@ -1366,7 +1366,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             </div>
 
             {draftEuroLine1Diffs.length >= 2 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
                 <span className="text-slate-500 dark:text-slate-400 font-medium">
                   Testare{' '}
                   <strong className="font-mono-num text-slate-800 dark:text-slate-200">
@@ -1386,7 +1386,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         key={opt.id}
                         type="button"
                         onClick={() => setDraftEuroLine1MatchMode(opt.id)}
-                        className={`min-h-[30px] px-2.5 rounded-lg text-xs font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[32px] px-2.5 rounded-lg text-[13px] font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isActive
                             ? 'bg-white dark:bg-[#1e2d47] text-teal-600 dark:text-teal-400 shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1403,9 +1403,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 6: Distanțe alăturate |nᵢ₊₁−nᵢ| · Principale (Linia 2, 1–49) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[11px]">
+            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                <span className="w-4 h-4 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
+                <span className="w-[18px] h-[18px] mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
                   L2
                 </span>
                 <span className="min-w-0">
@@ -1431,7 +1431,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             <div className="relative">
               <span
                 aria-hidden="true"
-                className="text-[11px] font-mono-num font-bold text-blue-600 dark:text-blue-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="text-xs font-mono-num font-bold text-blue-600 dark:text-blue-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               >
                 L2
               </span>
@@ -1442,7 +1442,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 placeholder="Distanțe L2 principale 1–49 (ex: 3, 7, 13, 23)"
                 value={draftLine2}
                 onChange={(e) => handleDraftLine2Change(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               />
               {draftLine2.trim() !== '' && (
                 <button
@@ -1467,7 +1467,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     onClick={() => toggleLine2Ball(diff)}
                     aria-pressed={active}
                     title={`Distanță L2 ${diff}${isLatest ? ' · Ultima extragere' : ''}`}
-                    className={`relative h-8 rounded-lg font-mono-num text-xs font-bold transition-all cursor-pointer ${
+                    className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
                       active
                         ? 'bg-blue-600 text-white ring-2 ring-amber-400'
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
@@ -1486,7 +1486,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             </div>
 
             {draftLine2Diffs.length >= 2 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
                 <span className="text-slate-500 dark:text-slate-400 font-medium">
                   Testare{' '}
                   <strong className="font-mono-num text-slate-800 dark:text-slate-200">
@@ -1506,7 +1506,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         key={opt.id}
                         type="button"
                         onClick={() => setDraftLine2MatchMode(opt.id)}
-                        className={`min-h-[30px] px-2.5 rounded-lg text-xs font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[32px] px-2.5 rounded-lg text-[13px] font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isActive
                             ? 'bg-white dark:bg-[#1e2d47] text-blue-600 dark:text-blue-400 shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1523,9 +1523,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 7: Distanță alăturată Euro |e2−e1| (Linia 2 Euro, 1–11) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[11px]">
+            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                <span className="w-4 h-4 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800">
+                <span className="w-[18px] h-[18px] mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800">
                   E
                 </span>
                 <span className="min-w-0">
@@ -1551,7 +1551,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             <div className="relative">
               <span
                 aria-hidden="true"
-                className="text-[10px] font-mono-num font-bold text-amber-600 dark:text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="text-[11px] font-mono-num font-bold text-amber-600 dark:text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               >
                 E·L2
               </span>
@@ -1562,7 +1562,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 placeholder="Distanță L2 Euro 1–11 (ex: 1, 3)"
                 value={draftEuroLine2}
                 onChange={(e) => handleDraftEuroLine2Change(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-11 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-11 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
               />
               {draftEuroLine2.trim() !== '' && (
                 <button
@@ -1587,7 +1587,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     onClick={() => toggleEuroLine2Ball(diff)}
                     aria-pressed={active}
                     title={`Distanță Euro L2 ${diff}${isLatest ? ' · Ultima extragere' : ''}`}
-                    className={`relative h-8 rounded-lg font-mono-num text-xs font-bold transition-all cursor-pointer ${
+                    className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
                       active
                         ? 'bg-amber-600 text-white ring-2 ring-amber-400'
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
@@ -1606,7 +1606,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             </div>
 
             {draftEuroLine2Diffs.length >= 2 && (
-              <p className="pt-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
+              <p className="pt-1 text-[13px] text-slate-500 dark:text-slate-400 font-medium">
                 Potrivire dacă distanța Euro este oricare dintre cele{' '}
                 <strong className="font-mono-num text-slate-800 dark:text-slate-200">
                   {draftEuroLine2Diffs.length}
@@ -1618,9 +1618,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 8: Tranziții marginale |c2ᵢ−c1ᵢ₊₁| · Principale (Linia 3, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[11px]">
+            <div className="flex items-start justify-between gap-2 text-xs sm:text-[13px]">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                <span className="w-4 h-4 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
+                <span className="w-[18px] h-[18px] mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
                   L3
                 </span>
                 <span className="min-w-0">
@@ -1646,7 +1646,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             <div className="relative">
               <span
                 aria-hidden="true"
-                className="text-[11px] font-mono-num font-bold text-orange-600 dark:text-orange-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="text-xs font-mono-num font-bold text-orange-600 dark:text-orange-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               >
                 L3
               </span>
@@ -1657,7 +1657,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 placeholder="Tranziții L3 0–9 (ex: 1, 3, 5, 8)"
                 value={draftLine3}
                 onChange={(e) => handleDraftLine3Change(e.target.value)}
-                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-xs sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
               />
               {draftLine3.trim() !== '' && (
                 <button
@@ -1682,7 +1682,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     onClick={() => toggleLine3Ball(diff)}
                     aria-pressed={active}
                     title={`Tranziție L3 ${diff}${isLatest ? ' · Ultima extragere' : ''}`}
-                    className={`relative h-8 rounded-lg font-mono-num text-xs font-bold transition-all cursor-pointer ${
+                    className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
                       active
                         ? 'bg-orange-600 text-white ring-2 ring-amber-400'
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
@@ -1701,7 +1701,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             </div>
 
             {draftLine3Diffs.length >= 2 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
                 <span className="text-slate-500 dark:text-slate-400 font-medium">
                   Testare{' '}
                   <strong className="font-mono-num text-slate-800 dark:text-slate-200">
@@ -1721,7 +1721,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         key={opt.id}
                         type="button"
                         onClick={() => setDraftLine3MatchMode(opt.id)}
-                        className={`min-h-[30px] px-2.5 rounded-lg text-xs font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[32px] px-2.5 rounded-lg text-[13px] font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isActive
                             ? 'bg-white dark:bg-[#1e2d47] text-orange-600 dark:text-orange-400 shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1758,7 +1758,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               onApply('', 'all', '', 'all', '', 'all', '', 'all', '', 'all', '', '', 'all');
               onClose();
             }}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] transition-colors cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] transition-colors cursor-pointer"
           >
             Curăță
           </button>
@@ -1782,7 +1782,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               );
               onClose();
             }}
-            className="min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white transition-colors cursor-pointer"
+            className="min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-[13px] sm:text-sm font-bold text-white transition-colors cursor-pointer"
           >
             Aplică ({liveMatchCount})
           </button>

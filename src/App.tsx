@@ -1288,7 +1288,7 @@ export default function App() {
               onClick={() => setZoomOn((z) => !z)}
               aria-label={zoomOn ? 'Dezactivează zoom și revino la minim' : 'Activează zoom pe mobil'}
               title={zoomOn ? 'Zoom: ON (gesturi active)' : 'Zoom: OFF (minim 1×)'}
-              className={`h-[30px] px-2 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] md:text-xs font-mono-num font-bold inline-flex items-center justify-center gap-1 md:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`h-[30px] px-2 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-xs font-mono-num font-bold inline-flex items-center justify-center gap-1 md:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 zoomOn
                   ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
@@ -1428,7 +1428,7 @@ export default function App() {
               key={id}
               type="button"
               onClick={() => handleTabChange(id)}
-              className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'text-blue-600 dark:text-sky-400'
                   : 'text-slate-500 dark:text-slate-400'

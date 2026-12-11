@@ -257,7 +257,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
         className="grid grid-cols-[1fr_4rem_4.5rem] items-center gap-2"
       >
         <div className="space-y-1 min-w-0">
-          <div className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+          <div className="text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
             {label}
           </div>
           {hasScope && (
@@ -265,7 +265,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               <button
                 type="button"
                 onClick={() => updateRule(key, 'scope', 'any')}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-2 py-0.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   scope === 'any'
                     ? 'bg-white dark:bg-[#1e2d47] text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -276,7 +276,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               <button
                 type="button"
                 onClick={() => updateRule(key, 'scope', 'all')}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-2 py-0.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   scope === 'all'
                     ? 'bg-white dark:bg-[#1e2d47] text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -292,7 +292,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
           aria-label={`Operator ${key}`}
           value={rule.op}
           onChange={(e) => updateRule(key, 'op', e.target.value)}
-          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-xs font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-[13px] font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
         >
           <option value=">=">&gt;=</option>
           <option value="<=">&lt;=</option>
@@ -306,7 +306,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
           placeholder={placeholder}
           value={rule.val}
           onChange={(e) => updateRule(key, 'val', e.target.value)}
-          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
         />
       </div>
     );
@@ -366,7 +366,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
             >
               Filtre Avansate Extrageri
             </h2>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
               Se potrivesc:{' '}
               <span
                 className={`font-mono-num font-bold ${
@@ -398,7 +398,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 type="button"
                 onClick={() => setShowSavedFilters((v) => !v)}
                 aria-expanded={showSavedFilters}
-                className="min-h-[34px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                className="min-h-[34px] inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
               >
                 <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
                 <span>
@@ -416,7 +416,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
               <div className="flex items-center gap-2">
                 {presetFeedback && (
-                  <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
+                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
                     {presetFeedback}
                   </span>
                 )}
@@ -424,7 +424,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowSavedFilters(true)}
-                    className="min-h-[30px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="min-h-[32px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Salvează lista
                   </button>
@@ -441,7 +441,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                     onChange={(e) => setPresetNameInput(e.target.value)}
                     aria-label="Nume listă filtre"
                     placeholder={`Implicit: ${defaultPresetNameHint}`}
-                    className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    className="min-w-0 flex-1 min-h-[38px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-[13px] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   />
                   <button
                     type="submit"
@@ -451,7 +451,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                         ? 'Completează cel puțin un filtru pentru a salva lista'
                         : 'Salvează filtrele curente într-o listă reutilizabilă'
                     }
-                    className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="min-h-[38px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 disabled:opacity-40 disabled:pointer-events-none text-white dark:text-slate-950 text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
                     <span>Salvează</span>
@@ -459,7 +459,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 </form>
 
                 {savedFilterPresets.length === 0 ? (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Nu ai liste de filtre salvate încă. Completează filtrele dorite și apasă Salvează.
                   </p>
                 ) : (
@@ -526,7 +526,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                               >
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   <span
-                                    className={`text-xs font-semibold truncate ${
+                                    className={`text-[13px] font-semibold truncate ${
                                       isCurrent
                                         ? 'text-blue-600 dark:text-sky-400'
                                         : 'text-slate-800 dark:text-slate-100'
@@ -535,12 +535,12 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                                     {preset.name}
                                   </span>
                                   {isCurrent && (
-                                    <span className="text-[10px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
+                                    <span className="text-[11px] font-bold text-blue-600 dark:text-sky-400 shrink-0">
                                       · Activ
                                     </span>
                                   )}
                                 </div>
-                                <div className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                <div className="font-mono-num text-xs text-slate-500 dark:text-slate-400 truncate">
                                   {summarizeAdvancedRules(preset.rules)}
                                 </div>
                               </button>
@@ -581,7 +581,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
           {/* Group 1a: Paritate (P · I) */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-semibold">
               <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Paritate
               </span>
@@ -595,7 +595,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
           {/* Group 1b: Jumătăți (1–25 / 26–50) */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-semibold">
               <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Jumătăți
               </span>
@@ -609,7 +609,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
           {/* Group 2: Culori & Clase cifre 2D (DrawCard row 2) */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-semibold">
               <span className="text-blue-600 dark:text-sky-400 whitespace-nowrap">
                 Culori &amp; Clase 2D
               </span>
@@ -666,7 +666,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
           {/* Group 3: Poziția bilelor (Principale 1–50 & Euro 1–12) */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-semibold">
               <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Poziția bilelor
               </span>
@@ -764,7 +764,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
           {/* Group 4: Liniile de distanțe (Linia 1–3) */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px] font-semibold">
               <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Liniile de distanțe (L1–L3)
               </span>
@@ -818,7 +818,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
           {/* Group 5: Linia 4 · Cifre 0–9 + Compact Per-Digit Repetition Filters */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
               <span className="font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Linia 4 · Cifre 0–9
               </span>
@@ -826,7 +826,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 <button
                   type="button"
                   onClick={resetAllDigitFilters}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Resetează cifre
                 </button>
@@ -836,7 +836,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
             {renderRow('distinctDigits', 'Prezente (1–10)', 1, 10, 'ex: 6')}
 
             <div className="space-y-2">
-              <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">
                 Cifre 0–9 și repetări (apasă o cifră pentru a-i seta aparițiile):
               </span>
               <div className="grid grid-cols-10 gap-1 text-center">
@@ -868,10 +868,10 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                           : 'bg-white border border-slate-200 text-slate-500 hover:border-slate-300 dark:bg-[#1a253a]/80 dark:border-[#26354f] dark:text-slate-400 dark:hover:border-slate-600'
                       }`}
                     >
-                      <div className="text-[11px] leading-none font-bold">
+                      <div className="text-xs leading-none font-bold">
                         {digit}
                       </div>
-                      <div className="text-[9px] leading-tight mt-0.5 font-bold">
+                      <div className="text-[10px] leading-tight mt-0.5 font-bold">
                         {isSelected ? `${opSymbol}${valTrim}` : '·'}
                       </div>
                     </button>
@@ -889,7 +889,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                         key={`digit-repeat-row-${digit}`}
                         className="grid grid-cols-[1fr_3.75rem_4rem_2rem] items-center gap-1.5"
                       >
-                        <div className="inline-flex items-center gap-2 min-w-0 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        <div className="inline-flex items-center gap-2 min-w-0 text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
                           <span className="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">
                             C{digit}
                           </span>
@@ -900,7 +900,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                           aria-label={`Operator Cifra ${digit}`}
                           value={rule.op}
                           onChange={(e) => updateRule(dKey, 'op', e.target.value)}
-                          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-1.5 text-xs font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-1.5 text-[13px] font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                         >
                           <option value=">=">&gt;=</option>
                           <option value="<=">&lt;=</option>
@@ -915,7 +915,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                           aria-label={`Repetări Cifra ${digit}`}
                           value={rule.val}
                           onChange={(e) => updateRule(dKey, 'val', e.target.value)}
-                          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center text-xs font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                         />
 
                         <button
@@ -945,7 +945,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               onApply(DEFAULT_ADVANCED_RULES);
               onClose();
             }}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] transition-colors cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] transition-colors cursor-pointer"
           >
             Curăță
           </button>
@@ -955,7 +955,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               onApply(draft);
               onClose();
             }}
-            className="min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white transition-colors cursor-pointer"
+            className="min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-[13px] sm:text-sm font-bold text-white transition-colors cursor-pointer"
           >
             Aplică ({liveMatchCount})
           </button>
