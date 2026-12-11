@@ -1126,7 +1126,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                           type="button"
                           onClick={() => handleNumberClick(n)}
                           title={`${n} · ${stats.freq[n]} apariții`}
-                          className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-xs font-bold cursor-pointer hover:scale-105 transition-transform ${
+                          className={`w-8 h-8 rounded-full inline-flex items-center justify-center font-mono-num text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
                             meta.bgClass
                           } ${isSelected ? 'ring-2 ring-amber-400' : ''}`}
                         >
@@ -1178,7 +1178,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                             type="button"
                             onClick={() => handleNumberClick(n)}
                             title={`${n} · ${stats.freq[n]} apariții`}
-                            className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-xs font-bold cursor-pointer hover:scale-105 transition-transform ${
+                            className={`w-8 h-8 rounded-full inline-flex items-center justify-center font-mono-num text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
                               PARITY_META[category].bgClass
                             } ${isSelected ? 'ring-2 ring-amber-400' : ''}`}
                           >
