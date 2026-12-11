@@ -470,7 +470,7 @@ export default function App() {
     root.classList.toggle('dark', theme === 'dark');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#0b1220' : '#f8fafc');
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0b1220' : '#eef2f7');
     }
     try {
       localStorage.setItem(STORAGE_KEY_THEME, theme);

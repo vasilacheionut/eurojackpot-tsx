@@ -6,6 +6,17 @@
     --font-display: 'Outfit', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    color-scheme: light;
+    background-color: #eef2f7;
+  }
+
+  :root.dark {
+    color-scheme: dark;
+    background-color: #0b1220;
+  }
+
+  html {
+    scrollbar-gutter: stable;
   }
 
   html,
@@ -21,6 +32,77 @@
   .font-mono-num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Integrated app scrollbar (matches Light & Dark UI and prevents layout shift) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:root::-webkit-scrollbar-track {
+  background: #eef2f7;
+}
+
+:root.dark::-webkit-scrollbar-track {
+  background: #0b1220;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: #64748b;
+}
+
+.dark ::-webkit-scrollbar-thumb,
+:root.dark::-webkit-scrollbar-thumb {
+  background-color: #26354f;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover,
+:root.dark::-webkit-scrollbar-thumb:hover {
+  background-color: #3b4f73;
+}
+
+.dark ::-webkit-scrollbar-thumb:active,
+:root.dark::-webkit-scrollbar-thumb:active {
+  background-color: #4b6491;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  :root {
+    scrollbar-color: #cbd5e1 #eef2f7;
+  }
+
+  .dark * {
+    scrollbar-color: #26354f transparent;
+  }
+
+  :root.dark {
+    scrollbar-color: #26354f #0b1220;
   }
 }
 
