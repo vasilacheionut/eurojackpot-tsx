@@ -1317,9 +1317,9 @@ export default function App() {
       : `Anul ${selectedYear} (${filteredDraws.length})`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#eef2f7] text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
       {/* Top Bar (3-zone contract: Wordmark — Single-line Nav — Primary utility action) */}
-      <header className="sticky top-0 z-30 h-[48px] md:h-16 bg-white/90 dark:bg-[#0b1220]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 h-[48px] md:h-16 bg-white/95 dark:bg-[#0b1220]/90 border-b border-slate-200/80 dark:border-transparent backdrop-blur-md">
         <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-3 md:gap-8">
           <button
             type="button"
@@ -1496,7 +1496,7 @@ export default function App() {
       {/* Mobile Bottom Tab Bar (Thumb Zone) */}
       <nav
         aria-label="Meniu mobil"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#26354f] grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none grid grid-cols-5 items-center"
       >
         {NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;

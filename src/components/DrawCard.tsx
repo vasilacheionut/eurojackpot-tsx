@@ -72,7 +72,7 @@ export const DrawCard: React.FC<DrawCardProps> = ({
       highlightedNumber === num;
     const baseCls = `w-[30px] h-[30px] min-[350px]:w-[34px] min-[350px]:h-[34px] sm:w-[38px] sm:h-[38px] md:w-[34px] md:h-[34px] lg:w-[38px] lg:h-[38px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
       isHighlighted
-        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+        ? 'ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
         : ''
     }`;
 
@@ -105,7 +105,7 @@ export const DrawCard: React.FC<DrawCardProps> = ({
       : false;
     const baseCls = `w-[30px] h-[30px] min-[350px]:w-[34px] min-[350px]:h-[34px] sm:w-[38px] sm:h-[38px] md:w-[34px] md:h-[34px] lg:w-[38px] lg:h-[38px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
       isHighlighted
-        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+        ? 'ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
         : ''
     }`;
 
@@ -134,10 +134,10 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted = highlightedLine1Diffs
       ? highlightedLine1Diffs.includes(info.digitDiff)
       : false;
-    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800 select-none transition-transform duration-150 ${
+    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
-        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
-        : ''
+        ? 'bg-violet-600 text-white border-violet-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-violet-600 dark:text-white dark:border-violet-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+        : 'bg-violet-100/90 text-violet-900 border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800'
     }`;
     const title = `Distanță cifre ${draw.mainNumbers[idx]}: |${info.c1} − ${info.c2}| = ${info.digitDiff}`;
 
@@ -165,10 +165,10 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted = highlightedEuroLine1Diffs
       ? highlightedEuroLine1Diffs.includes(info.digitDiff)
       : false;
-    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800 select-none transition-transform duration-150 ${
+    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
-        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
-        : ''
+        ? 'bg-teal-600 text-white border-teal-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-teal-600 dark:text-white dark:border-teal-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+        : 'bg-teal-100/90 text-teal-900 border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800'
     }`;
     const title = `Distanță cifre Euro ${draw.euroNumbers[idx]}: ${info.digitDiff}`;
 
@@ -196,10 +196,10 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted = highlightedLine2Diffs
       ? highlightedLine2Diffs.includes(diff)
       : false;
-    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800 select-none transition-transform duration-150 ${
+    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
-        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
-        : ''
+        ? 'bg-blue-600 text-white border-blue-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-blue-600 dark:text-white dark:border-blue-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+        : 'bg-blue-100/90 text-blue-900 border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800'
     }`;
     const title = `Distanță alăturată: |${draw.mainNumbers[idx + 1]} − ${draw.mainNumbers[idx]}| = ${diff}`;
 
@@ -227,10 +227,10 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted = highlightedEuroLine2Diffs
       ? highlightedEuroLine2Diffs.includes(euroDiff)
       : false;
-    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800 select-none transition-transform duration-150 ${
+    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
-        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
-        : ''
+        ? 'bg-amber-600 text-white border-amber-700 ring-2 ring-offset-[1.5px] ring-amber-400 ring-offset-white dark:bg-amber-600 dark:text-white dark:border-amber-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+        : 'bg-amber-100/90 text-amber-900 border-amber-400/80 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800'
     }`;
     const title = `Distanță Euro: |${draw.euroNumbers[1]} − ${draw.euroNumbers[0]}| = ${euroDiff}`;
 
@@ -258,10 +258,10 @@ export const DrawCard: React.FC<DrawCardProps> = ({
     const isHighlighted = highlightedLine3Diffs
       ? highlightedLine3Diffs.includes(edgeDiff)
       : false;
-    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800 select-none transition-transform duration-150 ${
+    const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
-        ? 'ring-2 ring-offset-[1.5px] ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
-        : ''
+        ? 'bg-orange-600 text-white border-orange-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-orange-600 dark:text-white dark:border-orange-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+        : 'bg-orange-100/90 text-orange-900 border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800'
     }`;
     const title = `Tranziție marginală: |${m.mainInfo[idx].c2} − ${m.mainInfo[idx + 1].c1}| = ${edgeDiff}`;
 
@@ -286,22 +286,22 @@ export const DrawCard: React.FC<DrawCardProps> = ({
   };
 
   return (
-    <article className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] px-2.5 py-3.5 sm:p-4 shadow-xs transition-colors overflow-hidden">
+    <article className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-2.5 py-3.5 sm:p-4 shadow-sm dark:shadow-xs transition-colors overflow-hidden">
       {/* Line 1: Date · P/I · Interval halves (single consistent row) */}
       <div className="flex items-center justify-between gap-2 whitespace-nowrap">
         <span className="font-display font-bold text-sm min-[350px]:text-[15px] sm:text-base text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
           {draw.date}
         </span>
-        <span className="font-mono-num text-xs min-[350px]:text-[13px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+        <span className="font-mono-num text-xs min-[350px]:text-[13px] font-semibold text-slate-700 dark:text-slate-300 shrink-0">
           {m.p}P · {m.i}I
         </span>
-        <span className="font-mono-num text-xs min-[350px]:text-[13px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
+        <span className="font-mono-num text-xs min-[350px]:text-[13px] font-medium text-slate-600 dark:text-slate-400 shrink-0">
           1–25: {m.lowCount} · 26–50: {m.highCount}
         </span>
       </div>
 
       {/* Line 2: Culori X/4 · Parity category counts (single consistent row) */}
-      <div className="flex items-center justify-between gap-2 mt-1.5 pb-2.5 mb-3.5 border-b border-slate-100 dark:border-[#22304a] text-xs min-[350px]:text-[13px] font-semibold whitespace-nowrap overflow-x-auto">
+      <div className="flex items-center justify-between gap-2 mt-1.5 pb-2.5 mb-3.5 border-b border-slate-200/75 dark:border-[#22304a] text-xs min-[350px]:text-[13px] font-semibold whitespace-nowrap overflow-x-auto">
         <div className="flex items-center gap-2">
           <span className={culoriColorClass}>Culori {m.culori}/4</span>
           <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
@@ -342,7 +342,7 @@ export const DrawCard: React.FC<DrawCardProps> = ({
             {idx < 4 && <span />}
           </React.Fragment>
         ))}
-        <span className="font-bold text-sm sm:text-base text-slate-400 dark:text-slate-300 select-none">
+        <span className="font-bold text-sm sm:text-base text-slate-500 dark:text-slate-300 select-none">
           +
         </span>
         {renderEuroBall(draw.euroNumbers[0], 0)}
@@ -389,13 +389,13 @@ export const DrawCard: React.FC<DrawCardProps> = ({
       </div>
 
       {/* Line 4: Singular Digits 0–9 Spectrum (5 main numbers only, no leading zero) */}
-      <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-2">
-        <div className="flex items-center justify-between gap-2 text-xs min-[350px]:text-[13px] text-slate-500 dark:text-slate-400">
+      <div className="mt-3.5 pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] space-y-2">
+        <div className="flex items-center justify-between gap-2 text-xs min-[350px]:text-[13px] text-slate-600 dark:text-slate-400">
           <span className="font-semibold">Linia 4 · Cifre 0–9</span>
           <span className="font-mono-num">
-            Prezente: <strong className="text-slate-800 dark:text-slate-200">{m.distinctDigits}/10</strong>
+            Prezente: <strong className="text-slate-900 dark:text-slate-200">{m.distinctDigits}/10</strong>
             <span className="mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-            Lipsă: <strong className="text-slate-800 dark:text-slate-200">{10 - m.distinctDigits}</strong>
+            Lipsă: <strong className="text-slate-900 dark:text-slate-200">{10 - m.distinctDigits}</strong>
           </span>
         </div>
 
@@ -407,10 +407,10 @@ export const DrawCard: React.FC<DrawCardProps> = ({
               : false;
             const tileCls = `rounded-lg py-1 font-mono-num select-none transition-all ${
               isHighlighted
-                ? 'bg-emerald-600 text-white border border-emerald-500 ring-2 ring-amber-400'
+                ? 'bg-emerald-600 text-white border border-emerald-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:border-emerald-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
                 : isPresent
-                  ? 'bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/35 dark:text-emerald-300'
-                  : 'bg-slate-100/80 border border-transparent text-slate-400 dark:bg-[#1a253a]/70 dark:text-slate-600'
+                  ? 'bg-emerald-50 border border-emerald-300 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/35 dark:text-emerald-300'
+                  : 'bg-slate-100 border border-slate-200/90 text-slate-500 dark:bg-[#1a253a]/80 dark:border-[#24324c] dark:text-slate-500'
             }`;
             const title = onSelectLine4Digit
               ? isPresent

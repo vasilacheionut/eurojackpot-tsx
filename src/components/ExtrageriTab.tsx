@@ -396,7 +396,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
     <div className="space-y-4">
       {/* Toolbar: Header + Reset + Collapse | Zone 1: Numere & Liste | Zone 2: An & Filtre */}
       <div
-        className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] shadow-xs ${
+        className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs ${
           isToolbarCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-1.5' : 'p-3.5 sm:p-4 space-y-3'
         }`}
       >
@@ -437,8 +437,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 }
                 className={`min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                   hasAnyFilterActive
-                    ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
+                    ? 'border-amber-500/50 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
                 }`}
               >
                 <RotateCcw className="w-4 h-4 shrink-0" />
@@ -451,7 +451,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 aria-expanded={!isToolbarCollapsed}
                 aria-label={isToolbarCollapsed ? 'Extinde panoul de filtre' : 'Pliază panoul de filtre'}
                 title={isToolbarCollapsed ? 'Extinde panoul' : 'Pliază panoul'}
-                className="min-h-[34px] min-w-[34px] px-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                className="min-h-[34px] min-w-[34px] px-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#233350] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
                 {isToolbarCollapsed ? (
                   <ChevronDown className="w-[18px] h-[18px] shrink-0" />
@@ -463,7 +463,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           </div>
 
           {!isToolbarCollapsed && newest && oldest && (
-            <div className="sm:hidden font-mono-num text-[13px] text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
+            <div className="sm:hidden font-mono-num text-[13px] text-slate-600 dark:text-slate-400 whitespace-nowrap truncate">
               Interval: {newest} → {oldest}
             </div>
           )}
@@ -512,7 +512,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
 
         {/* Two cleanly separated functional zones: 1. Filtre | 2. Numere & Liste */}
         {!isToolbarCollapsed && (
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.25fr] gap-3 lg:gap-5 items-start pt-3 border-t border-slate-100 dark:border-[#22304a]">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.25fr] gap-3 lg:gap-5 items-start pt-3 border-t border-slate-200/75 dark:border-[#22304a]">
             {/* Zone 1: Filtre (An + Filtre avansate + chip-uri active) */}
             <div className="space-y-2.5 min-w-0">
               <div className="flex items-center gap-2.5">
@@ -520,7 +520,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                   aria-label="Filtrează după an"
                   value={selectedYear}
                   onChange={(e) => onYearChange(e.target.value)}
-                  className="flex-1 lg:flex-none min-h-[44px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="flex-1 lg:flex-none min-h-[44px] rounded-xl bg-slate-100/80 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   <option value="all">Toți anii</option>
                   {availableYears.map((yr) => (
@@ -535,8 +535,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                   onClick={onOpenAdvancedModal}
                   className={`flex-1 lg:flex-none min-h-[44px] px-3.5 py-2 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     activeAdvCount > 0
-                      ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                      : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
+                      ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                      : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-[#233350]'
                   }`}
                 >
                   <SlidersHorizontal className="w-[18px] h-[18px] shrink-0" />
@@ -552,7 +552,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                       type="button"
                       onClick={() => onRemoveAdvancedRule(key)}
                       title="Elimină acest filtru"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
                       <X className="w-3.5 h-3.5 opacity-75" />
@@ -563,14 +563,14 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
             </div>
 
             {/* Zone 2: Liste numere salvate (deschide panoul pe tot ecranul ca la Filtre) */}
-            <div className="space-y-2.5 min-w-0 pt-3 border-t border-slate-100 dark:border-[#22304a] lg:pt-0 lg:border-t-0 lg:border-l lg:border-slate-100 lg:dark:border-[#22304a] lg:pl-5">
+            <div className="space-y-2.5 min-w-0 pt-3 border-t border-slate-200/75 dark:border-[#22304a] lg:pt-0 lg:border-t-0 lg:border-l lg:border-slate-200/75 lg:dark:border-[#22304a] lg:pl-5">
               <button
                 type="button"
                 onClick={onOpenNumbersModal}
                 className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
                   hasQuickNumberSelection
-                    ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
+                    ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-[#233350]'
                 }`}
               >
                 <BookmarkPlus className="w-[18px] h-[18px] shrink-0" />
@@ -685,12 +685,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] animate-pulse p-4"
+              className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs animate-pulse p-4"
             />
           ))}
         </div>
       ) : filteredDraws.length === 0 ? (
-        <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-8 text-center space-y-3">
+        <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs p-8 text-center space-y-3">
           <p className="font-display font-semibold text-base text-slate-900 dark:text-slate-100">
             Nicio extragere nu corespunde filtrelor curente
           </p>
@@ -737,7 +737,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
               <button
                 type="button"
                 onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-[#26354f] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1b273d] transition-colors cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-[#26354f] shadow-sm dark:shadow-xs text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1b273d] transition-colors cursor-pointer"
               >
                 Încarcă încă {Math.min(PAGE_SIZE, filteredDraws.length - visibleCount)} extrageri
               </button>

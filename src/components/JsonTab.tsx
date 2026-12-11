@@ -309,7 +309,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
     <div className="space-y-5">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         {/* Left: JSON Storage, Export, Import & Preview */}
-        <section className="min-w-0 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
+        <section className="min-w-0 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
           <div>
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Date JSON &amp; Export Bază
@@ -474,7 +474,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
         </section>
 
         {/* Right: Quick Add New Draw Form + Live Card Preview */}
-        <section className="min-w-0 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
+        <section className="min-w-0 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
           <div>
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Adaugă Extragere Nouă
@@ -584,7 +584,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
       </div>
 
       {/* Interactive Year Breakdown */}
-      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
+      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">

@@ -278,7 +278,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
     <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-5 items-start">
       {/* Left/Top: Compact Collapsible Generator Controls Card (Extrageri-style) */}
       <div
-        className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] shadow-xs ${
+        className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs ${
           isControlsCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-2' : 'p-3.5 sm:p-4 space-y-3'
         }`}
       >
@@ -945,7 +945,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
       {/* Right Column: Batch Verification Summary + Generated Cards + Backtest */}
       <div className="space-y-4">
         {generatedCombos.length > 0 && (
-          <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
               <span className="text-slate-500 dark:text-slate-400">
                 Acoperire lot:{' '}
@@ -1024,7 +1024,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
         </div>
 
         {/* Walk-forward Backtest Simulation Panel */}
-        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
+        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">

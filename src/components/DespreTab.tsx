@@ -63,7 +63,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
 
         <DrawCard draw={activeDraw} />
 
-        <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 space-y-2">
+        <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 space-y-2">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
             Ideea sistemului
           </h3>
@@ -78,7 +78,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
       </div>
 
       {/* Right column: synchronized step-by-step guide */}
-      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-5 sm:p-6 shadow-xs divide-y divide-slate-100 dark:divide-[#22304a]">
+      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-5 sm:p-6 shadow-xs divide-y divide-slate-100 dark:divide-[#22304a]">
         <div className="pb-4 space-y-1">
           <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
             Cum se citește cardul și cum funcționează metoda

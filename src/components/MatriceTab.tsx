@@ -311,7 +311,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   return (
     <div className="space-y-5">
       {/* Main 50-Number Matrix */}
-      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
+      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
         {/* Header + Key Takeaways */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
@@ -521,7 +521,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       </section>
 
       {/* Singular Digits 0-9 Matrix (Line 4) */}
-      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
+      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -794,7 +794,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       {/* Euro 1-12 Panel + Structural Distributions */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
         {/* Euro 1-12 Matrix */}
-        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3.5">
+        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3.5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
@@ -959,7 +959,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         </section>
 
         {/* Empirical Distributions: Culori X/4 & Line 2 / Line 3 */}
-        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
+        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
           <div>
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Distribuția Tiparelor în Istoric
@@ -1075,7 +1075,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
       {/* Parity Legend & Digit Distance Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
+        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Clase Paritate Cifre (PP / PI / IP / II)
@@ -1141,7 +1141,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           </div>
         </section>
 
-        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
+        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
               Linia 1 · Distanța |c1 − c2| (0–9)
