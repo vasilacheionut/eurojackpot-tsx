@@ -279,17 +279,17 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
       {/* Left/Top: Compact Collapsible Generator Controls Card (Extrageri-style) */}
       <div
         className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] shadow-xs ${
-          isControlsCollapsed ? 'px-4 py-2.5 space-y-2' : 'p-4 space-y-3'
+          isControlsCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-2' : 'p-3.5 sm:p-4 space-y-3'
         }`}
       >
         {/* Top Summary + Reset + Quick Collapse */}
-        <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
-          <div className="min-w-0 flex items-center gap-1.5 truncate">
-            <span className="text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
+        <div className="flex items-center justify-between gap-2 flex-nowrap">
+          <div className="min-w-0 flex items-center gap-1 truncate text-xs min-[350px]:text-[13px] sm:text-sm">
+            <span className="text-slate-500 dark:text-slate-400 font-semibold whitespace-nowrap">
               Tipar istoric:
             </span>
             <span
-              className={`font-mono-num font-bold whitespace-nowrap ${
+              className={`tabular-nums font-bold whitespace-nowrap ${
                 minClassSum > 5 || hasInvalidRanges || historicalMatches === 0
                   ? 'text-amber-600 dark:text-amber-400'
                   : 'text-emerald-700 dark:text-emerald-400'
@@ -312,13 +312,13 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   ? 'Resetează filtrele și numerele la setările implicite'
                   : 'Setările sunt deja la valorile implicite'
               }
-              className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+              className={`min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                 isModifiedFromDefault
                   ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
                   : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
               }`}
             >
-              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <RotateCcw className="w-4 h-4 shrink-0" />
               <span>Reset</span>
             </button>
 
@@ -335,9 +335,9 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
               className="min-h-[34px] min-w-[34px] px-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
             >
               {isControlsCollapsed ? (
-                <ChevronDown className="w-4 h-4 shrink-0" />
+                <ChevronDown className="w-[18px] h-[18px] shrink-0" />
               ) : (
-                <ChevronUp className="w-4 h-4 shrink-0" />
+                <ChevronUp className="w-[18px] h-[18px] shrink-0" />
               )}
             </button>
           </div>
@@ -417,7 +417,7 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                   onChange={(e) =>
                     onChangeConfig({ ...config, count: Number(e.target.value) })
                   }
-                  className="flex-1 min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] sm:text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="flex-1 min-h-[44px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   <option value={1}>1 variantă</option>
                   <option value={3}>3 variante</option>
@@ -428,13 +428,13 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsFiltersModalOpen(true)}
-                  className={`flex-1 min-h-[42px] px-3.5 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     activeRuleChips.length > 0
                       ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                       : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
                   }`}
                 >
-                  <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                  <SlidersHorizontal className="w-[18px] h-[18px] shrink-0" />
                   <span>
                     {activeRuleChips.length > 0
                       ? `Filtre (${activeRuleChips.length})`
@@ -905,9 +905,9 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
           <button
             type="button"
             onClick={onGenerate}
-            className="min-h-[42px] flex-1 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] flex-1 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Sparkles className="w-4 h-4" />
+            <Sparkles className="w-[18px] h-[18px] shrink-0" />
             <span>
               {lockedCount > 0
                 ? `Regenerează (${config.count - lockedCount} libere)`
@@ -919,16 +919,16 @@ export const GeneratorTab: React.FC<GeneratorTabProps> = ({
             type="button"
             onClick={handleCopy}
             disabled={generatedCombos.length === 0}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copied ? (
               <>
-                <Check className="w-4 h-4 text-emerald-500" />
+                <Check className="w-[18px] h-[18px] text-emerald-500 shrink-0" />
                 <span>Copiat</span>
               </>
             ) : (
               <>
-                <Copy className="w-4 h-4" />
+                <Copy className="w-[18px] h-[18px] shrink-0" />
                 <span>Copiază</span>
               </>
             )}

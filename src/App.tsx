@@ -1245,16 +1245,16 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
       {/* Top Bar (3-zone contract: Wordmark — Single-line Nav — Primary utility action) */}
-      <header className="sticky top-0 z-30 h-[42px] md:h-16 bg-white/90 dark:bg-[#0b1220]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 h-[48px] md:h-16 bg-white/90 dark:bg-[#0b1220]/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-3 md:gap-8">
           <button
             type="button"
             onClick={handleGoHome}
             aria-label="Acasă — Reîncarcă pagina"
             title="Acasă — Reîncarcă pagina"
-            className="h-[30px] w-[30px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            className="h-[34px] w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
-            <Home className="w-3.5 h-3.5 md:w-4 md:h-4" />
+            <Home className="w-4 h-4" />
           </button>
 
           <nav
@@ -1288,16 +1288,16 @@ export default function App() {
               onClick={() => setZoomOn((z) => !z)}
               aria-label={zoomOn ? 'Dezactivează zoom și revino la minim' : 'Activează zoom pe mobil'}
               title={zoomOn ? 'Zoom: ON (gesturi active)' : 'Zoom: OFF (minim 1×)'}
-              className={`h-[30px] px-2 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-xs font-mono-num font-bold inline-flex items-center justify-center gap-1 md:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`h-[34px] px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[13px] md:text-xs font-mono-num font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 zoomOn
                   ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
               }`}
             >
               {zoomOn ? (
-                <ZoomIn className="w-3 h-3 md:w-3.5 md:h-3.5 shrink-0" />
+                <ZoomIn className="w-3.5 h-3.5 shrink-0" />
               ) : (
-                <ZoomOut className="w-3 h-3 md:w-3.5 md:h-3.5 shrink-0" />
+                <ZoomOut className="w-3.5 h-3.5 shrink-0" />
               )}
               <span className="inline-block w-[3ch] text-center">
                 {zoomOn ? 'ON' : 'OFF'}
@@ -1308,12 +1308,12 @@ export default function App() {
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               aria-label={theme === 'dark' ? 'Comută la tema luminoasă' : 'Comută la tema întunecată'}
               title={theme === 'dark' ? 'Tema luminoasă' : 'Tema întunecată'}
-              className="h-[30px] w-[30px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-800 dark:text-slate-100 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              className="h-[34px] w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-800 dark:text-slate-100 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
             >
               {theme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5 md:w-4 md:h-4 text-amber-400" />
+                <Sun className="w-4 h-4 text-amber-400" />
               ) : (
-                <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-700" />
+                <Moon className="w-4 h-4 text-slate-700" />
               )}
             </button>
           </div>
@@ -1419,7 +1419,7 @@ export default function App() {
       {/* Mobile Bottom Tab Bar (Thumb Zone) */}
       <nav
         aria-label="Meniu mobil"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[60px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#26354f] grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#26354f] grid grid-cols-5 items-center"
       >
         {NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
@@ -1428,13 +1428,13 @@ export default function App() {
               key={id}
               type="button"
               onClick={() => handleTabChange(id)}
-              className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[50px] flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'text-blue-600 dark:text-sky-400'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className="w-[22px] h-[22px]" />
               <span>{label}</span>
             </button>
           );

@@ -360,62 +360,75 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
       {/* Toolbar: Header + Reset + Collapse | Zone 1: Numere & Liste | Zone 2: An & Filtre */}
       <div
         className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] shadow-xs ${
-          isToolbarCollapsed ? 'px-4 py-2.5 space-y-1' : 'p-4 space-y-3'
+          isToolbarCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-1.5' : 'p-3.5 sm:p-4 space-y-3'
         }`}
       >
         {/* Top Summary + Global Reset + Quick Collapse */}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] sm:text-sm">
-          <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono-num whitespace-nowrap">
-            Afișate: {filteredDraws.length} din {allDraws.length}
-          </span>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-3 gap-y-1">
+          <div className="flex items-center justify-between gap-2 sm:flex-1 min-w-0">
+            <div className="min-w-0 flex items-baseline gap-x-2.5 truncate">
+              <span className="text-[13px] min-[350px]:text-sm font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                Afișate:{' '}
+                <span className="font-mono-num font-bold">
+                  {filteredDraws.length} din {allDraws.length}
+                </span>
+              </span>
 
-          <div className="sm:order-3 flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              disabled={!hasAnyFilterActive}
-              onClick={() => setConfirmResetOpen((v) => !v)}
-              aria-expanded={showConfirmReset}
-              title={
-                hasAnyFilterActive
-                  ? 'Resetează numerele căutate, anul și filtrele avansate'
-                  : 'Nu există filtre active de resetat'
-              }
-              className={`min-h-[34px] px-3 py-1.5 rounded-xl border text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
-                hasAnyFilterActive
-                  ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
-              }`}
-            >
-              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-              <span>Reset</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsToolbarCollapsed((v) => !v)}
-              aria-expanded={!isToolbarCollapsed}
-              aria-label={isToolbarCollapsed ? 'Extinde panoul de filtre' : 'Pliază panoul de filtre'}
-              title={isToolbarCollapsed ? 'Extinde panoul' : 'Pliază panoul'}
-              className="min-h-[34px] min-w-[34px] px-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-            >
-              {isToolbarCollapsed ? (
-                <ChevronDown className="w-4 h-4 shrink-0" />
-              ) : (
-                <ChevronUp className="w-4 h-4 shrink-0" />
+              {!isToolbarCollapsed && newest && oldest && (
+                <span className="hidden sm:inline font-mono-num text-[13px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                  <span
+                    className="text-slate-300 dark:text-slate-600 mr-2.5"
+                    aria-hidden="true"
+                  >
+                    ·
+                  </span>
+                  Interval: {newest} → {oldest}
+                </span>
               )}
-            </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                disabled={!hasAnyFilterActive}
+                onClick={() => setConfirmResetOpen((v) => !v)}
+                aria-expanded={showConfirmReset}
+                title={
+                  hasAnyFilterActive
+                    ? 'Resetează numerele căutate, anul și filtrele avansate'
+                    : 'Nu există filtre active de resetat'
+                }
+                className={`min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                  hasAnyFilterActive
+                    ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                <RotateCcw className="w-4 h-4 shrink-0" />
+                <span>Reset</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsToolbarCollapsed((v) => !v)}
+                aria-expanded={!isToolbarCollapsed}
+                aria-label={isToolbarCollapsed ? 'Extinde panoul de filtre' : 'Pliază panoul de filtre'}
+                title={isToolbarCollapsed ? 'Extinde panoul' : 'Pliază panoul'}
+                className="min-h-[34px] min-w-[34px] px-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                {isToolbarCollapsed ? (
+                  <ChevronDown className="w-[18px] h-[18px] shrink-0" />
+                ) : (
+                  <ChevronUp className="w-[18px] h-[18px] shrink-0" />
+                )}
+              </button>
+            </div>
           </div>
 
           {!isToolbarCollapsed && newest && oldest && (
-            <span className="w-full sm:w-auto sm:order-2 sm:mr-auto font-mono-num text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
-              <span
-                className="text-slate-300 dark:text-slate-600 hidden sm:inline mr-2.5"
-                aria-hidden="true"
-              >
-                ·
-              </span>
+            <div className="sm:hidden font-mono-num text-[13px] text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
               Interval: {newest} → {oldest}
-            </span>
+            </div>
           )}
         </div>
 
@@ -470,7 +483,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                   aria-label="Filtrează după an"
                   value={selectedYear}
                   onChange={(e) => onYearChange(e.target.value)}
-                  className="flex-1 lg:flex-none min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] sm:text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="flex-1 lg:flex-none min-h-[44px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   <option value="all">Toți anii</option>
                   {availableYears.map((yr) => (
@@ -483,13 +496,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAdvancedModal}
-                  className={`flex-1 lg:flex-none min-h-[42px] px-3.5 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`flex-1 lg:flex-none min-h-[44px] px-3.5 py-2 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     activeAdvCount > 0
                       ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                       : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
                   }`}
                 >
-                  <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                  <SlidersHorizontal className="w-[18px] h-[18px] shrink-0" />
                   <span>{activeAdvCount > 0 ? `Filtre (${activeAdvCount})` : 'Filtre'}</span>
                 </button>
               </div>
@@ -517,13 +530,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = ({
               <button
                 type="button"
                 onClick={onOpenNumbersModal}
-                className={`w-full min-h-[42px] px-3.5 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+                className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
                   hasQuickNumberSelection
                     ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                     : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
                 }`}
               >
-                <BookmarkPlus className="w-4 h-4 shrink-0" />
+                <BookmarkPlus className="w-[18px] h-[18px] shrink-0" />
                 <span>
                   Liste numere salvate{' '}
                   <span className="font-mono-num opacity-80">

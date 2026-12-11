@@ -15,9 +15,9 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={install}
-        className="h-[30px] px-2 md:h-auto md:min-h-[38px] md:px-3 md:py-1.5 rounded-lg md:rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] md:text-xs font-semibold inline-flex items-center gap-1 md:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className="h-[34px] px-2.5 md:h-auto md:min-h-[38px] md:px-3 md:py-1.5 rounded-lg md:rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
       >
-        <Download className="w-3 h-3 md:w-3.5 md:h-3.5" />
+        <Download className="w-3.5 h-3.5" />
         <span>Instalează PWA</span>
       </button>
     );
@@ -29,9 +29,9 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="h-[30px] px-2 md:h-auto md:min-h-[38px] md:px-3 md:py-1.5 rounded-lg md:rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-100 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 text-[11px] md:text-xs font-semibold inline-flex items-center gap-1 md:gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+          className="h-[34px] px-2.5 md:h-auto md:min-h-[38px] md:px-3 md:py-1.5 rounded-lg md:rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-100 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Download className="w-3 h-3 md:w-3.5 md:h-3.5" />
+          <Download className="w-3.5 h-3.5" />
           <span>Instalează iOS</span>
         </button>
 
