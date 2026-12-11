@@ -585,11 +585,11 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     >
       <div className="w-full h-[100dvh] sm:h-auto sm:max-w-xl sm:max-h-[90vh] flex flex-col rounded-none sm:rounded-2xl bg-white dark:bg-[#131c2e] border-0 sm:border sm:border-slate-200 sm:dark:border-[#26354f] shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="shrink-0 flex items-center justify-between px-4 sm:px-5 py-3 sm:py-3.5 border-b border-slate-200 dark:border-[#26354f]">
-          <div>
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-3.5 border-b border-slate-200 dark:border-[#26354f]">
+          <div className="min-w-0 flex-1">
             <h2
               id="numbers-modal-title"
-              className="font-display font-bold text-base text-slate-900 dark:text-white"
+              className="font-display font-bold text-base text-slate-900 dark:text-white truncate"
             >
               Liste numere salvate &amp; Selecție
             </h2>
@@ -610,16 +610,16 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Închide"
-            className="min-h-[40px] min-w-[40px] rounded-xl inline-flex items-center justify-center bg-slate-100 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#243451] transition-colors cursor-pointer"
+            className="shrink-0 min-h-[40px] min-w-[40px] rounded-xl inline-flex items-center justify-center bg-slate-100 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#243451] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 p-3.5 sm:p-5 overflow-y-auto space-y-3">
+        <div className="flex-1 min-w-0 p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3">
           {/* Group 1: Liste numere salvate */}
-          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2">
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -932,12 +932,12 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           </section>
 
           {/* Group 2: Numere principale (1–50) */}
-          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
+            <div className="flex items-start justify-between gap-2 text-[11px]">
+              <span className="min-w-0 flex-1 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 Numere principale (1–50){' '}
                 {draftNums.length > 0 && (
-                  <span className="font-mono-num text-blue-600 dark:text-sky-400">
+                  <span className="font-mono-num text-blue-600 dark:text-sky-400 whitespace-nowrap">
                     · {draftNums.length} alese
                   </span>
                 )}
@@ -946,7 +946,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDraftNumberChange('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Resetează
                 </button>
@@ -1046,12 +1046,12 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           </section>
 
           {/* Group 3: Numere Euro (1–12) */}
-          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
+            <div className="flex items-start justify-between gap-2 text-[11px]">
+              <span className="min-w-0 flex-1 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 Numere Euro (1–12){' '}
                 {draftEuros.length > 0 && (
-                  <span className="font-mono-num text-amber-600 dark:text-amber-400">
+                  <span className="font-mono-num text-amber-600 dark:text-amber-400 whitespace-nowrap">
                     · {draftEuros.length} alese
                   </span>
                 )}
@@ -1060,7 +1060,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDraftEuroChange('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Resetează
                 </button>
@@ -1162,16 +1162,16 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           </section>
 
           {/* Group 4: Distanțe cifre |c1−c2| · Principale (Linia 1, 0–9) */}
-          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                <span className="w-4 h-4 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
+            <div className="flex items-start justify-between gap-2 text-[11px]">
+              <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                <span className="w-4 h-4 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
                   L1
                 </span>
-                <span>
+                <span className="min-w-0">
                   Distanțe |c1−c2| · Principale (0–9){' '}
                   {draftLine1Diffs.length > 0 && (
-                    <span className="font-mono-num text-violet-600 dark:text-violet-400">
+                    <span className="font-mono-num text-violet-600 dark:text-violet-400 whitespace-nowrap">
                       · {draftLine1Diffs.length} alese
                     </span>
                   )}
@@ -1181,7 +1181,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDraftLine1Change('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Resetează
                 </button>
@@ -1282,16 +1282,16 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           </section>
 
           {/* Group 5: Distanțe cifre |c1−c2| · Euro (Linia 1 Euro, 0–9) */}
-          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                <span className="w-4 h-4 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800">
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
+            <div className="flex items-start justify-between gap-2 text-[11px]">
+              <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                <span className="w-4 h-4 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800">
                   E
                 </span>
-                <span>
+                <span className="min-w-0">
                   Distanțe |c1−c2| · Euro (0–9){' '}
                   {draftEuroLine1Diffs.length > 0 && (
-                    <span className="font-mono-num text-teal-600 dark:text-teal-400">
+                    <span className="font-mono-num text-teal-600 dark:text-teal-400 whitespace-nowrap">
                       · {draftEuroLine1Diffs.length} alese
                     </span>
                   )}
@@ -1301,7 +1301,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDraftEuroLine1Change('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Resetează
                 </button>
@@ -1402,16 +1402,16 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           </section>
 
           {/* Group 6: Distanțe alăturate |nᵢ₊₁−nᵢ| · Principale (Linia 2, 1–49) */}
-          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                <span className="w-4 h-4 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
+            <div className="flex items-start justify-between gap-2 text-[11px]">
+              <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                <span className="w-4 h-4 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
                   L2
                 </span>
-                <span>
+                <span className="min-w-0">
                   Distanțe alăturate |nᵢ₊₁−nᵢ| · Principale (1–49){' '}
                   {draftLine2Diffs.length > 0 && (
-                    <span className="font-mono-num text-blue-600 dark:text-blue-400">
+                    <span className="font-mono-num text-blue-600 dark:text-blue-400 whitespace-nowrap">
                       · {draftLine2Diffs.length} alese
                     </span>
                   )}
@@ -1421,7 +1421,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDraftLine2Change('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Resetează
                 </button>
@@ -1522,16 +1522,16 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           </section>
 
           {/* Group 7: Distanță alăturată Euro |e2−e1| (Linia 2 Euro, 1–11) */}
-          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                <span className="w-4 h-4 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800">
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
+            <div className="flex items-start justify-between gap-2 text-[11px]">
+              <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                <span className="w-4 h-4 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800">
                   E
                 </span>
-                <span>
+                <span className="min-w-0">
                   Distanță alăturată Euro |e2−e1| (1–11){' '}
                   {draftEuroLine2Diffs.length > 0 && (
-                    <span className="font-mono-num text-amber-600 dark:text-amber-400">
+                    <span className="font-mono-num text-amber-600 dark:text-amber-400 whitespace-nowrap">
                       · {draftEuroLine2Diffs.length} alese
                     </span>
                   )}
@@ -1541,7 +1541,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDraftEuroLine2Change('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Resetează
                 </button>
@@ -1617,16 +1617,16 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           </section>
 
           {/* Group 8: Tranziții marginale |c2ᵢ−c1ᵢ₊₁| · Principale (Linia 3, 0–9) */}
-          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                <span className="w-4 h-4 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
+            <div className="flex items-start justify-between gap-2 text-[11px]">
+              <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                <span className="w-4 h-4 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[9px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
                   L3
                 </span>
-                <span>
+                <span className="min-w-0">
                   Tranziții |c2ᵢ−c1ᵢ₊₁| · Principale (0–9){' '}
                   {draftLine3Diffs.length > 0 && (
-                    <span className="font-mono-num text-orange-600 dark:text-orange-400">
+                    <span className="font-mono-num text-orange-600 dark:text-orange-400 whitespace-nowrap">
                       · {draftLine3Diffs.length} alese
                     </span>
                   )}
@@ -1636,7 +1636,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDraftLine3Change('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Resetează
                 </button>
