@@ -217,18 +217,18 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
         </div>
 
         {/* Body — Saved Filter Lists + DrawCard-aligned filter groups matching Extrageri -> Filtre */}
-        <div className="flex-1 p-3.5 sm:p-5 overflow-y-auto space-y-3">
+        <div className="flex-1 min-w-0 p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3">
           {/* Saved Filter Lists — compact collapsible bar matching Extrageri -> Filtre */}
-          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2">
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setShowSavedFilters((v) => !v)}
                 aria-expanded={showSavedFilters}
-                className="min-h-[34px] inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                className="min-w-0 min-h-[34px] inline-flex items-center gap-1.5 text-left text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
               >
                 <BookmarkPlus className="w-4 h-4 shrink-0" />
-                <span>
+                <span className="truncate">
                   Liste filtre salvate{' '}
                   <span className="font-mono-num text-slate-500 dark:text-slate-400">
                     ({savedFilterPresets.length})
@@ -241,9 +241,9 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                 )}
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 {presetFeedback && (
-                  <span className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[150px]">
+                  <span className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
                     {presetFeedback}
                   </span>
                 )}
@@ -253,7 +253,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                     onClick={() => setShowSavedFilters(true)}
                     className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    Salvează lista
+                    Salvează
                   </button>
                 )}
               </div>
@@ -556,17 +556,17 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
           </section>
 
           {/* Group 4: Liniile de distanțe (Linia 1–3) */}
-          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[13px] sm:text-sm font-semibold">
-              <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[13px] sm:text-sm font-semibold">
+              <span className="text-slate-700 dark:text-slate-200">
                 Liniile de distanțe (L1–L3)
               </span>
-              <span className="font-mono-num text-slate-500 dark:text-slate-400 whitespace-nowrap">
+              <span className="font-mono-num text-slate-500 dark:text-slate-400">
                 Min · Max
               </span>
             </div>
 
-            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px] sm:text-sm">
+            <div className="grid grid-cols-[minmax(0,1fr)_3.75rem_3.75rem] sm:grid-cols-[minmax(0,1fr)_4.25rem_4.25rem] items-center gap-1.5 sm:gap-2 text-[13px] sm:text-sm">
               <span className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 min-w-0">
                 <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
                   L1
@@ -582,7 +582,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                 onChange={(e) =>
                   setDraft((p) => ({ ...p, l1Min: clampInt(e.target.value, 0, 9, 0) }))
                 }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />
               <input
                 type="number"
@@ -593,11 +593,11 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                 onChange={(e) =>
                   setDraft((p) => ({ ...p, l1Max: clampInt(e.target.value, 0, 9, 9) }))
                 }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />
             </div>
 
-            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px] sm:text-sm">
+            <div className="grid grid-cols-[minmax(0,1fr)_3.75rem_3.75rem] sm:grid-cols-[minmax(0,1fr)_4.25rem_4.25rem] items-center gap-1.5 sm:gap-2 text-[13px] sm:text-sm">
               <span className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 min-w-0">
                 <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
                   L2
@@ -613,7 +613,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                 onChange={(e) =>
                   setDraft((p) => ({ ...p, l2Min: clampInt(e.target.value, 1, 49, 1) }))
                 }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />
               <input
                 type="number"
@@ -624,11 +624,11 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                 onChange={(e) =>
                   setDraft((p) => ({ ...p, l2Max: clampInt(e.target.value, 1, 49, 49) }))
                 }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />
             </div>
 
-            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px] sm:text-sm">
+            <div className="grid grid-cols-[minmax(0,1fr)_3.75rem_3.75rem] sm:grid-cols-[minmax(0,1fr)_4.25rem_4.25rem] items-center gap-1.5 sm:gap-2 text-[13px] sm:text-sm">
               <span className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 min-w-0">
                 <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
                   L3
@@ -644,7 +644,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                 onChange={(e) =>
                   setDraft((p) => ({ ...p, l3Min: clampInt(e.target.value, 0, 9, 0) }))
                 }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />
               <input
                 type="number"
@@ -655,7 +655,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                 onChange={(e) =>
                   setDraft((p) => ({ ...p, l3Max: clampInt(e.target.value, 0, 9, 9) }))
                 }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />
             </div>
           </section>
@@ -684,8 +684,8 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-[1fr_4.25rem_4.25rem] items-center gap-2 text-[13px] sm:text-sm">
-              <span className="font-semibold text-slate-800 dark:text-slate-200">
+            <div className="grid grid-cols-[minmax(0,1fr)_3.75rem_3.75rem] sm:grid-cols-[minmax(0,1fr)_4.25rem_4.25rem] items-center gap-1.5 sm:gap-2 text-[13px] sm:text-sm">
+              <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                 Prezente (0–10)
               </span>
               <input
@@ -700,7 +700,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                     minDistinctDigits: clampInt(e.target.value, 0, 10, 0),
                   }))
                 }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />
               <input
                 type="number"
@@ -714,7 +714,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                     maxDistinctDigits: clampInt(e.target.value, 0, 10, 10),
                   }))
                 }
-                className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center font-mono-num text-[13px] text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />
             </div>
 
@@ -767,7 +767,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                     return (
                       <div
                         key={`gen-digit-repeat-row-${digit}`}
-                        className="grid grid-cols-[1fr_3.75rem_4rem_2rem] items-center gap-1.5"
+                        className="grid grid-cols-[minmax(0,1fr)_3.75rem_4rem_2rem] items-center gap-1.5"
                       >
                         <div className="inline-flex items-center gap-2 min-w-0 text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
                           <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">
@@ -787,7 +787,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                               })
                             )
                           }
-                          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-1.5 text-[13px] font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                          className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-1.5 text-[13px] font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                         >
                           <option value=">=">&gt;=</option>
                           <option value="<=">&lt;=</option>
@@ -809,7 +809,7 @@ export const GeneratorFiltersModal: React.FC<GeneratorFiltersModalProps> = ({
                               })
                             )
                           }
-                          className="min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                          className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-center text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                         />
 
                         <button

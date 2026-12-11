@@ -731,10 +731,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 type="button"
                 onClick={() => setShowSavedLists((v) => !v)}
                 aria-expanded={showSavedLists}
-                className="min-h-[34px] inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                className="min-w-0 min-h-[34px] inline-flex items-center gap-1.5 text-left text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
               >
                 <BookmarkPlus className="w-4 h-4 shrink-0" />
-                <span>
+                <span className="truncate">
                   Liste numere salvate{' '}
                   <span className="font-mono-num text-slate-500 dark:text-slate-400">
                     ({savedNumberPresets.length})
@@ -747,7 +747,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 )}
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 {presetFeedback && (
                   <span className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[140px]">
                     {presetFeedback}
@@ -759,7 +759,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     onClick={() => setShowSavedLists(true)}
                     className="min-h-[32px] px-2.5 rounded-lg bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    Salvează lista
+                    Salvează
                   </button>
                 )}
               </div>
