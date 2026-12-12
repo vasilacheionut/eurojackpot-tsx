@@ -1111,6 +1111,85 @@ export function evaluateEurojackpotTier(
   return null;
 }
 
+export interface CutoffSliceResult {
+  scopedDraws: Draw[];
+  cutoffDraw: Draw | null;
+  nextTargetDraw: Draw | null;
+  cutoffIndex: number;
+  cutoffDrawNumber: number;
+}
+
+export function sliceDrawsUpToCutoff(
+  allDraws: Draw[],
+  cutoffDate: string
+): CutoffSliceResult {
+  if (allDraws.length === 0) {
+    return {
+      scopedDraws: [],
+      cutoffDraw: null,
+      nextTargetDraw: null,
+      cutoffIndex: 0,
+      cutoffDrawNumber: 0,
+    };
+  }
+  if (!cutoffDate || cutoffDate === 'latest') {
+    return {
+      scopedDraws: allDraws,
+      cutoffDraw: allDraws[0],
+      nextTargetDraw: null,
+      cutoffIndex: 0,
+      cutoffDrawNumber: allDraws.length,
+    };
+  }
+  const idx = allDraws.findIndex((d) => d.date === cutoffDate);
+  if (idx <= 0) {
+    return {
+      scopedDraws: allDraws,
+      cutoffDraw: allDraws[0],
+      nextTargetDraw: null,
+      cutoffIndex: 0,
+      cutoffDrawNumber: allDraws.length,
+    };
+  }
+  return {
+    scopedDraws: allDraws.slice(idx),
+    cutoffDraw: allDraws[idx],
+    nextTargetDraw: allDraws[idx - 1] ?? null,
+    cutoffIndex: idx,
+    cutoffDrawNumber: allDraws.length - idx,
+  };
+}
+
+export interface TargetComboEvaluation {
+  mainMatches: number;
+  euroMatches: number;
+  tier: BacktestTier | null;
+  pattern: string;
+}
+
+export function evaluateComboAgainstTarget(
+  combo: Draw,
+  target: Draw
+): TargetComboEvaluation {
+  const mainSet = new Set(target.mainNumbers);
+  const euroSet = new Set(target.euroNumbers);
+  let mainMatches = 0;
+  for (const n of combo.mainNumbers) {
+    if (mainSet.has(n)) mainMatches++;
+  }
+  let euroMatches = 0;
+  for (const e of combo.euroNumbers) {
+    if (euroSet.has(e)) euroMatches++;
+  }
+  const tier = evaluateEurojackpotTier(mainMatches, euroMatches);
+  return {
+    mainMatches,
+    euroMatches,
+    tier,
+    pattern: `${mainMatches}+${euroMatches}`,
+  };
+}
+
 export function formatPresetDefaultName(date: Date = new Date()): string {
   const dd = String(date.getDate()).padStart(2, '0');
   const mm = String(date.getMonth() + 1).padStart(2, '0');

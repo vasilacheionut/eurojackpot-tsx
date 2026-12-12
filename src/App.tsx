@@ -37,6 +37,7 @@ import {
   parseLine2EuroDiffs,
   parseLine2MainDiffs,
   parsePoolNumbers,
+  sliceDrawsUpToCutoff,
   type EuroSearchMatchMode,
   type SearchMatchMode,
 } from './utils/eurojackpotMath';
@@ -51,6 +52,7 @@ import {
 } from './utils/presetStorage';
 import { useExtrageriFilters } from './hooks/useExtrageriFilters';
 import { ExtrageriTab } from './components/ExtrageriTab';
+import { CutoffSelectorBar } from './components/CutoffSelectorBar';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 
@@ -85,6 +87,7 @@ const STORAGE_KEY_FIX_MODE = 'ej_fix_mode_v14';
 const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
+const STORAGE_KEY_CUTOFF = 'ej_cutoff_date_v14';
 const DRAWS_URL = `${import.meta.env.BASE_URL}draws.json`;
 const FALLBACK_DRAWS_URL = `${import.meta.env.BASE_URL}assets/aistudio/draws_f5e0ca9e.json`;
 
@@ -130,8 +133,21 @@ export default function App() {
   });
 
   const [allDraws, setAllDraws] = useState<Draw[]>([]);
+  const [cutoffDate, setCutoffDate] = useState<string>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_CUTOFF) || 'latest';
+    } catch {
+      return 'latest';
+    }
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [sourceLabel, setSourceLabel] = useState('Se încarcă draws.json...');
+
+  const cutoffSlice = useMemo(
+    () => sliceDrawsUpToCutoff(allDraws, cutoffDate),
+    [allDraws, cutoffDate]
+  );
+  const scopedDraws = cutoffSlice.scopedDraws;
 
   const {
     selectedYear,
@@ -172,7 +188,7 @@ export default function App() {
     applyFixModeTransition,
     handleApplyNumbersSelection,
     handleResetFilters,
-  } = useExtrageriFilters(allDraws);
+  } = useExtrageriFilters(scopedDraws);
 
   const [filterModalTarget, setFilterModalTarget] = useState<'extrageri' | 'generator' | null>(null);
   const [numbersModalTarget, setNumbersModalTarget] = useState<'extrageri' | 'generator' | null>(null);
@@ -278,8 +294,16 @@ export default function App() {
   const handleToggleFixMode = useCallback(() => {
     const next = !fixMode;
     setFixMode(next);
-    applyFixModeTransition(next, filteredDraws[0] ?? allDraws[0] ?? null);
-  }, [fixMode, applyFixModeTransition, filteredDraws, allDraws]);
+    applyFixModeTransition(next, filteredDraws[0] ?? scopedDraws[0] ?? null);
+  }, [fixMode, applyFixModeTransition, filteredDraws, scopedDraws]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_CUTOFF, cutoffDate);
+    } catch {
+      // ignore
+    }
+  }, [cutoffDate]);
 
   // Persist generator config
   useEffect(() => {
@@ -522,9 +546,9 @@ export default function App() {
       generatedCombos2.forEach((combo, idx) => {
         if (idx !== index) keepMap[idx] = combo;
       });
-      runGenerator2WithDraws(generator2Config, allDraws, keepMap);
+      runGenerator2WithDraws(generator2Config, scopedDraws, keepMap);
     },
-    [lockedCombos2, generatedCombos2, generator2Config, allDraws, runGenerator2WithDraws]
+    [lockedCombos2, generatedCombos2, generator2Config, scopedDraws, runGenerator2WithDraws]
   );
 
   const hasActiveExtrageriFilters = useMemo(
@@ -580,7 +604,7 @@ export default function App() {
     });
     setGenerator2Config(nextCfg);
     setLockedCombos2({});
-    runGenerator2WithDraws(nextCfg, allDraws);
+    runGenerator2WithDraws(nextCfg, scopedDraws);
   }, [
     generator2Config,
     searchNumber,
@@ -602,7 +626,7 @@ export default function App() {
     posFilters,
     headerFilters,
     advancedRules,
-    allDraws,
+    scopedDraws,
     runGenerator2WithDraws,
   ]);
 
@@ -660,7 +684,10 @@ export default function App() {
                 setSourceLabel(
                   `Bază personalizată local (${draws.length} extrageri salvate offline)`
                 );
-                runGenerator2WithDraws(generator2Config, draws);
+                runGenerator2WithDraws(
+                  generator2Config,
+                  sliceDrawsUpToCutoff(draws, cutoffDate).scopedDraws
+                );
                 return;
               }
             }
@@ -687,7 +714,10 @@ export default function App() {
         } catch {
           // ignore quota error
         }
-        runGenerator2WithDraws(generator2Config, draws);
+        runGenerator2WithDraws(
+          generator2Config,
+          sliceDrawsUpToCutoff(draws, cutoffDate).scopedDraws
+        );
       } catch (err) {
         try {
           const cached = localStorage.getItem(STORAGE_KEY_DRAWS);
@@ -697,7 +727,10 @@ export default function App() {
             setSourceLabel(
               `Mod offline: încărcat din localStorage (${draws.length} extrageri)`
             );
-            runGenerator2WithDraws(generator2Config, draws);
+            runGenerator2WithDraws(
+              generator2Config,
+              sliceDrawsUpToCutoff(draws, cutoffDate).scopedDraws
+            );
           } else {
             setSourceLabel('Eroare la încărcarea draws.json.');
             if (forceNetwork) throw err;
@@ -719,8 +752,28 @@ export default function App() {
   }, [loadDraws]);
 
   const availableYears = useMemo(() => {
-    return Array.from(new Set(allDraws.map((d) => d.year))).sort((a, b) => b - a);
-  }, [allDraws]);
+    return Array.from(new Set(scopedDraws.map((d) => d.year))).sort((a, b) => b - a);
+  }, [scopedDraws]);
+
+  useEffect(() => {
+    if (
+      selectedYear !== 'all' &&
+      availableYears.length > 0 &&
+      !availableYears.includes(Number(selectedYear))
+    ) {
+      setSelectedYear('all');
+    }
+  }, [selectedYear, availableYears, setSelectedYear]);
+
+  const handleSelectCutoffDate = useCallback(
+    (nextDate: string) => {
+      setCutoffDate(nextDate);
+      setLockedCombos2({});
+      const nextSlice = sliceDrawsUpToCutoff(allDraws, nextDate);
+      runGenerator2WithDraws(generator2Config, nextSlice.scopedDraws);
+    },
+    [allDraws, generator2Config, runGenerator2WithDraws]
+  );
 
   const handleOpenNumbersModal = useCallback(() => setNumbersModalTarget('extrageri'), []);
   const handleOpenAdvancedModal = useCallback(() => setFilterModalTarget('extrageri'), []);
@@ -771,7 +824,7 @@ export default function App() {
     });
     setGenerator2Config(nextConfig);
     setLockedCombos2({});
-    runGenerator2WithDraws(nextConfig, allDraws);
+    runGenerator2WithDraws(nextConfig, scopedDraws);
     setActiveTab('generator');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -785,7 +838,7 @@ export default function App() {
     });
     setGenerator2Config(nextConfig);
     setLockedCombos2({});
-    runGenerator2WithDraws(nextConfig, allDraws);
+    runGenerator2WithDraws(nextConfig, scopedDraws);
     setActiveTab('generator');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -818,13 +871,14 @@ export default function App() {
     });
     setGenerator2Config(nextConfig);
     setLockedCombos2({});
-    runGenerator2WithDraws(nextConfig, allDraws);
+    runGenerator2WithDraws(nextConfig, scopedDraws);
     setActiveTab('generator');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleImportDraws = (draws: Draw[], fileName: string) => {
     setAllDraws(draws);
+    setCutoffDate('latest');
     setSourceLabel(`Importat local: ${draws.length} extrageri (${fileName})`);
     try {
       localStorage.setItem(STORAGE_KEY_DRAWS, JSON.stringify(draws));
@@ -849,19 +903,36 @@ export default function App() {
     } catch {
       // ignore
     }
-    runGenerator2WithDraws(generator2Config, nextDraws, lockedCombos2);
+    runGenerator2WithDraws(
+      generator2Config,
+      sliceDrawsUpToCutoff(nextDraws, cutoffDate).scopedDraws,
+      lockedCombos2
+    );
   };
 
   const handleSelectYearFromJson = (year: string) => {
+    if (
+      year !== 'all' &&
+      cutoffSlice.cutoffIndex > 0 &&
+      !availableYears.includes(Number(year))
+    ) {
+      setCutoffDate('latest');
+    }
     setSelectedYear(year);
     setActiveTab('extrageri');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const matrixScopeLabel =
-    selectedYear === 'all'
-      ? `Toate (${filteredDraws.length})`
-      : `Anul ${selectedYear} (${filteredDraws.length})`;
+  const matrixScopeLabel = useMemo(() => {
+    const base =
+      selectedYear === 'all'
+        ? `Toate (${filteredDraws.length})`
+        : `Anul ${selectedYear} (${filteredDraws.length})`;
+    if (cutoffSlice.cutoffIndex > 0 && cutoffSlice.cutoffDraw) {
+      return `${base} · ≤ ${cutoffSlice.cutoffDraw.date}`;
+    }
+    return base;
+  }, [selectedYear, filteredDraws.length, cutoffSlice.cutoffIndex, cutoffSlice.cutoffDraw]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#eef2f7] text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
@@ -975,9 +1046,22 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 md:pb-10">
+        {(activeTab === 'extrageri' ||
+          activeTab === 'generator' ||
+          activeTab === 'matrice') && (
+          <CutoffSelectorBar
+            allDraws={allDraws}
+            cutoffIndex={cutoffSlice.cutoffIndex}
+            cutoffDraw={cutoffSlice.cutoffDraw}
+            nextTargetDraw={cutoffSlice.nextTargetDraw}
+            scopedCount={scopedDraws.length}
+            onSelectCutoffDate={handleSelectCutoffDate}
+          />
+        )}
+
         {activeTab === 'extrageri' && (
           <ExtrageriTab
-            allDraws={allDraws}
+            allDraws={scopedDraws}
             filteredDraws={filteredDraws}
             availableYears={availableYears}
             selectedYear={selectedYear}
@@ -1026,7 +1110,10 @@ export default function App() {
         {activeTab === 'generator' && (
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
             <Generator2Tab
-              allDraws={allDraws}
+              allDraws={scopedDraws}
+              cutoffDraw={cutoffSlice.cutoffDraw}
+              nextTargetDraw={cutoffSlice.nextTargetDraw}
+              totalDrawsCount={allDraws.length}
               config={generator2Config}
               generatedCombos={generatedCombos2}
               lockedIndices={lockedCombos2}
@@ -1040,7 +1127,7 @@ export default function App() {
               onImportFromExtrageri={handleImportExtrageriToGen2}
               onSendToExtrageri={handleSendGen2ToExtrageri}
               onGenerate={() =>
-                runGenerator2WithDraws(generator2Config, allDraws, lockedCombos2)
+                runGenerator2WithDraws(generator2Config, scopedDraws, lockedCombos2)
               }
               onToggleLock={handleToggleLock2}
               onRegenerateOne={handleRegenerateOne2}
@@ -1065,7 +1152,7 @@ export default function App() {
 
         {activeTab === 'despre' && (
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
-            <DespreTab allDraws={allDraws} />
+            <DespreTab allDraws={scopedDraws} />
           </Suspense>
         )}
 
@@ -1122,7 +1209,7 @@ export default function App() {
                 ? generator2Config.advancedRules
                 : advancedRules
             }
-            allDraws={allDraws}
+            allDraws={scopedDraws}
             selectedYear={filterModalTarget === 'generator' ? 'all' : selectedYear}
             searchNumber={
               filterModalTarget === 'generator'
@@ -1237,7 +1324,7 @@ export default function App() {
         <Suspense fallback={null}>
           <NumbersSelectorModal
             isOpen={numbersModalTarget !== null}
-            allDraws={allDraws}
+            allDraws={scopedDraws}
             selectedYear={numbersModalTarget === 'generator' ? 'all' : selectedYear}
             fixMode={fixMode}
             onToggleFixMode={handleToggleFixMode}

@@ -28,6 +28,7 @@ import {
   DEFAULT_POSITIONAL_FILTERS,
   DEMO_DRAW,
   EUROJACKPOT_PRIZE_TIERS,
+  evaluateComboAgainstTarget,
   evaluateEurojackpotTier,
   formatCombosExportText,
   formatEuroSearchMatchModeLabel,
@@ -58,6 +59,7 @@ import {
   parseLine2MainDiffs,
   parsePoolNumbers,
   shouldAutoEnableLine4Exact,
+  sliceDrawsUpToCutoff,
   summarizeAdvancedRules,
   updateClickedPositionalSlot,
   validateDrawsPayload,
@@ -1504,6 +1506,106 @@ describe('Generator Solver (Extrageri-based singular & combined rules)', () => {
     }
   });
 });
+
+describe('Global Historical Cutoff & Target Comparison', () => {
+  it('slices draws chronologically without leaking future draws and evaluates prize tiers against target', () => {
+    const emptySlice = sliceDrawsUpToCutoff([], 'latest');
+    assert.deepEqual(emptySlice.scopedDraws, []);
+    assert.equal(emptySlice.cutoffDraw, null);
+    assert.equal(emptySlice.nextTargetDraw, null);
+
+    const realDraws = loadRealDraws();
+    const latestSlice = sliceDrawsUpToCutoff(realDraws, 'latest');
+    assert.equal(latestSlice.scopedDraws.length, realDraws.length);
+    assert.equal(latestSlice.cutoffIndex, 0);
+    assert.equal(latestSlice.nextTargetDraw, null);
+    assert.equal(latestSlice.cutoffDrawNumber, realDraws.length);
+
+    // Unknown date falls back safely to latest
+    const unknownSlice = sliceDrawsUpToCutoff(realDraws, '99.99.2099');
+    assert.equal(unknownSlice.cutoffIndex, 0);
+    assert.equal(unknownSlice.scopedDraws.length, realDraws.length);
+
+    // Cutoff at 08.12.2026 hides 11.12.2026 as nextTargetDraw
+    const dec08Slice = sliceDrawsUpToCutoff(realDraws, '08.12.2026');
+    assert.equal(dec08Slice.cutoffIndex, 1);
+    assert.equal(dec08Slice.cutoffDraw?.date, '08.12.2026');
+    assert.equal(dec08Slice.nextTargetDraw?.date, '11.12.2026');
+    assert.equal(dec08Slice.scopedDraws.length, realDraws.length - 1);
+    assert.equal(dec08Slice.cutoffDrawNumber, realDraws.length - 1);
+    assert.equal(
+      dec08Slice.scopedDraws.some((d) => d.date === '11.12.2026'),
+      false
+    );
+
+    // Oldest draw (#1 · 23.03.2012)
+    const oldest = realDraws[realDraws.length - 1];
+    const oldestSlice = sliceDrawsUpToCutoff(realDraws, oldest.date);
+    assert.equal(oldestSlice.scopedDraws.length, 1);
+    assert.equal(oldestSlice.cutoffDrawNumber, 1);
+    assert.equal(oldestSlice.nextTargetDraw?.date, realDraws[realDraws.length - 2].date);
+
+    // Evaluate generated combos against hidden target 11.12.2026 ([1, 21, 22, 27, 43] + [1, 2])
+    const target = dec08Slice.nextTargetDraw!;
+    const evalCat1 = evaluateComboAgainstTarget(
+      { year: 2026, date: 'V1', mainNumbers: [1, 21, 22, 27, 43], euroNumbers: [1, 2] },
+      target
+    );
+    assert.equal(evalCat1.mainMatches, 5);
+    assert.equal(evalCat1.euroMatches, 2);
+    assert.equal(evalCat1.tier, 1);
+    assert.equal(evalCat1.pattern, '5+2');
+
+    const evalCat5 = evaluateComboAgainstTarget(
+      { year: 2026, date: 'V2', mainNumbers: [1, 21, 22, 27, 44], euroNumbers: [1, 9] },
+      target
+    );
+    assert.equal(evalCat5.tier, 5);
+    assert.equal(evalCat5.pattern, '4+1');
+
+    const evalNoWin = evaluateComboAgainstTarget(
+      { year: 2026, date: 'V3', mainNumbers: [1, 5, 6, 7, 8], euroNumbers: [1, 9] },
+      target
+    );
+    assert.equal(evalNoWin.tier, null);
+    assert.equal(evalNoWin.pattern, '1+1');
+  });
+
+  it('allows generating 11.12.2026 ([1, 21, 22, 27, 43]) when cutoff stops at 08.12.2026', () => {
+    const realDraws = loadRealDraws();
+    const dec08Slice = sliceDrawsUpToCutoff(realDraws, '08.12.2026');
+
+    const cfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: 1,
+      excludeLatest: true,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        main: [1, 21, 22, 27, null],
+      },
+      advancedRules: {
+        ...DEFAULT_ADVANCED_RULES,
+        bila5: { op: '=', val: '43' },
+      },
+    };
+
+    // With full history including 11.12.2026, [1, 21, 22, 27, 43] is blocked as an already-drawn historical combination
+    const fullHistoryRes = generateCombinationsV2(cfg, realDraws);
+    assert.equal(fullHistoryRes.impossible, true);
+
+    // With cutoff at 08.12.2026 (future hidden), [1, 21, 22, 27, 43] is generated cleanly!
+    const cutoffRes = generateCombinationsV2(cfg, dec08Slice.scopedDraws);
+    assert.equal(cutoffRes.impossible, false);
+    assert.equal(cutoffRes.combos.length, 1);
+    assert.deepEqual(cutoffRes.combos[0].mainNumbers, [1, 21, 22, 27, 43]);
+    const targetEval = evaluateComboAgainstTarget(
+      cutoffRes.combos[0],
+      dec08Slice.nextTargetDraw!
+    );
+    assert.equal(targetEval.mainMatches, 5);
+  });
+});
+
 
 
 

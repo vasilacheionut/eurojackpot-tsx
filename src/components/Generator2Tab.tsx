@@ -8,6 +8,8 @@ import {
   ChevronUp,
   Copy,
   Download,
+  Eye,
+  EyeOff,
   Lock,
   Pin,
   PinOff,
@@ -15,6 +17,7 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
+  Target,
   Unlock,
   Wand2,
   X,
@@ -23,6 +26,7 @@ import type { BacktestResult, Draw, Generator2Config } from '../types/eurojackpo
 import {
   analyzeGeneratedBatch,
   type ComboExportFormat,
+  evaluateComboAgainstTarget,
   formatCombosExportText,
   getActiveRuleEntries,
   getCombosMaxHistoricalOverlaps,
@@ -50,6 +54,9 @@ import { BacktestPanel } from './BacktestPanel';
 
 interface Generator2TabProps {
   allDraws: Draw[];
+  cutoffDraw?: Draw | null;
+  nextTargetDraw?: Draw | null;
+  totalDrawsCount?: number;
   config: Generator2Config;
   generatedCombos: Draw[];
   lockedIndices: Record<number, Draw>;
@@ -69,6 +76,9 @@ interface Generator2TabProps {
 
 export const Generator2Tab: React.FC<Generator2TabProps> = ({
   allDraws,
+  cutoffDraw = null,
+  nextTargetDraw = null,
+  totalDrawsCount,
   config,
   generatedCombos,
   lockedIndices,
@@ -87,6 +97,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [exportFormat, setExportFormat] = useState<ComboExportFormat>('detailed');
+  const [revealTarget, setRevealTarget] = useState(false);
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
@@ -100,6 +111,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   useEffect(() => {
     setBacktestResult(null);
   }, [config, allDraws]);
+
+  // Hide target comparison by default when stepping to a different cutoff target
+  useEffect(() => {
+    setRevealTarget(false);
+  }, [nextTargetDraw?.date]);
 
   const handleRunBacktest = () => {
     if (allDraws.length === 0) return;
@@ -133,6 +149,26 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     () => getCombosMaxHistoricalOverlaps(generatedCombos, allDraws),
     [generatedCombos, allDraws]
   );
+
+  const targetEvals = useMemo(() => {
+    if (!nextTargetDraw) return [];
+    return generatedCombos.map((c) => evaluateComboAgainstTarget(c, nextTargetDraw));
+  }, [generatedCombos, nextTargetDraw]);
+
+  const bestTargetEval = useMemo(() => {
+    if (targetEvals.length === 0) return null;
+    let best = targetEvals[0];
+    for (let i = 1; i < targetEvals.length; i++) {
+      const cur = targetEvals[i];
+      if (
+        cur.mainMatches * 10 + cur.euroMatches >
+        best.mainMatches * 10 + best.euroMatches
+      ) {
+        best = cur;
+      }
+    }
+    return best;
+  }, [targetEvals]);
 
   const activeChips = useMemo(
     () => getGenerator2ActiveChips(config),
@@ -745,6 +781,77 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           </div>
         )}
 
+        {nextTargetDraw && (
+          <div className="rounded-2xl bg-amber-50/85 dark:bg-amber-950/25 border border-amber-400/50 dark:border-amber-500/40 px-4 py-3 space-y-3 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 text-[13px] sm:text-sm font-bold text-amber-900 dark:text-amber-200">
+                  <Target className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <span>
+                    Extragerea următoare reală:{' '}
+                    <span className="font-mono-num">{nextTargetDraw.date}</span>
+                  </span>
+                </div>
+                <p className="text-xs text-amber-800/90 dark:text-amber-200/80 mt-0.5">
+                  Istoricul folosit este oprit la{' '}
+                  <strong className="font-mono-num">{cutoffDraw?.date}</strong> (
+                  <span className="font-mono-num">
+                    {allDraws.length}/{totalDrawsCount ?? allDraws.length}
+                  </span>
+                  ). {nextTargetDraw.date} nu blochează duplicatele.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setRevealTarget((v) => !v)}
+                className="min-h-[36px] px-3 rounded-xl border border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {revealTarget ? (
+                  <>
+                    <EyeOff className="w-4 h-4 shrink-0" />
+                    <span>Ascunde ținta</span>
+                  </>
+                ) : (
+                  <>
+                    <Eye className="w-4 h-4 shrink-0" />
+                    <span>Arată &amp; Compară</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {revealTarget && (
+              <div className="space-y-2.5 pt-2 border-t border-amber-400/30">
+                {bestTargetEval && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                    <span className="font-semibold text-amber-900 dark:text-amber-200">
+                      Cel mai bun scor din lotul generat:
+                    </span>
+                    <span
+                      className={`font-mono-num font-bold ${
+                        bestTargetEval.mainMatches === 5
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : bestTargetEval.tier !== null
+                            ? 'text-sky-700 dark:text-sky-300'
+                            : 'text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {bestTargetEval.pattern}
+                      {bestTargetEval.tier !== null
+                        ? ` · Cat. ${bestTargetEval.tier}`
+                        : ' (fără premiu)'}
+                    </span>
+                  </div>
+                )}
+                <div className="max-w-[440px]">
+                  <DrawCard draw={nextTargetDraw} />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {generatedCombos.length === 0 ? (
           <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-6 text-center space-y-2 shadow-xs">
             <p className="font-semibold text-slate-800 dark:text-slate-100">
@@ -761,10 +868,24 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             {generatedCombos.map((combo, idx) => {
               const isLocked = Boolean(lockedIndices[idx]);
               const histOverlap = perCardOverlaps[idx] ?? 0;
+              const targetEval =
+                revealTarget && nextTargetDraw ? targetEvals[idx] : null;
               return (
                 <div key={`${combo.date}-${idx}`} className="space-y-1.5">
-                  <DrawCard draw={combo} />
-                  <div className="px-1.5 flex items-center justify-between gap-1.5 text-[13px]">
+                  <DrawCard
+                    draw={combo}
+                    highlightedNumbers={
+                      revealTarget && nextTargetDraw
+                        ? nextTargetDraw.mainNumbers
+                        : undefined
+                    }
+                    highlightedEuroNumbers={
+                      revealTarget && nextTargetDraw
+                        ? nextTargetDraw.euroNumbers
+                        : undefined
+                    }
+                  />
+                  <div className="px-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[13px]">
                     <button
                       type="button"
                       onClick={() => onToggleLock(idx)}
@@ -787,19 +908,35 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       )}
                     </button>
 
-                    {allDraws.length > 0 && (
+                    {targetEval ? (
                       <span
-                        title="Cea mai mare suprapunere pe numerele principale față de o singură extragere din istoric"
-                        className={`font-mono-num text-xs font-semibold whitespace-nowrap ${
-                          histOverlap >= 4
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : histOverlap === 3
+                        title={`Potrivire față de extragerea următoare (${nextTargetDraw?.date})`}
+                        className={`font-mono-num text-xs font-bold whitespace-nowrap ${
+                          targetEval.mainMatches === 5
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : targetEval.tier !== null
                               ? 'text-sky-600 dark:text-sky-400'
-                              : 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
-                        Max istoric: {histOverlap}/5
+                        Țintă: {targetEval.pattern}
+                        {targetEval.tier !== null ? ` (Cat. ${targetEval.tier})` : ''}
                       </span>
+                    ) : (
+                      allDraws.length > 0 && (
+                        <span
+                          title="Cea mai mare suprapunere pe numerele principale față de o singură extragere din istoric"
+                          className={`font-mono-num text-xs font-semibold whitespace-nowrap ${
+                            histOverlap >= 4
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : histOverlap === 3
+                                ? 'text-sky-600 dark:text-sky-400'
+                                : 'text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          Max istoric: {histOverlap}/5
+                        </span>
+                      )
                     )}
 
                     <button

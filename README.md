@@ -6,7 +6,8 @@
 
 ## Funcționalități principale
 
-### 1. Extrageri, Mod Fix ON / OFF & Filtre Avansate
+### 1. Simulare în Timp („Istoric până la”), Extrageri, Mod Fix ON / OFF & Filtre Avansate
+- **Selector global `Istoric până la` / `Simulare în timp`**: permite alegerea oricărei extrageri din istoric (de la `#1 · 23.03.2012` până la prezent, cu pas înapoi/înainte `◀ / ▶` și buton rapid `Prezent`). Restricționează global **Extrageri**, **Matrice**, **Generator**, **Backtest**, modalele de selecție/filtre și **Despre** strict la extragerile de până la data selectată, ascunzând extragerile viitoare (de ex. oprirea la `08.12.2026` ascunde extragerea `11.12.2026`).
 - Consultarea completă a istoricului extragerilor (`draws.json`) sortat cronologic descrescător, cu panou de control **pliat implicit la pornire/reîncărcare** (afișând un rezumat pe o linie când există filtre active), grupat (**An** / **Filtre** / **Liste numere salvate**), cu buton de **pliere/extindere (`▲ / ▼`)** și **Reset** protejat prin confirmare inline (`Nu / Da, resetează`).
 - **Comutator global `Fix ON / OFF`** în antet (sincronizat și în fereastra de selecție):
   - **`Fix OFF` (Aleator)**: caută și potrivește numerele sau diferențele în orice poziție/ordine (`All / ≥5 / ≥4 / ≥3 / ≥2 / ≥1`).
@@ -21,25 +22,26 @@
   - **Liniile de distanțe (`Linia 1–3`)**: `L1`, `L2` și `L3` în mod `Măcar 1` sau `Toate`;
   - **Linia 4 · Cifre 0–9**: număr de cifre distincte (`1–10`), `Conține cifra` și limite individuale pe repetările fiecărei cifre `0–9` (`0–10` apariții, strict pe cele 5 numere principale).
 
-### 2. Generator Combinatoric Exact & Backtest
-- Pornește curat cu toate regulile libere (**`Oricare`**) și afișează în timp real rata **`Tipar istoric`** (câte extrageri din istoric respectă regulile curente).
+### 2. Generator Combinatoric Exact, Comparare Țintă & Backtest
+- Pornește curat cu toate regulile libere (**`Oricare`**) și afișează în timp real rata **`Tipar istoric`** (câte extrageri din istoricul selectat până la data activă respectă regulile curente).
 - Folosește exact aceleași ferestre **`Filtre`** și **`Liste & Selecție`** ca tab-ul **Extrageri** — permițând atât reguli singulare (`Nr.`, `Euro`, `L1–L4`, `Fix ON` pe coloane, `P/I`, `Culori`, clase `PP/PI/IP/II`, cifre `0–9`), cât și combinații multi-strat complexe.
 - **Sincronizare bidirecțională cu Extrageri**:
   - **`Preia din Extrageri`**: importă instant toate filtrele, selecțiile poziționale și regulile avansate active din **Extrageri**.
   - **`Trimite în Extrageri`**: transferă regulile curente din **Generator** direct în **Extrageri** pentru inspectarea vizuală a extragerilor istorice potrivite.
-- **Preseturi rapide** (`Echilibrat (2–3P · Culori 3–4)`, `Fără ultima + 4/4 culori`, `Pas ≥ 4 + 2–3P`), comutare inline **`L4 Exact`** direct pe cipul activ, opțiuni **`Fără ultima extragere`** și **`Diversitate maximă`**, plus excluderea automată a combinațiilor identice din întregul istoric.
+- **Preseturi rapide** (`Echilibrat (2–3P · Culori 3–4)`, `Fără ultima + 4/4 culori`, `Pas ≥ 4 + 2–3P`), comutare inline **`L4 Exact`** direct pe cipul activ, opțiuni **`Fără ultima extragere`** și **`Diversitate maximă`**, plus excluderea automată a combinațiilor identice din istoricul vizibil până la data de simulare.
+- **Comparare cu extragerea următoare reală (`Arată & Compară`)**: când istoricul este oprit la o dată din trecut, Generatorul permite dezvăluirea extragerii următoare ascunse (fără scurgere de informație la generare), evidențiază numerele principale și Euro nimerite direct pe cardurile generate și calculează categoria de câștig (`Cat. 1–12`).
 - Solver combinatoric strict prin backtracking (nu relaxează constrângerile; raportează clar combinațiile matematic imposibile), indicator **`Max istoric: X/5`** pe fiecare variantă generată, blocare/regenerare individuală (**Păstrează** / **Regenerează**), acoperire lot (`X/50` nr. · `Y/12` Euro) și copiere / export `.txt` în format **`Detaliat`** sau **`Doar nr.`** (gata de bilet).
-- **Backtest pe Istoric (Simulare Premii)**: simulare walk-forward fără acces la extragerile viitoare (pe ultimele `50`, `100`, `250` extrageri sau tot istoricul; se resetează automat la modificarea regulilor), cu distribuție completă pe toate cele **12 categorii oficiale Eurojackpot (`Cat. 1–12`)** și cele mai bune potriviri simulate.
+- **Backtest pe Istoric (Simulare Premii)**: simulare walk-forward fără acces la extragerile viitoare (pe ultimele `50`, `100`, `250` extrageri sau tot istoricul vizibil; se resetează automat la modificarea regulilor sau a datei limită), cu distribuție completă pe toate cele **12 categorii oficiale Eurojackpot (`Cat. 1–12`)** și cele mai bune potriviri simulate.
 
 ### 3. Matrice 50 Numere, Euro (1–12) & Cifre 0–9
-- Hartă completă `1–50`, `Euro 1–12` și **Matrice Cifre 0–9 (Linia 4)** pe setul filtrat curent, cu frecvența aparițiilor (`×`), absența curentă (`-N` extrageri de la ultima apariție) și evidențiere **Top 10 Fierbinți** / **Top 10 Absente**.
+- Hartă completă `1–50`, `Euro 1–12` și **Matrice Cifre 0–9 (Linia 4)** pe setul filtrat curent (până la data selectată în `Istoric până la`), cu frecvența aparițiilor (`×`), absența curentă (`-N` extrageri de la ultima apariție) și evidențiere **Top 10 Fierbinți** / **Top 10 Absente**.
 - Două moduri de interacțiune:
   - **Filtrează**: deschide istoricul filtrat pentru numărul principal, numărul Euro sau cifra selectată;
   - **Pt. Generator**: selecție multiplă și trimitere directă în **Generator** (inclusiv cifre obligatorii/excluse din `Linia 4`).
 - Distribuție empirică pentru acoperirea culorilor (`1/4`–`4/4`), cifrele distincte și prezența pe `Linia 1–3`.
 
 ### 4. Despre & Explicație Interactivă a Metodei
-- Ghid pas cu pas sincronizat în timp real cu ultima extragere sau cu exemplul clasic (`12.12.2025`), explicând antetul cardului, paritatea 2D (`PP`, `PI`, `IP`, `II`), straturile de distanțe (`L1`, `L2`, `L3`), spectrul cifrelor (`Linia 4`) și fluxul complet de lucru între tab-uri.
+- Ghid pas cu pas sincronizat în timp real cu ultima extragere vizibilă până la data aleasă (sau cu exemplul clasic `12.12.2025`), explicând antetul cardului, paritatea 2D (`PP`, `PI`, `IP`, `II`), straturile de distanțe (`L1`, `L2`, `L3`), spectrul cifrelor (`Linia 4`), simularea în timp și fluxul complet de lucru între tab-uri.
 
 ### 5. JSON & Administrare Bază de Date
 - Adăugare manuală a unei extrageri noi cu previzualizare instant a cardului și inserare cronologică automată.
