@@ -19,6 +19,7 @@ import {
   analyzeNumber,
   areAdvancedRulesEqual,
   areNumberListsEqual,
+  convertFiltersForFixMode,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_HEADER_QUICK_FILTERS,
   DEFAULT_POSITIONAL_FILTERS,
@@ -52,6 +53,7 @@ import {
   parsePoolNumbers,
   shouldAutoEnableLine4Exact,
   summarizeAdvancedRules,
+  updateClickedPositionalSlot,
   validateDrawsPayload,
 } from '../src/utils/eurojackpotMath.ts';
 
@@ -1327,6 +1329,112 @@ describe('Generator Solver (Extrageri-based singular & combined rules)', () => {
         assert.equal(m.digitCounts[d], 0);
       }
     }
+  });
+
+  it('converts active filters bidirectionally between Fix ON and Fix OFF across Main, Euro, L1, L2, L3, and L4', () => {
+    const drawPanou1: Draw = {
+      year: 2026,
+      date: '11.12.2026',
+      mainNumbers: [1, 21, 22, 27, 43],
+      euroNumbers: [1, 2],
+    };
+    const drawPanou2: Draw = {
+      year: 2025,
+      date: '05.08.2025',
+      mainNumbers: [1, 18, 21, 22, 34],
+      euroNumbers: [1, 6],
+    };
+
+    // 1. Fix ON -> Fix OFF converts positional slots (including duplicates on L1/L3 and L2 20,1,5,16) into unordered lists
+    const fixOnState = {
+      searchNumber: '',
+      searchMatchMode: 'all' as const,
+      searchEuro: '',
+      euroMatchMode: 'all' as const,
+      searchLine1: '',
+      line1MatchMode: 'all' as const,
+      searchEuroLine1: '',
+      euroLine1MatchMode: 'all' as const,
+      searchLine2: '',
+      line2MatchMode: 'all' as const,
+      searchEuroLine2: '',
+      searchLine3: '',
+      line3MatchMode: 'all' as const,
+      searchLine4: '1, 2, 3, 4, 7',
+      line4MatchMode: 'all' as const,
+      line4Exact: true,
+      posFilters: {
+        main: [1, 21, 22, null, null],
+        euro: [1, 2],
+        line1: [1, 1, 0, 5, 1],
+        euroLine1: [1, 2],
+        line2: [20, 1, 5, 16],
+        euroLine2: [1],
+        line3: [1, 1, 0, 3],
+      },
+    };
+
+    const toOff = convertFiltersForFixMode(fixOnState, false);
+    assert.equal(toOff.state.searchNumber, '1, 21, 22');
+    assert.equal(toOff.state.searchMatchMode, 'all');
+    assert.equal(toOff.state.searchEuro, '1, 2');
+    assert.equal(toOff.state.searchLine1, '0, 1, 5');
+    assert.equal(toOff.state.searchEuroLine1, '1, 2');
+    assert.equal(toOff.state.searchLine2, '1, 5, 16, 20');
+    assert.equal(toOff.state.line2MatchMode, 'min4');
+    assert.equal(toOff.state.searchEuroLine2, '1');
+    assert.equal(toOff.state.searchLine3, '0, 1, 3');
+    assert.equal(toOff.state.line4Exact, false);
+    assert.equal(hasActivePositionalFilters(toOff.state.posFilters), false);
+    assert.equal(matchesSearchNumbers(drawPanou2, parsePoolNumbers(toOff.state.searchNumber), toOff.state.searchMatchMode), true);
+
+    // Toggling back Fix OFF -> Fix ON restores exact positional columns including duplicate L1 & L3 slots
+    const backToOn = convertFiltersForFixMode(toOff.state, true, toOff.rememberedPosSlots, drawPanou1);
+    assert.deepEqual(backToOn.state.posFilters.main, [1, 21, 22, null, null]);
+    assert.deepEqual(backToOn.state.posFilters.line1, [1, 1, 0, 5, 1]);
+    assert.deepEqual(backToOn.state.posFilters.line2, [20, 1, 5, 16]);
+    assert.deepEqual(backToOn.state.posFilters.line3, [1, 1, 0, 3]);
+    assert.equal(backToOn.state.searchNumber, '');
+    assert.equal(backToOn.state.searchLine2, '');
+    assert.equal(backToOn.state.line4Exact, true);
+    assert.equal(matchesPositionalFilters(drawPanou2, backToOn.state.posFilters), false);
+
+    // 2. Selecting 1, 21, 22 in Fix OFF on Panou 2 (slots 0, 2, 3) then switching to Fix ON preserves columns 1 · _ · 21 · 22 · _
+    let panou2Mem: Array<number | null> = [null, null, null, null, null];
+    panou2Mem = updateClickedPositionalSlot(panou2Mem, 0, 1, true, [1]);
+    panou2Mem = updateClickedPositionalSlot(panou2Mem, 2, 21, true, [1, 21]);
+    panou2Mem = updateClickedPositionalSlot(panou2Mem, 3, 22, true, [1, 21, 22]);
+    const panou2OffState = {
+      ...toOff.state,
+      searchNumber: '1, 21, 22',
+      searchEuro: '',
+      searchLine1: '',
+      searchEuroLine1: '',
+      searchLine2: '',
+      searchEuroLine2: '',
+      searchLine3: '',
+      searchLine4: '',
+      line4Exact: false,
+      posFilters: DEFAULT_POSITIONAL_FILTERS,
+    };
+    const panou2ToOn = convertFiltersForFixMode(
+      panou2OffState,
+      true,
+      { ...DEFAULT_POSITIONAL_FILTERS, main: panou2Mem },
+      drawPanou1
+    );
+    assert.deepEqual(panou2ToOn.state.posFilters.main, [1, null, 21, 22, null]);
+    assert.equal(matchesPositionalFilters(drawPanou2, panou2ToOn.state.posFilters), true);
+    assert.equal(matchesPositionalFilters(drawPanou1, panou2ToOn.state.posFilters), false);
+
+    // 3. Large unordered pools (> maxSlots, e.g. 6 numbers) are preserved cleanly without truncation
+    const largePoolOff = {
+      ...panou2OffState,
+      searchNumber: '1, 5, 12, 21, 22, 27',
+    };
+    const largePoolToOn = convertFiltersForFixMode(largePoolOff, true);
+    assert.equal(largePoolToOn.state.searchNumber, '1, 5, 12, 21, 22, 27');
+    assert.deepEqual(largePoolToOn.state.posFilters.main, [null, null, null, null, null]);
   });
 });
 

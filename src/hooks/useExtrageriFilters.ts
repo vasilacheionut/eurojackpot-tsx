@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AdvancedFilterRules,
   Draw,
@@ -10,9 +10,11 @@ import {
   adjustLine2MainModeForCount,
   adjustLine4ModeForCount,
   adjustMainModeForCount,
+  convertFiltersForFixMode,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_HEADER_QUICK_FILTERS,
   DEFAULT_POSITIONAL_FILTERS,
+  hasActivePositionalFilters,
   matchesAdvancedRules,
   matchesEuroLine1Diffs,
   matchesEuroLine2Diffs,
@@ -34,9 +36,17 @@ import {
   parseLine2EuroDiffs,
   parseLine2MainDiffs,
   parsePoolNumbers,
+  prunePositionalMemory,
+  updateClickedPositionalSlot,
   type EuroSearchMatchMode,
   type SearchMatchMode,
 } from '../utils/eurojackpotMath';
+
+export interface ClickedSlotHint {
+  index: number;
+  value: number;
+  added: boolean;
+}
 
 const STORAGE_KEY_FILTERS = 'ej_filters_state_v14';
 
@@ -171,6 +181,9 @@ export function useExtrageriFilters(allDraws: Draw[]) {
   const [advancedRules, setAdvancedRules] = useState<AdvancedFilterRules>(
     initial.advancedRules
   );
+  const rememberedPosRef = useRef<PositionalFilters>(
+    normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS)
+  );
 
   useEffect(() => {
     try {
@@ -225,45 +238,95 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     advancedRules,
   ]);
 
-  const handleNumberChange = useCallback((nextVal: string) => {
-    setSearchNumber(nextVal);
-    const count = parsePoolNumbers(nextVal).length;
-    setSearchMatchMode((prev) => adjustMainModeForCount(count, prev));
-  }, []);
+  const updateFieldMemory = (
+    field: keyof PositionalFilters,
+    nextValues: number[],
+    slotHint?: ClickedSlotHint
+  ) => {
+    const cur = rememberedPosRef.current[field];
+    const nextSlots = slotHint
+      ? updateClickedPositionalSlot(
+          cur,
+          slotHint.index,
+          slotHint.value,
+          slotHint.added,
+          nextValues
+        )
+      : cur.map((v) => (v !== null && nextValues.includes(v) ? v : null));
+    rememberedPosRef.current = {
+      ...rememberedPosRef.current,
+      [field]: nextSlots,
+    };
+  };
 
-  const handleEuroChange = useCallback((nextVal: string) => {
-    setSearchEuro(nextVal);
-    const count = parseEuroNumbers(nextVal).length;
-    setEuroMatchMode((prev) => adjustEuroModeForCount(count, prev));
-  }, []);
+  const handleNumberChange = useCallback(
+    (nextVal: string, slotHint?: ClickedSlotHint) => {
+      setSearchNumber(nextVal);
+      const parsed = parsePoolNumbers(nextVal);
+      setSearchMatchMode((prev) => adjustMainModeForCount(parsed.length, prev));
+      updateFieldMemory('main', parsed, slotHint);
+    },
+    []
+  );
 
-  const handleLine1Change = useCallback((nextVal: string) => {
-    setSearchLine1(nextVal);
-    const count = parseDigitDiffs(nextVal).length;
-    setLine1MatchMode((prev) => adjustMainModeForCount(count, prev));
-  }, []);
+  const handleEuroChange = useCallback(
+    (nextVal: string, slotHint?: ClickedSlotHint) => {
+      setSearchEuro(nextVal);
+      const parsed = parseEuroNumbers(nextVal);
+      setEuroMatchMode((prev) => adjustEuroModeForCount(parsed.length, prev));
+      updateFieldMemory('euro', parsed, slotHint);
+    },
+    []
+  );
 
-  const handleEuroLine1Change = useCallback((nextVal: string) => {
-    setSearchEuroLine1(nextVal);
-    const count = parseDigitDiffs(nextVal).length;
-    setEuroLine1MatchMode((prev) => adjustEuroModeForCount(count, prev));
-  }, []);
+  const handleLine1Change = useCallback(
+    (nextVal: string, slotHint?: ClickedSlotHint) => {
+      setSearchLine1(nextVal);
+      const parsed = parseDigitDiffs(nextVal);
+      setLine1MatchMode((prev) => adjustMainModeForCount(parsed.length, prev));
+      updateFieldMemory('line1', parsed, slotHint);
+    },
+    []
+  );
 
-  const handleLine2Change = useCallback((nextVal: string) => {
-    setSearchLine2(nextVal);
-    const count = parseLine2MainDiffs(nextVal).length;
-    setLine2MatchMode((prev) => adjustLine2MainModeForCount(count, prev));
-  }, []);
+  const handleEuroLine1Change = useCallback(
+    (nextVal: string, slotHint?: ClickedSlotHint) => {
+      setSearchEuroLine1(nextVal);
+      const parsed = parseDigitDiffs(nextVal);
+      setEuroLine1MatchMode((prev) => adjustEuroModeForCount(parsed.length, prev));
+      updateFieldMemory('euroLine1', parsed, slotHint);
+    },
+    []
+  );
 
-  const handleEuroLine2Change = useCallback((nextVal: string) => {
-    setSearchEuroLine2(nextVal);
-  }, []);
+  const handleLine2Change = useCallback(
+    (nextVal: string, slotHint?: ClickedSlotHint) => {
+      setSearchLine2(nextVal);
+      const parsed = parseLine2MainDiffs(nextVal);
+      setLine2MatchMode((prev) => adjustLine2MainModeForCount(parsed.length, prev));
+      updateFieldMemory('line2', parsed, slotHint);
+    },
+    []
+  );
 
-  const handleLine3Change = useCallback((nextVal: string) => {
-    setSearchLine3(nextVal);
-    const count = parseDigitDiffs(nextVal).length;
-    setLine3MatchMode((prev) => adjustLine2MainModeForCount(count, prev));
-  }, []);
+  const handleEuroLine2Change = useCallback(
+    (nextVal: string, slotHint?: ClickedSlotHint) => {
+      setSearchEuroLine2(nextVal);
+      const parsed = parseLine2EuroDiffs(nextVal);
+      updateFieldMemory('euroLine2', parsed, slotHint);
+    },
+    []
+  );
+
+  const handleLine3Change = useCallback(
+    (nextVal: string, slotHint?: ClickedSlotHint) => {
+      setSearchLine3(nextVal);
+      const parsed = parseDigitDiffs(nextVal);
+      setLine3MatchMode((prev) => adjustLine2MainModeForCount(parsed.length, prev));
+      updateFieldMemory('line3', parsed, slotHint);
+    },
+    []
+  );
 
   const handleLine4Change = useCallback((nextVal: string) => {
     setSearchLine4(nextVal);
@@ -278,19 +341,29 @@ export function useExtrageriFilters(allDraws: Draw[]) {
         const arr = [...prev[field]];
         if (index < 0 || index >= arr.length) return prev;
         arr[index] = arr[index] === value ? null : value;
-        return normalizePositionalFilters({ ...prev, [field]: arr });
+        const nextPos = normalizePositionalFilters({ ...prev, [field]: arr });
+        rememberedPosRef.current = {
+          ...rememberedPosRef.current,
+          [field]: nextPos[field],
+        };
+        return nextPos;
       });
     },
     []
   );
 
   const clearPositionalField = useCallback((field: keyof PositionalFilters) => {
-    setPosFilters((prev) =>
-      normalizePositionalFilters({
+    setPosFilters((prev) => {
+      const nextPos = normalizePositionalFilters({
         ...prev,
         [field]: Array(prev[field].length).fill(null),
-      })
-    );
+      });
+      rememberedPosRef.current = {
+        ...rememberedPosRef.current,
+        [field]: nextPos[field],
+      };
+      return nextPos;
+    });
   }, []);
 
   const handleApplyNumbersSelection = useCallback(
@@ -331,7 +404,29 @@ export function useExtrageriFilters(allDraws: Draw[]) {
       setLine4MatchMode(nextLine4MatchMode);
       setHeaderFilters(normalizeHeaderQuickFilters(nextHeaderFilters));
       if (nextPosFilters !== undefined) {
-        setPosFilters(normalizePositionalFilters(nextPosFilters));
+        const normPos = normalizePositionalFilters(nextPosFilters);
+        setPosFilters(normPos);
+        rememberedPosRef.current = hasActivePositionalFilters(normPos)
+          ? normPos
+          : prunePositionalMemory(rememberedPosRef.current, {
+              searchNumber: nextNumber,
+              searchEuro: nextEuro,
+              searchLine1: nextLine1,
+              searchEuroLine1: nextEuroLine1,
+              searchLine2: nextLine2,
+              searchEuroLine2: nextEuroLine2,
+              searchLine3: nextLine3,
+            });
+      } else {
+        rememberedPosRef.current = prunePositionalMemory(rememberedPosRef.current, {
+          searchNumber: nextNumber,
+          searchEuro: nextEuro,
+          searchLine1: nextLine1,
+          searchEuroLine1: nextEuroLine1,
+          searchLine2: nextLine2,
+          searchEuroLine2: nextEuroLine2,
+          searchLine3: nextLine3,
+        });
       }
       if (nextLine4Exact !== undefined) {
         setLine4Exact(Boolean(nextLine4Exact) && parseDigitDiffs(nextLine4).length >= 2);
@@ -340,6 +435,70 @@ export function useExtrageriFilters(allDraws: Draw[]) {
       }
     },
     []
+  );
+
+  const applyFixModeTransition = useCallback(
+    (nextFixMode: boolean, referenceDraw?: Draw | null) => {
+      const converted = convertFiltersForFixMode(
+        {
+          searchNumber,
+          searchMatchMode,
+          searchEuro,
+          euroMatchMode,
+          searchLine1,
+          line1MatchMode,
+          searchEuroLine1,
+          euroLine1MatchMode,
+          searchLine2,
+          line2MatchMode,
+          searchEuroLine2,
+          searchLine3,
+          line3MatchMode,
+          searchLine4,
+          line4MatchMode,
+          line4Exact,
+          posFilters,
+        },
+        nextFixMode,
+        rememberedPosRef.current,
+        referenceDraw
+      );
+      rememberedPosRef.current = converted.rememberedPosSlots;
+      setSearchNumber(converted.state.searchNumber);
+      setSearchMatchMode(converted.state.searchMatchMode);
+      setSearchEuro(converted.state.searchEuro);
+      setEuroMatchMode(converted.state.euroMatchMode);
+      setSearchLine1(converted.state.searchLine1);
+      setLine1MatchMode(converted.state.line1MatchMode);
+      setSearchEuroLine1(converted.state.searchEuroLine1);
+      setEuroLine1MatchMode(converted.state.euroLine1MatchMode);
+      setSearchLine2(converted.state.searchLine2);
+      setLine2MatchMode(converted.state.line2MatchMode);
+      setSearchEuroLine2(converted.state.searchEuroLine2);
+      setSearchLine3(converted.state.searchLine3);
+      setLine3MatchMode(converted.state.line3MatchMode);
+      setLine4Exact(converted.state.line4Exact);
+      setPosFilters(converted.state.posFilters);
+    },
+    [
+      searchNumber,
+      searchMatchMode,
+      searchEuro,
+      euroMatchMode,
+      searchLine1,
+      line1MatchMode,
+      searchEuroLine1,
+      euroLine1MatchMode,
+      searchLine2,
+      line2MatchMode,
+      searchEuroLine2,
+      searchLine3,
+      line3MatchMode,
+      searchLine4,
+      line4MatchMode,
+      line4Exact,
+      posFilters,
+    ]
   );
 
   const handleResetFilters = useCallback(() => {
@@ -361,6 +520,7 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     setLine4MatchMode('all');
     setLine4Exact(false);
     setPosFilters(normalizePositionalFilters(null));
+    rememberedPosRef.current = normalizePositionalFilters(null);
     setHeaderFilters(DEFAULT_HEADER_QUICK_FILTERS);
     setAdvancedRules(DEFAULT_ADVANCED_RULES);
     try {
@@ -459,6 +619,7 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     handleLine4Change,
     togglePositionalSlot,
     clearPositionalField,
+    applyFixModeTransition,
     handleApplyNumbersSelection,
     handleResetFilters,
   };

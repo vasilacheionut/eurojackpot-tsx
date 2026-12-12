@@ -36,6 +36,7 @@ import {
   type SearchMatchMode,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
+import type { ClickedSlotHint } from '../hooks/useExtrageriFilters';
 
 interface ExtrageriTabProps {
   allDraws: Draw[];
@@ -65,13 +66,13 @@ interface ExtrageriTabProps {
   savedNumberPresets: SavedNumberListPreset[];
   isLoading: boolean;
   onYearChange: (year: string) => void;
-  onNumberChange: (numStr: string) => void;
-  onEuroChange: (euroStr: string) => void;
-  onLine1Change: (l1Str: string) => void;
-  onEuroLine1Change: (euroL1Str: string) => void;
-  onLine2Change: (l2Str: string) => void;
-  onEuroLine2Change: (euroL2Str: string) => void;
-  onLine3Change: (l3Str: string) => void;
+  onNumberChange: (numStr: string, slotHint?: ClickedSlotHint) => void;
+  onEuroChange: (euroStr: string, slotHint?: ClickedSlotHint) => void;
+  onLine1Change: (l1Str: string, slotHint?: ClickedSlotHint) => void;
+  onEuroLine1Change: (euroL1Str: string, slotHint?: ClickedSlotHint) => void;
+  onLine2Change: (l2Str: string, slotHint?: ClickedSlotHint) => void;
+  onEuroLine2Change: (euroL2Str: string, slotHint?: ClickedSlotHint) => void;
+  onLine3Change: (l3Str: string, slotHint?: ClickedSlotHint) => void;
   onLine4Change: (l4Str: string) => void;
   onLine4ExactChange: (exact: boolean) => void;
   onToggleFixSlot: (
@@ -205,10 +206,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         onToggleFixSlot('main', idx, num);
         return;
       }
-      const next = searchedNums.includes(num)
+      const alreadySelected = searchedNums.includes(num);
+      const next = alreadySelected
         ? searchedNums.filter((n) => n !== num)
         : [...searchedNums, num].sort((a, b) => a - b);
-      onNumberChange(next.join(', '));
+      onNumberChange(next.join(', '), { index: idx, value: num, added: !alreadySelected });
     },
     [fixMode, searchedNums, onNumberChange, onToggleFixSlot]
   );
@@ -219,10 +221,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         onToggleFixSlot('euro', idx, num);
         return;
       }
-      const next = searchedEuros.includes(num)
+      const alreadySelected = searchedEuros.includes(num);
+      const next = alreadySelected
         ? searchedEuros.filter((n) => n !== num)
         : [...searchedEuros, num].sort((a, b) => a - b);
-      onEuroChange(next.join(', '));
+      onEuroChange(next.join(', '), { index: idx, value: num, added: !alreadySelected });
     },
     [fixMode, searchedEuros, onEuroChange, onToggleFixSlot]
   );
@@ -233,10 +236,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         onToggleFixSlot('line1', idx, diff);
         return;
       }
-      const next = searchedLine1.includes(diff)
+      const alreadySelected = searchedLine1.includes(diff);
+      const next = alreadySelected
         ? searchedLine1.filter((d) => d !== diff)
         : [...searchedLine1, diff].sort((a, b) => a - b);
-      onLine1Change(next.join(', '));
+      onLine1Change(next.join(', '), { index: idx, value: diff, added: !alreadySelected });
     },
     [fixMode, searchedLine1, onLine1Change, onToggleFixSlot]
   );
@@ -247,10 +251,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         onToggleFixSlot('euroLine1', idx, diff);
         return;
       }
-      const next = searchedEuroLine1.includes(diff)
+      const alreadySelected = searchedEuroLine1.includes(diff);
+      const next = alreadySelected
         ? searchedEuroLine1.filter((d) => d !== diff)
         : [...searchedEuroLine1, diff].sort((a, b) => a - b);
-      onEuroLine1Change(next.join(', '));
+      onEuroLine1Change(next.join(', '), { index: idx, value: diff, added: !alreadySelected });
     },
     [fixMode, searchedEuroLine1, onEuroLine1Change, onToggleFixSlot]
   );
@@ -261,10 +266,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         onToggleFixSlot('line2', idx, diff);
         return;
       }
-      const next = searchedLine2.includes(diff)
+      const alreadySelected = searchedLine2.includes(diff);
+      const next = alreadySelected
         ? searchedLine2.filter((d) => d !== diff)
         : [...searchedLine2, diff].sort((a, b) => a - b);
-      onLine2Change(next.join(', '));
+      onLine2Change(next.join(', '), { index: idx, value: diff, added: !alreadySelected });
     },
     [fixMode, searchedLine2, onLine2Change, onToggleFixSlot]
   );
@@ -275,10 +281,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         onToggleFixSlot('euroLine2', 0, diff);
         return;
       }
-      const next = searchedEuroLine2.includes(diff)
+      const alreadySelected = searchedEuroLine2.includes(diff);
+      const next = alreadySelected
         ? searchedEuroLine2.filter((d) => d !== diff)
         : [...searchedEuroLine2, diff].sort((a, b) => a - b);
-      onEuroLine2Change(next.join(', '));
+      onEuroLine2Change(next.join(', '), { index: 0, value: diff, added: !alreadySelected });
     },
     [fixMode, searchedEuroLine2, onEuroLine2Change, onToggleFixSlot]
   );
@@ -289,10 +296,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         onToggleFixSlot('line3', idx, diff);
         return;
       }
-      const next = searchedLine3.includes(diff)
+      const alreadySelected = searchedLine3.includes(diff);
+      const next = alreadySelected
         ? searchedLine3.filter((d) => d !== diff)
         : [...searchedLine3, diff].sort((a, b) => a - b);
-      onLine3Change(next.join(', '));
+      onLine3Change(next.join(', '), { index: idx, value: diff, added: !alreadySelected });
     },
     [fixMode, searchedLine3, onLine3Change, onToggleFixSlot]
   );

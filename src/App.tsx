@@ -169,6 +169,7 @@ export default function App() {
     handleLine4Change,
     togglePositionalSlot,
     clearPositionalField,
+    applyFixModeTransition,
     handleApplyNumbersSelection,
     handleResetFilters,
   } = useExtrageriFilters(allDraws);
@@ -275,12 +276,10 @@ export default function App() {
   }, [fixMode]);
 
   const handleToggleFixMode = useCallback(() => {
-    setFixMode((prev) => {
-      const next = !prev;
-      setLine4Exact(next && parseDigitDiffs(searchLine4).length >= 2);
-      return next;
-    });
-  }, [searchLine4, setLine4Exact]);
+    const next = !fixMode;
+    setFixMode(next);
+    applyFixModeTransition(next, filteredDraws[0] ?? allDraws[0] ?? null);
+  }, [fixMode, applyFixModeTransition, filteredDraws, allDraws]);
 
   // Persist generator config
   useEffect(() => {

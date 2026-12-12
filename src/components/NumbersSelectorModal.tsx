@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookmarkPlus,
   Check,
@@ -26,6 +26,7 @@ import {
   adjustMainModeForCount,
   analyzeNumber,
   areNumberListsEqual,
+  convertFiltersForFixMode,
   DEFAULT_HEADER_QUICK_FILTERS,
   DEFAULT_POSITIONAL_FILTERS,
   formatEuroSearchMatchModeLabel,
@@ -206,8 +207,16 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   const [editingPresetName, setEditingPresetName] = useState('');
   const [presetFeedback, setPresetFeedback] = useState('');
 
+  const prevIsOpenRef = useRef(false);
+  const draftRememberedPosRef = useRef<PositionalFilters>(
+    normalizePositionalFilters(initialPosFilters)
+  );
+
   useEffect(() => {
-    if (isOpen) {
+    const justOpened = isOpen && !prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
+    if (justOpened) {
+      const normInitPos = normalizePositionalFilters(initialPosFilters);
       setDraftNumber(initialSearchNumber);
       setDraftMatchMode(initialSearchMatchMode);
       setDraftEuro(initialSearchEuro);
@@ -224,7 +233,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       setDraftLine4(initialSearchLine4);
       setDraftLine4MatchMode(initialLine4MatchMode);
       setDraftLine4Exact(Boolean(initialLine4Exact));
-      setDraftPosFilters(normalizePositionalFilters(initialPosFilters));
+      setDraftPosFilters(normInitPos);
+      draftRememberedPosRef.current = normInitPos;
       setActivePosTarget(null);
       setDraftHeaderFilters(normalizeHeaderQuickFilters(initialHeaderFilters));
       setShowSavedLists(savedNumberPresets.length > 0);
@@ -284,8 +294,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   const draftLine3Diffs = useMemo(() => parseDigitDiffs(draftLine3), [draftLine3]);
   const draftLine4Digits = useMemo(() => parseDigitDiffs(draftLine4), [draftLine4]);
 
-  const liveMatchCount = useMemo(() => {
-    if (!isOpen) return 0;
+  const liveMatchedDraws = useMemo(() => {
+    if (!isOpen) return [];
     return baseScopeDraws.filter(
       (draw) =>
         matchesSearchNumbers(draw, draftNums, draftMatchMode) &&
@@ -303,7 +313,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         ) &&
         matchesPositionalFilters(draw, draftPosFilters) &&
         matchesHeaderQuickFilters(draw, draftHeaderFilters)
-    ).length;
+    );
   }, [
     isOpen,
     baseScopeDraws,
@@ -326,6 +336,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftPosFilters,
     draftHeaderFilters,
   ]);
+  const liveMatchCount = liveMatchedDraws.length;
 
   const latestMetrics = useMemo(
     () => (allDraws[0] ? getDrawMetrics(allDraws[0]) : null),
@@ -454,20 +465,35 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
   const assignPosValue = (field: keyof PositionalFilters, val: number) => {
     const arr = [...draftPosFilters[field]];
+    if (field === 'main' || field === 'euro') {
+      const existingIdx = arr.indexOf(val);
+      if (existingIdx !== -1 && (activePosTarget?.field !== field || activePosTarget.idx !== existingIdx)) {
+        arr[existingIdx] = null;
+        const normPos = normalizePositionalFilters({ ...draftPosFilters, [field]: arr });
+        setDraftPosFilters(normPos);
+        draftRememberedPosRef.current = normPos;
+        setActivePosTarget({ field, idx: existingIdx });
+        return;
+      }
+    }
     let targetIdx =
       activePosTarget?.field === field ? activePosTarget.idx : arr.indexOf(null);
     if (targetIdx === -1) {
       const existingIdx = arr.lastIndexOf(val);
       if (existingIdx !== -1) {
         arr[existingIdx] = null;
-        setDraftPosFilters((prev) => normalizePositionalFilters({ ...prev, [field]: arr }));
+        const normPos = normalizePositionalFilters({ ...draftPosFilters, [field]: arr });
+        setDraftPosFilters(normPos);
+        draftRememberedPosRef.current = normPos;
         setActivePosTarget({ field, idx: existingIdx });
         return;
       }
       targetIdx = arr.length - 1;
     }
     arr[targetIdx] = arr[targetIdx] === val ? null : val;
-    setDraftPosFilters((prev) => normalizePositionalFilters({ ...prev, [field]: arr }));
+    const normPos = normalizePositionalFilters({ ...draftPosFilters, [field]: arr });
+    setDraftPosFilters(normPos);
+    draftRememberedPosRef.current = normPos;
     const nextNull = arr.indexOf(null);
     setActivePosTarget(nextNull !== -1 ? { field, idx: nextNull } : null);
   };
@@ -888,11 +914,47 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               onClick={() => {
                 const nextFix = !fixMode;
                 onToggleFixMode();
-                if (draftLine4Digits.length >= 2) {
-                  setDraftLine4Exact(nextFix);
-                } else {
-                  setDraftLine4Exact(false);
-                }
+                const converted = convertFiltersForFixMode(
+                  {
+                    searchNumber: draftNumber,
+                    searchMatchMode: draftMatchMode,
+                    searchEuro: draftEuro,
+                    euroMatchMode: draftEuroMatchMode,
+                    searchLine1: draftLine1,
+                    line1MatchMode: draftLine1MatchMode,
+                    searchEuroLine1: draftEuroLine1,
+                    euroLine1MatchMode: draftEuroLine1MatchMode,
+                    searchLine2: draftLine2,
+                    line2MatchMode: draftLine2MatchMode,
+                    searchEuroLine2: draftEuroLine2,
+                    searchLine3: draftLine3,
+                    line3MatchMode: draftLine3MatchMode,
+                    searchLine4: draftLine4,
+                    line4MatchMode: draftLine4MatchMode,
+                    line4Exact: draftLine4Exact,
+                    posFilters: draftPosFilters,
+                  },
+                  nextFix,
+                  draftRememberedPosRef.current,
+                  liveMatchedDraws[0] ?? allDraws[0] ?? null
+                );
+                draftRememberedPosRef.current = converted.rememberedPosSlots;
+                setDraftNumber(converted.state.searchNumber);
+                setDraftMatchMode(converted.state.searchMatchMode);
+                setDraftEuro(converted.state.searchEuro);
+                setDraftEuroMatchMode(converted.state.euroMatchMode);
+                setDraftLine1(converted.state.searchLine1);
+                setDraftLine1MatchMode(converted.state.line1MatchMode);
+                setDraftEuroLine1(converted.state.searchEuroLine1);
+                setDraftEuroLine1MatchMode(converted.state.euroLine1MatchMode);
+                setDraftLine2(converted.state.searchLine2);
+                setDraftLine2MatchMode(converted.state.line2MatchMode);
+                setDraftEuroLine2(converted.state.searchEuroLine2);
+                setDraftLine3(converted.state.searchLine3);
+                setDraftLine3MatchMode(converted.state.line3MatchMode);
+                setDraftLine4Exact(converted.state.line4Exact);
+                setDraftPosFilters(converted.state.posFilters);
+                setActivePosTarget(null);
               }}
               aria-pressed={fixMode}
               title={

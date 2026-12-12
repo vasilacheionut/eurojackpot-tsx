@@ -1296,3 +1296,299 @@ export function shouldAutoEnableLine4Exact(
   );
 }
 
+export interface FixModeConvertibleState {
+  searchNumber: string;
+  searchMatchMode: SearchMatchMode;
+  searchEuro: string;
+  euroMatchMode: EuroSearchMatchMode;
+  searchLine1: string;
+  line1MatchMode: SearchMatchMode;
+  searchEuroLine1: string;
+  euroLine1MatchMode: EuroSearchMatchMode;
+  searchLine2: string;
+  line2MatchMode: SearchMatchMode;
+  searchEuroLine2: string;
+  searchLine3: string;
+  line3MatchMode: SearchMatchMode;
+  searchLine4: string;
+  line4MatchMode: SearchMatchMode;
+  line4Exact: boolean;
+  posFilters: PositionalFilters;
+}
+
+function pruneSlotArray(
+  slots: Array<number | null>,
+  validValues: number[]
+): Array<number | null> {
+  const validSet = new Set(validValues);
+  return slots.map((v) => (v !== null && validSet.has(v) ? v : null));
+}
+
+export function prunePositionalMemory(
+  remembered: PositionalFilters,
+  state: Pick<
+    FixModeConvertibleState,
+    | 'searchNumber'
+    | 'searchEuro'
+    | 'searchLine1'
+    | 'searchEuroLine1'
+    | 'searchLine2'
+    | 'searchEuroLine2'
+    | 'searchLine3'
+  >
+): PositionalFilters {
+  const norm = normalizePositionalFilters(remembered);
+  return {
+    main: pruneSlotArray(norm.main, parsePoolNumbers(state.searchNumber)),
+    euro: pruneSlotArray(norm.euro, parseEuroNumbers(state.searchEuro)),
+    line1: pruneSlotArray(norm.line1, parseDigitDiffs(state.searchLine1)),
+    euroLine1: pruneSlotArray(norm.euroLine1, parseDigitDiffs(state.searchEuroLine1)),
+    line2: pruneSlotArray(norm.line2, parseLine2MainDiffs(state.searchLine2)),
+    euroLine2: pruneSlotArray(norm.euroLine2, parseLine2EuroDiffs(state.searchEuroLine2)),
+    line3: pruneSlotArray(norm.line3, parseDigitDiffs(state.searchLine3)),
+  };
+}
+
+export function updateClickedPositionalSlot(
+  currentSlots: Array<number | null>,
+  idx: number,
+  value: number,
+  added: boolean,
+  nextValidValues: number[]
+): Array<number | null> {
+  const next = pruneSlotArray(currentSlots, nextValidValues);
+  if (!added) {
+    return next.map((v) => (v === value ? null : v));
+  }
+  if (idx >= 0 && idx < next.length) {
+    if (next[idx] === null || next[idx] === value) {
+      next[idx] = value;
+      return next;
+    }
+  }
+  if (!next.includes(value)) {
+    const emptyIdx = next.indexOf(null);
+    if (emptyIdx !== -1) {
+      next[emptyIdx] = value;
+    }
+  }
+  return next;
+}
+
+function assignUnorderedToSlots(
+  unordered: number[],
+  currentSlots: Array<number | null>,
+  rememberedSlots: Array<number | null>,
+  drawSlots: number[] | null
+): { slots: Array<number | null>; converted: boolean } {
+  const maxSlots = currentSlots.length;
+  if (unordered.length === 0) {
+    return { slots: [...currentSlots], converted: true };
+  }
+  if (unordered.length > maxSlots) {
+    return { slots: [...currentSlots], converted: false };
+  }
+
+  const next = [...currentSlots];
+  const validSet = new Set(unordered);
+
+  for (let i = 0; i < maxSlots; i++) {
+    const remVal = rememberedSlots[i];
+    if (next[i] === null && remVal !== null && validSet.has(remVal)) {
+      next[i] = remVal;
+    }
+  }
+
+  for (const val of unordered) {
+    if (next.includes(val)) continue;
+    let placed = false;
+    if (drawSlots) {
+      for (let i = 0; i < maxSlots && i < drawSlots.length; i++) {
+        if (drawSlots[i] === val && next[i] === null) {
+          next[i] = val;
+          placed = true;
+          break;
+        }
+      }
+    }
+    if (!placed) {
+      const emptyIdx = next.indexOf(null);
+      if (emptyIdx !== -1) {
+        next[emptyIdx] = val;
+      }
+    }
+  }
+
+  return { slots: next, converted: true };
+}
+
+export function convertFiltersForFixMode(
+  state: FixModeConvertibleState,
+  targetFixMode: boolean,
+  rememberedPosSlots?: PositionalFilters | null,
+  referenceDraw?: Draw | null
+): { state: FixModeConvertibleState; rememberedPosSlots: PositionalFilters } {
+  const curPos = normalizePositionalFilters(state.posFilters);
+  const remPos = normalizePositionalFilters(rememberedPosSlots);
+
+  if (!targetFixMode) {
+    const nextRemembered: PositionalFilters = {
+      main: curPos.main.some((v) => v !== null) ? [...curPos.main] : [...remPos.main],
+      euro: curPos.euro.some((v) => v !== null) ? [...curPos.euro] : [...remPos.euro],
+      line1: curPos.line1.some((v) => v !== null) ? [...curPos.line1] : [...remPos.line1],
+      euroLine1: curPos.euroLine1.some((v) => v !== null)
+        ? [...curPos.euroLine1]
+        : [...remPos.euroLine1],
+      line2: curPos.line2.some((v) => v !== null) ? [...curPos.line2] : [...remPos.line2],
+      euroLine2: curPos.euroLine2.some((v) => v !== null)
+        ? [...curPos.euroLine2]
+        : [...remPos.euroLine2],
+      line3: curPos.line3.some((v) => v !== null) ? [...curPos.line3] : [...remPos.line3],
+    };
+
+    const mergeInto = (
+      existing: number[],
+      slots: Array<number | null>
+    ): number[] => {
+      const nonNull = slots.filter((v): v is number => v !== null);
+      if (nonNull.length === 0) return existing;
+      return Array.from(new Set([...existing, ...nonNull])).sort((a, b) => a - b);
+    };
+
+    const nextMain = curPos.main.some((v) => v !== null)
+      ? mergeInto(parsePoolNumbers(state.searchNumber), curPos.main)
+      : parsePoolNumbers(state.searchNumber);
+    const nextEuro = curPos.euro.some((v) => v !== null)
+      ? mergeInto(parseEuroNumbers(state.searchEuro), curPos.euro)
+      : parseEuroNumbers(state.searchEuro);
+    const nextL1 = curPos.line1.some((v) => v !== null)
+      ? mergeInto(parseDigitDiffs(state.searchLine1), curPos.line1)
+      : parseDigitDiffs(state.searchLine1);
+    const nextEuroL1 = curPos.euroLine1.some((v) => v !== null)
+      ? mergeInto(parseDigitDiffs(state.searchEuroLine1), curPos.euroLine1)
+      : parseDigitDiffs(state.searchEuroLine1);
+    const nextL2 = curPos.line2.some((v) => v !== null)
+      ? mergeInto(parseLine2MainDiffs(state.searchLine2), curPos.line2)
+      : parseLine2MainDiffs(state.searchLine2);
+    const nextEuroL2 = curPos.euroLine2.some((v) => v !== null)
+      ? mergeInto(parseLine2EuroDiffs(state.searchEuroLine2), curPos.euroLine2)
+      : parseLine2EuroDiffs(state.searchEuroLine2);
+    const nextL3 = curPos.line3.some((v) => v !== null)
+      ? mergeInto(parseDigitDiffs(state.searchLine3), curPos.line3)
+      : parseDigitDiffs(state.searchLine3);
+
+    return {
+      state: {
+        ...state,
+        searchNumber: nextMain.join(', '),
+        searchMatchMode: curPos.main.some((v) => v !== null)
+          ? adjustMainModeForCount(nextMain.length, 'all')
+          : state.searchMatchMode,
+        searchEuro: nextEuro.join(', '),
+        euroMatchMode: curPos.euro.some((v) => v !== null)
+          ? adjustEuroModeForCount(nextEuro.length, 'all')
+          : state.euroMatchMode,
+        searchLine1: nextL1.join(', '),
+        line1MatchMode: curPos.line1.some((v) => v !== null)
+          ? adjustMainModeForCount(nextL1.length, 'all')
+          : state.line1MatchMode,
+        searchEuroLine1: nextEuroL1.join(', '),
+        euroLine1MatchMode: curPos.euroLine1.some((v) => v !== null)
+          ? adjustEuroModeForCount(nextEuroL1.length, 'all')
+          : state.euroLine1MatchMode,
+        searchLine2: nextL2.join(', '),
+        line2MatchMode: curPos.line2.some((v) => v !== null)
+          ? adjustLine2MainModeForCount(nextL2.length, 'all')
+          : state.line2MatchMode,
+        searchEuroLine2: nextEuroL2.join(', '),
+        searchLine3: nextL3.join(', '),
+        line3MatchMode: curPos.line3.some((v) => v !== null)
+          ? adjustLine2MainModeForCount(nextL3.length, 'all')
+          : state.line3MatchMode,
+        line4Exact: false,
+        posFilters: normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS),
+      },
+      rememberedPosSlots: nextRemembered,
+    };
+  }
+
+  const metrics = referenceDraw ? getDrawMetrics(referenceDraw) : null;
+  const mainRes = assignUnorderedToSlots(
+    parsePoolNumbers(state.searchNumber),
+    curPos.main,
+    remPos.main,
+    referenceDraw ? referenceDraw.mainNumbers : null
+  );
+  const euroRes = assignUnorderedToSlots(
+    parseEuroNumbers(state.searchEuro),
+    curPos.euro,
+    remPos.euro,
+    referenceDraw ? referenceDraw.euroNumbers : null
+  );
+  const line1Res = assignUnorderedToSlots(
+    parseDigitDiffs(state.searchLine1),
+    curPos.line1,
+    remPos.line1,
+    metrics ? metrics.line1 : null
+  );
+  const euroLine1Res = assignUnorderedToSlots(
+    parseDigitDiffs(state.searchEuroLine1),
+    curPos.euroLine1,
+    remPos.euroLine1,
+    metrics ? metrics.euroInfo.map((info) => info.digitDiff) : null
+  );
+  const line2Res = assignUnorderedToSlots(
+    parseLine2MainDiffs(state.searchLine2),
+    curPos.line2,
+    remPos.line2,
+    metrics ? metrics.line2 : null
+  );
+  const euroLine2Res = assignUnorderedToSlots(
+    parseLine2EuroDiffs(state.searchEuroLine2),
+    curPos.euroLine2,
+    remPos.euroLine2,
+    referenceDraw
+      ? [Math.abs(referenceDraw.euroNumbers[1] - referenceDraw.euroNumbers[0])]
+      : null
+  );
+  const line3Res = assignUnorderedToSlots(
+    parseDigitDiffs(state.searchLine3),
+    curPos.line3,
+    remPos.line3,
+    metrics ? metrics.line3 : null
+  );
+
+  const nextPosFilters: PositionalFilters = {
+    main: mainRes.slots,
+    euro: euroRes.slots,
+    line1: line1Res.slots,
+    euroLine1: euroLine1Res.slots,
+    line2: line2Res.slots,
+    euroLine2: euroLine2Res.slots,
+    line3: line3Res.slots,
+  };
+
+  return {
+    state: {
+      ...state,
+      searchNumber: mainRes.converted ? '' : state.searchNumber,
+      searchMatchMode: mainRes.converted ? 'all' : state.searchMatchMode,
+      searchEuro: euroRes.converted ? '' : state.searchEuro,
+      euroMatchMode: euroRes.converted ? 'all' : state.euroMatchMode,
+      searchLine1: line1Res.converted ? '' : state.searchLine1,
+      line1MatchMode: line1Res.converted ? 'all' : state.line1MatchMode,
+      searchEuroLine1: euroLine1Res.converted ? '' : state.searchEuroLine1,
+      euroLine1MatchMode: euroLine1Res.converted ? 'all' : state.euroLine1MatchMode,
+      searchLine2: line2Res.converted ? '' : state.searchLine2,
+      line2MatchMode: line2Res.converted ? 'all' : state.line2MatchMode,
+      searchEuroLine2: euroLine2Res.converted ? '' : state.searchEuroLine2,
+      searchLine3: line3Res.converted ? '' : state.searchLine3,
+      line3MatchMode: line3Res.converted ? 'all' : state.line3MatchMode,
+      line4Exact: parseDigitDiffs(state.searchLine4).length >= 2,
+      posFilters: nextPosFilters,
+    },
+    rememberedPosSlots: nextPosFilters,
+  };
+}
+
+
