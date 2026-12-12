@@ -291,6 +291,9 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             <li>
               <strong className="text-slate-900 dark:text-white">Numere fixe vs. reguli structurale:</strong> testarea cu numere fixe blocate pe tot istoricul măsoară cât de des au ieșit acele numere în trecut, pe când testarea fără numere fixe — folosind reguli structurale (<code className="font-mono-num text-[13px]">P/I</code>, <code className="font-mono-num text-[13px]">Culori 3–4</code>, <code className="font-mono-num text-[13px]">L1–L3</code>, <code className="font-mono-num text-[13px]">Linia 4</code>) — evaluează cel mai realist eficiența metodei pe termen lung. Rezultatul se resetează automat la orice modificare de reguli sau dată limită.
             </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Ce variante joci în viitor:</strong> Backtest-ul este exclusiv pentru <em>validarea filtrului pe trecut</em> — nu lua variantele din <strong className="text-slate-900 dark:text-white">Cele mai bune potriviri simulate</strong> pentru a le juca în viitor (acelea corespund unor trageri vechi). După ce verifici că filtrul dă rezultate bune, pune bara globală pe <strong className="text-slate-900 dark:text-white">Prezent</strong> și apasă <strong className="text-slate-900 dark:text-white">Generează</strong> în panoul principal de deasupra pentru a obține variantele noi pentru următoarea extragere.
+            </li>
           </ul>
         </div>
       </section>

@@ -195,9 +195,14 @@ export const BacktestPanel: React.FC<BacktestPanelProps> = ({
           {/* Best Simulated Hits */}
           {backtestResult.topHits.length > 0 && (
             <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-              <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Cele mai bune potriviri simulate
-              </span>
+              <div className="space-y-0.5">
+                <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Cele mai bune potriviri simulate
+                </span>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Variante de control pe date trecute (pentru verificarea filtrului). Pentru următoarea extragere, joacă variantele generate sus cu <strong className="text-slate-700 dark:text-slate-200">Prezent</strong> activ.
+                </p>
+              </div>
               <div className="divide-y divide-slate-100 dark:divide-[#22304a]">
                 {backtestResult.topHits.map((hit, idx) => {
                   const actualMainSet = new Set(hit.actualMain);
