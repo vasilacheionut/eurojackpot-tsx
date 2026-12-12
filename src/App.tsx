@@ -606,6 +606,44 @@ export default function App() {
     runGenerator2WithDraws,
   ]);
 
+  const handleSendGen2ToExtrageri = useCallback(() => {
+    handleApplyNumbersSelection(
+      generator2Config.searchNumber,
+      generator2Config.searchMatchMode,
+      generator2Config.searchEuro,
+      generator2Config.euroMatchMode,
+      generator2Config.searchLine1,
+      generator2Config.line1MatchMode,
+      generator2Config.searchEuroLine1,
+      generator2Config.euroLine1MatchMode,
+      generator2Config.searchLine2,
+      generator2Config.line2MatchMode,
+      generator2Config.searchEuroLine2,
+      generator2Config.searchLine3,
+      generator2Config.line3MatchMode,
+      generator2Config.searchLine4,
+      generator2Config.line4MatchMode,
+      generator2Config.headerFilters,
+      generator2Config.posFilters,
+      generator2Config.line4Exact
+    );
+    setAdvancedRules(normalizeAdvancedRules(generator2Config.advancedRules));
+    setSelectedYear('all');
+    if (
+      hasActivePositionalFilters(generator2Config.posFilters) ||
+      generator2Config.line4Exact
+    ) {
+      setFixMode(true);
+    }
+    setActiveTab('extrageri');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [
+    generator2Config,
+    handleApplyNumbersSelection,
+    setAdvancedRules,
+    setSelectedYear,
+  ]);
+
   const loadDraws = useCallback(
     async (forceNetwork = false) => {
       setIsLoading(true);
@@ -1000,6 +1038,7 @@ export default function App() {
               onOpenNumbersModal={handleOpenGen2NumbersModal}
               onOpenAdvancedModal={handleOpenGen2AdvancedModal}
               onImportFromExtrageri={handleImportExtrageriToGen2}
+              onSendToExtrageri={handleSendGen2ToExtrageri}
               onGenerate={() =>
                 runGenerator2WithDraws(generator2Config, allDraws, lockedCombos2)
               }

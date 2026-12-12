@@ -937,6 +937,50 @@ export function matchesHeaderQuickFilters(
   return true;
 }
 
+export type ComboExportFormat = 'detailed' | 'simple';
+
+export function formatCombosExportText(
+  combos: Draw[],
+  format: ComboExportFormat = 'detailed'
+): string {
+  return combos
+    .map((c) =>
+      format === 'simple'
+        ? `${c.mainNumbers.join(' ')} + ${c.euroNumbers.join(' ')}`
+        : `${c.date}: ${c.mainNumbers.join(' - ')} + Euro ${c.euroNumbers.join(' - ')}`
+    )
+    .join('\n');
+}
+
+export function getCombosMaxHistoricalOverlaps(
+  combos: Draw[],
+  historicalDraws: Draw[]
+): number[] {
+  if (combos.length === 0 || historicalDraws.length === 0) {
+    return combos.map(() => 0);
+  }
+  const histSets = historicalDraws.map((d) => new Set(d.mainNumbers));
+  return combos.map((combo) => {
+    let best = 0;
+    for (const hSet of histSets) {
+      let overlap = 0;
+      for (const n of combo.mainNumbers) {
+        if (hSet.has(n)) overlap++;
+      }
+      if (overlap > best) best = overlap;
+      if (best === 5) break;
+    }
+    return best;
+  });
+}
+
+export function getComboMaxHistoricalOverlap(
+  combo: Draw,
+  historicalDraws: Draw[]
+): number {
+  return getCombosMaxHistoricalOverlaps([combo], historicalDraws)[0] ?? 0;
+}
+
 export function analyzeGeneratedBatch(
   combos: Draw[],
   historicalDraws: Draw[]
@@ -947,22 +991,16 @@ export function analyzeGeneratedBatch(
 } {
   const uniqueMain = new Set<number>();
   const uniqueEuro = new Set<number>();
-  let maxHistOverlap = 0;
-
-  const histSets = historicalDraws.map((d) => new Set(d.mainNumbers));
 
   for (const combo of combos) {
     for (const n of combo.mainNumbers) uniqueMain.add(n);
     for (const e of combo.euroNumbers) uniqueEuro.add(e);
+  }
 
-    for (const hSet of histSets) {
-      let overlap = 0;
-      for (const n of combo.mainNumbers) {
-        if (hSet.has(n)) overlap++;
-      }
-      if (overlap > maxHistOverlap) maxHistOverlap = overlap;
-      if (maxHistOverlap === 5) break;
-    }
+  const overlaps = getCombosMaxHistoricalOverlaps(combos, historicalDraws);
+  let maxHistOverlap = 0;
+  for (const ov of overlaps) {
+    if (ov > maxHistOverlap) maxHistOverlap = ov;
   }
 
   return {

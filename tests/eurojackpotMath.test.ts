@@ -8,9 +8,12 @@ import type {
   Generator2Config,
 } from '../src/types/eurojackpot.ts';
 import {
+  applyGenerator2QuickPreset,
   DEFAULT_GENERATOR2_CONFIG,
+  GENERATOR2_QUICK_PRESETS,
   generateCombinationsV2,
   getGenerator2ActiveChips,
+  hasGenerator2ExtrageriSyncableRules,
   matchesGenerator2Draw,
   runHistoricalBacktestV2,
   summarizeGenerator2Config,
@@ -26,9 +29,12 @@ import {
   DEMO_DRAW,
   EUROJACKPOT_PRIZE_TIERS,
   evaluateEurojackpotTier,
+  formatCombosExportText,
   formatEuroSearchMatchModeLabel,
   formatPresetDefaultName,
   formatSearchMatchModeLabel,
+  getComboMaxHistoricalOverlap,
+  getCombosMaxHistoricalOverlaps,
   getDrawMetrics,
   hasActiveHeaderQuickFilters,
   hasActivePositionalFilters,
@@ -1436,6 +1442,68 @@ describe('Generator Solver (Extrageri-based singular & combined rules)', () => {
     assert.equal(largePoolToOn.state.searchNumber, '1, 5, 12, 21, 22, 27');
     assert.deepEqual(largePoolToOn.state.posFilters.main, [null, null, null, null, null]);
   });
+
+  it('computes per-combo historical overlap, export formats, quick presets, and Extrageri syncability', () => {
+    const sampleDraws: Draw[] = [
+      {
+        year: 2026,
+        date: '11.12.2026',
+        mainNumbers: [1, 21, 22, 27, 43],
+        euroNumbers: [1, 2],
+      },
+      {
+        year: 2025,
+        date: '05.08.2025',
+        mainNumbers: [1, 18, 21, 22, 34],
+        euroNumbers: [1, 6],
+      },
+    ];
+    const generated: Draw[] = [
+      {
+        year: 2026,
+        date: 'Varianta #1',
+        mainNumbers: [1, 21, 22, 30, 40], // 3/5 overlap with both
+        euroNumbers: [3, 9],
+      },
+      {
+        year: 2026,
+        date: 'Varianta #2',
+        mainNumbers: [2, 5, 8, 12, 49], // 0/5 overlap
+        euroNumbers: [4, 7],
+      },
+    ];
+
+    assert.deepEqual(getCombosMaxHistoricalOverlaps(generated, sampleDraws), [3, 0]);
+    assert.equal(getComboMaxHistoricalOverlap(generated[0], sampleDraws), 3);
+
+    assert.equal(
+      formatCombosExportText(generated, 'detailed'),
+      'Varianta #1: 1 - 21 - 22 - 30 - 40 + Euro 3 - 9\nVarianta #2: 2 - 5 - 8 - 12 - 49 + Euro 4 - 7'
+    );
+    assert.equal(
+      formatCombosExportText(generated, 'simple'),
+      '1 21 22 30 40 + 3 9\n2 5 8 12 49 + 4 7'
+    );
+
+    assert.equal(hasGenerator2ExtrageriSyncableRules(DEFAULT_GENERATOR2_CONFIG), false);
+    assert.equal(
+      hasGenerator2ExtrageriSyncableRules({ ...DEFAULT_GENERATOR2_CONFIG, excludeLatest: true }),
+      false
+    );
+
+    for (const preset of GENERATOR2_QUICK_PRESETS) {
+      const cfg = applyGenerator2QuickPreset(preset, 4);
+      assert.equal(cfg.count, 4);
+      const res = generateCombinationsV2(cfg, sampleDraws);
+      assert.equal(res.impossible, false, `Preset ${preset.id} should stay solvable`);
+      assert.equal(res.combos.length, 4);
+      const latestSet = new Set(sampleDraws[0].mainNumbers);
+      for (const combo of res.combos) {
+        assert.equal(matchesGenerator2Draw(combo, cfg, latestSet), true);
+      }
+    }
+  });
 });
+
 
 

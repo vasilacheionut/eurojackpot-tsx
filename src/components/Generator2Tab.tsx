@@ -2,12 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownToLine,
+  ArrowUpRight,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   Download,
   Lock,
+  Pin,
+  PinOff,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
@@ -19,7 +22,10 @@ import {
 import type { BacktestResult, Draw, Generator2Config } from '../types/eurojackpot';
 import {
   analyzeGeneratedBatch,
+  type ComboExportFormat,
+  formatCombosExportText,
   getActiveRuleEntries,
+  getCombosMaxHistoricalOverlaps,
   hasActiveHeaderQuickFilters,
   hasActivePositionalFilters,
   parseDigitDiffs,
@@ -29,9 +35,12 @@ import {
   parsePoolNumbers,
 } from '../utils/eurojackpotMath';
 import {
+  applyGenerator2QuickPreset,
   countGenerator2HistoricalMatches,
   DEFAULT_GENERATOR2_CONFIG,
+  GENERATOR2_QUICK_PRESETS,
   getGenerator2ActiveChips,
+  hasGenerator2ExtrageriSyncableRules,
   isGenerator2Modified,
   runHistoricalBacktestV2,
   summarizeGenerator2Config,
@@ -52,6 +61,7 @@ interface Generator2TabProps {
   onOpenNumbersModal: () => void;
   onOpenAdvancedModal: () => void;
   onImportFromExtrageri: () => void;
+  onSendToExtrageri: () => void;
   onGenerate: () => void;
   onToggleLock: (index: number) => void;
   onRegenerateOne: (index: number) => void;
@@ -70,11 +80,13 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   onOpenNumbersModal,
   onOpenAdvancedModal,
   onImportFromExtrageri,
+  onSendToExtrageri,
   onGenerate,
   onToggleLock,
   onRegenerateOne,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [exportFormat, setExportFormat] = useState<ComboExportFormat>('detailed');
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
@@ -83,6 +95,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [btTicketsPerDraw, setBtTicketsPerDraw] = useState<number>(5);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
   const [isBacktesting, setIsBacktesting] = useState(false);
+
+  // Invalidate previous backtest whenever rules or draws change
+  useEffect(() => {
+    setBacktestResult(null);
+  }, [config, allDraws]);
 
   const handleRunBacktest = () => {
     if (allDraws.length === 0) return;
@@ -112,8 +129,28 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     [generatedCombos, allDraws]
   );
 
+  const perCardOverlaps = useMemo(
+    () => getCombosMaxHistoricalOverlaps(generatedCombos, allDraws),
+    [generatedCombos, allDraws]
+  );
+
   const activeChips = useMemo(
     () => getGenerator2ActiveChips(config),
+    [config]
+  );
+
+  const canInlineToggleLine4Exact = useMemo(
+    () => parseDigitDiffs(config.searchLine4).length >= 2,
+    [config.searchLine4]
+  );
+
+  const hasSyncableToExtrageri = useMemo(
+    () => hasGenerator2ExtrageriSyncableRules(config),
+    [config]
+  );
+
+  const currentSummarySignature = useMemo(
+    () => summarizeGenerator2Config(config),
     [config]
   );
 
@@ -159,18 +196,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const showConfirmReset = confirmResetOpen && isModified;
   const lockedCount = Object.keys(lockedIndices).length;
 
-  const formatCombosText = () =>
-    generatedCombos
-      .map(
-        (c) =>
-          `${c.date}: ${c.mainNumbers.join(' - ')} + Euro ${c.euroNumbers.join(' - ')}`
-      )
-      .join('\n');
+  const formattedExportText = useMemo(
+    () => formatCombosExportText(generatedCombos, exportFormat),
+    [generatedCombos, exportFormat]
+  );
 
   const handleCopy = async () => {
     if (!generatedCombos.length) return;
     try {
-      await navigator.clipboard.writeText(formatCombosText());
+      await navigator.clipboard.writeText(formattedExportText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -180,11 +214,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
   const handleExportTxt = () => {
     if (!generatedCombos.length) return;
-    const blob = new Blob([formatCombosText()], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([formattedExportText], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `eurojackpot-generator-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.download = `eurojackpot-generator-${exportFormat === 'simple' ? 'simplu-' : ''}${new Date().toISOString().slice(0, 10)}.txt`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -330,22 +364,29 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             onClick={() => setIsControlsCollapsed(false)}
             className="w-full text-left text-[13px] font-mono-num text-sky-700 dark:text-sky-400 hover:underline truncate cursor-pointer"
           >
-            Activ: {summarizeGenerator2Config(config)}
+            Activ: {currentSummarySignature}
           </button>
         )}
 
         {/* Expanded Controls */}
         {!isControlsCollapsed && (
           <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-[#22304a]">
-            {/* Row 1: Variant count + Import from Extrageri */}
-            <div className="flex items-center gap-2">
+            {/* Row 1: Variant count */}
+            <div className="flex items-center justify-between gap-2.5">
+              <label
+                htmlFor="gen2-count-select"
+                className="text-[13px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap"
+              >
+                Număr de variante
+              </label>
               <select
+                id="gen2-count-select"
                 aria-label="Număr de variante Generator"
                 value={config.count}
                 onChange={(e) =>
                   onChangeConfig({ ...config, count: Number(e.target.value) })
                 }
-                className="min-w-[125px] flex-1 min-h-[44px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="min-w-[140px] flex-1 max-w-[210px] min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               >
                 <option value={1}>1 variantă</option>
                 <option value={3}>3 variante</option>
@@ -354,7 +395,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 <option value={15}>15 variante</option>
                 <option value={20}>20 variante</option>
               </select>
+            </div>
 
+            {/* Row 1b: Bi-directional Extrageri Sync */}
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={handleImportClick}
@@ -363,7 +407,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     ? 'Importă în Generator toate filtrele și selecțiile active din tab-ul Extrageri'
                     : 'Nu există filtre active în tab-ul Extrageri'
                 }
-                className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[42px] px-2.5 py-2 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
                   importFeedback === 'imported'
                     ? 'border-emerald-500/50 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
                     : importFeedback === 'empty'
@@ -386,9 +430,24 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 ) : (
                   <>
                     <ArrowDownToLine className="w-4 h-4 shrink-0" />
-                    <span>Preia din Extrageri</span>
+                    <span className="truncate">Preia din Extrageri</span>
                   </>
                 )}
+              </button>
+
+              <button
+                type="button"
+                disabled={!hasSyncableToExtrageri}
+                onClick={onSendToExtrageri}
+                title={
+                  hasSyncableToExtrageri
+                    ? 'Trimite regulile active din Generator în tab-ul Extrageri pentru a vedea extragerile istorice potrivite'
+                    : 'Adaugă cel puțin un filtru pentru a-l testa în Extrageri'
+                }
+                className="min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap cursor-pointer"
+              >
+                <ArrowUpRight className="w-4 h-4 shrink-0 text-sky-600 dark:text-sky-400" />
+                <span className="truncate">Trimite în Extrageri</span>
               </button>
             </div>
 
@@ -438,7 +497,43 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </button>
             </div>
 
-            {/* Row 3: Quick Solver Options */}
+            {/* Row 3: Quick Presets */}
+            <div className="space-y-1.5">
+              <span className="block text-[11.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Preseturi rapide
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {GENERATOR2_QUICK_PRESETS.map((preset) => {
+                  const presetConfig = applyGenerator2QuickPreset(preset, config.count);
+                  const isActive =
+                    summarizeGenerator2Config(presetConfig) === currentSummarySignature;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      title={preset.description}
+                      onClick={() =>
+                        onChangeConfig(
+                          isActive
+                            ? { ...DEFAULT_GENERATOR2_CONFIG, count: config.count }
+                            : presetConfig
+                        )
+                      }
+                      className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                        isActive
+                          ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                          : 'border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#21304b]'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Row 4: Quick Solver Options */}
             <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 pt-0.5">
               <label className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
                 <input
@@ -465,26 +560,56 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </label>
             </div>
 
-            {/* Row 4: Singular / Combined Active Rules Chips */}
+            {/* Row 5: Singular / Combined Active Rules Chips */}
             <div className="pt-2 border-t border-slate-100 dark:border-[#22304a]">
               {activeChips.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {activeChips.map((chip) => (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      onClick={() => onChangeConfig(chip.clear(config))}
-                      title="Elimină această regulă singulară"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>{chip.label}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
+                    <React.Fragment key={chip.id}>
+                      <button
+                        type="button"
+                        onClick={() => onChangeConfig(chip.clear(config))}
+                        title="Elimină această regulă singulară"
+                        className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <span>{chip.label}</span>
+                        <X className="w-3.5 h-3.5 opacity-75" />
+                      </button>
+                      {chip.id === 'searchLine4' && canInlineToggleLine4Exact && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeConfig({
+                              ...config,
+                              line4Exact: !config.line4Exact,
+                            })
+                          }
+                          aria-pressed={config.line4Exact}
+                          title={
+                            config.line4Exact
+                              ? 'Fix exact activ (doar aceste cifre, fără altele în plus). Apasă pentru mod subset.'
+                              : 'Comută între modul subset și Fix exact (doar aceste cifre pe Linia 4)'
+                          }
+                          className={`min-h-[32px] px-2.5 rounded-lg border text-[12.5px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                            config.line4Exact
+                              ? 'border-amber-500/50 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/70'
+                              : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#233350]'
+                          }`}
+                        >
+                          {config.line4Exact ? (
+                            <Pin className="w-3.5 h-3.5 shrink-0" />
+                          ) : (
+                            <PinOff className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span>{config.line4Exact ? 'L4 Exact ON' : 'L4 Exact'}</span>
+                        </button>
+                      )}
+                    </React.Fragment>
                   ))}
                 </div>
               ) : (
                 <p className="text-[13px] text-slate-500 dark:text-slate-400">
-                  Toate regulile sunt libere (<strong className="text-slate-700 dark:text-slate-200">Oricare</strong>). Alege o singură regulă sau combină oricâte din <em>Filtre</em> sau <em>Liste & Selecție</em>.
+                  Toate regulile sunt libere (<strong className="text-slate-700 dark:text-slate-200">Oricare</strong>). Alege un preset rapid, o singură regulă sau combină oricâte din <em>Filtre</em> sau <em>Liste & Selecție</em>.
                 </p>
               )}
             </div>
@@ -510,6 +635,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             type="button"
             onClick={handleCopy}
             disabled={generatedCombos.length === 0}
+            title={
+              exportFormat === 'simple'
+                ? 'Copiază variantele în format simplu (doar numere)'
+                : 'Copiază variantele în format detaliat'
+            }
             className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copied ? (
@@ -573,14 +703,45 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={handleExportTxt}
-              className="min-h-[34px] px-3 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              <span>Export .txt</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
+              <div
+                role="group"
+                aria-label="Format copiere și export"
+                className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338]"
+              >
+                <button
+                  type="button"
+                  onClick={() => setExportFormat('detailed')}
+                  className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    exportFormat === 'detailed'
+                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  Detaliat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExportFormat('simple')}
+                  className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    exportFormat === 'simple'
+                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  Doar nr.
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportTxt}
+                className="min-h-[34px] px-3 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Export .txt</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -599,14 +760,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
             {generatedCombos.map((combo, idx) => {
               const isLocked = Boolean(lockedIndices[idx]);
+              const histOverlap = perCardOverlaps[idx] ?? 0;
               return (
                 <div key={`${combo.date}-${idx}`} className="space-y-1.5">
                   <DrawCard draw={combo} />
-                  <div className="px-1.5 flex items-center justify-between gap-2 text-[13px]">
+                  <div className="px-1.5 flex items-center justify-between gap-1.5 text-[13px]">
                     <button
                       type="button"
                       onClick={() => onToggleLock(idx)}
-                      className={`min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1.5 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`min-h-[34px] px-2 rounded-lg inline-flex items-center gap-1 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         isLocked
                           ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
                           : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -625,11 +787,26 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       )}
                     </button>
 
+                    {allDraws.length > 0 && (
+                      <span
+                        title="Cea mai mare suprapunere pe numerele principale față de o singură extragere din istoric"
+                        className={`font-mono-num text-xs font-semibold whitespace-nowrap ${
+                          histOverlap >= 4
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : histOverlap === 3
+                              ? 'text-sky-600 dark:text-sky-400'
+                              : 'text-emerald-600 dark:text-emerald-400'
+                        }`}
+                      >
+                        Max istoric: {histOverlap}/5
+                      </span>
+                    )}
+
                     <button
                       type="button"
                       disabled={isLocked}
                       onClick={() => onRegenerateOne(idx)}
-                      className="min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1.5 font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[34px] px-2 rounded-lg inline-flex items-center gap-1 font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <RefreshCw className="w-4 h-4" />
                       <span>Regenerează</span>
@@ -643,7 +820,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
         <BacktestPanel
           allDrawsLength={allDraws.length}
-          subtitle="Simulare walk-forward cu regulile curente din Extrageri, fără acces la extragerile viitoare."
+          subtitle="Simulare walk-forward cu regulile curente din Generator, fără acces la extragerile viitoare."
           btWindow={btWindow}
           btTicketsPerDraw={btTicketsPerDraw}
           isBacktesting={isBacktesting}

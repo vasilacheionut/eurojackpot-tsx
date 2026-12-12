@@ -1739,6 +1739,83 @@ export function isGenerator2Modified(cfg: Generator2Config): boolean {
   );
 }
 
+export function hasGenerator2ExtrageriSyncableRules(cfg: Generator2Config): boolean {
+  return (
+    cfg.searchNumber.trim() !== '' ||
+    cfg.searchEuro.trim() !== '' ||
+    cfg.searchLine1.trim() !== '' ||
+    cfg.searchEuroLine1.trim() !== '' ||
+    cfg.searchLine2.trim() !== '' ||
+    cfg.searchEuroLine2.trim() !== '' ||
+    cfg.searchLine3.trim() !== '' ||
+    cfg.searchLine4.trim() !== '' ||
+    hasActivePositionalFilters(cfg.posFilters) ||
+    hasActiveHeaderQuickFilters(cfg.headerFilters) ||
+    getActiveRuleEntries(cfg.advancedRules).length > 0
+  );
+}
+
+export interface Generator2QuickPreset {
+  id: string;
+  label: string;
+  description: string;
+  patch: Partial<Generator2Config>;
+}
+
+export const GENERATOR2_QUICK_PRESETS: Generator2QuickPreset[] = [
+  {
+    id: 'balanced',
+    label: 'Echilibrat (2–3P · Culori 3–4)',
+    description: '2–3 pare, 2–3 numere în 1–25 și 3–4 culori cromatice',
+    patch: {
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        piEvenCounts: [2, 3],
+        halvesLowCounts: [2, 3],
+        culoriCounts: [3, 4],
+      },
+    },
+  },
+  {
+    id: 'fresh4',
+    label: 'Fără ultima + 4/4 culori',
+    description: 'Exclude bilele de la ultima extragere și cere toate cele 4 clase 2D',
+    patch: {
+      excludeLatest: true,
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        culoriCounts: [4],
+      },
+    },
+  },
+  {
+    id: 'spread_l2',
+    label: 'Pas ≥ 4 + 2–3P',
+    description: 'Distanțe alăturate L2 >= 4 între toate bilele și 2–3 pare',
+    patch: {
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        piEvenCounts: [2, 3],
+      },
+      advancedRules: {
+        ...DEFAULT_ADVANCED_RULES,
+        l2: { op: '>=', val: '4', scope: 'all' },
+      },
+    },
+  },
+];
+
+export function applyGenerator2QuickPreset(
+  preset: Generator2QuickPreset,
+  currentCount: number
+): Generator2Config {
+  return normalizeGenerator2Config({
+    ...DEFAULT_GENERATOR2_CONFIG,
+    count: currentCount,
+    ...preset.patch,
+  });
+}
+
 export function runHistoricalBacktestV2(
   config: Generator2Config,
   historicalDraws: Draw[],
