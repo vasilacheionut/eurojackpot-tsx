@@ -269,7 +269,7 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     setSearchLine4(nextVal);
     const count = parseDigitDiffs(nextVal).length;
     setLine4MatchMode((prev) => adjustLine4ModeForCount(count, prev));
-    if (count === 0) setLine4Exact(false);
+    if (count < 2) setLine4Exact(false);
   }, []);
 
   const togglePositionalSlot = useCallback(
@@ -334,8 +334,8 @@ export function useExtrageriFilters(allDraws: Draw[]) {
         setPosFilters(normalizePositionalFilters(nextPosFilters));
       }
       if (nextLine4Exact !== undefined) {
-        setLine4Exact(Boolean(nextLine4Exact) && parseDigitDiffs(nextLine4).length > 0);
-      } else if (parseDigitDiffs(nextLine4).length === 0) {
+        setLine4Exact(Boolean(nextLine4Exact) && parseDigitDiffs(nextLine4).length >= 2);
+      } else if (parseDigitDiffs(nextLine4).length < 2) {
         setLine4Exact(false);
       }
     },

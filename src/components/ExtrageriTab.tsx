@@ -6,6 +6,8 @@ import {
   BookmarkPlus,
   ChevronDown,
   ChevronUp,
+  Pin,
+  PinOff,
 } from 'lucide-react';
 import type {
   AdvancedFilterRuleKey,
@@ -29,6 +31,7 @@ import {
   parseLine2EuroDiffs,
   parseLine2MainDiffs,
   parsePoolNumbers,
+  shouldAutoEnableLine4Exact,
   type EuroSearchMatchMode,
   type SearchMatchMode,
 } from '../utils/eurojackpotMath';
@@ -295,13 +298,15 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   );
 
   const toggleMainLine4Digit = useCallback(
-    (digit: number) => {
+    (digit: number, drawPresentDigits?: number[]) => {
       const next = searchedLine4.includes(digit)
         ? searchedLine4.filter((d) => d !== digit)
         : [...searchedLine4, digit].sort((a, b) => a - b);
       onLine4Change(next.join(', '));
-      if (fixMode) {
-        onLine4ExactChange(next.length > 0);
+      if (next.length === 0) {
+        onLine4ExactChange(false);
+      } else if (fixMode) {
+        onLine4ExactChange(shouldAutoEnableLine4Exact(next, drawPresentDigits));
       }
     },
     [fixMode, searchedLine4, onLine4Change, onLine4ExactChange]
@@ -880,15 +885,41 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                     </button>
                   )}
                   {searchedLine4.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onLine4Change('')}
-                      title="Elimină cifrele L4 selectate"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>{line4ChipLabel}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onLine4Change('')}
+                        title="Elimină cifrele L4 selectate"
+                        className="min-h-[32px] px-2.5 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <span>{line4ChipLabel}</span>
+                        <X className="w-3.5 h-3.5 opacity-75" />
+                      </button>
+                      {searchedLine4.length >= 2 && (
+                        <button
+                          type="button"
+                          onClick={() => onLine4ExactChange(!line4Exact)}
+                          aria-pressed={line4Exact}
+                          title={
+                            line4Exact
+                              ? 'Comută L4 în modul normal (cu oricare alte cifre)'
+                              : 'Activează potrivire exactă L4 (fără alte cifre)'
+                          }
+                          className={`min-h-[32px] px-2.5 rounded-lg border text-[13px] font-mono-num font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                            line4Exact
+                              ? 'border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-900/60'
+                              : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#233350]'
+                          }`}
+                        >
+                          {line4Exact ? (
+                            <Pin className="w-3.5 h-3.5 shrink-0" />
+                          ) : (
+                            <PinOff className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span>{line4Exact ? 'Exact' : 'Fix exact'}</span>
+                        </button>
+                      )}
+                    </>
                   )}
                   {headerFilters.piEvenCounts.length > 0 && (
                     <button

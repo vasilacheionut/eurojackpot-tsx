@@ -277,7 +277,7 @@ export default function App() {
   const handleToggleFixMode = useCallback(() => {
     setFixMode((prev) => {
       const next = !prev;
-      setLine4Exact(next && parseDigitDiffs(searchLine4).length > 0);
+      setLine4Exact(next && parseDigitDiffs(searchLine4).length >= 2);
       return next;
     });
   }, [searchLine4, setLine4Exact]);

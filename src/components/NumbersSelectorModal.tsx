@@ -433,7 +433,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     setDraftLine4(nextVal);
     const nextDigits = parseDigitDiffs(nextVal);
     setDraftLine4MatchMode((prev) => adjustLine4ModeForCount(nextDigits.length, prev));
-    if (nextDigits.length === 0) {
+    if (nextDigits.length < 2) {
       setDraftLine4Exact(false);
     } else if (fixMode) {
       setDraftLine4Exact(true);
@@ -888,8 +888,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               onClick={() => {
                 const nextFix = !fixMode;
                 onToggleFixMode();
-                if (draftLine4Digits.length > 0) {
+                if (draftLine4Digits.length >= 2) {
                   setDraftLine4Exact(nextFix);
+                } else {
+                  setDraftLine4Exact(false);
                 }
               }}
               aria-pressed={fixMode}
@@ -2228,7 +2230,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               })}
             </div>
 
-            {draftLine4Digits.length > 0 && (
+            {draftLine4Digits.length >= 2 && (
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
                 <button
                   type="button"

@@ -50,6 +50,7 @@ import {
   parseLine2EuroDiffs,
   parseLine2MainDiffs,
   parsePoolNumbers,
+  shouldAutoEnableLine4Exact,
   summarizeAdvancedRules,
   validateDrawsPayload,
 } from '../src/utils/eurojackpotMath.ts';
@@ -1201,6 +1202,15 @@ describe('Generator Solver (Extrageri-based singular & combined rules)', () => {
     assert.equal(matchesMainLine4Digits(drawTarget, [1, 2, 3, 4, 7], 'all', true), true);
     assert.equal(matchesMainLine4Digits(drawExtraDigit5, [1, 2, 3, 4, 7], 'all', true), false);
     assert.equal(matchesMainLine4Digits(drawExtraDigit5, [1, 2, 3, 4, 7], 'all', false), true);
+
+    // Progressive clicks in Fix ON mode keep partial subsets non-exact until all card digits match
+    const cardPresentDigits = [1, 2, 3, 4, 7];
+    assert.equal(shouldAutoEnableLine4Exact([1], cardPresentDigits), false);
+    assert.equal(shouldAutoEnableLine4Exact([1, 2], cardPresentDigits), false);
+    assert.equal(shouldAutoEnableLine4Exact([1, 2, 3], cardPresentDigits), false);
+    assert.equal(shouldAutoEnableLine4Exact([1, 2, 3, 4], cardPresentDigits), false);
+    assert.equal(shouldAutoEnableLine4Exact([1, 2, 3, 4, 7], cardPresentDigits), true);
+    assert.equal(shouldAutoEnableLine4Exact([1, 2, 3, 4, 5, 7], cardPresentDigits), false);
 
     // Saved list equality respects positional & exact Line 4 differences
     assert.equal(

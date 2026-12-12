@@ -1284,4 +1284,15 @@ export function areNumberListsEqual(
   return true;
 }
 
+export function shouldAutoEnableLine4Exact(
+  nextDigits: number[],
+  drawPresentDigits?: number[]
+): boolean {
+  if (nextDigits.length < 2) return false;
+  if (!drawPresentDigits || drawPresentDigits.length === 0) return false;
+  return (
+    drawPresentDigits.every((d) => nextDigits.includes(d)) &&
+    nextDigits.every((d) => drawPresentDigits.includes(d))
+  );
+}
 

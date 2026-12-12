@@ -32,7 +32,7 @@ interface DrawCardProps {
   onSelectLine2Diff?: (diff: number, idx: number) => void;
   onSelectEuroLine2Diff?: (diff: number) => void;
   onSelectLine3Diff?: (diff: number, idx: number) => void;
-  onSelectLine4Digit?: (digit: number) => void;
+  onSelectLine4Digit?: (digit: number, drawPresentDigits: number[]) => void;
   onSelectPIEvenCount?: (evenCount: number) => void;
   onSelectHalvesLowCount?: (lowCount: number) => void;
   onSelectCuloriCount?: (culoriCount: number) => void;
@@ -563,61 +563,67 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         </div>
 
         <div className="grid grid-cols-10 gap-1 text-center">
-          {m.digitCounts.map((count, digit) => {
-            const isPresent = count > 0;
-            const isHighlighted = highlightedLine4Digits
-              ? highlightedLine4Digits.includes(digit)
-              : false;
-            const tileCls = `rounded-lg py-1 font-mono-num select-none transition-all ${
-              isHighlighted
-                ? 'bg-emerald-600 text-white border border-emerald-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:border-emerald-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
+          {(() => {
+            const drawPresentDigits = m.digitCounts
+              .map((cnt, d) => (cnt > 0 ? d : -1))
+              .filter((d) => d >= 0);
+
+            return m.digitCounts.map((count, digit) => {
+              const isPresent = count > 0;
+              const isHighlighted = highlightedLine4Digits
+                ? highlightedLine4Digits.includes(digit)
+                : false;
+              const tileCls = `rounded-lg py-1 font-mono-num select-none transition-all ${
+                isHighlighted
+                  ? 'bg-emerald-600 text-white border border-emerald-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:border-emerald-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
+                  : isPresent
+                    ? 'bg-emerald-50 border border-emerald-300 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/35 dark:text-emerald-300'
+                    : 'bg-slate-100 border border-slate-200/90 text-slate-500 dark:bg-[#1a253a]/80 dark:border-[#24324c] dark:text-slate-500'
+              }`;
+              const title = onSelectLine4Digit
+                ? isPresent
+                  ? `Filtrează după cifra L4 ${digit} (${count} ${count === 1 ? 'apariție' : 'apariții'})`
+                  : `Filtrează după cifra L4 ${digit} (lipsește din această extragere)`
                 : isPresent
-                  ? 'bg-emerald-50 border border-emerald-300 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/35 dark:text-emerald-300'
-                  : 'bg-slate-100 border border-slate-200/90 text-slate-500 dark:bg-[#1a253a]/80 dark:border-[#24324c] dark:text-slate-500'
-            }`;
-            const title = onSelectLine4Digit
-              ? isPresent
-                ? `Filtrează după cifra L4 ${digit} (${count} ${count === 1 ? 'apariție' : 'apariții'})`
-                : `Filtrează după cifra L4 ${digit} (lipsește din această extragere)`
-              : isPresent
-                ? `Cifra ${digit}: ${count} ${count === 1 ? 'apariție' : 'apariții'} în cele 5 numere principale`
-                : `Cifra ${digit}: lipsește (0 apariții)`;
-            const content = (
-              <>
-                <div className="text-xs leading-none font-semibold opacity-90">
-                  {digit}
-                </div>
-                <div
-                  className={`text-[13px] leading-tight mt-0.5 ${
-                    isPresent || isHighlighted ? 'font-bold' : 'font-medium'
-                  }`}
-                >
-                  {count}
-                </div>
-              </>
-            );
-
-            if (onSelectLine4Digit) {
-              return (
-                <button
-                  key={`d4-${digit}`}
-                  type="button"
-                  onClick={() => onSelectLine4Digit(digit)}
-                  aria-pressed={isHighlighted}
-                  title={title}
-                  className={`${tileCls} cursor-pointer hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
-                >
-                  {content}
-                </button>
+                  ? `Cifra ${digit}: ${count} ${count === 1 ? 'apariție' : 'apariții'} în cele 5 numere principale`
+                  : `Cifra ${digit}: lipsește (0 apariții)`;
+              const content = (
+                <>
+                  <div className="text-xs leading-none font-semibold opacity-90">
+                    {digit}
+                  </div>
+                  <div
+                    className={`text-[13px] leading-tight mt-0.5 ${
+                      isPresent || isHighlighted ? 'font-bold' : 'font-medium'
+                    }`}
+                  >
+                    {count}
+                  </div>
+                </>
               );
-            }
 
-            return (
-              <div key={`d4-${digit}`} title={title} className={tileCls}>
-                {content}
-              </div>
-            );
-          })}
+              if (onSelectLine4Digit) {
+                return (
+                  <button
+                    key={`d4-${digit}`}
+                    type="button"
+                    onClick={() => onSelectLine4Digit(digit, drawPresentDigits)}
+                    aria-pressed={isHighlighted}
+                    title={title}
+                    className={`${tileCls} cursor-pointer hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+                  >
+                    {content}
+                  </button>
+                );
+              }
+
+              return (
+                <div key={`d4-${digit}`} title={title} className={tileCls}>
+                  {content}
+                </div>
+              );
+            });
+          })()}
         </div>
       </div>
     </article>
