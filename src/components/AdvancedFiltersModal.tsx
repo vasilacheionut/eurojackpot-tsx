@@ -15,6 +15,7 @@ import type {
   FilterOperator,
   FilterScope,
   HeaderQuickFilters,
+  PositionalFilters,
   SavedFilterPreset,
 } from '../types/eurojackpot';
 import {
@@ -31,6 +32,7 @@ import {
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
   matchesMainLine4Digits,
+  matchesPositionalFilters,
   matchesSearchNumbers,
   normalizeAdvancedRules,
   parseContainsDigits,
@@ -46,6 +48,7 @@ import {
 
 interface AdvancedFiltersModalProps {
   isOpen: boolean;
+  title?: string;
   initialRules: AdvancedFilterRules;
   allDraws: Draw[];
   selectedYear: string;
@@ -64,6 +67,8 @@ interface AdvancedFiltersModalProps {
   line3MatchMode?: SearchMatchMode;
   searchLine4?: string;
   line4MatchMode?: SearchMatchMode;
+  line4Exact?: boolean;
+  posFilters?: PositionalFilters;
   headerFilters?: HeaderQuickFilters;
   savedFilterPresets: SavedFilterPreset[];
   onSaveFilterPreset: (name: string, rules: AdvancedFilterRules) => void;
@@ -75,6 +80,7 @@ interface AdvancedFiltersModalProps {
 
 export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   isOpen,
+  title = 'Filtre Avansate Extrageri',
   initialRules,
   allDraws,
   selectedYear,
@@ -93,6 +99,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   line3MatchMode = 'all',
   searchLine4 = '',
   line4MatchMode = 'all',
+  line4Exact = false,
+  posFilters,
   headerFilters,
   savedFilterPresets,
   onSaveFilterPreset,
@@ -155,7 +163,13 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
       const matchL2 = matchesMainLine2Diffs(draw, searchL2, line2MatchMode);
       const matchEuroL2 = matchesEuroLine2Diffs(draw, searchEuroL2);
       const matchL3 = matchesMainLine3Diffs(draw, searchL3, line3MatchMode);
-      const matchL4 = matchesMainLine4Digits(draw, searchL4, line4MatchMode);
+      const matchL4 = matchesMainLine4Digits(
+        draw,
+        searchL4,
+        line4MatchMode,
+        line4Exact
+      );
+      const matchPos = matchesPositionalFilters(draw, posFilters);
       const matchHeader = matchesHeaderQuickFilters(draw, headerFilters);
       return (
         matchYear &&
@@ -167,6 +181,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
         matchEuroL2 &&
         matchL3 &&
         matchL4 &&
+        matchPos &&
         matchHeader
       );
     });
@@ -189,6 +204,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     line3MatchMode,
     searchLine4,
     line4MatchMode,
+    line4Exact,
+    posFilters,
     headerFilters,
   ]);
 
@@ -383,7 +400,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               id="filters-modal-title"
               className="font-display font-bold text-base text-slate-900 dark:text-white"
             >
-              Filtre Avansate Extrageri
+              {title}
             </h2>
             <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
               Se potrivesc:{' '}

@@ -11,9 +11,15 @@ import type {
   HeaderQuickFilters,
   NumberAnalysis,
   ParityCategory,
+  PositionalFilters,
   SearchMatchMode,
 } from '../types/eurojackpot';
-export type { EuroSearchMatchMode, HeaderQuickFilters, SearchMatchMode };
+export type {
+  EuroSearchMatchMode,
+  HeaderQuickFilters,
+  PositionalFilters,
+  SearchMatchMode,
+};
 
 export const PARITY_META: Record<
   ParityCategory,
@@ -683,10 +689,19 @@ export function matchesMainLine3Diffs(
 export function matchesMainLine4Digits(
   draw: Draw,
   searchDigits: number[],
-  mode: SearchMatchMode = 'all'
+  mode: SearchMatchMode = 'all',
+  exactSet: boolean = false
 ): boolean {
   if (searchDigits.length === 0) return true;
   const digitCounts = getDrawMetrics(draw).digitCounts;
+  if (exactSet) {
+    const allowed = new Set(searchDigits);
+    for (let d = 0; d <= 9; d++) {
+      const present = (digitCounts[d] ?? 0) > 0;
+      if (allowed.has(d) !== present) return false;
+    }
+    return true;
+  }
   if (searchDigits.length === 1) {
     return (digitCounts[searchDigits[0]] ?? 0) > 0;
   }
@@ -700,6 +715,129 @@ export function matchesMainLine4Digits(
   if (mode === 'min4') return hits >= Math.min(4, searchDigits.length);
   if (mode === 'min5') return hits >= Math.min(5, searchDigits.length);
   return hits === searchDigits.length;
+}
+
+export const DEFAULT_POSITIONAL_FILTERS: PositionalFilters = {
+  main: [null, null, null, null, null],
+  euro: [null, null],
+  line1: [null, null, null, null, null],
+  euroLine1: [null, null],
+  line2: [null, null, null, null],
+  euroLine2: [null],
+  line3: [null, null, null, null],
+};
+
+function normalizePosSlotArray(
+  raw: unknown,
+  length: number,
+  min: number,
+  max: number
+): Array<number | null> {
+  const out: Array<number | null> = Array(length).fill(null);
+  if (!Array.isArray(raw)) return out;
+  for (let i = 0; i < length; i++) {
+    const v = raw[i];
+    if (typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max) {
+      out[i] = v;
+    }
+  }
+  return out;
+}
+
+export function normalizePositionalFilters(
+  raw?: Partial<PositionalFilters> | null
+): PositionalFilters {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      main: [null, null, null, null, null],
+      euro: [null, null],
+      line1: [null, null, null, null, null],
+      euroLine1: [null, null],
+      line2: [null, null, null, null],
+      euroLine2: [null],
+      line3: [null, null, null, null],
+    };
+  }
+  return {
+    main: normalizePosSlotArray(raw.main, 5, 1, 50),
+    euro: normalizePosSlotArray(raw.euro, 2, 1, 12),
+    line1: normalizePosSlotArray(raw.line1, 5, 0, 9),
+    euroLine1: normalizePosSlotArray(raw.euroLine1, 2, 0, 9),
+    line2: normalizePosSlotArray(raw.line2, 4, 1, 49),
+    euroLine2: normalizePosSlotArray(raw.euroLine2, 1, 1, 11),
+    line3: normalizePosSlotArray(raw.line3, 4, 0, 9),
+  };
+}
+
+export function hasActivePositionalFilters(
+  pos?: Partial<PositionalFilters> | null
+): boolean {
+  if (!pos) return false;
+  const groups = [
+    pos.main,
+    pos.euro,
+    pos.line1,
+    pos.euroLine1,
+    pos.line2,
+    pos.euroLine2,
+    pos.line3,
+  ];
+  return groups.some((arr) => Array.isArray(arr) && arr.some((v) => v !== null));
+}
+
+export function formatPositionalSlotsLabel(slots: Array<number | null>): string {
+  return slots.map((v) => (v === null ? '_' : String(v))).join(' · ');
+}
+
+export function matchesPositionalFilters(
+  draw: Draw,
+  pos?: Partial<PositionalFilters> | null
+): boolean {
+  if (!hasActivePositionalFilters(pos)) return true;
+  const norm = normalizePositionalFilters(pos);
+
+  for (let i = 0; i < 5; i++) {
+    if (norm.main[i] !== null && draw.mainNumbers[i] !== norm.main[i]) {
+      return false;
+    }
+  }
+  for (let i = 0; i < 2; i++) {
+    if (norm.euro[i] !== null && draw.euroNumbers[i] !== norm.euro[i]) {
+      return false;
+    }
+  }
+
+  const m = getDrawMetrics(draw);
+  for (let i = 0; i < 5; i++) {
+    if (norm.line1[i] !== null && m.line1[i] !== norm.line1[i]) {
+      return false;
+    }
+  }
+  for (let i = 0; i < 2; i++) {
+    if (
+      norm.euroLine1[i] !== null &&
+      m.euroInfo[i]?.digitDiff !== norm.euroLine1[i]
+    ) {
+      return false;
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    if (norm.line2[i] !== null && m.line2[i] !== norm.line2[i]) {
+      return false;
+    }
+  }
+  if (
+    norm.euroLine2[0] !== null &&
+    Math.abs(draw.euroNumbers[1] - draw.euroNumbers[0]) !== norm.euroLine2[0]
+  ) {
+    return false;
+  }
+  for (let i = 0; i < 4; i++) {
+    if (norm.line3[i] !== null && m.line3[i] !== norm.line3[i]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export const DEFAULT_HEADER_QUICK_FILTERS: HeaderQuickFilters = {
@@ -1057,7 +1195,11 @@ export function areNumberListsEqual(
   bL4Digits: number[] = [],
   bL4Mode: SearchMatchMode = 'all',
   aHeader?: Partial<HeaderQuickFilters> | null,
-  bHeader?: Partial<HeaderQuickFilters> | null
+  bHeader?: Partial<HeaderQuickFilters> | null,
+  aPos?: Partial<PositionalFilters> | null,
+  bPos?: Partial<PositionalFilters> | null,
+  aL4Exact: boolean = false,
+  bL4Exact: boolean = false
 ): boolean {
   const normA = [...new Set(aNums)].sort((x, y) => x - y);
   const normB = [...new Set(bNums)].sort((x, y) => x - y);
@@ -1104,9 +1246,10 @@ export function areNumberListsEqual(
   const normL4B = [...new Set(bL4Digits)].sort((x, y) => x - y);
   if (normL4A.length !== normL4B.length) return false;
   if (!normL4A.every((n, idx) => n === normL4B[idx])) return false;
+  if (normL4A.length > 0 && aL4Exact !== bL4Exact) return false;
   const effL4ModeA = normL4A.length === 5 && aL4Mode === 'min5' ? 'all' : aL4Mode;
   const effL4ModeB = normL4B.length === 5 && bL4Mode === 'min5' ? 'all' : bL4Mode;
-  if (normL4A.length > 1 && effL4ModeA !== effL4ModeB) return false;
+  if (!aL4Exact && normL4A.length > 1 && effL4ModeA !== effL4ModeB) return false;
 
   const ha = normalizeHeaderQuickFilters(aHeader);
   const hb = normalizeHeaderQuickFilters(bHeader);
@@ -1122,6 +1265,21 @@ export function areNumberListsEqual(
   for (const hk of headerKeys) {
     if (ha[hk].length !== hb[hk].length) return false;
     if (!ha[hk].every((v, idx) => v === hb[hk][idx])) return false;
+  }
+
+  const pa = normalizePositionalFilters(aPos);
+  const pb = normalizePositionalFilters(bPos);
+  const posKeys: Array<keyof PositionalFilters> = [
+    'main',
+    'euro',
+    'line1',
+    'euroLine1',
+    'line2',
+    'euroLine2',
+    'line3',
+  ];
+  for (const pk of posKeys) {
+    if (!pa[pk].every((v, idx) => v === pb[pk][idx])) return false;
   }
   return true;
 }

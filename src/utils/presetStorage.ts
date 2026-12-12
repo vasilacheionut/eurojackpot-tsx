@@ -4,9 +4,11 @@ import type {
 } from '../types/eurojackpot';
 import {
   hasActiveHeaderQuickFilters,
+  hasActivePositionalFilters,
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
   normalizeHeaderQuickFilters,
+  normalizePositionalFilters,
   normalizeSearchMatchMode,
 } from './eurojackpotMath';
 
@@ -57,6 +59,8 @@ export function loadSavedNumberPresets(storageKey: string): SavedNumberListPrese
         line3MatchMode: normalizeSearchMatchMode(item.line3MatchMode),
         line4Digits: sanitizeIntSet(item.line4Digits, 0, 9),
         line4MatchMode: normalizeSearchMatchMode(item.line4MatchMode),
+        line4Exact: Boolean(item.line4Exact),
+        posFilters: normalizePositionalFilters(item.posFilters),
         headerFilters: normalizeHeaderQuickFilters(item.headerFilters),
       }))
       .filter(
@@ -69,6 +73,7 @@ export function loadSavedNumberPresets(storageKey: string): SavedNumberListPrese
           (item.euroLine2Diffs?.length ?? 0) > 0 ||
           (item.line3Diffs?.length ?? 0) > 0 ||
           (item.line4Digits?.length ?? 0) > 0 ||
+          hasActivePositionalFilters(item.posFilters) ||
           hasActiveHeaderQuickFilters(item.headerFilters)
       );
   } catch {

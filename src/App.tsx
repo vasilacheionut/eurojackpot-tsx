@@ -10,12 +10,15 @@ import {
   ZoomIn,
   ZoomOut,
   Home,
+  Pin,
+  PinOff,
 } from 'lucide-react';
 import type {
   AdvancedFilterRules,
   Draw,
   Generator2Config,
   HeaderQuickFilters,
+  PositionalFilters,
   SavedFilterPreset,
   SavedNumberListPreset,
   TabId,
@@ -25,8 +28,10 @@ import {
   formatPresetDefaultName,
   getActiveRuleEntries,
   hasActiveHeaderQuickFilters,
+  hasActivePositionalFilters,
   normalizeAdvancedRules,
   normalizeHeaderQuickFilters,
+  normalizePositionalFilters,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
@@ -76,6 +81,7 @@ const STORAGE_KEY_DRAWS = 'ej_draws_cache_v14';
 const STORAGE_KEY_DRAWS_CUSTOM = 'ej_draws_custom_v14';
 const STORAGE_KEY_THEME = 'ej_theme_v14';
 const STORAGE_KEY_ZOOM = 'ej_zoom_v14';
+const STORAGE_KEY_FIX_MODE = 'ej_fix_mode_v14';
 const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
@@ -115,6 +121,13 @@ export default function App() {
       return false;
     }
   });
+  const [fixMode, setFixMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_FIX_MODE) === 'on';
+    } catch {
+      return false;
+    }
+  });
 
   const [allDraws, setAllDraws] = useState<Draw[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -124,12 +137,9 @@ export default function App() {
     selectedYear,
     setSelectedYear,
     searchNumber,
-    setSearchNumber,
     searchMatchMode,
     searchEuro,
-    setSearchEuro,
     euroMatchMode,
-    setEuroMatchMode,
     searchLine1,
     line1MatchMode,
     searchEuroLine1,
@@ -141,6 +151,9 @@ export default function App() {
     line3MatchMode,
     searchLine4,
     line4MatchMode,
+    line4Exact,
+    setLine4Exact,
+    posFilters,
     headerFilters,
     setHeaderFilters,
     advancedRules,
@@ -154,6 +167,8 @@ export default function App() {
     handleEuroLine2Change,
     handleLine3Change,
     handleLine4Change,
+    togglePositionalSlot,
+    clearPositionalField,
     handleApplyNumbersSelection,
     handleResetFilters,
   } = useExtrageriFilters(allDraws);
@@ -251,6 +266,22 @@ export default function App() {
     };
   }, [zoomOn]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_FIX_MODE, fixMode ? 'on' : 'off');
+    } catch {
+      // ignore
+    }
+  }, [fixMode]);
+
+  const handleToggleFixMode = useCallback(() => {
+    setFixMode((prev) => {
+      const next = !prev;
+      setLine4Exact(next && parseDigitDiffs(searchLine4).length > 0);
+      return next;
+    });
+  }, [searchLine4, setLine4Exact]);
+
   // Persist generator config
   useEffect(() => {
     try {
@@ -301,7 +332,9 @@ export default function App() {
       overrideLine3MatchMode?: SearchMatchMode,
       overrideLine4Digits?: number[],
       overrideLine4MatchMode?: SearchMatchMode,
-      overrideHeaderFilters?: HeaderQuickFilters
+      overrideHeaderFilters?: HeaderQuickFilters,
+      overridePosFilters?: PositionalFilters,
+      overrideLine4Exact?: boolean
     ) => {
       const numbers = overrideNumbers ?? parsePoolNumbers(searchNumber);
       const euroNumbers = overrideEuros ?? parseEuroNumbers(searchEuro);
@@ -316,6 +349,11 @@ export default function App() {
       const resolvedHeaderFilters = normalizeHeaderQuickFilters(
         overrideHeaderFilters ?? headerFilters
       );
+      const resolvedPosFilters = normalizePositionalFilters(
+        overridePosFilters ?? posFilters
+      );
+      const resolvedLine4Exact =
+        (overrideLine4Exact ?? line4Exact) && line4Digits.length > 0;
       if (
         numbers.length === 0 &&
         euroNumbers.length === 0 &&
@@ -325,6 +363,7 @@ export default function App() {
         euroLine2Diffs.length === 0 &&
         line3Diffs.length === 0 &&
         line4Digits.length === 0 &&
+        !hasActivePositionalFilters(resolvedPosFilters) &&
         !hasActiveHeaderQuickFilters(resolvedHeaderFilters)
       ) {
         return;
@@ -359,6 +398,8 @@ export default function App() {
         line4Digits,
         line4MatchMode:
           overrideLine4MatchMode ?? (overrideLine4Digits ? 'all' : line4MatchMode),
+        line4Exact: resolvedLine4Exact,
+        posFilters: resolvedPosFilters,
         headerFilters: resolvedHeaderFilters,
       };
       setSavedNumberPresets((prev) => [entry, ...prev]);
@@ -379,6 +420,8 @@ export default function App() {
       line3MatchMode,
       searchLine4,
       line4MatchMode,
+      line4Exact,
+      posFilters,
       headerFilters,
     ]
   );
@@ -495,6 +538,7 @@ export default function App() {
       searchEuroLine2.trim() !== '' ||
       searchLine3.trim() !== '' ||
       searchLine4.trim() !== '' ||
+      hasActivePositionalFilters(posFilters) ||
       hasActiveHeaderQuickFilters(headerFilters) ||
       getActiveRuleEntries(advancedRules).length > 0,
     [
@@ -506,6 +550,7 @@ export default function App() {
       searchEuroLine2,
       searchLine3,
       searchLine4,
+      posFilters,
       headerFilters,
       advancedRules,
     ]
@@ -529,6 +574,8 @@ export default function App() {
       line3MatchMode,
       searchLine4,
       line4MatchMode,
+      line4Exact,
+      posFilters,
       headerFilters,
       advancedRules,
     });
@@ -552,6 +599,8 @@ export default function App() {
     line3MatchMode,
     searchLine4,
     line4MatchMode,
+    line4Exact,
+    posFilters,
     headerFilters,
     advancedRules,
     allDraws,
@@ -659,23 +708,19 @@ export default function App() {
   };
 
   const handleFilterFromMatrix = (num: number) => {
-    setSearchNumber(String(num));
+    handleNumberChange(String(num));
     setActiveTab('extrageri');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleFilterEuroFromMatrix = (num: number) => {
-    setSearchEuro(String(num));
-    setEuroMatchMode('all');
+    handleEuroChange(String(num));
     setActiveTab('extrageri');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleFilterByDigit = (digit: number) => {
-    setAdvancedRules((prev) => ({
-      ...prev,
-      containsDigit: { op: '=', val: String(digit) },
-    }));
+    handleLine4Change(String(digit));
     setActiveTab('extrageri');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -685,7 +730,7 @@ export default function App() {
     const nextConfig: Generator2Config = normalizeGenerator2Config({
       ...generator2Config,
       searchNumber: sorted.join(', '),
-      searchMatchMode: sorted.length <= 5 ? 'all' : 'min5',
+      searchMatchMode: sorted.length < 5 ? 'all' : 'min5',
     });
     setGenerator2Config(nextConfig);
     setLockedCombos2({});
@@ -699,7 +744,7 @@ export default function App() {
     const nextConfig: Generator2Config = normalizeGenerator2Config({
       ...generator2Config,
       searchEuro: sorted.join(', '),
-      euroMatchMode: sorted.length <= 2 ? 'all' : 'min2',
+      euroMatchMode: sorted.length < 2 ? 'all' : 'min2',
     });
     setGenerator2Config(nextConfig);
     setLockedCombos2({});
@@ -819,15 +864,47 @@ export default function App() {
             })}
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <PWAInstallButton />
             <OfflineIndicator />
+            <button
+              type="button"
+              onClick={handleToggleFixMode}
+              aria-pressed={fixMode}
+              aria-label={
+                fixMode
+                  ? 'Dezactivează modul Fix pe coloane și revino la Aleator'
+                  : 'Activează modul Fix pe coloane și cifre exacte L4'
+              }
+              title={
+                fixMode
+                  ? 'Mod Fix: ON (coloane exacte Nr/L1/L2/L3 + L4 exact)'
+                  : 'Mod Fix: OFF (Aleator, indiferent de ordine)'
+              }
+              className={`h-[34px] px-2 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                fixMode
+                  ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                  : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              {fixMode ? (
+                <Pin className="w-4 h-4 shrink-0" />
+              ) : (
+                <PinOff className="w-4 h-4 shrink-0" />
+              )}
+              <span>
+                Fix{' '}
+                <span className="inline-block w-[3ch] text-center">
+                  {fixMode ? 'ON' : 'OFF'}
+                </span>
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => setZoomOn((z) => !z)}
               aria-label={zoomOn ? 'Dezactivează zoom și revino la minim' : 'Activează zoom pe mobil'}
               title={zoomOn ? 'Zoom: ON (gesturi active)' : 'Zoom: OFF (minim 1×)'}
-              className={`h-[34px] px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`h-[34px] px-2 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 zoomOn
                   ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
@@ -882,6 +959,9 @@ export default function App() {
             line3MatchMode={line3MatchMode}
             searchLine4={searchLine4}
             line4MatchMode={line4MatchMode}
+            line4Exact={line4Exact}
+            fixMode={fixMode}
+            posFilters={posFilters}
             headerFilters={headerFilters}
             advancedRules={advancedRules}
             savedNumberPresets={savedNumberPresets}
@@ -895,6 +975,9 @@ export default function App() {
             onEuroLine2Change={handleEuroLine2Change}
             onLine3Change={handleLine3Change}
             onLine4Change={handleLine4Change}
+            onLine4ExactChange={setLine4Exact}
+            onToggleFixSlot={togglePositionalSlot}
+            onClearPositionalField={clearPositionalField}
             onHeaderFiltersChange={setHeaderFilters}
             onOpenNumbersModal={handleOpenNumbersModal}
             onOpenAdvancedModal={handleOpenAdvancedModal}
@@ -991,6 +1074,11 @@ export default function App() {
         <Suspense fallback={null}>
           <AdvancedFiltersModal
             isOpen={filterModalTarget !== null}
+            title={
+              filterModalTarget === 'generator'
+                ? 'Filtre Avansate Generator'
+                : 'Filtre Avansate Extrageri'
+            }
             initialRules={
               filterModalTarget === 'generator'
                 ? generator2Config.advancedRules
@@ -1073,6 +1161,16 @@ export default function App() {
                 ? generator2Config.line4MatchMode
                 : line4MatchMode
             }
+            line4Exact={
+              filterModalTarget === 'generator'
+                ? generator2Config.line4Exact
+                : line4Exact
+            }
+            posFilters={
+              filterModalTarget === 'generator'
+                ? generator2Config.posFilters
+                : posFilters
+            }
             headerFilters={
               filterModalTarget === 'generator'
                 ? generator2Config.headerFilters
@@ -1103,6 +1201,8 @@ export default function App() {
             isOpen={numbersModalTarget !== null}
             allDraws={allDraws}
             selectedYear={numbersModalTarget === 'generator' ? 'all' : selectedYear}
+            fixMode={fixMode}
+            onToggleFixMode={handleToggleFixMode}
             advancedRules={
               numbersModalTarget === 'generator'
                 ? generator2Config.advancedRules
@@ -1183,6 +1283,16 @@ export default function App() {
                 ? generator2Config.line4MatchMode
                 : line4MatchMode
             }
+            initialLine4Exact={
+              numbersModalTarget === 'generator'
+                ? generator2Config.line4Exact
+                : line4Exact
+            }
+            initialPosFilters={
+              numbersModalTarget === 'generator'
+                ? generator2Config.posFilters
+                : posFilters
+            }
             initialHeaderFilters={
               numbersModalTarget === 'generator'
                 ? generator2Config.headerFilters
@@ -1209,7 +1319,9 @@ export default function App() {
               nextL3Mode,
               nextL4,
               nextL4Mode,
-              nextHeader
+              nextHeader,
+              nextPosFilters,
+              nextL4Exact
             ) => {
               if (numbersModalTarget === 'generator') {
                 handleChangeGenerator2Config({
@@ -1229,6 +1341,8 @@ export default function App() {
                   line3MatchMode: nextL3Mode,
                   searchLine4: nextL4,
                   line4MatchMode: nextL4Mode,
+                  line4Exact: nextL4Exact,
+                  posFilters: normalizePositionalFilters(nextPosFilters),
                   headerFilters: nextHeader,
                 });
               } else {
@@ -1248,7 +1362,9 @@ export default function App() {
                   nextL3Mode,
                   nextL4,
                   nextL4Mode,
-                  nextHeader
+                  nextHeader,
+                  nextPosFilters,
+                  nextL4Exact
                 );
               }
             }}

@@ -13,14 +13,17 @@ import type {
   Draw,
   HeaderQuickFilters,
   ParityCategory,
+  PositionalFilters,
   SavedNumberListPreset,
 } from '../types/eurojackpot';
 import {
   formatAdvancedRuleLabel,
   formatEuroSearchMatchModeLabel,
+  formatPositionalSlotsLabel,
   formatSearchMatchModeLabel,
   getActiveRuleEntries,
   hasActiveHeaderQuickFilters,
+  hasActivePositionalFilters,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
@@ -36,6 +39,7 @@ interface ExtrageriTabProps {
   filteredDraws: Draw[];
   availableYears: number[];
   selectedYear: string;
+  fixMode: boolean;
   searchNumber: string;
   searchMatchMode: SearchMatchMode;
   searchEuro: string;
@@ -51,6 +55,8 @@ interface ExtrageriTabProps {
   line3MatchMode: SearchMatchMode;
   searchLine4: string;
   line4MatchMode: SearchMatchMode;
+  line4Exact: boolean;
+  posFilters: PositionalFilters;
   headerFilters: HeaderQuickFilters;
   advancedRules: AdvancedFilterRules;
   savedNumberPresets: SavedNumberListPreset[];
@@ -64,6 +70,13 @@ interface ExtrageriTabProps {
   onEuroLine2Change: (euroL2Str: string) => void;
   onLine3Change: (l3Str: string) => void;
   onLine4Change: (l4Str: string) => void;
+  onLine4ExactChange: (exact: boolean) => void;
+  onToggleFixSlot: (
+    field: keyof PositionalFilters,
+    index: number,
+    value: number
+  ) => void;
+  onClearPositionalField: (field: keyof PositionalFilters) => void;
   onHeaderFiltersChange: (next: HeaderQuickFilters) => void;
   onOpenNumbersModal: () => void;
   onOpenAdvancedModal: () => void;
@@ -78,6 +91,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   filteredDraws,
   availableYears,
   selectedYear,
+  fixMode,
   searchNumber,
   searchMatchMode,
   searchEuro,
@@ -93,6 +107,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   line3MatchMode,
   searchLine4,
   line4MatchMode,
+  line4Exact,
+  posFilters,
   headerFilters,
   advancedRules,
   savedNumberPresets,
@@ -106,6 +122,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   onEuroLine2Change,
   onLine3Change,
   onLine4Change,
+  onLine4ExactChange,
+  onToggleFixSlot,
+  onClearPositionalField,
   onHeaderFiltersChange,
   onOpenNumbersModal,
   onOpenAdvancedModal,
@@ -135,6 +154,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     line3MatchMode,
     searchLine4,
     line4MatchMode,
+    line4Exact,
+    posFilters,
     headerFilters,
     advancedRules,
     filteredDraws.length,
@@ -176,73 +197,101 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   );
 
   const toggleMainBall = useCallback(
-    (num: number) => {
+    (num: number, idx: number) => {
+      if (fixMode) {
+        onToggleFixSlot('main', idx, num);
+        return;
+      }
       const next = searchedNums.includes(num)
         ? searchedNums.filter((n) => n !== num)
         : [...searchedNums, num].sort((a, b) => a - b);
       onNumberChange(next.join(', '));
     },
-    [searchedNums, onNumberChange]
+    [fixMode, searchedNums, onNumberChange, onToggleFixSlot]
   );
 
   const toggleEuroBall = useCallback(
-    (num: number) => {
+    (num: number, idx: number) => {
+      if (fixMode) {
+        onToggleFixSlot('euro', idx, num);
+        return;
+      }
       const next = searchedEuros.includes(num)
         ? searchedEuros.filter((n) => n !== num)
         : [...searchedEuros, num].sort((a, b) => a - b);
       onEuroChange(next.join(', '));
     },
-    [searchedEuros, onEuroChange]
+    [fixMode, searchedEuros, onEuroChange, onToggleFixSlot]
   );
 
   const toggleMainLine1Ball = useCallback(
-    (diff: number) => {
+    (diff: number, idx: number) => {
+      if (fixMode) {
+        onToggleFixSlot('line1', idx, diff);
+        return;
+      }
       const next = searchedLine1.includes(diff)
         ? searchedLine1.filter((d) => d !== diff)
         : [...searchedLine1, diff].sort((a, b) => a - b);
       onLine1Change(next.join(', '));
     },
-    [searchedLine1, onLine1Change]
+    [fixMode, searchedLine1, onLine1Change, onToggleFixSlot]
   );
 
   const toggleEuroLine1Ball = useCallback(
-    (diff: number) => {
+    (diff: number, idx: number) => {
+      if (fixMode) {
+        onToggleFixSlot('euroLine1', idx, diff);
+        return;
+      }
       const next = searchedEuroLine1.includes(diff)
         ? searchedEuroLine1.filter((d) => d !== diff)
         : [...searchedEuroLine1, diff].sort((a, b) => a - b);
       onEuroLine1Change(next.join(', '));
     },
-    [searchedEuroLine1, onEuroLine1Change]
+    [fixMode, searchedEuroLine1, onEuroLine1Change, onToggleFixSlot]
   );
 
   const toggleMainLine2Ball = useCallback(
-    (diff: number) => {
+    (diff: number, idx: number) => {
+      if (fixMode) {
+        onToggleFixSlot('line2', idx, diff);
+        return;
+      }
       const next = searchedLine2.includes(diff)
         ? searchedLine2.filter((d) => d !== diff)
         : [...searchedLine2, diff].sort((a, b) => a - b);
       onLine2Change(next.join(', '));
     },
-    [searchedLine2, onLine2Change]
+    [fixMode, searchedLine2, onLine2Change, onToggleFixSlot]
   );
 
   const toggleEuroLine2Ball = useCallback(
     (diff: number) => {
+      if (fixMode) {
+        onToggleFixSlot('euroLine2', 0, diff);
+        return;
+      }
       const next = searchedEuroLine2.includes(diff)
         ? searchedEuroLine2.filter((d) => d !== diff)
         : [...searchedEuroLine2, diff].sort((a, b) => a - b);
       onEuroLine2Change(next.join(', '));
     },
-    [searchedEuroLine2, onEuroLine2Change]
+    [fixMode, searchedEuroLine2, onEuroLine2Change, onToggleFixSlot]
   );
 
   const toggleMainLine3Ball = useCallback(
-    (diff: number) => {
+    (diff: number, idx: number) => {
+      if (fixMode) {
+        onToggleFixSlot('line3', idx, diff);
+        return;
+      }
       const next = searchedLine3.includes(diff)
         ? searchedLine3.filter((d) => d !== diff)
         : [...searchedLine3, diff].sort((a, b) => a - b);
       onLine3Change(next.join(', '));
     },
-    [searchedLine3, onLine3Change]
+    [fixMode, searchedLine3, onLine3Change, onToggleFixSlot]
   );
 
   const toggleMainLine4Digit = useCallback(
@@ -251,8 +300,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         ? searchedLine4.filter((d) => d !== digit)
         : [...searchedLine4, digit].sort((a, b) => a - b);
       onLine4Change(next.join(', '));
+      if (fixMode) {
+        onLine4ExactChange(next.length > 0);
+      }
     },
-    [searchedLine4, onLine4Change]
+    [fixMode, searchedLine4, onLine4Change, onLine4ExactChange]
   );
 
   const toggleHeaderCount = useCallback(
@@ -371,8 +423,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           line3MatchMode === 'all' ? 'min2' : line3MatchMode
         )})`;
 
-  const line4ChipLabel =
-    searchedLine4.length === 1
+  const line4ChipLabel = line4Exact
+    ? `L4: ${searchedLine4.join(', ')} (Fix exact)`
+    : searchedLine4.length === 1
       ? `L4: ${searchedLine4[0]}`
       : searchedLine4.length <= 5
       ? `L4: ${searchedLine4.join(', ')} (${formatSearchMatchModeLabel(
@@ -381,6 +434,24 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             : line4MatchMode
         )})`
       : `L4: ${searchedLine4.length} cif. (${formatSearchMatchModeLabel(line4MatchMode)})`;
+
+  const activePosItems: Array<{
+    field: keyof PositionalFilters;
+    prefix: string;
+    slots: Array<number | null>;
+  }> = [
+    { field: 'main', prefix: 'Nr. Fix', slots: posFilters.main },
+    { field: 'euro', prefix: 'Euro Fix', slots: posFilters.euro },
+    { field: 'line1', prefix: 'L1 Fix', slots: posFilters.line1 },
+    { field: 'euroLine1', prefix: 'L1 Euro Fix', slots: posFilters.euroLine1 },
+    { field: 'line2', prefix: 'L2 Fix', slots: posFilters.line2 },
+    { field: 'euroLine2', prefix: 'L2 Euro Fix', slots: posFilters.euroLine2 },
+    { field: 'line3', prefix: 'L3 Fix', slots: posFilters.line3 },
+  ].filter((item) => item.slots.some((v) => v !== null)) as Array<{
+    field: keyof PositionalFilters;
+    prefix: string;
+    slots: Array<number | null>;
+  }>;
 
   const newest = allDraws[0]?.date;
   const oldest = allDraws[allDraws.length - 1]?.date;
@@ -395,6 +466,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     searchedEuroLine2.length > 0 ||
     searchedLine3.length > 0 ||
     searchedLine4.length > 0 ||
+    hasActivePositionalFilters(posFilters) ||
     hasActiveHeaderQuickFilters(headerFilters);
   const hasAnyFilterActive =
     selectedYear !== 'all' ||
@@ -403,6 +475,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   const showConfirmReset = confirmResetOpen && hasAnyFilterActive;
 
   const collapsedActiveParts: string[] = [];
+  for (const item of activePosItems) {
+    collapsedActiveParts.push(
+      `${item.prefix}: ${formatPositionalSlotsLabel(item.slots)}`
+    );
+  }
   if (searchedNums.length > 0) {
     collapsedActiveParts.push(
       searchedNums.length >= 2
@@ -470,11 +547,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   }
   if (searchedLine4.length > 0) {
     collapsedActiveParts.push(
-      searchedLine4.length >= 2
-        ? `L4 ${searchedLine4.length} cif. (${formatSearchMatchModeLabel(
-            searchedLine4.length === 5 && line4MatchMode === 'min5' ? 'all' : line4MatchMode
-          )})`
-        : `L4: ${searchedLine4[0]}`
+      line4Exact
+        ? `L4: ${searchedLine4.join(', ')} (Fix exact)`
+        : searchedLine4.length >= 2
+          ? `L4 ${searchedLine4.length} cif. (${formatSearchMatchModeLabel(
+              searchedLine4.length === 5 && line4MatchMode === 'min5' ? 'all' : line4MatchMode
+            )})`
+          : `L4: ${searchedLine4[0]}`
     );
   }
   if (headerFilters.piEvenCounts.length > 0) {
@@ -711,6 +790,18 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
 
               {hasQuickNumberSelection && (
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {activePosItems.map((item) => (
+                    <button
+                      key={`pos-chip-${item.field}`}
+                      type="button"
+                      onClick={() => onClearPositionalField(item.field)}
+                      title={`Elimină filtrul pozițional ${item.prefix}`}
+                      className="min-h-[32px] px-2.5 rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>{`${item.prefix}: ${formatPositionalSlotsLabel(item.slots)}`}</span>
+                      <X className="w-3.5 h-3.5 opacity-75" />
+                    </button>
+                  ))}
                   {searchedNums.length > 0 && (
                     <button
                       type="button"
@@ -953,6 +1044,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 highlightedEuroLine2Diffs={searchedEuroLine2}
                 highlightedLine3Diffs={searchedLine3}
                 highlightedLine4Digits={searchedLine4}
+                highlightedMainPositions={posFilters.main}
+                highlightedEuroPositions={posFilters.euro}
+                highlightedLine1Positions={posFilters.line1}
+                highlightedEuroLine1Positions={posFilters.euroLine1}
+                highlightedLine2Positions={posFilters.line2}
+                highlightedEuroLine2Positions={posFilters.euroLine2}
+                highlightedLine3Positions={posFilters.line3}
                 highlightedPIEvenCounts={headerFilters.piEvenCounts}
                 highlightedHalvesLowCounts={headerFilters.halvesLowCounts}
                 highlightedCuloriCounts={headerFilters.culoriCounts}

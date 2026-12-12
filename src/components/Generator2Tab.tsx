@@ -21,6 +21,7 @@ import {
   analyzeGeneratedBatch,
   getActiveRuleEntries,
   hasActiveHeaderQuickFilters,
+  hasActivePositionalFilters,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
@@ -140,6 +141,16 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       if (hf.piCounts.length > 0) count++;
       if (hf.ipCounts.length > 0) count++;
       if (hf.iiCounts.length > 0) count++;
+    }
+    if (hasActivePositionalFilters(config.posFilters)) {
+      const pf = config.posFilters;
+      if (pf.main.some((v) => v !== null)) count++;
+      if (pf.euro.some((v) => v !== null)) count++;
+      if (pf.line1.some((v) => v !== null)) count++;
+      if (pf.euroLine1.some((v) => v !== null)) count++;
+      if (pf.line2.some((v) => v !== null)) count++;
+      if (pf.euroLine2.some((v) => v !== null)) count++;
+      if (pf.line3.some((v) => v !== null)) count++;
     }
     return count;
   }, [config]);

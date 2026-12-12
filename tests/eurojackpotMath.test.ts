@@ -21,6 +21,7 @@ import {
   areNumberListsEqual,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_HEADER_QUICK_FILTERS,
+  DEFAULT_POSITIONAL_FILTERS,
   DEMO_DRAW,
   EUROJACKPOT_PRIZE_TIERS,
   evaluateEurojackpotTier,
@@ -29,6 +30,7 @@ import {
   formatSearchMatchModeLabel,
   getDrawMetrics,
   hasActiveHeaderQuickFilters,
+  hasActivePositionalFilters,
   matchesAdvancedRules,
   matchesEuroLine1Diffs,
   matchesEuroLine2Diffs,
@@ -38,6 +40,7 @@ import {
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
   matchesMainLine4Digits,
+  matchesPositionalFilters,
   matchesSearchNumbers,
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
@@ -1132,5 +1135,189 @@ describe('Generator Solver (Extrageri-based singular & combined rules)', () => {
       }
     }
   });
+
+  it('enforces strict Fix positional column matching and exact Line 4 digit sets', () => {
+    // Draw from 11.12.2026: main [1, 21, 22, 27, 43]
+    // L1: [1, 1, 0, 5, 1], L2: [20, 1, 5, 16], L3: [1, 1, 0, 3], L4 digits: {1, 2, 3, 4, 7}
+    const drawTarget: Draw = {
+      year: 2026,
+      date: '11.12.2026',
+      mainNumbers: [1, 21, 22, 27, 43],
+      euroNumbers: [1, 2],
+    };
+    // Reordered L2 [16, 1, 5, 20]
+    const drawSwappedL2: Draw = {
+      year: 2015,
+      date: '01.05.2015',
+      mainNumbers: [8, 24, 25, 30, 50],
+      euroNumbers: [4, 6],
+    };
+    // L3 [1, 3, 5, 0]
+    const drawAltL3A: Draw = {
+      year: 2026,
+      date: '08.12.2026',
+      mainNumbers: [1, 4, 17, 24, 47],
+      euroNumbers: [7, 8],
+    };
+    // L3 [3, 0, 1, 0]
+    const drawAltL3B: Draw = {
+      year: 2026,
+      date: '18.08.2026',
+      mainNumbers: [15, 22, 24, 34, 42],
+      euroNumbers: [4, 7],
+    };
+    // Extra digit 5 on Line 4 ({1, 2, 3, 4, 5, 7}) and L1 [5, 1, 5, 2, 0]
+    const drawExtraDigit5: Draw = {
+      year: 2026,
+      date: '13.11.2026',
+      mainNumbers: [5, 12, 27, 35, 44],
+      euroNumbers: [4, 12],
+    };
+
+    assert.equal(hasActivePositionalFilters(DEFAULT_POSITIONAL_FILTERS), false);
+
+    // L2: 20, 1, 5, 16 strictly column-by-column
+    const posL2 = { ...DEFAULT_POSITIONAL_FILTERS, line2: [20, 1, 5, 16] };
+    assert.equal(matchesPositionalFilters(drawTarget, posL2), true);
+    assert.equal(matchesPositionalFilters(drawSwappedL2, posL2), false);
+
+    // Partial L2: [20, null, 5, null]
+    const posPartialL2 = { ...DEFAULT_POSITIONAL_FILTERS, line2: [20, null, 5, null] };
+    assert.equal(matchesPositionalFilters(drawTarget, posPartialL2), true);
+    assert.equal(matchesPositionalFilters(drawSwappedL2, posPartialL2), false);
+
+    // L3: 1, 1, 0, 3 strictly column-by-column
+    const posL3 = { ...DEFAULT_POSITIONAL_FILTERS, line3: [1, 1, 0, 3] };
+    assert.equal(matchesPositionalFilters(drawTarget, posL3), true);
+    assert.equal(matchesPositionalFilters(drawAltL3A, posL3), false);
+    assert.equal(matchesPositionalFilters(drawAltL3B, posL3), false);
+
+    // L1: 1, 1, 0, 5, 1 strictly column-by-column
+    const posL1 = { ...DEFAULT_POSITIONAL_FILTERS, line1: [1, 1, 0, 5, 1] };
+    assert.equal(matchesPositionalFilters(drawTarget, posL1), true);
+    assert.equal(matchesPositionalFilters(drawExtraDigit5, posL1), false);
+
+    // Line 4 exact digit set {1, 2, 3, 4, 7} rejects extra [5]
+    assert.equal(matchesMainLine4Digits(drawTarget, [1, 2, 3, 4, 7], 'all', true), true);
+    assert.equal(matchesMainLine4Digits(drawExtraDigit5, [1, 2, 3, 4, 7], 'all', true), false);
+    assert.equal(matchesMainLine4Digits(drawExtraDigit5, [1, 2, 3, 4, 7], 'all', false), true);
+
+    // Saved list equality respects positional & exact Line 4 differences
+    assert.equal(
+      areNumberListsEqual(
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        [],
+        [],
+        'all',
+        [],
+        'all',
+        [1, 2, 3, 4, 7],
+        'all',
+        [1, 2, 3, 4, 7],
+        'all',
+        undefined,
+        undefined,
+        posL2,
+        posPartialL2,
+        true,
+        true
+      ),
+      false
+    );
+    assert.equal(
+      areNumberListsEqual(
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        'all',
+        [],
+        [],
+        [],
+        'all',
+        [],
+        'all',
+        [1, 2, 3, 4, 7],
+        'all',
+        [1, 2, 3, 4, 7],
+        'all',
+        undefined,
+        undefined,
+        posL2,
+        posL2,
+        true,
+        false
+      ),
+      false
+    );
+
+    // Generator solver strictly builds tickets matching positional Fix + exact Line 4
+    const genCfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: 3,
+      searchLine4: '1, 2, 3, 4, 7',
+      line4MatchMode: 'all',
+      line4Exact: true,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        line2: [20, null, null, null],
+        euro: [1, null],
+      },
+    };
+    const chips = getGenerator2ActiveChips(genCfg);
+    assert.ok(chips.some((c) => c.id === 'pos_line2'));
+    assert.ok(chips.some((c) => c.id === 'pos_euro'));
+    assert.ok(chips.some((c) => c.id === 'searchLine4' && c.label.includes('Fix exact')));
+
+    const genRes = generateCombinationsV2(genCfg, [drawTarget]);
+    assert.equal(genRes.impossible, false);
+    assert.equal(genRes.combos.length, 3);
+    for (const combo of genRes.combos) {
+      assert.equal(matchesGenerator2Draw(combo, genCfg), true);
+      const m = getDrawMetrics(combo);
+      assert.equal(m.line2[0], 20);
+      assert.equal(combo.euroNumbers[0], 1);
+      // Must not have any digit outside {1, 2, 3, 4, 7}
+      for (const d of [0, 5, 6, 8, 9]) {
+        assert.equal(m.digitCounts[d], 0);
+      }
+    }
+  });
 });
+
 

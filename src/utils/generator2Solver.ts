@@ -12,19 +12,23 @@ import type {
   Generator2Config,
   HeaderQuickFilters,
   ParityCategory,
+  PositionalFilters,
   SearchMatchMode,
 } from '../types/eurojackpot';
 import {
   analyzeNumber,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_HEADER_QUICK_FILTERS,
+  DEFAULT_POSITIONAL_FILTERS,
   EUROJACKPOT_PRIZE_TIERS,
   evaluateEurojackpotTier,
   formatAdvancedRuleLabel,
   formatEuroSearchMatchModeLabel,
+  formatPositionalSlotsLabel,
   formatSearchMatchModeLabel,
   getActiveRuleEntries,
   hasActiveHeaderQuickFilters,
+  hasActivePositionalFilters,
   matchesAdvancedRules,
   matchesEuroLine1Diffs,
   matchesEuroLine2Diffs,
@@ -34,10 +38,12 @@ import {
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
   matchesMainLine4Digits,
+  matchesPositionalFilters,
   matchesSearchNumbers,
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
   normalizeHeaderQuickFilters,
+  normalizePositionalFilters,
   normalizeSearchMatchMode,
   parseContainsDigits,
   parseDigitDiffs,
@@ -66,6 +72,8 @@ export const DEFAULT_GENERATOR2_CONFIG: Generator2Config = {
   line3MatchMode: 'all',
   searchLine4: '',
   line4MatchMode: 'all',
+  line4Exact: false,
+  posFilters: normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS),
   headerFilters: { ...DEFAULT_HEADER_QUICK_FILTERS },
   advancedRules: { ...DEFAULT_ADVANCED_RULES },
 };
@@ -76,6 +84,7 @@ export function normalizeGenerator2Config(
   if (!raw || typeof raw !== 'object') {
     return {
       ...DEFAULT_GENERATOR2_CONFIG,
+      posFilters: normalizePositionalFilters(null),
       headerFilters: normalizeHeaderQuickFilters(null),
       advancedRules: normalizeAdvancedRules(DEFAULT_ADVANCED_RULES),
     };
@@ -112,6 +121,8 @@ export function normalizeGenerator2Config(
     line3MatchMode: normalizeSearchMatchMode(raw.line3MatchMode),
     searchLine4: typeof raw.searchLine4 === 'string' ? raw.searchLine4 : '',
     line4MatchMode: normalizeSearchMatchMode(raw.line4MatchMode),
+    line4Exact: Boolean(raw.line4Exact),
+    posFilters: normalizePositionalFilters(raw.posFilters),
     headerFilters: normalizeHeaderQuickFilters(raw.headerFilters),
     advancedRules:
       raw.advancedRules && typeof raw.advancedRules === 'object'
@@ -150,13 +161,16 @@ export function matchesGenerator2Draw(
   latestMainSet?: Set<number>
 ): boolean {
   const searchNums = parsePoolNumbers(cfg.searchNumber);
+  const pos = normalizePositionalFilters(cfg.posFilters);
   if (cfg.excludeLatest && latestMainSet && latestMainSet.size > 0) {
-    const fixedSet =
-      cfg.searchMatchMode === 'all' && searchNums.length <= 5
-        ? new Set(searchNums)
-        : null;
+    const fixedSet = new Set<number>(
+      pos.main.filter((n): n is number => n !== null)
+    );
+    if (cfg.searchMatchMode === 'all' && searchNums.length <= 5) {
+      for (const n of searchNums) fixedSet.add(n);
+    }
     for (const n of draw.mainNumbers) {
-      if (latestMainSet.has(n) && !(fixedSet && fixedSet.has(n))) {
+      if (latestMainSet.has(n) && !fixedSet.has(n)) {
         return false;
       }
     }
@@ -178,7 +192,8 @@ export function matchesGenerator2Draw(
     matchesMainLine2Diffs(draw, searchL2, cfg.line2MatchMode) &&
     matchesEuroLine2Diffs(draw, searchEuroL2) &&
     matchesMainLine3Diffs(draw, searchL3, cfg.line3MatchMode) &&
-    matchesMainLine4Digits(draw, searchL4, cfg.line4MatchMode) &&
+    matchesMainLine4Digits(draw, searchL4, cfg.line4MatchMode, cfg.line4Exact) &&
+    matchesPositionalFilters(draw, pos) &&
     matchesHeaderQuickFilters(draw, cfg.headerFilters) &&
     matchesAdvancedRules(draw, cfg.advancedRules)
   );
@@ -196,6 +211,7 @@ export function countGenerator2HistoricalMatches(
   const searchEuroL2 = parseLine2EuroDiffs(cfg.searchEuroLine2);
   const searchL3 = parseDigitDiffs(cfg.searchLine3);
   const searchL4 = parseDigitDiffs(cfg.searchLine4);
+  const pos = normalizePositionalFilters(cfg.posFilters);
 
   let count = 0;
   for (const draw of allDraws) {
@@ -207,7 +223,8 @@ export function countGenerator2HistoricalMatches(
       matchesMainLine2Diffs(draw, searchL2, cfg.line2MatchMode) &&
       matchesEuroLine2Diffs(draw, searchEuroL2) &&
       matchesMainLine3Diffs(draw, searchL3, cfg.line3MatchMode) &&
-      matchesMainLine4Digits(draw, searchL4, cfg.line4MatchMode) &&
+      matchesMainLine4Digits(draw, searchL4, cfg.line4MatchMode, cfg.line4Exact) &&
+      matchesPositionalFilters(draw, pos) &&
       matchesHeaderQuickFilters(draw, cfg.headerFilters) &&
       matchesAdvancedRules(draw, cfg.advancedRules)
     ) {
@@ -223,6 +240,7 @@ export function getValidEuroPairsV2(
   const searchEuros = parseEuroNumbers(cfg.searchEuro);
   const searchEuroL1 = parseDigitDiffs(cfg.searchEuroLine1);
   const searchEuroL2 = parseLine2EuroDiffs(cfg.searchEuroLine2);
+  const pos = normalizePositionalFilters(cfg.posFilters);
   const adv = cfg.advancedRules;
 
   const euro1Rule = parseSingleRule(adv.euro1);
@@ -238,10 +256,14 @@ export function getValidEuroPairsV2(
 
   const valid: Array<[number, number]> = [];
   for (let a = 1; a <= 11; a++) {
+    if (pos.euro[0] !== null && a !== pos.euro[0]) continue;
     if (euro1Rule && !compareOp(a, euro1Rule.op, euro1Rule.num)) continue;
     const d1 = analyzeNumber(a).digitDiff;
+    if (pos.euroLine1[0] !== null && d1 !== pos.euroLine1[0]) continue;
 
     for (let b = a + 1; b <= 12; b++) {
+      if (pos.euro[1] !== null && b !== pos.euro[1]) continue;
+      if (pos.euroLine2[0] !== null && b - a !== pos.euroLine2[0]) continue;
       if (euro2Rule && !compareOp(b, euro2Rule.op, euro2Rule.num)) continue;
       if (euroPRule) {
         const pCount = (a % 2 === 0 ? 1 : 0) + (b % 2 === 0 ? 1 : 0);
@@ -249,6 +271,9 @@ export function getValidEuroPairsV2(
       }
 
       if (searchEuroL2.length > 0 && !searchEuroL2.includes(b - a)) continue;
+
+      const d2 = analyzeNumber(b).digitDiff;
+      if (pos.euroLine1[1] !== null && d2 !== pos.euroLine1[1]) continue;
 
       if (searchEuros.length > 0) {
         let hits = 0;
@@ -259,7 +284,6 @@ export function getValidEuroPairsV2(
       }
 
       if (searchEuroL1.length > 0) {
-        const d2 = analyzeNumber(b).digitDiff;
         let hits = 0;
         for (const diff of searchEuroL1) {
           if (diff === d1 || diff === d2) hits++;
@@ -344,6 +368,7 @@ interface CompiledMainSolverSpec {
   posDomains: number[][];
   unionDomain: number[];
   fixedNumbers: number[];
+  posFilters: PositionalFilters;
   searchNums: number[];
   searchNumsBitSet: Uint8Array;
   reqMainHits: number;
@@ -382,6 +407,7 @@ function compileMainSolverSpec(
 ): CompiledMainSolverSpec {
   const adv = cfg.advancedRules;
   const header = normalizeHeaderQuickFilters(cfg.headerFilters);
+  const posFilters = normalizePositionalFilters(cfg.posFilters);
 
   const searchNums = parsePoolNumbers(cfg.searchNumber);
   const searchL1 = parseDigitDiffs(cfg.searchLine1);
@@ -397,7 +423,10 @@ function compileMainSolverSpec(
 
   const fixedNumbers =
     cfg.searchMatchMode === 'all' && searchNums.length <= 5 ? searchNums : [];
-  const fixedSet = new Set(fixedNumbers);
+  const exemptLatestSet = new Set<number>([
+    ...fixedNumbers,
+    ...posFilters.main.filter((n): n is number => n !== null),
+  ]);
 
   let impossible =
     reqMainHits > 5 ||
@@ -405,6 +434,15 @@ function compileMainSolverSpec(
     reqL2Hits > 4 ||
     reqL3Hits > 4 ||
     reqL4Hits > 10;
+
+  let prevFixedMain = 0;
+  for (let i = 0; i < 5; i++) {
+    const val = posFilters.main[i];
+    if (val !== null) {
+      if (val <= prevFixedMain) impossible = true;
+      prevFixedMain = val;
+    }
+  }
 
   const allowedP = buildAllowedSet(5, 0, header.piEvenCounts, adv.p, adv.i);
   const allowedLow = buildAllowedSet(
@@ -454,7 +492,16 @@ function compileMainSolverSpec(
   for (const d of containsDigits) {
     minDigitOcc[d] = Math.max(minDigitOcc[d], 1);
   }
-  if (cfg.line4MatchMode === 'all') {
+  if (cfg.line4Exact && searchL4.length > 0) {
+    const allowedL4 = new Set(searchL4);
+    for (let d = 0; d < 10; d++) {
+      if (allowedL4.has(d)) {
+        minDigitOcc[d] = Math.max(minDigitOcc[d], 1);
+      } else {
+        maxDigitOcc[d] = 0;
+      }
+    }
+  } else if (cfg.line4MatchMode === 'all') {
     for (const d of searchL4) {
       minDigitOcc[d] = Math.max(minDigitOcc[d], 1);
     }
@@ -522,13 +569,15 @@ function compileMainSolverSpec(
   );
 
   const posDomains: number[][] = [];
-  const unionSet = new Set<number>();
 
   for (let pos = 0; pos < 5; pos++) {
     const bRule = bilaRules[pos];
+    const fixedMainPos = posFilters.main[pos];
+    const fixedL1Pos = posFilters.line1[pos];
     const domain: number[] = [];
     for (let n = 1 + pos; n <= 50 - (4 - pos); n++) {
-      if (cfg.excludeLatest && latestMainSet.has(n) && !fixedSet.has(n)) {
+      if (fixedMainPos !== null && n !== fixedMainPos) continue;
+      if (cfg.excludeLatest && latestMainSet.has(n) && !exemptLatestSet.has(n)) {
         continue;
       }
       if (bRule && !compareOp(n, bRule.op, bRule.num)) continue;
@@ -538,6 +587,7 @@ function compileMainSolverSpec(
       if (onlyOddBalls && n % 2 === 0) continue;
 
       const info = analyzeNumber(n);
+      if (fixedL1Pos !== null && info.digitDiff !== fixedL1Pos) continue;
       if (l1Adv && l1Adv.scope === 'all' && !compareOp(info.digitDiff, l1Adv.op, l1Adv.num)) {
         continue;
       }
@@ -557,11 +607,74 @@ function compileMainSolverSpec(
       }
 
       domain.push(n);
-      unionSet.add(n);
     }
 
     if (domain.length === 0) impossible = true;
     posDomains.push(domain);
+  }
+
+  // Edge arc-consistency across adjacent positions (order + L2/L3 positional & all-scope constraints)
+  if (!impossible) {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let edge = 0; edge < 4; edge++) {
+        const fixedL2 = posFilters.line2[edge];
+        const fixedL3 = posFilters.line3[edge];
+        const leftDom = posDomains[edge];
+        const rightDom = posDomains[edge + 1];
+
+        const nextRight = rightDom.filter((x) => {
+          const cx1 = analyzeNumber(x).c1;
+          return leftDom.some((y) => {
+            if (y >= x) return false;
+            const d2 = x - y;
+            if (fixedL2 !== null && d2 !== fixedL2) return false;
+            if (l2Adv && l2Adv.scope === 'all' && !compareOp(d2, l2Adv.op, l2Adv.num)) {
+              return false;
+            }
+            const d3 = Math.abs(analyzeNumber(y).c2 - cx1);
+            if (fixedL3 !== null && d3 !== fixedL3) return false;
+            if (l3Adv && l3Adv.scope === 'all' && !compareOp(d3, l3Adv.op, l3Adv.num)) {
+              return false;
+            }
+            return true;
+          });
+        });
+        if (nextRight.length !== rightDom.length) {
+          posDomains[edge + 1] = nextRight;
+          changed = true;
+        }
+
+        const nextLeft = leftDom.filter((y) => {
+          const yc2 = analyzeNumber(y).c2;
+          return posDomains[edge + 1].some((x) => {
+            if (y >= x) return false;
+            const d2 = x - y;
+            if (fixedL2 !== null && d2 !== fixedL2) return false;
+            if (l2Adv && l2Adv.scope === 'all' && !compareOp(d2, l2Adv.op, l2Adv.num)) {
+              return false;
+            }
+            const d3 = Math.abs(yc2 - analyzeNumber(x).c1);
+            if (fixedL3 !== null && d3 !== fixedL3) return false;
+            if (l3Adv && l3Adv.scope === 'all' && !compareOp(d3, l3Adv.op, l3Adv.num)) {
+              return false;
+            }
+            return true;
+          });
+        });
+        if (nextLeft.length !== leftDom.length) {
+          posDomains[edge] = nextLeft;
+          changed = true;
+        }
+      }
+    }
+  }
+
+  const unionSet = new Set<number>();
+  for (let pos = 0; pos < 5; pos++) {
+    if (posDomains[pos].length === 0) impossible = true;
+    for (const n of posDomains[pos]) unionSet.add(n);
   }
 
   for (const f of fixedNumbers) {
@@ -592,6 +705,7 @@ function compileMainSolverSpec(
     posDomains,
     unionDomain: Array.from(unionSet).sort((a, b) => a - b),
     fixedNumbers,
+    posFilters,
     searchNums,
     searchNumsBitSet,
     reqMainHits,
@@ -746,6 +860,12 @@ function runBacktrackPass(
 
       if (pos > 0) {
         const d2 = n - prevNum;
+        if (
+          spec.posFilters.line2[pos - 1] !== null &&
+          d2 !== spec.posFilters.line2[pos - 1]
+        ) {
+          continue;
+        }
         if (spec.l2Adv) {
           const ok2 = compareOp(d2, spec.l2Adv.op, spec.l2Adv.num);
           if (spec.l2Adv.scope === 'all' && !ok2) continue;
@@ -763,6 +883,12 @@ function runBacktrackPass(
         if (spec.reqL2Hits > 0 && nextL2Hits + rem < spec.reqL2Hits) continue;
 
         const d3 = Math.abs(prevC2 - info.c1);
+        if (
+          spec.posFilters.line3[pos - 1] !== null &&
+          d3 !== spec.posFilters.line3[pos - 1]
+        ) {
+          continue;
+        }
         if (spec.l3Adv) {
           const ok3 = compareOp(d3, spec.l3Adv.op, spec.l3Adv.num);
           if (spec.l3Adv.scope === 'all' && !ok3) continue;
@@ -1169,11 +1295,14 @@ export function generateCombinationsV2(
   const results: Draw[] = [];
   let unfilledCount = 0;
 
-  // Use random fast-path only when strict positional/L2/L3 constraints aren't tight
+  // Use random fast-path only when strict positional/L2/L3/L4-exact constraints aren't active
   const searchL2 = parseLine2MainDiffs(norm.searchLine2);
   const searchL3 = parseDigitDiffs(norm.searchLine3);
+  const searchL4 = parseDigitDiffs(norm.searchLine4);
   const allowRandomFastPath =
     !spec.impossible &&
+    !hasActivePositionalFilters(norm.posFilters) &&
+    !(norm.line4Exact && searchL4.length > 0) &&
     searchL2.length === 0 &&
     searchL3.length === 0 &&
     !spec.l2Adv &&
@@ -1412,14 +1541,92 @@ export function getGenerator2ActiveChips(
 
   const l4 = parseDigitDiffs(cfg.searchLine4);
   if (l4.length > 0) {
-    const label =
-      l4.length === 1
+    const label = cfg.line4Exact
+      ? `L4: ${l4.join(', ')} (Fix exact)`
+      : l4.length === 1
         ? `L4: ${l4[0]}`
         : `L4: ${l4.join(', ')} (${formatSearchMatchModeLabel(cfg.line4MatchMode)})`;
     chips.push({
       id: 'searchLine4',
       label,
-      clear: (c) => ({ ...c, searchLine4: '', line4MatchMode: 'all' }),
+      clear: (c) => ({
+        ...c,
+        searchLine4: '',
+        line4MatchMode: 'all',
+        line4Exact: false,
+      }),
+    });
+  }
+
+  const pos = normalizePositionalFilters(cfg.posFilters);
+  if (pos.main.some((v) => v !== null)) {
+    chips.push({
+      id: 'pos_main',
+      label: `Nr. Fix: ${formatPositionalSlotsLabel(pos.main)}`,
+      clear: (c) => ({
+        ...c,
+        posFilters: { ...c.posFilters, main: [null, null, null, null, null] },
+      }),
+    });
+  }
+  if (pos.euro.some((v) => v !== null)) {
+    chips.push({
+      id: 'pos_euro',
+      label: `Euro Fix: ${formatPositionalSlotsLabel(pos.euro)}`,
+      clear: (c) => ({
+        ...c,
+        posFilters: { ...c.posFilters, euro: [null, null] },
+      }),
+    });
+  }
+  if (pos.line1.some((v) => v !== null)) {
+    chips.push({
+      id: 'pos_line1',
+      label: `L1 Fix: ${formatPositionalSlotsLabel(pos.line1)}`,
+      clear: (c) => ({
+        ...c,
+        posFilters: { ...c.posFilters, line1: [null, null, null, null, null] },
+      }),
+    });
+  }
+  if (pos.euroLine1.some((v) => v !== null)) {
+    chips.push({
+      id: 'pos_euroLine1',
+      label: `L1 Euro Fix: ${formatPositionalSlotsLabel(pos.euroLine1)}`,
+      clear: (c) => ({
+        ...c,
+        posFilters: { ...c.posFilters, euroLine1: [null, null] },
+      }),
+    });
+  }
+  if (pos.line2.some((v) => v !== null)) {
+    chips.push({
+      id: 'pos_line2',
+      label: `L2 Fix: ${formatPositionalSlotsLabel(pos.line2)}`,
+      clear: (c) => ({
+        ...c,
+        posFilters: { ...c.posFilters, line2: [null, null, null, null] },
+      }),
+    });
+  }
+  if (pos.euroLine2.some((v) => v !== null)) {
+    chips.push({
+      id: 'pos_euroLine2',
+      label: `L2 Euro Fix: ${formatPositionalSlotsLabel(pos.euroLine2)}`,
+      clear: (c) => ({
+        ...c,
+        posFilters: { ...c.posFilters, euroLine2: [null] },
+      }),
+    });
+  }
+  if (pos.line3.some((v) => v !== null)) {
+    chips.push({
+      id: 'pos_line3',
+      label: `L3 Fix: ${formatPositionalSlotsLabel(pos.line3)}`,
+      clear: (c) => ({
+        ...c,
+        posFilters: { ...c.posFilters, line3: [null, null, null, null] },
+      }),
     });
   }
 
@@ -1526,6 +1733,7 @@ export function isGenerator2Modified(cfg: Generator2Config): boolean {
     cfg.searchEuroLine2.trim() !== '' ||
     cfg.searchLine3.trim() !== '' ||
     cfg.searchLine4.trim() !== '' ||
+    hasActivePositionalFilters(cfg.posFilters) ||
     hasActiveHeaderQuickFilters(cfg.headerFilters) ||
     getActiveRuleEntries(cfg.advancedRules).length > 0
   );

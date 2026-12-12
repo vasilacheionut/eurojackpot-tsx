@@ -92,6 +92,16 @@ export interface HeaderQuickFilters {
   iiCounts: number[];
 }
 
+export interface PositionalFilters {
+  main: Array<number | null>;
+  euro: Array<number | null>;
+  line1: Array<number | null>;
+  euroLine1: Array<number | null>;
+  line2: Array<number | null>;
+  euroLine2: Array<number | null>;
+  line3: Array<number | null>;
+}
+
 export interface SavedNumberListPreset {
   id: string;
   name: string;
@@ -111,6 +121,8 @@ export interface SavedNumberListPreset {
   line3MatchMode?: SearchMatchMode;
   line4Digits?: number[];
   line4MatchMode?: SearchMatchMode;
+  line4Exact?: boolean;
+  posFilters?: Partial<PositionalFilters>;
   headerFilters?: Partial<HeaderQuickFilters>;
 }
 
@@ -140,6 +152,8 @@ export interface Generator2Config {
   line3MatchMode: SearchMatchMode;
   searchLine4: string;
   line4MatchMode: SearchMatchMode;
+  line4Exact: boolean;
+  posFilters: PositionalFilters;
   headerFilters: HeaderQuickFilters;
   advancedRules: AdvancedFilterRules;
 }

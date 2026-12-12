@@ -5,6 +5,8 @@ import {
   ChevronDown,
   ChevronUp,
   Pencil,
+  Pin,
+  PinOff,
   Search,
   Trash2,
   X,
@@ -14,6 +16,7 @@ import type {
   Draw,
   HeaderQuickFilters,
   ParityCategory,
+  PositionalFilters,
   SavedNumberListPreset,
 } from '../types/eurojackpot';
 import {
@@ -24,11 +27,14 @@ import {
   analyzeNumber,
   areNumberListsEqual,
   DEFAULT_HEADER_QUICK_FILTERS,
+  DEFAULT_POSITIONAL_FILTERS,
   formatEuroSearchMatchModeLabel,
+  formatPositionalSlotsLabel,
   formatPresetDefaultName,
   formatSearchMatchModeLabel,
   getDrawMetrics,
   hasActiveHeaderQuickFilters,
+  hasActivePositionalFilters,
   matchesAdvancedRules,
   matchesEuroLine1Diffs,
   matchesEuroLine2Diffs,
@@ -38,8 +44,10 @@ import {
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
   matchesMainLine4Digits,
+  matchesPositionalFilters,
   matchesSearchNumbers,
   normalizeHeaderQuickFilters,
+  normalizePositionalFilters,
   PARITY_META,
   parseDigitDiffs,
   parseEuroNumbers,
@@ -55,6 +63,8 @@ interface NumbersSelectorModalProps {
   allDraws: Draw[];
   selectedYear: string;
   advancedRules: AdvancedFilterRules;
+  fixMode?: boolean;
+  onToggleFixMode?: () => void;
   initialSearchNumber: string;
   initialSearchMatchMode: SearchMatchMode;
   initialSearchEuro: string;
@@ -70,6 +80,8 @@ interface NumbersSelectorModalProps {
   initialLine3MatchMode: SearchMatchMode;
   initialSearchLine4: string;
   initialLine4MatchMode: SearchMatchMode;
+  initialLine4Exact?: boolean;
+  initialPosFilters?: PositionalFilters;
   initialHeaderFilters: HeaderQuickFilters;
   savedNumberPresets: SavedNumberListPreset[];
   onSaveNumberPreset: (
@@ -89,7 +101,9 @@ interface NumbersSelectorModalProps {
     overrideLine3MatchMode?: SearchMatchMode,
     overrideLine4Digits?: number[],
     overrideLine4MatchMode?: SearchMatchMode,
-    overrideHeaderFilters?: HeaderQuickFilters
+    overrideHeaderFilters?: HeaderQuickFilters,
+    overridePosFilters?: PositionalFilters,
+    overrideLine4Exact?: boolean
   ) => void;
   onDeleteNumberPreset: (id: string) => void;
   onRenameNumberPreset: (id: string, name: string) => void;
@@ -110,7 +124,9 @@ interface NumbersSelectorModalProps {
     line3MatchMode: SearchMatchMode,
     searchLine4: string,
     line4MatchMode: SearchMatchMode,
-    headerFilters: HeaderQuickFilters
+    headerFilters: HeaderQuickFilters,
+    posFilters: PositionalFilters,
+    line4Exact: boolean
   ) => void;
 }
 
@@ -119,6 +135,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   allDraws,
   selectedYear,
   advancedRules,
+  fixMode = false,
+  onToggleFixMode,
   initialSearchNumber,
   initialSearchMatchMode,
   initialSearchEuro,
@@ -134,6 +152,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   initialLine3MatchMode,
   initialSearchLine4,
   initialLine4MatchMode,
+  initialLine4Exact = false,
+  initialPosFilters,
   initialHeaderFilters,
   savedNumberPresets,
   onSaveNumberPreset,
@@ -165,6 +185,16 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   const [draftLine4, setDraftLine4] = useState(initialSearchLine4);
   const [draftLine4MatchMode, setDraftLine4MatchMode] =
     useState<SearchMatchMode>(initialLine4MatchMode);
+  const [draftLine4Exact, setDraftLine4Exact] = useState<boolean>(
+    Boolean(initialLine4Exact)
+  );
+  const [draftPosFilters, setDraftPosFilters] = useState<PositionalFilters>(() =>
+    normalizePositionalFilters(initialPosFilters)
+  );
+  const [activePosTarget, setActivePosTarget] = useState<{
+    field: keyof PositionalFilters;
+    idx: number;
+  } | null>(null);
   const [draftHeaderFilters, setDraftHeaderFilters] =
     useState<HeaderQuickFilters>(() =>
       normalizeHeaderQuickFilters(initialHeaderFilters)
@@ -193,6 +223,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       setDraftLine3MatchMode(initialLine3MatchMode);
       setDraftLine4(initialSearchLine4);
       setDraftLine4MatchMode(initialLine4MatchMode);
+      setDraftLine4Exact(Boolean(initialLine4Exact));
+      setDraftPosFilters(normalizePositionalFilters(initialPosFilters));
+      setActivePosTarget(null);
       setDraftHeaderFilters(normalizeHeaderQuickFilters(initialHeaderFilters));
       setShowSavedLists(savedNumberPresets.length > 0);
       setPresetNameInput('');
@@ -217,6 +250,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     initialLine3MatchMode,
     initialSearchLine4,
     initialLine4MatchMode,
+    initialLine4Exact,
+    initialPosFilters,
     initialHeaderFilters,
     savedNumberPresets.length,
   ]);
@@ -260,7 +295,13 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         matchesMainLine2Diffs(draw, draftLine2Diffs, draftLine2MatchMode) &&
         matchesEuroLine2Diffs(draw, draftEuroLine2Diffs) &&
         matchesMainLine3Diffs(draw, draftLine3Diffs, draftLine3MatchMode) &&
-        matchesMainLine4Digits(draw, draftLine4Digits, draftLine4MatchMode) &&
+        matchesMainLine4Digits(
+          draw,
+          draftLine4Digits,
+          draftLine4MatchMode,
+          draftLine4Exact
+        ) &&
+        matchesPositionalFilters(draw, draftPosFilters) &&
         matchesHeaderQuickFilters(draw, draftHeaderFilters)
     ).length;
   }, [
@@ -281,6 +322,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftLine3MatchMode,
     draftLine4Digits,
     draftLine4MatchMode,
+    draftLine4Exact,
+    draftPosFilters,
     draftHeaderFilters,
   ]);
 
@@ -388,12 +431,130 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
   const handleDraftLine4Change = (nextVal: string) => {
     setDraftLine4(nextVal);
-    setDraftLine4MatchMode((prev) =>
-      adjustLine4ModeForCount(parseDigitDiffs(nextVal).length, prev)
+    const nextDigits = parseDigitDiffs(nextVal);
+    setDraftLine4MatchMode((prev) => adjustLine4ModeForCount(nextDigits.length, prev));
+    if (nextDigits.length === 0) {
+      setDraftLine4Exact(false);
+    } else if (fixMode) {
+      setDraftLine4Exact(true);
+    }
+  };
+
+  const clearPosField = (field: keyof PositionalFilters) => {
+    setDraftPosFilters((prev) =>
+      normalizePositionalFilters({
+        ...prev,
+        [field]: Array(prev[field].length).fill(null),
+      })
+    );
+    if (activePosTarget?.field === field) {
+      setActivePosTarget(null);
+    }
+  };
+
+  const assignPosValue = (field: keyof PositionalFilters, val: number) => {
+    const arr = [...draftPosFilters[field]];
+    let targetIdx =
+      activePosTarget?.field === field ? activePosTarget.idx : arr.indexOf(null);
+    if (targetIdx === -1) {
+      const existingIdx = arr.lastIndexOf(val);
+      if (existingIdx !== -1) {
+        arr[existingIdx] = null;
+        setDraftPosFilters((prev) => normalizePositionalFilters({ ...prev, [field]: arr }));
+        setActivePosTarget({ field, idx: existingIdx });
+        return;
+      }
+      targetIdx = arr.length - 1;
+    }
+    arr[targetIdx] = arr[targetIdx] === val ? null : val;
+    setDraftPosFilters((prev) => normalizePositionalFilters({ ...prev, [field]: arr }));
+    const nextNull = arr.indexOf(null);
+    setActivePosTarget(nextNull !== -1 ? { field, idx: nextNull } : null);
+  };
+
+  const renderPosSlotsBar = (
+    field: keyof PositionalFilters,
+    label: string,
+    accentRing: string
+  ) => {
+    const slots = draftPosFilters[field];
+    const hasAny = slots.some((v) => v !== null);
+    const showBar = fixMode || hasAny;
+    if (!showBar) return null;
+    const isTargetField = activePosTarget?.field === field;
+    const defaultNextIdx = slots.indexOf(null);
+    return (
+      <div className="rounded-xl border border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/25 px-2.5 py-2 space-y-1.5">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 font-semibold text-amber-800 dark:text-amber-300">
+            <Pin className="w-3.5 h-3.5 shrink-0" />
+            <span>Fix pe coloane ({label}):</span>
+          </span>
+          {hasAny && (
+            <button
+              type="button"
+              onClick={() => clearPosField(field)}
+              className="font-semibold text-amber-700 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-100 cursor-pointer"
+            >
+              Golește Fix
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {slots.map((val, idx) => {
+            const isSelectedTarget = isTargetField
+              ? activePosTarget.idx === idx
+              : fixMode && !hasAny && idx === 0
+              ? false
+              : isTargetField === false && fixMode && defaultNextIdx === idx;
+            return (
+              <button
+                key={`${field}-pos-${idx}`}
+                type="button"
+                onClick={() => {
+                  if (activePosTarget?.field === field && activePosTarget.idx === idx && val !== null) {
+                    const nextArr = [...slots];
+                    nextArr[idx] = null;
+                    setDraftPosFilters((prev) =>
+                      normalizePositionalFilters({ ...prev, [field]: nextArr })
+                    );
+                  } else {
+                    setActivePosTarget({ field, idx });
+                  }
+                }}
+                title={
+                  val !== null
+                    ? `Poz ${idx + 1} = ${val} (apasă pentru a selecta sau goli)`
+                    : `Selectează Poz ${idx + 1} apoi alege din grilă`
+                }
+                className={`min-h-[30px] px-2 rounded-lg border font-mono-num text-xs font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                  val !== null
+                    ? `bg-amber-500/20 border-amber-500 text-amber-900 dark:text-amber-200 ${
+                        isSelectedTarget ? `ring-2 ${accentRing}` : ''
+                      }`
+                    : isSelectedTarget
+                    ? `bg-white dark:bg-[#0f172a] border-amber-500 ring-2 ${accentRing} text-amber-700 dark:text-amber-300`
+                    : 'bg-white/80 dark:bg-[#0f172a] border-slate-300 dark:border-[#2a3b58] text-slate-500 dark:text-slate-400 hover:border-amber-400'
+                }`}
+              >
+                <span className="opacity-70">P{idx + 1}:</span>
+                <span>{val !== null ? val : '_'}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
     );
   };
 
+  const isFieldPosMode = (field: keyof PositionalFilters) =>
+    fixMode || activePosTarget?.field === field;
+
   const toggleMainBall = (num: number) => {
+    if (isFieldPosMode('main')) {
+      assignPosValue('main', num);
+      return;
+    }
     const next = draftNums.includes(num)
       ? draftNums.filter((n) => n !== num)
       : [...draftNums, num].sort((a, b) => a - b);
@@ -401,6 +562,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const toggleEuroBall = (num: number) => {
+    if (isFieldPosMode('euro')) {
+      assignPosValue('euro', num);
+      return;
+    }
     const next = draftEuros.includes(num)
       ? draftEuros.filter((n) => n !== num)
       : [...draftEuros, num].sort((a, b) => a - b);
@@ -408,6 +573,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const toggleLine1Ball = (diff: number) => {
+    if (isFieldPosMode('line1')) {
+      assignPosValue('line1', diff);
+      return;
+    }
     const next = draftLine1Diffs.includes(diff)
       ? draftLine1Diffs.filter((d) => d !== diff)
       : [...draftLine1Diffs, diff].sort((a, b) => a - b);
@@ -415,6 +584,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const toggleEuroLine1Ball = (diff: number) => {
+    if (isFieldPosMode('euroLine1')) {
+      assignPosValue('euroLine1', diff);
+      return;
+    }
     const next = draftEuroLine1Diffs.includes(diff)
       ? draftEuroLine1Diffs.filter((d) => d !== diff)
       : [...draftEuroLine1Diffs, diff].sort((a, b) => a - b);
@@ -422,6 +595,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const toggleLine2Ball = (diff: number) => {
+    if (isFieldPosMode('line2')) {
+      assignPosValue('line2', diff);
+      return;
+    }
     const next = draftLine2Diffs.includes(diff)
       ? draftLine2Diffs.filter((d) => d !== diff)
       : [...draftLine2Diffs, diff].sort((a, b) => a - b);
@@ -429,6 +606,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const toggleEuroLine2Ball = (diff: number) => {
+    if (isFieldPosMode('euroLine2')) {
+      assignPosValue('euroLine2', diff);
+      return;
+    }
     const next = draftEuroLine2Diffs.includes(diff)
       ? draftEuroLine2Diffs.filter((d) => d !== diff)
       : [...draftEuroLine2Diffs, diff].sort((a, b) => a - b);
@@ -436,6 +617,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const toggleLine3Ball = (diff: number) => {
+    if (isFieldPosMode('line3')) {
+      assignPosValue('line3', diff);
+      return;
+    }
     const next = draftLine3Diffs.includes(diff)
       ? draftLine3Diffs.filter((d) => d !== diff)
       : [...draftLine3Diffs, diff].sort((a, b) => a - b);
@@ -619,6 +804,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftEuroLine2Diffs.length > 0 ||
     draftLine3Diffs.length > 0 ||
     draftLine4Digits.length > 0 ||
+    hasActivePositionalFilters(draftPosFilters) ||
     hasActiveHeaderQuickFilters(draftHeaderFilters);
 
   const defaultPresetNameHint = formatPresetDefaultName();
@@ -648,7 +834,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       effectiveDraftLine3Mode,
       draftLine4Digits,
       effectiveDraftLine4Mode,
-      draftHeaderFilters
+      draftHeaderFilters,
+      draftPosFilters,
+      draftLine4Exact && draftLine4Digits.length > 0
     );
     setPresetNameInput('');
     setShowSavedLists(true);
@@ -694,6 +882,36 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               </span>
             </p>
           </div>
+          {onToggleFixMode && (
+            <button
+              type="button"
+              onClick={() => {
+                const nextFix = !fixMode;
+                onToggleFixMode();
+                if (draftLine4Digits.length > 0) {
+                  setDraftLine4Exact(nextFix);
+                }
+              }}
+              aria-pressed={fixMode}
+              title={
+                fixMode
+                  ? 'Mod Fix: ON (selectare strictă pe coloane + L4 exact)'
+                  : 'Mod Fix: OFF (Aleator, indiferent de ordine)'
+              }
+              className={`h-[36px] px-2.5 rounded-xl border text-xs font-mono-num font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                fixMode
+                  ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                  : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              {fixMode ? (
+                <Pin className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <PinOff className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>Fix {fixMode ? 'ON' : 'OFF'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -829,6 +1047,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                           ? 'all'
                           : rawPresetL4Mode;
                       const presetHeader = normalizeHeaderQuickFilters(preset.headerFilters);
+                      const presetPos = normalizePositionalFilters(preset.posFilters);
+                      const presetL4Exact = Boolean(preset.line4Exact);
                       const isCurrent = areNumberListsEqual(
                         draftNums,
                         effectiveDraftMode,
@@ -861,7 +1081,11 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                         presetL4,
                         presetL4Mode,
                         draftHeaderFilters,
-                        presetHeader
+                        presetHeader,
+                        draftPosFilters,
+                        presetPos,
+                        draftLine4Exact,
+                        presetL4Exact
                       );
                       const isEditing = editingPresetId === preset.id;
 
@@ -926,6 +1150,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                   setDraftLine3MatchMode(presetL3Mode);
                                   setDraftLine4(presetL4.join(', '));
                                   setDraftLine4MatchMode(presetL4Mode);
+                                  setDraftLine4Exact(presetL4Exact);
+                                  setDraftPosFilters(presetPos);
                                   setDraftHeaderFilters(presetHeader);
                                   flashPresetFeedback(`Încărcat: ${preset.name}`);
                                 }}
@@ -957,12 +1183,18 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                             : ''
                                         }`
                                       : '',
+                                    presetPos.main.some((v) => v !== null)
+                                      ? `Nr. Fix (${formatPositionalSlotsLabel(presetPos.main)})`
+                                      : '',
                                     presetEuros.length > 0
                                       ? `Euro ${presetEuros.length} (${presetEuros.join(', ')})${
                                           presetEuros.length >= 2
                                             ? ` · ${formatEuroSearchMatchModeLabel(presetEuroMode)}`
                                             : ''
                                         }`
+                                      : '',
+                                    presetPos.euro.some((v) => v !== null)
+                                      ? `Euro Fix (${formatPositionalSlotsLabel(presetPos.euro)})`
                                       : '',
                                     presetL1.length > 0
                                       ? `L1 (${presetL1.join(', ')})${
@@ -971,12 +1203,18 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                             : ''
                                         }`
                                       : '',
+                                    presetPos.line1.some((v) => v !== null)
+                                      ? `L1 Fix (${formatPositionalSlotsLabel(presetPos.line1)})`
+                                      : '',
                                     presetEuroL1.length > 0
                                       ? `E·L1 (${presetEuroL1.join(', ')})${
                                           presetEuroL1.length >= 2
                                             ? ` · ${formatEuroSearchMatchModeLabel(presetEuroL1Mode)}`
                                             : ''
                                         }`
+                                      : '',
+                                    presetPos.euroLine1.some((v) => v !== null)
+                                      ? `E·L1 Fix (${formatPositionalSlotsLabel(presetPos.euroLine1)})`
                                       : '',
                                     presetL2.length > 0
                                       ? `L2 (${presetL2.join(', ')})${
@@ -985,8 +1223,14 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                             : ''
                                         }`
                                       : '',
+                                    presetPos.line2.some((v) => v !== null)
+                                      ? `L2 Fix (${formatPositionalSlotsLabel(presetPos.line2)})`
+                                      : '',
                                     presetEuroL2.length > 0
                                       ? `E·L2 (${presetEuroL2.join(', ')})`
+                                      : '',
+                                    presetPos.euroLine2.some((v) => v !== null)
+                                      ? `E·L2 Fix (${formatPositionalSlotsLabel(presetPos.euroLine2)})`
                                       : '',
                                     presetL3.length > 0
                                       ? `L3 (${presetL3.join(', ')})${
@@ -995,9 +1239,14 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                             : ''
                                         }`
                                       : '',
+                                    presetPos.line3.some((v) => v !== null)
+                                      ? `L3 Fix (${formatPositionalSlotsLabel(presetPos.line3)})`
+                                      : '',
                                     presetL4.length > 0
                                       ? `L4 (${presetL4.join(', ')})${
-                                          presetL4.length >= 2
+                                          presetL4Exact
+                                            ? ' · Fix exact'
+                                            : presetL4.length >= 2
                                             ? ` · ${formatSearchMatchModeLabel(presetL4Mode)}`
                                             : ''
                                         }`
@@ -1117,9 +1366,12 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
+            {renderPosSlotsBar('main', 'Poz 1–5', 'ring-amber-400')}
+
             <div className="grid grid-cols-5 min-[380px]:grid-cols-10 gap-1.5">
               {Array.from({ length: 50 }, (_, idx) => idx + 1).map((num) => {
                 const active = draftNums.includes(num);
+                const posActive = draftPosFilters.main.includes(num);
                 const { category } = analyzeNumber(num);
                 const isLatest = latestMainSet.has(num);
                 return (
@@ -1127,10 +1379,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     key={num}
                     type="button"
                     onClick={() => toggleMainBall(num)}
-                    aria-pressed={active}
+                    aria-pressed={active || posActive}
                     title={`Numărul ${num} (${category})${isLatest ? ' · Ultima extragere' : ''}`}
                     className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
-                      active
+                      active || posActive
                         ? `${PARITY_META[category].bgClass} ring-2 ring-amber-400`
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
                     }`}
@@ -1233,9 +1485,12 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
+            {renderPosSlotsBar('euro', 'Euro 1–2', 'ring-amber-400')}
+
             <div className="grid grid-cols-6 gap-1.5">
               {Array.from({ length: 12 }, (_, idx) => idx + 1).map((num) => {
                 const active = draftEuros.includes(num);
+                const posActive = draftPosFilters.euro.includes(num);
                 const { category } = analyzeNumber(num);
                 const isLatest = latestEuroSet.has(num);
                 return (
@@ -1243,10 +1498,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     key={num}
                     type="button"
                     onClick={() => toggleEuroBall(num)}
-                    aria-pressed={active}
+                    aria-pressed={active || posActive}
                     title={`Euro ${num} (${category})${isLatest ? ' · Ultima extragere' : ''}`}
                     className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
-                      active
+                      active || posActive
                         ? `${PARITY_META[category].bgClass} ring-2 ring-amber-400`
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
                     }`}
@@ -1354,19 +1609,22 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
+            {renderPosSlotsBar('line1', 'L1 · Poz 1–5', 'ring-amber-400')}
+
             <div className="grid grid-cols-10 gap-1">
               {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((diff) => {
                 const active = draftLine1Diffs.includes(diff);
+                const posActive = draftPosFilters.line1.includes(diff);
                 const isLatest = latestMainLine1Set.has(diff);
                 return (
                   <button
                     key={`l1-${diff}`}
                     type="button"
                     onClick={() => toggleLine1Ball(diff)}
-                    aria-pressed={active}
+                    aria-pressed={active || posActive}
                     title={`Distanță L1 ${diff}${isLatest ? ' · Ultima extragere' : ''}`}
                     className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
-                      active
+                      active || posActive
                         ? 'bg-violet-600 text-white ring-2 ring-amber-400'
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
                     }`}
@@ -1474,19 +1732,22 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
+            {renderPosSlotsBar('euroLine1', 'E·L1 · Poz 1–2', 'ring-amber-400')}
+
             <div className="grid grid-cols-10 gap-1">
               {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((diff) => {
                 const active = draftEuroLine1Diffs.includes(diff);
+                const posActive = draftPosFilters.euroLine1.includes(diff);
                 const isLatest = latestEuroLine1Set.has(diff);
                 return (
                   <button
                     key={`euro-l1-${diff}`}
                     type="button"
                     onClick={() => toggleEuroLine1Ball(diff)}
-                    aria-pressed={active}
+                    aria-pressed={active || posActive}
                     title={`Distanță Euro L1 ${diff}${isLatest ? ' · Ultima extragere' : ''}`}
                     className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
-                      active
+                      active || posActive
                         ? 'bg-teal-600 text-white ring-2 ring-amber-400'
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
                     }`}
@@ -1594,19 +1855,22 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
+            {renderPosSlotsBar('line2', 'L2 · Poz 1–4', 'ring-amber-400')}
+
             <div className="grid grid-cols-5 min-[380px]:grid-cols-10 gap-1.5">
               {Array.from({ length: 49 }, (_, idx) => idx + 1).map((diff) => {
                 const active = draftLine2Diffs.includes(diff);
+                const posActive = draftPosFilters.line2.includes(diff);
                 const isLatest = latestMainLine2Set.has(diff);
                 return (
                   <button
                     key={`l2-${diff}`}
                     type="button"
                     onClick={() => toggleLine2Ball(diff)}
-                    aria-pressed={active}
+                    aria-pressed={active || posActive}
                     title={`Distanță L2 ${diff}${isLatest ? ' · Ultima extragere' : ''}`}
                     className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
-                      active
+                      active || posActive
                         ? 'bg-blue-600 text-white ring-2 ring-amber-400'
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
                     }`}
@@ -1714,19 +1978,22 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
+            {renderPosSlotsBar('euroLine2', 'E·L2 · Poz 1', 'ring-amber-400')}
+
             <div className="grid grid-cols-6 gap-1.5">
               {Array.from({ length: 11 }, (_, idx) => idx + 1).map((diff) => {
                 const active = draftEuroLine2Diffs.includes(diff);
+                const posActive = draftPosFilters.euroLine2.includes(diff);
                 const isLatest = latestEuroLine2Set.has(diff);
                 return (
                   <button
                     key={`euro-l2-${diff}`}
                     type="button"
                     onClick={() => toggleEuroLine2Ball(diff)}
-                    aria-pressed={active}
+                    aria-pressed={active || posActive}
                     title={`Distanță Euro L2 ${diff}${isLatest ? ' · Ultima extragere' : ''}`}
                     className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
-                      active
+                      active || posActive
                         ? 'bg-amber-600 text-white ring-2 ring-amber-400'
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
                     }`}
@@ -1809,19 +2076,22 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
+            {renderPosSlotsBar('line3', 'L3 · Poz 1–4', 'ring-amber-400')}
+
             <div className="grid grid-cols-10 gap-1">
               {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((diff) => {
                 const active = draftLine3Diffs.includes(diff);
+                const posActive = draftPosFilters.line3.includes(diff);
                 const isLatest = latestMainLine3Set.has(diff);
                 return (
                   <button
                     key={`l3-${diff}`}
                     type="button"
                     onClick={() => toggleLine3Ball(diff)}
-                    aria-pressed={active}
+                    aria-pressed={active || posActive}
                     title={`Tranziție L3 ${diff}${isLatest ? ' · Ultima extragere' : ''}`}
                     className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
-                      active
+                      active || posActive
                         ? 'bg-orange-600 text-white ring-2 ring-amber-400'
                         : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
                     }`}
@@ -1958,38 +2228,51 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               })}
             </div>
 
-            {draftLine4Digits.length >= 2 && (
+            {draftLine4Digits.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
-                <span className="text-slate-500 dark:text-slate-400 font-medium">
-                  Testare{' '}
-                  <strong className="font-mono-num text-slate-800 dark:text-slate-200">
-                    {draftLine4Digits.length}
-                  </strong>{' '}
-                  cifre L4 (indiferent de ordine):
-                </span>
-                <div className="inline-flex flex-wrap items-center p-0.5 rounded-xl bg-slate-200/70 dark:bg-[#0b1220] border border-slate-200 dark:border-[#26354f]">
-                  {line4MatchModeOptions.map((opt) => {
-                    const isActive =
-                      draftLine4MatchMode === opt.id ||
-                      (draftLine4Digits.length === 5 &&
-                        draftLine4MatchMode === 'min5' &&
-                        opt.id === 'all');
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setDraftLine4MatchMode(opt.id)}
-                        className={`min-h-[32px] px-2.5 rounded-lg text-[13px] font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                          isActive
-                            ? 'bg-white dark:bg-[#1e2d47] text-emerald-600 dark:text-emerald-400 shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setDraftLine4Exact((v) => !v)}
+                  aria-pressed={draftLine4Exact}
+                  className={`min-h-[32px] px-2.5 rounded-lg border font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    draftLine4Exact
+                      ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                      : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
+                  }`}
+                >
+                  {draftLine4Exact ? (
+                    <Pin className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <PinOff className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span>Exact (fără alte cifre)</span>
+                </button>
+
+                {!draftLine4Exact && draftLine4Digits.length >= 2 && (
+                  <div className="inline-flex flex-wrap items-center p-0.5 rounded-xl bg-slate-200/70 dark:bg-[#0b1220] border border-slate-200 dark:border-[#26354f]">
+                    {line4MatchModeOptions.map((opt) => {
+                      const isActive =
+                        draftLine4MatchMode === opt.id ||
+                        (draftLine4Digits.length === 5 &&
+                          draftLine4MatchMode === 'min5' &&
+                          opt.id === 'all');
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setDraftLine4MatchMode(opt.id)}
+                          className={`min-h-[32px] px-2.5 rounded-lg text-[13px] font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                            isActive
+                              ? 'bg-white dark:bg-[#1e2d47] text-emerald-600 dark:text-emerald-400 shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </section>
@@ -2247,6 +2530,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           <button
             type="button"
             onClick={() => {
+              const emptyPos = normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS);
               setDraftNumber('');
               setDraftMatchMode('all');
               setDraftEuro('');
@@ -2262,6 +2546,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               setDraftLine3MatchMode('all');
               setDraftLine4('');
               setDraftLine4MatchMode('all');
+              setDraftLine4Exact(false);
+              setDraftPosFilters(emptyPos);
+              setActivePosTarget(null);
               setDraftHeaderFilters(DEFAULT_HEADER_QUICK_FILTERS);
               onApply(
                 '',
@@ -2279,7 +2566,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 'all',
                 '',
                 'all',
-                DEFAULT_HEADER_QUICK_FILTERS
+                DEFAULT_HEADER_QUICK_FILTERS,
+                emptyPos,
+                false
               );
               onClose();
             }}
@@ -2306,7 +2595,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 draftLine3MatchMode,
                 draftLine4,
                 draftLine4MatchMode,
-                draftHeaderFilters
+                draftHeaderFilters,
+                draftPosFilters,
+                draftLine4Exact && draftLine4Digits.length > 0
               );
               onClose();
             }}

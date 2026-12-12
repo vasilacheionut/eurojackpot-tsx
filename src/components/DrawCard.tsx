@@ -14,17 +14,24 @@ interface DrawCardProps {
   highlightedEuroLine2Diffs?: number[];
   highlightedLine3Diffs?: number[];
   highlightedLine4Digits?: number[];
+  highlightedMainPositions?: Array<number | null>;
+  highlightedEuroPositions?: Array<number | null>;
+  highlightedLine1Positions?: Array<number | null>;
+  highlightedEuroLine1Positions?: Array<number | null>;
+  highlightedLine2Positions?: Array<number | null>;
+  highlightedEuroLine2Positions?: Array<number | null>;
+  highlightedLine3Positions?: Array<number | null>;
   highlightedPIEvenCounts?: number[];
   highlightedHalvesLowCounts?: number[];
   highlightedCuloriCounts?: number[];
   highlightedParityCategoryCounts?: Partial<Record<ParityCategory, number[]>>;
-  onSelectNumber?: (num: number) => void;
-  onSelectEuroNumber?: (num: number) => void;
-  onSelectLine1Diff?: (diff: number) => void;
-  onSelectEuroLine1Diff?: (diff: number) => void;
-  onSelectLine2Diff?: (diff: number) => void;
+  onSelectNumber?: (num: number, idx: number) => void;
+  onSelectEuroNumber?: (num: number, idx: number) => void;
+  onSelectLine1Diff?: (diff: number, idx: number) => void;
+  onSelectEuroLine1Diff?: (diff: number, idx: number) => void;
+  onSelectLine2Diff?: (diff: number, idx: number) => void;
   onSelectEuroLine2Diff?: (diff: number) => void;
-  onSelectLine3Diff?: (diff: number) => void;
+  onSelectLine3Diff?: (diff: number, idx: number) => void;
   onSelectLine4Digit?: (digit: number) => void;
   onSelectPIEvenCount?: (evenCount: number) => void;
   onSelectHalvesLowCount?: (lowCount: number) => void;
@@ -45,6 +52,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   highlightedEuroLine2Diffs,
   highlightedLine3Diffs,
   highlightedLine4Digits,
+  highlightedMainPositions,
+  highlightedEuroPositions,
+  highlightedLine1Positions,
+  highlightedEuroLine1Positions,
+  highlightedLine2Positions,
+  highlightedEuroLine2Positions,
+  highlightedLine3Positions,
   highlightedPIEvenCounts,
   highlightedHalvesLowCounts,
   highlightedCuloriCounts,
@@ -85,7 +99,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     const meta = PARITY_META[info.category];
     const isHighlighted =
       (highlightedNumbers ? highlightedNumbers.includes(num) : false) ||
-      highlightedNumber === num;
+      highlightedNumber === num ||
+      (highlightedMainPositions ? highlightedMainPositions[idx] === num : false);
     const baseCls = `w-[30px] h-[30px] min-[350px]:w-[34px] min-[350px]:h-[34px] sm:w-[38px] sm:h-[38px] md:w-[34px] md:h-[34px] lg:w-[38px] lg:h-[38px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
       isHighlighted
         ? 'ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
@@ -97,8 +112,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         <button
           key={`main-${idx}`}
           type="button"
-          onClick={() => onSelectNumber(num)}
-          title={`Filtrează după numărul ${num} (${info.category})`}
+          onClick={() => onSelectNumber(num, idx)}
+          title={`Filtrează după numărul ${num} (${info.category}) · Poz. ${idx + 1}`}
           className={`${baseCls} cursor-pointer hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
         >
           {num}
@@ -116,9 +131,9 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   const renderEuroBall = (num: number, idx: number) => {
     const info = m.euroInfo[idx];
     const meta = PARITY_META[info.category];
-    const isHighlighted = highlightedEuroNumbers
-      ? highlightedEuroNumbers.includes(num)
-      : false;
+    const isHighlighted =
+      (highlightedEuroNumbers ? highlightedEuroNumbers.includes(num) : false) ||
+      (highlightedEuroPositions ? highlightedEuroPositions[idx] === num : false);
     const baseCls = `w-[30px] h-[30px] min-[350px]:w-[34px] min-[350px]:h-[34px] sm:w-[38px] sm:h-[38px] md:w-[34px] md:h-[34px] lg:w-[38px] lg:h-[38px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
       isHighlighted
         ? 'ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
@@ -130,8 +145,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         <button
           key={`euro-${idx}`}
           type="button"
-          onClick={() => onSelectEuroNumber(num)}
-          title={`Filtrează după numărul Euro ${num} (${info.category})`}
+          onClick={() => onSelectEuroNumber(num, idx)}
+          title={`Filtrează după numărul Euro ${num} (${info.category}) · Poz. ${idx + 1}`}
           className={`${baseCls} cursor-pointer hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
         >
           {num}
@@ -147,9 +162,9 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   };
 
   const renderMainLine1Ball = (info: (typeof m.mainInfo)[number], idx: number) => {
-    const isHighlighted = highlightedLine1Diffs
-      ? highlightedLine1Diffs.includes(info.digitDiff)
-      : false;
+    const isHighlighted =
+      (highlightedLine1Diffs ? highlightedLine1Diffs.includes(info.digitDiff) : false) ||
+      (highlightedLine1Positions ? highlightedLine1Positions[idx] === info.digitDiff : false);
     const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
         ? 'bg-violet-600 text-white border-violet-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-violet-600 dark:text-white dark:border-violet-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
@@ -161,8 +176,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       return (
         <button
           type="button"
-          onClick={() => onSelectLine1Diff(info.digitDiff)}
-          title={`Filtrează după distanța L1 ${info.digitDiff} (${draw.mainNumbers[idx]}: |${info.c1} − ${info.c2}|)`}
+          onClick={() => onSelectLine1Diff(info.digitDiff, idx)}
+          title={`Filtrează după distanța L1 ${info.digitDiff} · Poz. ${idx + 1} (${draw.mainNumbers[idx]}: |${info.c1} − ${info.c2}|)`}
           className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
         >
           {info.digitDiff}
@@ -178,9 +193,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   };
 
   const renderEuroLine1Ball = (info: (typeof m.euroInfo)[number], idx: number) => {
-    const isHighlighted = highlightedEuroLine1Diffs
-      ? highlightedEuroLine1Diffs.includes(info.digitDiff)
-      : false;
+    const isHighlighted =
+      (highlightedEuroLine1Diffs
+        ? highlightedEuroLine1Diffs.includes(info.digitDiff)
+        : false) ||
+      (highlightedEuroLine1Positions
+        ? highlightedEuroLine1Positions[idx] === info.digitDiff
+        : false);
     const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
         ? 'bg-teal-600 text-white border-teal-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-teal-600 dark:text-white dark:border-teal-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
@@ -192,8 +211,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       return (
         <button
           type="button"
-          onClick={() => onSelectEuroLine1Diff(info.digitDiff)}
-          title={`Filtrează după distanța L1 Euro ${info.digitDiff} (Euro ${draw.euroNumbers[idx]})`}
+          onClick={() => onSelectEuroLine1Diff(info.digitDiff, idx)}
+          title={`Filtrează după distanța L1 Euro ${info.digitDiff} · Poz. ${idx + 1} (Euro ${draw.euroNumbers[idx]})`}
           className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
         >
           {info.digitDiff}
@@ -209,9 +228,9 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   };
 
   const renderMainLine2Ball = (diff: number, idx: number) => {
-    const isHighlighted = highlightedLine2Diffs
-      ? highlightedLine2Diffs.includes(diff)
-      : false;
+    const isHighlighted =
+      (highlightedLine2Diffs ? highlightedLine2Diffs.includes(diff) : false) ||
+      (highlightedLine2Positions ? highlightedLine2Positions[idx] === diff : false);
     const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
         ? 'bg-blue-600 text-white border-blue-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-blue-600 dark:text-white dark:border-blue-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
@@ -223,8 +242,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       return (
         <button
           type="button"
-          onClick={() => onSelectLine2Diff(diff)}
-          title={`Filtrează după distanța L2 ${diff} (|${draw.mainNumbers[idx + 1]} − ${draw.mainNumbers[idx]}|)`}
+          onClick={() => onSelectLine2Diff(diff, idx)}
+          title={`Filtrează după distanța L2 ${diff} · Poz. ${idx + 1} (|${draw.mainNumbers[idx + 1]} − ${draw.mainNumbers[idx]}|)`}
           className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
         >
           {diff}
@@ -240,9 +259,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   };
 
   const renderEuroLine2Ball = (euroDiff: number) => {
-    const isHighlighted = highlightedEuroLine2Diffs
-      ? highlightedEuroLine2Diffs.includes(euroDiff)
-      : false;
+    const isHighlighted =
+      (highlightedEuroLine2Diffs
+        ? highlightedEuroLine2Diffs.includes(euroDiff)
+        : false) ||
+      (highlightedEuroLine2Positions
+        ? highlightedEuroLine2Positions[0] === euroDiff
+        : false);
     const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
         ? 'bg-amber-600 text-white border-amber-700 ring-2 ring-offset-[1.5px] ring-amber-400 ring-offset-white dark:bg-amber-600 dark:text-white dark:border-amber-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
@@ -271,9 +294,9 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   };
 
   const renderMainLine3Ball = (edgeDiff: number, idx: number) => {
-    const isHighlighted = highlightedLine3Diffs
-      ? highlightedLine3Diffs.includes(edgeDiff)
-      : false;
+    const isHighlighted =
+      (highlightedLine3Diffs ? highlightedLine3Diffs.includes(edgeDiff) : false) ||
+      (highlightedLine3Positions ? highlightedLine3Positions[idx] === edgeDiff : false);
     const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
         ? 'bg-orange-600 text-white border-orange-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-orange-600 dark:text-white dark:border-orange-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
@@ -285,8 +308,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       return (
         <button
           type="button"
-          onClick={() => onSelectLine3Diff(edgeDiff)}
-          title={`Filtrează după tranziția L3 ${edgeDiff} (|${m.mainInfo[idx].c2} − ${m.mainInfo[idx + 1].c1}|)`}
+          onClick={() => onSelectLine3Diff(edgeDiff, idx)}
+          title={`Filtrează după tranziția L3 ${edgeDiff} · Poz. ${idx + 1} (|${m.mainInfo[idx].c2} − ${m.mainInfo[idx + 1].c1}|)`}
           className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
         >
           {edgeDiff}
