@@ -1832,7 +1832,7 @@ export function runHistoricalBacktestV2(
       : Math.min(totalAvailable, requestedWindow);
   const ticketsPerDraw = Math.max(
     1,
-    Math.min(10, options?.ticketsPerDraw ?? config.count)
+    Math.min(20, options?.ticketsPerDraw ?? config.count)
   );
 
   const tierMap = new Map<BacktestTier, BacktestTierCount>();

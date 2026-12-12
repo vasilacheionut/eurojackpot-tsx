@@ -1604,6 +1604,25 @@ describe('Global Historical Cutoff & Target Comparison', () => {
     );
     assert.equal(targetEval.mainMatches, 5);
   });
+
+  it('supports running walk-forward backtest with 20 variants per draw', () => {
+    const realDraws = loadRealDraws();
+    const res20 = runHistoricalBacktestV2(
+      {
+        ...DEFAULT_GENERATOR2_CONFIG,
+        headerFilters: {
+          ...DEFAULT_HEADER_QUICK_FILTERS,
+          piEvenCounts: [2, 3],
+        },
+      },
+      realDraws,
+      { windowSize: 10, ticketsPerDraw: 20 }
+    );
+    assert.equal(res20.drawsTested, 10);
+    assert.equal(res20.ticketsPerDraw, 20);
+    assert.equal(res20.totalTickets, 200);
+    assert.equal(res20.unfilledTickets, 0);
+  });
 });
 
 

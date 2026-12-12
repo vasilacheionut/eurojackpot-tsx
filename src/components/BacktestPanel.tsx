@@ -66,6 +66,7 @@ export const BacktestPanel: React.FC<BacktestPanelProps> = ({
             <option value={3}>3 variante</option>
             <option value={5}>5 variante</option>
             <option value={10}>10 variante</option>
+            <option value={20}>20 variante</option>
           </select>
         </label>
 
