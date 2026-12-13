@@ -39,6 +39,7 @@ import { DrawCard } from './DrawCard';
 import type { ClickedSlotHint } from '../hooks/useExtrageriFilters';
 
 interface ExtrageriTabProps {
+  cutoffBar?: React.ReactNode;
   allDraws: Draw[];
   filteredDraws: Draw[];
   availableYears: number[];
@@ -91,6 +92,7 @@ interface ExtrageriTabProps {
 const PAGE_SIZE = 60;
 
 export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
+  cutoffBar,
   allDraws,
   filteredDraws,
   availableYears,
@@ -612,15 +614,17 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Toolbar: Header + Reset + Collapse | Zone 1: Numere & Liste | Zone 2: An & Filtre */}
-      <div
-        className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs ${
-          isToolbarCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-1.5' : 'p-3.5 sm:p-4 space-y-3'
-        }`}
-      >
+    <div className="grid grid-cols-1 lg:grid-cols-[350px_1fr] xl:grid-cols-[380px_1fr] gap-4 lg:gap-5 items-start">
+      <aside className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+        {cutoffBar}
+        {/* Toolbar: Header + Reset + Collapse | Zone 1: An & Filtre | Zone 2: Liste numere salvate */}
+        <div
+          className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs ${
+            isToolbarCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-1.5' : 'p-3.5 sm:p-4 space-y-3'
+          }`}
+        >
         {/* Top Summary + Global Reset + Quick Collapse */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-3 gap-y-1">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch gap-x-3 gap-y-1">
           <div className="flex items-center justify-between gap-2 sm:flex-1 min-w-0">
             <div className="min-w-0 flex items-baseline gap-x-2.5 truncate">
               <span className="text-[13px] min-[350px]:text-sm font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
@@ -631,7 +635,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               </span>
 
               {!isToolbarCollapsed && newest && oldest && (
-                <span className="hidden sm:inline font-mono-num text-[13px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                <span className="hidden sm:inline lg:hidden font-mono-num text-[13px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
                   <span
                     className="text-slate-300 dark:text-slate-600 mr-2.5"
                     aria-hidden="true"
@@ -682,7 +686,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           </div>
 
           {!isToolbarCollapsed && newest && oldest && (
-            <div className="sm:hidden font-mono-num text-[13px] text-slate-600 dark:text-slate-400 whitespace-nowrap truncate">
+            <div className="sm:hidden lg:block font-mono-num text-[12.5px] sm:text-[13px] text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
               Interval: {newest} → {oldest}
             </div>
           )}
@@ -731,7 +735,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
 
         {/* Two cleanly separated functional zones: 1. Filtre | 2. Numere & Liste */}
         {!isToolbarCollapsed && (
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.25fr] gap-3 lg:gap-5 items-start pt-3 border-t border-slate-200/75 dark:border-[#22304a]">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_1.25fr] lg:grid-cols-1 gap-3 md:gap-5 lg:gap-3 items-start pt-3 border-t border-slate-200/75 dark:border-[#22304a]">
             {/* Zone 1: Filtre (An + Filtre avansate + chip-uri active) */}
             <div className="space-y-2.5 min-w-0">
               <div className="flex items-center gap-2.5">
@@ -739,7 +743,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                   aria-label="Filtrează după an"
                   value={selectedYear}
                   onChange={(e) => onYearChange(e.target.value)}
-                  className="flex-1 lg:flex-none min-h-[44px] rounded-xl bg-slate-100/80 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="flex-1 md:flex-none lg:flex-1 min-h-[44px] rounded-xl bg-slate-100/80 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   <option value="all">Toți anii</option>
                   {availableYears.map((yr) => (
@@ -752,7 +756,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 <button
                   type="button"
                   onClick={onOpenAdvancedModal}
-                  className={`flex-1 lg:flex-none min-h-[44px] px-3.5 py-2 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`flex-1 md:flex-none lg:flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     activeAdvCount > 0
                       ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                       : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-[#233350]'
@@ -782,7 +786,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             </div>
 
             {/* Zone 2: Liste numere salvate (deschide panoul pe tot ecranul ca la Filtre) */}
-            <div className="space-y-2.5 min-w-0 pt-3 border-t border-slate-200/75 dark:border-[#22304a] lg:pt-0 lg:border-t-0 lg:border-l lg:border-slate-200/75 lg:dark:border-[#22304a] lg:pl-5">
+            <div className="space-y-2.5 min-w-0 pt-3 border-t border-slate-200/75 dark:border-[#22304a] md:pt-0 md:border-t-0 md:border-l md:border-slate-200/75 md:dark:border-[#22304a] md:pl-5 lg:pt-3 lg:border-t lg:border-l-0 lg:pl-0">
               <button
                 type="button"
                 onClick={onOpenNumbersModal}
@@ -1040,11 +1044,14 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             </div>
           </div>
         )}
-      </div>
+        </div>
+      </aside>
 
+      {/* Right Column: Draw cards */}
+      <div className="space-y-4 min-w-0">
       {/* Loading skeleton */}
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
@@ -1070,7 +1077,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4">
             {visibleDraws.map((draw) => (
               <DrawCard
                 key={draw.date}
@@ -1130,6 +1137,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           )}
         </>
       )}
+      </div>
     </div>
   );
 });

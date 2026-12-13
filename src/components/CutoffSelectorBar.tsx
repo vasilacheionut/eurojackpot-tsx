@@ -41,13 +41,13 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
   return (
     <section
       aria-label="Selector limită istoric pentru simulare"
-      className={`mb-4 rounded-2xl border px-3.5 sm:px-4 py-2.5 shadow-xs transition-colors ${
+      className={`rounded-2xl border px-3.5 sm:px-4 py-2.5 shadow-xs transition-colors ${
         isSimulating
           ? 'bg-amber-50/90 dark:bg-amber-950/25 border-amber-400/55 dark:border-amber-500/45'
           : 'bg-white dark:bg-[#131c2e] border-slate-200/90 dark:border-[#26354f]'
       }`}
     >
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between lg:flex-col lg:items-stretch gap-2 lg:gap-2.5">
         {/* Label row */}
         <div className="flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -74,7 +74,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
             <button
               type="button"
               onClick={() => onSelectCutoffDate('latest')}
-              className="md:hidden min-h-[30px] px-2.5 rounded-lg border border-amber-500/50 bg-white/80 dark:bg-[#131c2e] text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+              className="md:hidden lg:inline-flex min-h-[30px] px-2.5 rounded-lg border border-amber-500/50 bg-white/80 dark:bg-[#131c2e] text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Prezent</span>
@@ -83,7 +83,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
         </div>
 
         {/* Stepper + Select */}
-        <div className="flex items-center gap-1.5 flex-1 min-w-0 md:max-w-xl">
+        <div className="flex items-center gap-1.5 flex-1 min-w-0 md:max-w-xl lg:max-w-none">
           <button
             type="button"
             disabled={cutoffIndex >= totalCount - 1}
@@ -136,7 +136,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
               type="button"
               onClick={() => onSelectCutoffDate('latest')}
               title="Revino la toate extragerile până în prezent"
-              className="hidden md:inline-flex min-h-[36px] px-3 rounded-xl border border-amber-500/50 bg-white/85 dark:bg-[#131c2e] text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-[13px] font-bold items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden md:inline-flex lg:hidden min-h-[36px] px-3 rounded-xl border border-amber-500/50 bg-white/85 dark:bg-[#131c2e] text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-[13px] font-bold items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Prezent</span>
@@ -146,7 +146,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
       </div>
 
       {isSimulating && cutoffDraw && nextTargetDraw && (
-        <p className="mt-1.5 text-[12.5px] font-medium text-amber-800 dark:text-amber-200/95">
+        <p className="mt-1.5 text-[12.5px] font-medium text-amber-800 dark:text-amber-200/95 leading-snug">
           Extrageri vizibile în Extrageri, Matrice și Generator:{' '}
           <strong className="font-mono-num">
             {scopedCount}/{totalCount}

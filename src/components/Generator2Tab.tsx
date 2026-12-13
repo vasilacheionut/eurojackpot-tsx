@@ -53,6 +53,7 @@ import { DrawCard } from './DrawCard';
 import { BacktestPanel } from './BacktestPanel';
 
 interface Generator2TabProps {
+  cutoffBar?: React.ReactNode;
   allDraws: Draw[];
   cutoffDraw?: Draw | null;
   nextTargetDraw?: Draw | null;
@@ -75,6 +76,7 @@ interface Generator2TabProps {
 }
 
 export const Generator2Tab: React.FC<Generator2TabProps> = ({
+  cutoffBar,
   allDraws,
   cutoffDraw = null,
   nextTargetDraw = null,
@@ -290,13 +292,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-5 items-start">
-      {/* Left Column: Extrageri-style Filter & Selection Controls for Generator */}
-      <div
-        className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs ${
-          isControlsCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-2' : 'p-3.5 sm:p-4 space-y-3'
-        }`}
-      >
+    <div className="grid grid-cols-1 lg:grid-cols-[350px_1fr] xl:grid-cols-[380px_1fr] gap-4 lg:gap-5 items-start">
+      {/* Left Column: Cutoff + Extrageri-style Filter & Selection Controls for Generator */}
+      <aside className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+        {cutoffBar}
+        <div
+          className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs ${
+            isControlsCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-2' : 'p-3.5 sm:p-4 space-y-3'
+          }`}
+        >
         {/* Header: Tipar istoric + Reset + Collapse */}
         <div className="flex items-center justify-between gap-2 flex-nowrap">
           <div className="min-w-0 flex items-center gap-1 truncate text-xs min-[350px]:text-[13px] sm:text-sm">
@@ -711,10 +715,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             {statusMessage}
           </p>
         )}
-      </div>
+        </div>
+      </aside>
 
       {/* Right Column: Batch Coverage Summary + Generated Variant Cards */}
-      <div className="space-y-4">
+      <div className="space-y-4 min-w-0">
         {generatedCombos.length > 0 && (
           <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
@@ -864,7 +869,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4">
             {generatedCombos.map((combo, idx) => {
               const isLocked = Boolean(lockedIndices[idx]);
               const histOverlap = perCardOverlaps[idx] ?? 0;

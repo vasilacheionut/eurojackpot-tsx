@@ -927,7 +927,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-[#eef2f7] text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
       {/* Top Bar (3-zone contract: Wordmark — Single-line Nav — Primary utility action) */}
       <header className="sticky top-0 z-30 h-[48px] md:h-16 bg-white/95 dark:bg-[#0b1220]/90 border-b border-slate-200/80 dark:border-transparent backdrop-blur-md">
-        <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-3 md:gap-8">
+        <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-3 md:gap-8">
           <button
             type="button"
             onClick={handleGoHome}
@@ -1034,24 +1034,26 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 md:pb-10">
-        {(activeTab === 'extrageri' ||
-          activeTab === 'generator' ||
-          activeTab === 'matrice') && (
-          <CutoffSelectorBar
-            allDraws={allDraws}
-            cutoffIndex={cutoffSlice.cutoffIndex}
-            cutoffDraw={cutoffSlice.cutoffDraw}
-            nextTargetDraw={cutoffSlice.nextTargetDraw}
-            scopedCount={scopedDraws.length}
-            onSelectCutoffDate={handleSelectCutoffDate}
-          />
-        )}
+      <main className="flex-1 w-full max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 md:pb-10">
+        {(() => {
+          const cutoffBar = (
+            <CutoffSelectorBar
+              allDraws={allDraws}
+              cutoffIndex={cutoffSlice.cutoffIndex}
+              cutoffDraw={cutoffSlice.cutoffDraw}
+              nextTargetDraw={cutoffSlice.nextTargetDraw}
+              scopedCount={scopedDraws.length}
+              onSelectCutoffDate={handleSelectCutoffDate}
+            />
+          );
 
-        {activeTab === 'extrageri' && (
-          <ExtrageriTab
-            allDraws={scopedDraws}
-            filteredDraws={filteredDraws}
+          return (
+            <>
+              {activeTab === 'extrageri' && (
+                <ExtrageriTab
+                  cutoffBar={cutoffBar}
+                  allDraws={scopedDraws}
+                  filteredDraws={filteredDraws}
             availableYears={availableYears}
             selectedYear={selectedYear}
             searchNumber={searchNumber}
@@ -1099,6 +1101,7 @@ export default function App() {
         {activeTab === 'generator' && (
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
             <Generator2Tab
+              cutoffBar={cutoffBar}
               allDraws={scopedDraws}
               cutoffDraw={cutoffSlice.cutoffDraw}
               nextTargetDraw={cutoffSlice.nextTargetDraw}
@@ -1127,6 +1130,7 @@ export default function App() {
         {activeTab === 'matrice' && (
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
             <MatriceTab
+              cutoffBar={cutoffBar}
               scopedDraws={scopedDraws}
               filteredDraws={filteredDraws}
               selectedYear={selectedYear}
@@ -1162,6 +1166,9 @@ export default function App() {
             />
           </Suspense>
         )}
+            </>
+          );
+        })()}
       </main>
 
       {/* Mobile Bottom Tab Bar (Thumb Zone) */}
