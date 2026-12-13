@@ -31,7 +31,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-5 items-start">
       {/* Left column: live example card + philosophy */}
-      <div className="space-y-4 lg:sticky lg:top-[84px]">
+      <aside className="space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-6.25rem)] lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Exemplu interactiv
@@ -76,7 +76,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             . Combinând paritatea pe ambele cifre cu cele trei straturi de distanțe, poți identifica tipare structurale recurente și poți filtra sau genera variante echilibrate.
           </p>
         </div>
-      </div>
+      </aside>
 
       {/* Right column: synchronized step-by-step guide */}
       <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-5 sm:p-6 shadow-xs divide-y divide-slate-100 dark:divide-[#22304a]">
