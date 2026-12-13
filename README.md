@@ -39,7 +39,8 @@
   - **Validare vs. bilete pentru viitor**: Backtest-ul verifică doar filtrul pe extrageri trecute (variantele din `Cele mai bune potriviri simulate` sunt exemple istorice vechi, nu bilete de jucat); pentru extragerea viitoare, setează selectorul global pe **Prezent** și folosește butonul **`Generează`** din panoul principal al Generatorului.
 
 ### 3. Matrice 50 Numere, Euro (1–12) & Cifre 0–9
-- Hartă completă `1–50`, `Euro 1–12` și **Matrice Cifre 0–9 (Linia 4)** pe setul filtrat curent (până la data selectată în `Istoric până la`), cu frecvența aparițiilor (`×`), absența curentă (`-N` extrageri de la ultima apariție) și evidențiere **Top 10 Fierbinți** / **Top 10 Absente**.
+- Hartă completă `1–50`, `Euro 1–12` și **Matrice Cifre 0–9 (Linia 4)** calculată implicit pe **tot istoricul disponibil până la data selectată în `Istoric până la`** (cu comutator explicit **Tot istoricul / Filtrat Extrageri** atunci când în Extrageri există un filtru activ, fără etichete înșelătoare), afișând frecvența aparițiilor (`×`), absența curentă (`-N` extrageri de la ultima apariție) și evidențiere **Top 10 Fierbinți** / **Top 10 Absente**.
+- **Comparare cu extragerea următoare (`Arată & Compară`)**: când istoricul este oprit în trecut (de ex. `#1000`), poți dezvălui următoarea extragere (`#1001`) direct în Matrice pentru a vedea pe grilele `1–50`, `0–9` și `Euro 1–12` numerele extrase și câte dintre ele s-au aflat în **Top 10 Fierbinți**, **Top 10 Absente** și **Top 3 Cifre**.
 - Două moduri de interacțiune:
   - **Filtrează**: deschide istoricul filtrat pentru numărul principal, numărul Euro sau cifra selectată;
   - **Pt. Generator**: selecție multiplă și trimitere directă în **Generator** (inclusiv cifre obligatorii/excluse din `Linia 4`).

@@ -923,17 +923,6 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const matrixScopeLabel = useMemo(() => {
-    const base =
-      selectedYear === 'all'
-        ? `Toate (${filteredDraws.length})`
-        : `Anul ${selectedYear} (${filteredDraws.length})`;
-    if (cutoffSlice.cutoffIndex > 0 && cutoffSlice.cutoffDraw) {
-      return `${base} · ≤ ${cutoffSlice.cutoffDraw.date}`;
-    }
-    return base;
-  }, [selectedYear, filteredDraws.length, cutoffSlice.cutoffIndex, cutoffSlice.cutoffDraw]);
-
   return (
     <div className="min-h-screen flex flex-col bg-[#eef2f7] text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
       {/* Top Bar (3-zone contract: Wordmark — Single-line Nav — Primary utility action) */}
@@ -1138,8 +1127,13 @@ export default function App() {
         {activeTab === 'matrice' && (
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
             <MatriceTab
+              scopedDraws={scopedDraws}
               filteredDraws={filteredDraws}
-              scopeLabel={matrixScopeLabel}
+              selectedYear={selectedYear}
+              hasActiveExtrageriFilters={hasActiveExtrageriFilters}
+              cutoffDraw={cutoffSlice.cutoffDraw}
+              nextTargetDraw={cutoffSlice.nextTargetDraw}
+              totalDrawsCount={allDraws.length}
               onFilterByNumber={handleFilterFromMatrix}
               onSendToGenerator={handleSendToGenerator}
               onFilterByEuroNumber={handleFilterEuroFromMatrix}

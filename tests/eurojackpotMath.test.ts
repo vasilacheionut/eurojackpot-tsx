@@ -30,6 +30,7 @@ import {
   EUROJACKPOT_PRIZE_TIERS,
   evaluateComboAgainstTarget,
   evaluateEurojackpotTier,
+  evaluateMatrixAgainstTarget,
   formatCombosExportText,
   formatEuroSearchMatchModeLabel,
   formatPresetDefaultName,
@@ -1622,6 +1623,38 @@ describe('Global Historical Cutoff & Target Comparison', () => {
     assert.equal(res20.ticketsPerDraw, 20);
     assert.equal(res20.totalTickets, 200);
     assert.equal(res20.unfilledTickets, 0);
+  });
+
+  it('evaluates Matrice Top 10 Hot/Due and Top 3 Digits against nextTargetDraw across historical cutoffs', () => {
+    const realDraws = loadRealDraws();
+
+    // Cutoff at #1000 (30.10.2026) -> target #1001 (03.11.2026: [2, 5, 12, 32, 43])
+    const slice1000 = sliceDrawsUpToCutoff(realDraws, '30.10.2026');
+    assert.equal(slice1000.cutoffDrawNumber, 1000);
+    assert.equal(slice1000.scopedDraws.length, 1000);
+    assert.equal(slice1000.nextTargetDraw?.date, '03.11.2026');
+
+    const eval1000 = evaluateMatrixAgainstTarget(
+      slice1000.scopedDraws,
+      slice1000.nextTargetDraw!
+    );
+    assert.deepEqual(eval1000.top10HotNumbers, [20, 17, 35, 21, 34, 11, 16, 30, 18, 23]);
+    assert.deepEqual(eval1000.top10DueNumbers, [44, 8, 1, 3, 13, 40, 9, 31, 14, 49]);
+    assert.deepEqual(eval1000.hotMainHits, []);
+    assert.deepEqual(eval1000.dueMainHits, []);
+
+    // Cutoff at #1011 (08.12.2026) -> target #1012 (11.12.2026: [1, 21, 22, 27, 43])
+    const slice1011 = sliceDrawsUpToCutoff(realDraws, '08.12.2026');
+    const eval1011 = evaluateMatrixAgainstTarget(
+      slice1011.scopedDraws,
+      slice1011.nextTargetDraw!
+    );
+    assert.equal(eval1011.top10HotNumbers.length, 10);
+    assert.equal(eval1011.top10DueNumbers.length, 10);
+    assert.equal(eval1011.top3HotDigits.length, 3);
+    assert.equal(eval1011.top3DueDigits.length, 3);
+    // 21 is in Top 10 Hot up to 08.12.2026 and hits in 11.12.2026
+    assert.equal(eval1011.hotMainHits.includes(21), true);
   });
 });
 

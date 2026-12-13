@@ -1190,6 +1190,90 @@ export function evaluateComboAgainstTarget(
   };
 }
 
+export interface MatrixTargetEvaluation {
+  top10HotNumbers: number[];
+  top10DueNumbers: number[];
+  top3HotDigits: number[];
+  top3DueDigits: number[];
+  hotMainHits: number[];
+  dueMainHits: number[];
+  hotDigitHits: number[];
+  dueDigitHits: number[];
+}
+
+export function evaluateMatrixAgainstTarget(
+  draws: Draw[],
+  target: Draw
+): MatrixTargetEvaluation {
+  const freq = Array<number>(51).fill(0);
+  const lastSeen = Array<number>(51).fill(Infinity);
+  const digitFreq = Array<number>(10).fill(0);
+  const digitLastSeen = Array<number>(10).fill(Infinity);
+
+  draws.forEach((d, idx) => {
+    d.mainNumbers.forEach((n) => {
+      if (n >= 1 && n <= 50) {
+        freq[n]++;
+        if (lastSeen[n] === Infinity) lastSeen[n] = idx;
+      }
+    });
+    const { digitCounts } = getSingularDigitCounts(d.mainNumbers);
+    for (let dig = 0; dig <= 9; dig++) {
+      const cnt = digitCounts[dig] ?? 0;
+      if (cnt > 0) {
+        digitFreq[dig] += cnt;
+        if (digitLastSeen[dig] === Infinity) digitLastSeen[dig] = idx;
+      }
+    }
+  });
+
+  const all50 = Array.from({ length: 50 }, (_, i) => i + 1);
+  const top10HotNumbers = [...all50]
+    .sort((a, b) => freq[b] - freq[a] || a - b)
+    .slice(0, 10);
+  const top10DueNumbers = [...all50]
+    .sort((a, b) => {
+      const ga = lastSeen[a] === Infinity ? 99999 : lastSeen[a];
+      const gb = lastSeen[b] === Infinity ? 99999 : lastSeen[b];
+      return gb - ga || a - b;
+    })
+    .slice(0, 10);
+
+  const all10Digits = Array.from({ length: 10 }, (_, i) => i);
+  const top3HotDigits = [...all10Digits]
+    .sort((a, b) => digitFreq[b] - digitFreq[a] || a - b)
+    .slice(0, 3);
+  const top3DueDigits = [...all10Digits]
+    .sort((a, b) => {
+      const ga = digitLastSeen[a] === Infinity ? 99999 : digitLastSeen[a];
+      const gb = digitLastSeen[b] === Infinity ? 99999 : digitLastSeen[b];
+      return gb - ga || a - b;
+    })
+    .slice(0, 3);
+
+  const hotSet = new Set(top10HotNumbers);
+  const dueSet = new Set(top10DueNumbers);
+  const hotDigitSet = new Set(top3HotDigits);
+  const dueDigitSet = new Set(top3DueDigits);
+
+  const targetDigits: number[] = [];
+  const targetDigitCounts = getSingularDigitCounts(target.mainNumbers).digitCounts;
+  for (let dig = 0; dig <= 9; dig++) {
+    if ((targetDigitCounts[dig] ?? 0) > 0) targetDigits.push(dig);
+  }
+
+  return {
+    top10HotNumbers,
+    top10DueNumbers,
+    top3HotDigits,
+    top3DueDigits,
+    hotMainHits: target.mainNumbers.filter((n) => hotSet.has(n)),
+    dueMainHits: target.mainNumbers.filter((n) => dueSet.has(n)),
+    hotDigitHits: targetDigits.filter((d) => hotDigitSet.has(d)),
+    dueDigitHits: targetDigits.filter((d) => dueDigitSet.has(d)),
+  };
+}
+
 export function formatPresetDefaultName(date: Date = new Date()): string {
   const dd = String(date.getDate()).padStart(2, '0');
   const mm = String(date.getMonth() + 1).padStart(2, '0');

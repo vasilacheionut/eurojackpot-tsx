@@ -1,16 +1,23 @@
-import React, { useMemo, useState } from 'react';
-import { Flame, Clock, Sparkles, Filter, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Flame, Clock, Sparkles, Filter, X, Target, Eye, EyeOff } from 'lucide-react';
 import type { Draw, ParityCategory } from '../types/eurojackpot';
 import {
   analyzeNumber,
+  evaluateMatrixAgainstTarget,
   getDrawMetrics,
   getSingularDigitCounts,
   PARITY_META,
 } from '../utils/eurojackpotMath';
+import { DrawCard } from './DrawCard';
 
 interface MatriceTabProps {
+  scopedDraws: Draw[];
   filteredDraws: Draw[];
-  scopeLabel: string;
+  selectedYear: string;
+  hasActiveExtrageriFilters: boolean;
+  cutoffDraw?: Draw | null;
+  nextTargetDraw?: Draw | null;
+  totalDrawsCount?: number;
   onFilterByNumber: (num: number) => void;
   onSendToGenerator: (nums: number[]) => void;
   onFilterByEuroNumber: (num: number) => void;
@@ -25,8 +32,13 @@ type HighlightMode = 'default' | 'hot' | 'due';
 type InteractionMode = 'filter' | 'select';
 
 export const MatriceTab: React.FC<MatriceTabProps> = ({
+  scopedDraws,
   filteredDraws,
-  scopeLabel,
+  selectedYear,
+  hasActiveExtrageriFilters,
+  cutoffDraw = null,
+  nextTargetDraw = null,
+  totalDrawsCount,
   onFilterByNumber,
   onSendToGenerator,
   onFilterByEuroNumber,
@@ -34,6 +46,8 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   onFilterByDigit,
   onSendDigitsToGenerator,
 }) => {
+  const [useExtrageriFilter, setUseExtrageriFilter] = useState(false);
+  const [revealTarget, setRevealTarget] = useState(false);
   const [highlightMode, setHighlightMode] = useState<HighlightMode>('default');
   const [interactionMode, setInteractionMode] = useState<InteractionMode>('filter');
   const [selectedForGen, setSelectedForGen] = useState<number[]>([]);
@@ -44,6 +58,45 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   const [digitHighlightMode, setDigitHighlightMode] = useState<HighlightMode>('default');
   const [digitInteractionMode, setDigitInteractionMode] = useState<InteractionMode>('filter');
   const [digitModes, setDigitModes] = useState<Record<number, 'required' | 'excluded'>>({});
+
+  useEffect(() => {
+    setRevealTarget(false);
+  }, [nextTargetDraw?.date]);
+
+  const hasFilterDifference =
+    hasActiveExtrageriFilters ||
+    selectedYear !== 'all' ||
+    filteredDraws.length !== scopedDraws.length;
+
+  const activeDraws = useMemo(
+    () => (hasFilterDifference && useExtrageriFilter ? filteredDraws : scopedDraws),
+    [hasFilterDifference, useExtrageriFilter, filteredDraws, scopedDraws]
+  );
+
+  const scopeLabel = useMemo(() => {
+    const isCutoffActive =
+      cutoffDraw !== null &&
+      typeof totalDrawsCount === 'number' &&
+      scopedDraws.length < totalDrawsCount;
+    let base = `Toate (${scopedDraws.length})`;
+    if (hasFilterDifference && useExtrageriFilter) {
+      if (selectedYear !== 'all' && !hasActiveExtrageriFilters) {
+        base = `Anul ${selectedYear} (${filteredDraws.length})`;
+      } else {
+        base = `Filtrat: ${filteredDraws.length} din ${scopedDraws.length}`;
+      }
+    }
+    return isCutoffActive && cutoffDraw ? `${base} · ≤ ${cutoffDraw.date}` : base;
+  }, [
+    cutoffDraw,
+    totalDrawsCount,
+    scopedDraws.length,
+    hasFilterDifference,
+    useExtrageriFilter,
+    selectedYear,
+    hasActiveExtrageriFilters,
+    filteredDraws.length,
+  ]);
 
   const stats = useMemo(() => {
     const freq = Array<number>(51).fill(0);
@@ -69,7 +122,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     const distinctDigitsBuckets = { le4: 0, d5: 0, d6: 0, d7: 0, ge8: 0 };
     let totalDistinctDigitsSum = 0;
 
-    filteredDraws.forEach((d, idx) => {
+    activeDraws.forEach((d, idx) => {
       const m = getDrawMetrics(d);
 
       totalDistinctDigitsSum += m.distinctDigits;
@@ -132,8 +185,8 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       });
     });
 
-    const totalMainBalls = Math.max(1, filteredDraws.length * 5);
-    const totalLine2Steps = Math.max(1, filteredDraws.length * 4);
+    const totalMainBalls = Math.max(1, activeDraws.length * 5);
+    const totalLine2Steps = Math.max(1, activeDraws.length * 4);
 
     // Top 10 hot and top 10 overdue numbers
     const all50 = Array.from({ length: 50 }, (_, i) => i + 1);
@@ -221,7 +274,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       hottestDigit,
       mostDueDigit,
     };
-  }, [filteredDraws]);
+  }, [activeDraws]);
 
   const handleNumberClick = (num: number) => {
     if (interactionMode === 'filter') {
@@ -280,9 +333,9 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     [digitModes]
   );
 
-  const totalDraws = Math.max(1, filteredDraws.length);
+  const totalDraws = Math.max(1, activeDraws.length);
   const optimalColorsPct =
-    filteredDraws.length > 0
+    activeDraws.length > 0
       ? (
           (((stats.culoriCounts[3] ?? 0) + (stats.culoriCounts[4] ?? 0)) /
             totalDraws) *
@@ -291,25 +344,184 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       : '0.0';
 
   const avgDistinctDigits =
-    filteredDraws.length > 0
+    activeDraws.length > 0
       ? (stats.totalDistinctDigitsSum / totalDraws).toFixed(1)
       : '0.0';
 
   const latestMainSet = useMemo(
-    () => new Set(filteredDraws[0]?.mainNumbers ?? []),
-    [filteredDraws]
+    () => new Set(activeDraws[0]?.mainNumbers ?? []),
+    [activeDraws]
   );
 
   const latestDigitCounts = useMemo(
     () =>
-      filteredDraws[0]
-        ? getSingularDigitCounts(filteredDraws[0].mainNumbers).digitCounts
+      activeDraws[0]
+        ? getSingularDigitCounts(activeDraws[0].mainNumbers).digitCounts
         : Array<number>(10).fill(0),
-    [filteredDraws]
+    [activeDraws]
+  );
+
+  const targetSummary = useMemo(
+    () =>
+      nextTargetDraw
+        ? evaluateMatrixAgainstTarget(activeDraws, nextTargetDraw)
+        : null,
+    [activeDraws, nextTargetDraw]
+  );
+
+  const targetMainSet = useMemo(
+    () => new Set(revealTarget && nextTargetDraw ? nextTargetDraw.mainNumbers : []),
+    [revealTarget, nextTargetDraw]
+  );
+
+  const targetEuroSet = useMemo(
+    () => new Set(revealTarget && nextTargetDraw ? nextTargetDraw.euroNumbers : []),
+    [revealTarget, nextTargetDraw]
+  );
+
+  const targetDigitCounts = useMemo(
+    () =>
+      revealTarget && nextTargetDraw
+        ? getSingularDigitCounts(nextTargetDraw.mainNumbers).digitCounts
+        : Array<number>(10).fill(0),
+    [revealTarget, nextTargetDraw]
   );
 
   return (
     <div className="space-y-5">
+      {/* Scope Banner when Extrageri has an active filter */}
+      {hasFilterDifference && (
+        <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="text-[13px] text-slate-600 dark:text-slate-300">
+            <strong className="text-slate-900 dark:text-white">
+              Sursă date Matrice:
+            </strong>{' '}
+            {useExtrageriFilter
+              ? `Afișez doar selecția filtrată din Extrageri (${filteredDraws.length} din ${scopedDraws.length}).`
+              : `În Extrageri este activ un filtru (${filteredDraws.length}/${scopedDraws.length}); Matricea afișează tot istoricul disponibil (${scopedDraws.length}) pentru statistici reale.`}
+          </div>
+          <div
+            role="group"
+            aria-label="Sursă date Matrice"
+            className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d] shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => setUseExtrageriFilter(false)}
+              className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                !useExtrageriFilter
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Tot istoricul ({scopedDraws.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setUseExtrageriFilter(true)}
+              className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                useExtrageriFilter
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Filtrat Extrageri ({filteredDraws.length})
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Time-Travel Target Comparison Banner */}
+      {nextTargetDraw && (
+        <div className="rounded-2xl bg-amber-50/85 dark:bg-amber-950/25 border border-amber-400/50 dark:border-amber-500/40 px-4 py-3 space-y-3 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-[13px] sm:text-sm font-bold text-amber-900 dark:text-amber-200">
+                <Target className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  Extragerea următoare reală:{' '}
+                  <span className="font-mono-num">{nextTargetDraw.date}</span>
+                </span>
+              </div>
+              <p className="text-xs text-amber-800/90 dark:text-amber-200/80 mt-0.5">
+                Statisticile de mai jos sunt calculate strict până la{' '}
+                <strong className="font-mono-num">{cutoffDraw?.date}</strong> (
+                <span className="font-mono-num">
+                  {scopedDraws.length}/{totalDrawsCount ?? scopedDraws.length}
+                </span>
+                ). Dezvăluie ținta pentru a vedea pe grile câte numere din{' '}
+                <span className="font-mono-num">{nextTargetDraw.date}</span> erau în Top Fierbinți sau Top Absente.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setRevealTarget((v) => !v)}
+              className="min-h-[36px] px-3 rounded-xl border border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {revealTarget ? (
+                <>
+                  <EyeOff className="w-4 h-4 shrink-0" />
+                  <span>Ascunde ținta</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="w-4 h-4 shrink-0" />
+                  <span>Arată &amp; Compară</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {revealTarget && targetSummary && (
+            <div className="space-y-3 pt-2.5 border-t border-amber-400/30">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[13px]">
+                <div className="rounded-xl bg-white/80 dark:bg-[#131c2e]/85 border border-amber-400/30 px-3 py-2">
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">
+                    Principale în Top 10 Fierbinți
+                  </span>
+                  <strong className="font-mono-num text-amber-700 dark:text-amber-300">
+                    {targetSummary.hotMainHits.length}/5
+                    {targetSummary.hotMainHits.length > 0
+                      ? ` (${targetSummary.hotMainHits.join(', ')})`
+                      : ' (niciunul)'}
+                  </strong>
+                </div>
+                <div className="rounded-xl bg-white/80 dark:bg-[#131c2e]/85 border border-amber-400/30 px-3 py-2">
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">
+                    Principale în Top 10 Absente
+                  </span>
+                  <strong className="font-mono-num text-sky-700 dark:text-sky-300">
+                    {targetSummary.dueMainHits.length}/5
+                    {targetSummary.dueMainHits.length > 0
+                      ? ` (${targetSummary.dueMainHits.join(', ')})`
+                      : ' (niciunul)'}
+                  </strong>
+                </div>
+                <div className="rounded-xl bg-white/80 dark:bg-[#131c2e]/85 border border-amber-400/30 px-3 py-2">
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">
+                    Cifre L4 în Top 3 Fierbinți / Absente
+                  </span>
+                  <strong className="font-mono-num text-emerald-700 dark:text-emerald-300">
+                    {targetSummary.hotDigitHits.length} Fierb.
+                    {targetSummary.hotDigitHits.length > 0
+                      ? ` (${targetSummary.hotDigitHits.join(', ')})`
+                      : ''}{' '}
+                    · {targetSummary.dueDigitHits.length} Abs.
+                    {targetSummary.dueDigitHits.length > 0
+                      ? ` (${targetSummary.dueDigitHits.join(', ')})`
+                      : ''}
+                  </strong>
+                </div>
+              </div>
+              <div className="max-w-[440px]">
+                <DrawCard draw={nextTargetDraw} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Main 50-Number Matrix */}
       <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
         {/* Header + Key Takeaways */}
@@ -328,7 +540,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             </p>
           </div>
 
-          {filteredDraws.length > 0 && (
+          {activeDraws.length > 0 && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
               <span className="text-slate-500 dark:text-slate-400">
                 Lider:{' '}
@@ -464,11 +676,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             const gap = stats.lastSeen[n];
             const isSelected =
               interactionMode === 'select' && selectedForGen.includes(n);
+            const isTargetHit = targetMainSet.has(n);
             const isHot = highlightMode === 'hot' && stats.top10Hot.has(n);
             const isDue = highlightMode === 'due' && stats.top10Due.has(n);
             const isDimmed =
-              (highlightMode === 'hot' && !stats.top10Hot.has(n)) ||
-              (highlightMode === 'due' && !stats.top10Due.has(n));
+              !isTargetHit &&
+              ((highlightMode === 'hot' && !stats.top10Hot.has(n)) ||
+                (highlightMode === 'due' && !stats.top10Due.has(n)));
             const isLatest = latestMainSet.has(n);
 
             const gapText =
@@ -486,8 +700,8 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     : gap === Infinity
                     ? 'neextras în selecție'
                     : `absent de ${gap} extrageri`
-                }`}
-                className={`rounded-xl border p-1.5 sm:p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                }${isTargetHit ? ` · extras în ținta ${nextTargetDraw?.date}` : ''}`}
+                className={`relative rounded-xl border p-1.5 sm:p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   isSelected
                     ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 ring-2 ring-blue-500/40'
                     : isHot
@@ -495,8 +709,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     : isDue
                     ? 'bg-sky-50/80 dark:bg-sky-950/30 border-sky-400 dark:border-sky-600/70'
                     : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#26354f] hover:-translate-y-0.5'
-                } ${isDimmed ? 'opacity-40' : ''}`}
+                } ${isTargetHit && !isSelected ? 'ring-2 ring-emerald-500 dark:ring-emerald-400' : ''} ${isDimmed ? 'opacity-40' : ''}`}
               >
+                {isTargetHit && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400"
+                  />
+                )}
                 <span
                   className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] font-bold ${PARITY_META[category].bgClass}`}
                 >
@@ -537,7 +757,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             </p>
           </div>
 
-          {filteredDraws.length > 0 && (
+          {activeDraws.length > 0 && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
               <span className="text-slate-500 dark:text-slate-400">
                 Lider:{' '}
@@ -689,18 +909,20 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             const count = stats.digitFreq[dig];
             const presenceDraws = stats.digitDrawPresence[dig];
             const presencePct =
-              filteredDraws.length > 0
+              activeDraws.length > 0
                 ? Math.round((presenceDraws / totalDraws) * 100)
                 : 0;
             const gap = stats.digitLastSeen[dig];
             const mode = digitInteractionMode === 'select' ? digitModes[dig] : undefined;
             const isRequired = mode === 'required';
             const isExcluded = mode === 'excluded';
+            const isTargetHit = targetDigitCounts[dig] > 0;
             const isHot = digitHighlightMode === 'hot' && stats.top3HotDigits.has(dig);
             const isDue = digitHighlightMode === 'due' && stats.top3DueDigits.has(dig);
             const isDimmed =
-              (digitHighlightMode === 'hot' && !stats.top3HotDigits.has(dig)) ||
-              (digitHighlightMode === 'due' && !stats.top3DueDigits.has(dig));
+              !isTargetHit &&
+              ((digitHighlightMode === 'hot' && !stats.top3HotDigits.has(dig)) ||
+                (digitHighlightMode === 'due' && !stats.top3DueDigits.has(dig)));
             const isLatest = latestDigitCounts[dig] > 0;
             const gapText =
               gap === Infinity ? '—' : gap === 0 ? 'Acum' : `−${gap}`;
@@ -717,8 +939,8 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     : gap === Infinity
                     ? 'absentă în selecție'
                     : `absentă de ${gap} extrageri`
-                }`}
-                className={`rounded-xl border p-1.5 sm:p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                }${isTargetHit ? ` · prezentă în ținta ${nextTargetDraw?.date}` : ''}`}
+                className={`relative rounded-xl border p-1.5 sm:p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   isRequired
                     ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 ring-2 ring-emerald-500/35'
                     : isExcluded
@@ -728,8 +950,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     : isDue
                     ? 'bg-sky-50/80 dark:bg-sky-950/30 border-sky-400 dark:border-sky-600/70'
                     : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#26354f] hover:-translate-y-0.5'
-                } ${isDimmed ? 'opacity-40' : ''}`}
+                } ${isTargetHit && !isRequired && !isExcluded ? 'ring-2 ring-emerald-500 dark:ring-emerald-400' : ''} ${isDimmed ? 'opacity-40' : ''}`}
               >
+                {isTargetHit && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400"
+                  />
+                )}
                 <span
                   className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] font-bold ${
                     isRequired
@@ -764,7 +992,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         </div>
 
         {/* Distinct Digits Distribution Strip */}
-        {filteredDraws.length > 0 && (
+        {activeDraws.length > 0 && (
           <div className="pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-1.5">
             <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Cifre distincte 0–9 pe extragere
@@ -801,10 +1029,10 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 Matrice Euro (1–12)
               </h2>
               <p className="text-[13px] text-slate-500 dark:text-slate-400">
-                Frecvența și absența numerelor Euro în aceleași {filteredDraws.length} extrageri.
+                Frecvența și absența numerelor Euro în aceleași {activeDraws.length} extrageri.
               </p>
             </div>
-            {filteredDraws.length > 0 && (
+            {activeDraws.length > 0 && (
               <span className="text-[13px] font-mono-num font-semibold text-emerald-600 dark:text-emerald-400">
                 1P·1I: {((stats.euroSplit.p1i1 / totalDraws) * 100).toFixed(1)}%
               </span>
@@ -885,6 +1113,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               const gap = stats.euroLastSeen[e];
               const isSelected =
                 euroInteractionMode === 'select' && selectedEurosForGen.includes(e);
+              const isTargetEuro = targetEuroSet.has(e);
               const gapText =
                 gap === Infinity ? '—' : gap === 0 ? 'Acum' : `−${gap}`;
               return (
@@ -899,13 +1128,19 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                       : gap === Infinity
                       ? 'neextras în selecție'
                       : `absent de ${gap} extrageri`
-                  }`}
-                  className={`rounded-xl border p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                  }${isTargetEuro ? ` · extras în ținta ${nextTargetDraw?.date}` : ''}`}
+                  className={`relative rounded-xl border p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     isSelected
                       ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 ring-2 ring-blue-500/40'
                       : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#26354f] hover:-translate-y-0.5'
-                  }`}
+                  } ${isTargetEuro && !isSelected ? 'ring-2 ring-amber-500 dark:ring-amber-400' : ''}`}
                 >
+                  {isTargetEuro && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400"
+                    />
+                  )}
                   <span
                     className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] font-bold ${PARITY_META[category].bgClass}`}
                   >
@@ -928,7 +1163,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             })}
           </div>
 
-          {filteredDraws.length > 0 && (
+          {activeDraws.length > 0 && (
             <div className="pt-2 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-3 gap-2 text-center text-[13px]">
               <div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
@@ -977,7 +1212,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             {[3, 4, 2, 1].map((c) => {
               const cnt = stats.culoriCounts[c] ?? 0;
               const pct =
-                filteredDraws.length > 0 ? (cnt / totalDraws) * 100 : 0;
+                activeDraws.length > 0 ? (cnt / totalDraws) * 100 : 0;
               const barColor =
                 c === 4
                   ? 'bg-red-500'
@@ -1022,7 +1257,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 { label: '26+', val: stats.line2Buckets.b26p },
               ].map((item) => {
                 const pct =
-                  filteredDraws.length > 0
+                  activeDraws.length > 0
                     ? ((item.val / stats.totalLine2Steps) * 100).toFixed(1)
                     : '0.0';
                 return (
@@ -1051,7 +1286,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 { label: '6–9 (Mari)', val: stats.line3Buckets.b6_9 },
               ].map((item) => {
                 const pct =
-                  filteredDraws.length > 0
+                  activeDraws.length > 0
                     ? ((item.val / stats.totalLine2Steps) * 100).toFixed(1)
                     : '0.0';
                 return (
@@ -1091,7 +1326,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               const nums = stats.parityGroups[cat];
               const drawnCount = stats.parityDrawTotals[cat];
               const drawnPct =
-                filteredDraws.length > 0
+                activeDraws.length > 0
                   ? ((drawnCount / stats.totalMainBalls) * 100).toFixed(1)
                   : '0.0';
               return (
@@ -1120,6 +1355,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                       const isSelected =
                         interactionMode === 'select' &&
                         selectedForGen.includes(n);
+                      const isTargetHit = targetMainSet.has(n);
                       return (
                         <button
                           key={n}
@@ -1128,7 +1364,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                           title={`${n} · ${stats.freq[n]} apariții`}
                           className={`w-8 h-8 rounded-full inline-flex items-center justify-center font-mono-num text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
                             meta.bgClass
-                          } ${isSelected ? 'ring-2 ring-amber-400' : ''}`}
+                          } ${
+                            isSelected
+                              ? 'ring-2 ring-amber-400'
+                              : isTargetHit
+                              ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
+                              : ''
+                          }`}
                         >
                           {n}
                         </button>
@@ -1155,7 +1397,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             {stats.digitBuckets.map((items, dist) => {
               const distCount = stats.line1Freq[dist];
               const distPct =
-                filteredDraws.length > 0
+                activeDraws.length > 0
                   ? ((distCount / stats.totalMainBalls) * 100).toFixed(1)
                   : '0.0';
               return (
@@ -1172,6 +1414,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                         const isSelected =
                           interactionMode === 'select' &&
                           selectedForGen.includes(n);
+                        const isTargetHit = targetMainSet.has(n);
                         return (
                           <button
                             key={n}
@@ -1180,7 +1423,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                             title={`${n} · ${stats.freq[n]} apariții`}
                             className={`w-8 h-8 rounded-full inline-flex items-center justify-center font-mono-num text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
                               PARITY_META[category].bgClass
-                            } ${isSelected ? 'ring-2 ring-amber-400' : ''}`}
+                            } ${
+                              isSelected
+                                ? 'ring-2 ring-amber-400'
+                                : isTargetHit
+                                ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
+                                : ''
+                            }`}
                           >
                             {n}
                           </button>
