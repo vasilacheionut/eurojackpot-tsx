@@ -13,7 +13,7 @@
   - **`Fix OFF` (Aleator)**: caută și potrivește numerele sau diferențele în orice poziție/ordine (`All / ≥5 / ≥4 / ≥3 / ≥2 / ≥1`).
   - **`Fix ON` (Pozițional pe coloane)**: blochează exact pe coloana apăsată de pe card (`Poz 1–5` pe bilele principale și `L1`, `Poz 1–2` pe Euro și `Euro L1`, `Poz 1–4` pe `L2` și `L3`, `Euro L2`), iar pe **Linia 4** permite activarea modului **`Fix exact`** (doar cifrele selectate, fără cifre suplimentare în cele 5 numere principale).
   - La comutarea bidirecțională `Fix ON ↔ Fix OFF`, selecțiile active se convertesc automat și își păstrează coloanele memorate.
-- Interacțiune directă cu cardul de extragere: click pe bilele principale (`1–50`), bilele Euro (`1–12`), diferențele **`L1` (`|c1 − c2|`)**, **`L2` (`|nᵢ₊₁ − nᵢ|`)**, **`L3` (`|c2ᵢ − c1ᵢ₊₁|`)**, cifrele **`L4` (`0–9`)** sau badge-urile din antet (`P/I`, `1–25 / 26–50`, `Culori`, `PP/PI/IP/II`).
+- Interacțiune directă cu cardul de extragere: click pe bilele principale (`1–50`), bilele Euro (`1–12`), diferențele **`L1` (`|c1 − c2|`)**, **`L2` (`|nᵢ₊₁ − nᵢ|`)**, **`L3`** (tranziția între ultima cifră a unui număr și prima cifră reală a următorului, fără `0` în față la `1–9`, de ex. `1 → 4` = `|1 − 4| = 3`; formatul `01–09` cu `0` în față rămâne valabil pentru culorile `PP/PI/IP/II` și `L1`), cifrele **`L4` (`0–9`)** sau badge-urile din antet (`P/I`, `1–25 / 26–50`, `Culori`, `PP/PI/IP/II`).
 - **Liste numere salvate** (fereastră pe tot ecranul cu previzualizare live `Se potrivesc: X din Y`, moduri `Fix ON / OFF`, șablon vizual complet pe `1–50`, `1–12`, `L1–L4`, sloturi poziționale `Poz 1–5` / `Poz 1–4`, badge-uri rapide de antet) și **Liste filtre salvate** (în **Filtre Avansate**): salvare cu nume implicit `[Data și Ora]` sau nume personalizat, încărcare instant, redenumire și ștergere cu persistență în `localStorage`.
 - Modal de **Filtre Avansate** cu previzualizare în timp real și operatori (`=`, `<=`, `>=`):
   - **Paritate & Jumătăți**: `Pare (P)` / `Impare (I)` și `1–25` / `26–50`;
@@ -47,7 +47,7 @@
 - Distribuție empirică pentru acoperirea culorilor (`1/4`–`4/4`), cifrele distincte și prezența pe `Linia 1–3`.
 
 ### 4. Despre & Explicație Interactivă a Metodei
-- Ghid pas cu pas sincronizat în timp real cu ultima extragere vizibilă până la data aleasă (sau cu exemplul clasic `12.12.2025`), explicând antetul cardului, paritatea 2D (`PP`, `PI`, `IP`, `II`), straturile de distanțe (`L1`, `L2`, `L3`), spectrul cifrelor (`Linia 4`), simularea în timp și fluxul complet de lucru între tab-uri.
+- Ghid pas cu pas sincronizat în timp real cu ultima extragere vizibilă până la data aleasă (sau cu exemplul clasic `12.12.2025`), explicând antetul cardului, paritatea 2D (`PP`, `PI`, `IP`, `II` cu `01–09`), straturile de distanțe (`L1` cu `01–09`, `L2`, `L3` fără `0` în față pentru `1–9`), spectrul cifrelor (`Linia 4`), simularea în timp și fluxul complet de lucru între tab-uri.
 
 ### 5. JSON & Administrare Bază de Date
 - Adăugare manuală a unei extrageri noi cu previzualizare instant a cardului și inserare cronologică automată.

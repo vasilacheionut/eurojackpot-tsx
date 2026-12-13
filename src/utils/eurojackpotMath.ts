@@ -143,6 +143,22 @@ export function analyzeNumber(num: number): NumberAnalysis {
   return computeNumberAnalysis(num);
 }
 
+/**
+ * First digit of a number for Line 3 (marginal transitions) WITHOUT leading zero for 1-9.
+ * Note: PP/PI/IP/II parity classes and L1 intentionally retain leading zero via analyzeNumber().
+ */
+export function getMarginalStartDigit(num: number): number {
+  return num < 10 ? num : Math.floor(num / 10);
+}
+
+/**
+ * Line 3 marginal digit transition between two consecutive numbers:
+ * |lastDigit(leftNum) - firstDigitWithoutLeadingZero(rightNum)|.
+ */
+export function getLine3Transition(leftNum: number, rightNum: number): number {
+  return Math.abs((leftNum % 10) - getMarginalStartDigit(rightNum));
+}
+
 export function getSingularDigitCounts(mainNumbers: number[]): {
   digitCounts: number[];
   distinctDigits: number;
@@ -209,7 +225,7 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
 
   for (let idx = 0; idx < 4; idx++) {
     line2.push(Math.abs(main[idx + 1] - main[idx]));
-    line3.push(Math.abs(mainInfo[idx].c2 - mainInfo[idx + 1].c1));
+    line3.push(getLine3Transition(main[idx], main[idx + 1]));
   }
 
   const { digitCounts, distinctDigits, totalDigits } = getSingularDigitCounts(main);

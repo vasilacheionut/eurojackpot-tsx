@@ -27,6 +27,8 @@ import {
   formatPositionalSlotsLabel,
   formatSearchMatchModeLabel,
   getActiveRuleEntries,
+  getLine3Transition,
+  getMarginalStartDigit,
   hasActiveHeaderQuickFilters,
   hasActivePositionalFilters,
   matchesAdvancedRules,
@@ -625,7 +627,6 @@ function compileMainSolverSpec(
         const rightDom = posDomains[edge + 1];
 
         const nextRight = rightDom.filter((x) => {
-          const cx1 = analyzeNumber(x).c1;
           return leftDom.some((y) => {
             if (y >= x) return false;
             const d2 = x - y;
@@ -633,7 +634,7 @@ function compileMainSolverSpec(
             if (l2Adv && l2Adv.scope === 'all' && !compareOp(d2, l2Adv.op, l2Adv.num)) {
               return false;
             }
-            const d3 = Math.abs(analyzeNumber(y).c2 - cx1);
+            const d3 = getLine3Transition(y, x);
             if (fixedL3 !== null && d3 !== fixedL3) return false;
             if (l3Adv && l3Adv.scope === 'all' && !compareOp(d3, l3Adv.op, l3Adv.num)) {
               return false;
@@ -647,7 +648,6 @@ function compileMainSolverSpec(
         }
 
         const nextLeft = leftDom.filter((y) => {
-          const yc2 = analyzeNumber(y).c2;
           return posDomains[edge + 1].some((x) => {
             if (y >= x) return false;
             const d2 = x - y;
@@ -655,7 +655,7 @@ function compileMainSolverSpec(
             if (l2Adv && l2Adv.scope === 'all' && !compareOp(d2, l2Adv.op, l2Adv.num)) {
               return false;
             }
-            const d3 = Math.abs(yc2 - analyzeNumber(x).c1);
+            const d3 = getLine3Transition(y, x);
             if (fixedL3 !== null && d3 !== fixedL3) return false;
             if (l3Adv && l3Adv.scope === 'all' && !compareOp(d3, l3Adv.op, l3Adv.num)) {
               return false;
@@ -882,7 +882,7 @@ function runBacktrackPass(
         }
         if (spec.reqL2Hits > 0 && nextL2Hits + rem < spec.reqL2Hits) continue;
 
-        const d3 = Math.abs(prevC2 - info.c1);
+        const d3 = Math.abs(prevC2 - getMarginalStartDigit(n));
         if (
           spec.posFilters.line3[pos - 1] !== null &&
           d3 !== spec.posFilters.line3[pos - 1]

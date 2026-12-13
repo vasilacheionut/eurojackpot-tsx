@@ -3,6 +3,7 @@ import type { Draw } from '../types/eurojackpot';
 import {
   DEMO_DRAW,
   getDrawMetrics,
+  getMarginalStartDigit,
   PARITY_META,
 } from '../utils/eurojackpotMath';
 import type { ParityCategory } from '../types/eurojackpot';
@@ -211,17 +212,17 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         {/* Step 5: Row 4 - Marginal Digit Transition */}
         <div className="py-4 space-y-2">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
-            5. Rândul 4 — Tranziția între cifrele marginale |c2ᵢ − c1ᵢ₊₁| (Linia 3 în filtre)
+            5. Rândul 4 — Tranziția între cifrele marginale (Linia 3 în filtre)
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Bilele portocalii leagă ultima cifră (<code className="font-mono-num text-[13px]">c2</code>) a unui număr de prima cifră (<code className="font-mono-num text-[13px]">c1</code>) a numărului următor. Această tranziție surprinde continuitatea cifrelor de-a lungul biletului (ex: valoare <code className="font-mono-num text-[13px]">0</code> când cifra finală se repetă ca cifră inițială a următorului număr).
+            Bilele portocalii leagă ultima cifră a unui număr de prima cifră reală a numărului următor, <strong className="font-semibold text-slate-800 dark:text-slate-100">fără <code className="font-mono-num text-[13px]">0</code> în față pentru numerele <code className="font-mono-num text-[13px]">1–9</code></strong> (de ex. pentru <code className="font-mono-num text-[13px]">1 → 4</code>, diferența este <code className="font-mono-num text-[13px]">|1 − 4| = 3</code>). Scrierea cu <code className="font-mono-num text-[13px]">0</code> în față (<code className="font-mono-num text-[13px]">01–09</code>) rămâne valabilă doar pentru culorile <code className="font-mono-num text-[13px]">PP/PI/IP/II</code> și pentru <code className="font-mono-num text-[13px]">Linia 1</code>.
           </p>
           <div className="text-[13px] font-mono-num text-orange-700 dark:text-orange-300 leading-relaxed">
             Tranziții:{' '}
             {m.line3
               .map(
                 (edge, idx) =>
-                  `${formatTwoDigits(activeDraw.mainNumbers[idx])}→${formatTwoDigits(activeDraw.mainNumbers[idx + 1])}: |${m.mainInfo[idx].c2}−${m.mainInfo[idx + 1].c1}|=${edge}`
+                  `${activeDraw.mainNumbers[idx]}→${activeDraw.mainNumbers[idx + 1]}: |${m.mainInfo[idx].c2}−${getMarginalStartDigit(activeDraw.mainNumbers[idx + 1])}|=${edge}`
               )
               .join(' · ')}
           </div>

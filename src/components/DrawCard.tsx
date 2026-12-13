@@ -1,6 +1,10 @@
 import React from 'react';
 import type { Draw } from '../types/eurojackpot';
-import { getDrawMetrics, PARITY_META } from '../utils/eurojackpotMath';
+import {
+  getDrawMetrics,
+  getMarginalStartDigit,
+  PARITY_META,
+} from '../utils/eurojackpotMath';
 import type { ParityCategory } from '../types/eurojackpot';
 
 interface DrawCardProps {
@@ -302,14 +306,16 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         ? 'bg-orange-600 text-white border-orange-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-orange-600 dark:text-white dark:border-orange-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
         : 'bg-orange-100/90 text-orange-900 border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800'
     }`;
-    const title = `Tranziție marginală: |${m.mainInfo[idx].c2} − ${m.mainInfo[idx + 1].c1}| = ${edgeDiff}`;
+    const leftDigit = m.mainInfo[idx].c2;
+    const rightDigit = getMarginalStartDigit(draw.mainNumbers[idx + 1]);
+    const title = `Tranziție marginală: |${leftDigit} − ${rightDigit}| = ${edgeDiff}`;
 
     if (onSelectLine3Diff) {
       return (
         <button
           type="button"
           onClick={() => onSelectLine3Diff(edgeDiff, idx)}
-          title={`Filtrează după tranziția L3 ${edgeDiff} · Poz. ${idx + 1} (|${m.mainInfo[idx].c2} − ${m.mainInfo[idx + 1].c1}|)`}
+          title={`Filtrează după tranziția L3 ${edgeDiff} · Poz. ${idx + 1} (|${leftDigit} − ${rightDigit}|)`}
           className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
         >
           {edgeDiff}

@@ -38,6 +38,8 @@ import {
   getComboMaxHistoricalOverlap,
   getCombosMaxHistoricalOverlaps,
   getDrawMetrics,
+  getLine3Transition,
+  getMarginalStartDigit,
   hasActiveHeaderQuickFilters,
   hasActivePositionalFilters,
   matchesAdvancedRules,
@@ -517,8 +519,8 @@ describe('Saved Preset & Filter Helpers', () => {
     );
   });
 
-  it('parses, matches, and compares Line 3 marginal transitions (|c2_i - c1_{i+1}|)', () => {
-    // 08.12.2026 example: main [1, 4, 17, 24, 47] -> L3 [1, 3, 5, 0]
+  it('parses, matches, and compares Line 3 marginal transitions without leading zero for 1-9 while preserving PP/PI/IP/II and L1 leading zeros', () => {
+    // 08.12.2026 example: main [1, 4, 17, 24, 47] -> L3 [3, 3, 5, 0] (|1-4|=3, |4-1|=3, |7-2|=5, |4-4|=0)
     const draw: Draw = {
       year: 2026,
       date: '08.12.2026',
@@ -526,14 +528,39 @@ describe('Saved Preset & Filter Helpers', () => {
       euroNumbers: [7, 8],
     };
 
+    const metrics = getDrawMetrics(draw);
+    assert.deepEqual(metrics.line3, [3, 3, 5, 0]);
+    // PP/PI/IP/II and L1 still keep leading zero for 1-9
+    assert.equal(analyzeNumber(1).c1, 0);
+    assert.equal(analyzeNumber(1).category, 'PI');
+    assert.equal(analyzeNumber(1).digitDiff, 1);
+    assert.equal(analyzeNumber(4).c1, 0);
+    assert.equal(analyzeNumber(4).category, 'PP');
+    assert.equal(analyzeNumber(4).digitDiff, 4);
+    assert.equal(getMarginalStartDigit(4), 4);
+    assert.equal(getMarginalStartDigit(17), 1);
+    assert.equal(getLine3Transition(1, 4), 3);
+    assert.equal(getLine3Transition(2, 9), 7);
+
     assert.equal(matchesMainLine3Diffs(draw, [0], 'all'), true);
-    assert.equal(matchesMainLine3Diffs(draw, [9], 'all'), false);
-    assert.equal(matchesMainLine3Diffs(draw, [0, 1, 3, 5], 'min4'), true);
-    assert.equal(matchesMainLine3Diffs(draw, [0, 1, 3, 5], 'min5'), true);
-    assert.equal(matchesMainLine3Diffs(draw, [0, 1, 3, 9], 'min3'), true);
-    assert.equal(matchesMainLine3Diffs(draw, [0, 1, 3, 9], 'min4'), false);
+    assert.equal(matchesMainLine3Diffs(draw, [1], 'all'), false);
+    assert.equal(matchesMainLine3Diffs(draw, [0, 3, 5], 'min3'), true);
+    assert.equal(matchesMainLine3Diffs(draw, [0, 3, 5], 'all'), true);
+    assert.equal(matchesMainLine3Diffs(draw, [0, 3, 5, 9], 'min3'), true);
+    assert.equal(matchesMainLine3Diffs(draw, [0, 3, 5, 9], 'min4'), false);
     assert.equal(matchesMainLine3Diffs(draw, [2, 5, 9], 'any'), true);
     assert.equal(matchesMainLine3Diffs(draw, [2, 9], 'any'), false);
+
+    // Distinct 4 transitions including two single-digit numbers: [2, 9, 14, 27, 43] -> [7, 8, 2, 3]
+    const distinctDraw: Draw = {
+      year: 2026,
+      date: '01.01.2026',
+      mainNumbers: [2, 9, 14, 27, 43],
+      euroNumbers: [1, 2],
+    };
+    assert.deepEqual(getDrawMetrics(distinctDraw).line3, [7, 8, 2, 3]);
+    assert.equal(matchesMainLine3Diffs(distinctDraw, [2, 3, 7, 8], 'min4'), true);
+    assert.equal(matchesMainLine3Diffs(distinctDraw, [2, 3, 7, 9], 'min4'), false);
 
     assert.equal(
       areNumberListsEqual(
@@ -1655,6 +1682,43 @@ describe('Global Historical Cutoff & Target Comparison', () => {
     assert.equal(eval1011.top3DueDigits.length, 3);
     // 21 is in Top 10 Hot up to 08.12.2026 and hits in 11.12.2026
     assert.equal(eval1011.hotMainHits.includes(21), true);
+  });
+
+  it('enforces unpadded Line 3 transitions in Generator solver domain pruning and backtracking', () => {
+    const cfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: 4,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        main: [1, null, null, null, null],
+        line3: [3, null, null, null],
+      },
+      advancedRules: {
+        ...DEFAULT_ADVANCED_RULES,
+        bila2: { op: '<=', val: '9' },
+      },
+    };
+    const res = generateCombinationsV2(cfg, []);
+    assert.equal(res.impossible, false);
+    assert.equal(res.combos.length, 4);
+    for (const combo of res.combos) {
+      assert.equal(combo.mainNumbers[0], 1);
+      // With bila1=1, bila2<=9 and L3[0]=3, only bila2=4 satisfies |1 - 4| = 3
+      assert.equal(combo.mainNumbers[1], 4);
+      assert.equal(getDrawMetrics(combo).line3[0], 3);
+    }
+
+    // Confirm 1 -> 2 with L3[0] = 1 (old padded behavior for 1->2 would give |1-0|=1, real is |1-2|=1; test 1 -> 4 with L3[0] = 1 is now impossible!)
+    const impossibleOldL3Cfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: 1,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        main: [1, 4, null, null, null],
+        line3: [1, null, null, null],
+      },
+    };
+    assert.equal(generateCombinationsV2(impossibleOldL3Cfg, []).impossible, true);
   });
 });
 
