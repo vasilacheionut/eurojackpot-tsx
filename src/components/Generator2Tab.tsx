@@ -292,9 +292,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[350px_1fr] xl:grid-cols-[380px_1fr] gap-4 lg:gap-5 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-4 lg:gap-5 items-start">
       {/* Left Column: Cutoff + Extrageri-style Filter & Selection Controls for Generator */}
-      <aside className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+      <aside className="space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-6.25rem)] lg:overflow-y-auto">
         {cutoffBar}
         <div
           className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs ${
@@ -331,7 +331,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   ? 'Resetează toate regulile la Oricare (libere)'
                   : 'Toate regulile sunt deja libere'
               }
-              className={`min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+              className={`min-h-[34px] px-2.5 py-1.5 rounded-xl border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                 isModified
                   ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
                   : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
@@ -575,26 +575,26 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
             {/* Row 4: Quick Solver Options */}
             <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 pt-0.5">
-              <label className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+              <label className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={config.excludeLatest}
                   onChange={(e) =>
                     onChangeConfig({ ...config, excludeLatest: e.target.checked })
                   }
-                  className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
+                  className="w-4 h-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
                 />
                 <span className="truncate">Fără ultima extragere</span>
               </label>
 
-              <label className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+              <label className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={config.diverseSpread}
                   onChange={(e) =>
                     onChangeConfig({ ...config, diverseSpread: e.target.checked })
                   }
-                  className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
+                  className="w-4 h-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
                 />
                 <span className="truncate">Diversitate maximă</span>
               </label>

@@ -614,8 +614,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[350px_1fr] xl:grid-cols-[380px_1fr] gap-4 lg:gap-5 items-start">
-      <aside className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+    <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-4 lg:gap-5 items-start">
+      <aside className="space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-6.25rem)] lg:overflow-y-auto">
         {cutoffBar}
         {/* Toolbar: Header + Reset + Collapse | Zone 1: An & Filtre | Zone 2: Liste numere salvate */}
         <div

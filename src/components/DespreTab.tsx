@@ -29,9 +29,9 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
   const m = getDrawMetrics(activeDraw);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[350px_1fr] xl:grid-cols-[380px_1fr] gap-5 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-5 items-start">
       {/* Left column: live example card + philosophy */}
-      <div className="space-y-4 lg:sticky lg:top-20">
+      <div className="space-y-4 lg:sticky lg:top-[84px]">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Exemplu interactiv
