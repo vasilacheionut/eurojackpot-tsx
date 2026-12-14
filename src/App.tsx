@@ -101,6 +101,7 @@ const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
 const STORAGE_KEY_CUTOFF = 'ej_cutoff_date_v14';
+const STORAGE_KEY_LIVE_CHECK = 'ej_live_draw_check_v14';
 const DRAWS_URL = `${import.meta.env.BASE_URL}draws.json`;
 const FALLBACK_DRAWS_URL = `${import.meta.env.BASE_URL}assets/aistudio/draws_f5e0ca9e.json`;
 
@@ -227,6 +228,68 @@ export default function App() {
   const [gen2StatusMessage, setGen2StatusMessage] = useState('');
   const [gen2Impossible, setGen2Impossible] = useState(false);
   const [gen2UnfilledCount, setGen2UnfilledCount] = useState(0);
+
+  const [isLiveCheckOpen, setIsLiveCheckOpen] = useState(false);
+  const [liveMain, setLiveMain] = useState<number[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_LIVE_CHECK) || '{}');
+      return Array.isArray(saved.main)
+        ? saved.main
+            .filter((n: unknown) => typeof n === 'number' && n >= 1 && n <= 50)
+            .slice(0, 5)
+            .sort((a: number, b: number) => a - b)
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  const [liveEuro, setLiveEuro] = useState<number[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_LIVE_CHECK) || '{}');
+      return Array.isArray(saved.euro)
+        ? saved.euro
+            .filter((n: unknown) => typeof n === 'number' && n >= 1 && n <= 12)
+            .slice(0, 2)
+            .sort((a: number, b: number) => a - b)
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  const [livePasteText, setLivePasteText] = useState<string>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_LIVE_CHECK) || '{}');
+      const m = Array.isArray(saved.main)
+        ? saved.main
+            .filter((n: unknown) => typeof n === 'number' && n >= 1 && n <= 50)
+            .slice(0, 5)
+            .sort((a: number, b: number) => a - b)
+        : [];
+      const e = Array.isArray(saved.euro)
+        ? saved.euro
+            .filter((n: unknown) => typeof n === 'number' && n >= 1 && n <= 12)
+            .slice(0, 2)
+            .sort((a: number, b: number) => a - b)
+        : [];
+      if (m.length && e.length) return `${m.join(' ')} + ${e.join(' ')}`;
+      if (m.length) return m.join(' ');
+      return e.length ? `+ ${e.join(' ')}` : '';
+    } catch {
+      return '';
+    }
+  });
+  const [liveViewFilter, setLiveViewFilter] = useState<'default' | 'best' | 'winners'>('default');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_LIVE_CHECK,
+        JSON.stringify({ main: liveMain, euro: liveEuro })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [liveMain, liveEuro]);
 
   const [autoStopOnTarget, setAutoStopOnTarget] = useState(false);
   const [stopTargets, setStopTargets] = useState<SimulationTargetPattern[]>(
@@ -1524,6 +1587,16 @@ export default function App() {
               onToggleStopTarget={handleToggleHuntTarget}
               onStartTargetHunt={startTargetHunt}
               onStopTargetHunt={() => stopTargetHunt(true)}
+              isLiveCheckOpen={isLiveCheckOpen}
+              liveMain={liveMain}
+              liveEuro={liveEuro}
+              livePasteText={livePasteText}
+              liveViewFilter={liveViewFilter}
+              onChangeLiveCheckOpen={setIsLiveCheckOpen}
+              onChangeLiveMain={setLiveMain}
+              onChangeLiveEuro={setLiveEuro}
+              onChangeLivePasteText={setLivePasteText}
+              onChangeLiveViewFilter={setLiveViewFilter}
             />
           </Suspense>
         )}
