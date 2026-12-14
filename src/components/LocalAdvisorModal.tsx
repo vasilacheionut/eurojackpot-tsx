@@ -81,6 +81,14 @@ const QUICK_PROMPTS: Array<{ label: string; prompt: string }> = [
     label: 'Cod Fix scurt',
     prompt: 'Generează un cod Fix scurt și realist din istoric',
   },
+  {
+    label: 'Coș hibrid B5 ≥ 40',
+    prompt: 'Generează un cod Fix hibrid cu Bila 5 >= 40 din istoric',
+  },
+  {
+    label: 'Relaxează coșul 0%',
+    prompt: 'Relaxează coșul meu activ din 0% păstrând ancorele principale',
+  },
 ];
 
 export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
@@ -100,6 +108,7 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
   const [anchorB1Input, setAnchorB1Input] = useState('');
   const [anchorB5Input, setAnchorB5Input] = useState('');
   const [anchorEDInput, setAnchorEDInput] = useState('');
+  const [minB5Input, setMinB5Input] = useState('');
   const [quickBacktests, setQuickBacktests] = useState<
     Record<string, { bt: BacktestResult; winRate: string }>
   >({});
@@ -116,6 +125,7 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
   const parsedAnchorB1 = parseOptInt(anchorB1Input, 1, 46);
   const parsedAnchorB5 = parseOptInt(anchorB5Input, 5, 50);
   const parsedAnchorED = parseOptInt(anchorEDInput, 1, 11);
+  const parsedMinB5 = parseOptInt(minB5Input, 20, 49);
 
   const historySummary = useMemo(
     () => analyzeScopedHistory(scopedDraws),
@@ -139,6 +149,7 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
         anchorMainB1: parsedAnchorB1,
         anchorMainB5: parsedAnchorB5,
         anchorEuroDiff: parsedAnchorED,
+        minB5: parsedMinB5,
       }),
     [
       scopedDraws,
@@ -147,6 +158,7 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
       parsedAnchorB1,
       parsedAnchorB5,
       parsedAnchorED,
+      parsedMinB5,
     ]
   );
 
@@ -181,6 +193,7 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
     parsedAnchorB1,
     parsedAnchorB5,
     parsedAnchorED,
+    parsedMinB5,
   ]);
 
   useEffect(() => {
@@ -497,12 +510,12 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
               <div className="rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#182338] p-3.5 space-y-3">
                 <div className="text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
                   <strong className="text-slate-900 dark:text-slate-100">
-                    Coduri Fix pe 3 trepte (Lejer · Mediu · Sniper)
+                    Coduri Fix (Lejer · Hibrid B5 ≥ · Mediu · Sniper)
                   </strong>{' '}
-                  calculate din istoricul curent: fiecare are apariție reală {'>'} 0%, acoperă atât începutul cât și finalul biletului (B5, L1, L2, L3, L4) și nu repetă aceleași ancore.
+                  calculate din istoricul curent: fiecare are apariție reală {'>'} 0%, acoperă atât începutul cât și finalul biletului (B5, L1–L4) și nu repetă aceleași ancore.
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <label className="block">
                     <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
                       Ancoră B1 (1–46)
@@ -543,6 +556,25 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
 
                   <label className="block">
                     <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Bila 5 ≥ (20–49)
+                    </span>
+                    <input
+                      type="number"
+                      min={20}
+                      max={49}
+                      inputMode="numeric"
+                      value={minB5Input}
+                      onChange={(e) => {
+                        setMinB5Input(e.target.value);
+                        setFixBatchIndex(0);
+                      }}
+                      placeholder="40 / 35"
+                      className="w-full min-h-[36px] rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] px-2.5 text-xs font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
                       L2 Euro (1–11)
                     </span>
                     <input
@@ -571,13 +603,18 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                     <span>Generează alte coduri (Lot #{fixBatchIndex + 1})</span>
                   </button>
 
-                  {(anchorB1Input || anchorB5Input || anchorEDInput || fixBatchIndex > 0) && (
+                  {(anchorB1Input ||
+                    anchorB5Input ||
+                    anchorEDInput ||
+                    minB5Input ||
+                    fixBatchIndex > 0) && (
                     <button
                       type="button"
                       onClick={() => {
                         setAnchorB1Input('');
                         setAnchorB5Input('');
                         setAnchorEDInput('');
+                        setMinB5Input('');
                         setFixBatchIndex(0);
                       }}
                       className="min-h-[36px] px-3 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#233350] text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
@@ -588,21 +625,44 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                 </div>
               </div>
 
-              {/* Active user Fix diagnostic if positional filters are currently active */}
+              {/* Active user Fix diagnostic + 1-click 0%-relaxation if active */}
               {userFixComparison.hasUserFix && (
                 <div
-                  className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed flex items-start gap-2 ${
+                  className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed space-y-2 ${
                     userFixComparison.verdict === 'balanced'
                       ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
                       : 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300'
                   }`}
                 >
-                  {userFixComparison.verdict === 'balanced' ? (
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                  ) : (
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-2">
+                    {userFixComparison.verdict === 'balanced' ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    )}
+                    <span>{userFixComparison.message}</span>
+                  </div>
+
+                  {userFixComparison.relaxedSuggestion && (
+                    <div className="pl-0 sm:pl-6 space-y-1.5">
+                      <p className="text-[11.5px] font-mono-num opacity-95">
+                        {userFixComparison.relaxedSuggestion.summary}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onApplyConfig(userFixComparison.relaxedSuggestion!.config)
+                        }
+                        className="w-full sm:w-auto min-h-[34px] px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Wrench className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          Relaxează automat din 0% ({userFixComparison.relaxedSuggestion.matches}/
+                          {scopedDraws.length} · {userFixComparison.relaxedSuggestion.percent}%)
+                        </span>
+                      </button>
+                    </div>
                   )}
-                  <span>{userFixComparison.message}</span>
                 </div>
               )}
 
@@ -614,6 +674,8 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                   const riskBadgeStyle: Record<FixRiskLevel, string> = {
                     lejer:
                       'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                    hibrid:
+                      'border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-300',
                     mediu:
                       'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300',
                     sniper:

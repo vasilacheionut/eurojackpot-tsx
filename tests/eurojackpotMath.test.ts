@@ -30,6 +30,7 @@ import {
   compareUserFixWithGenerated,
   diagnoseGeneratorConfig,
   evaluateQuickBacktestSummary,
+  relaxZeroPercentFixConfig,
 } from '../src/utils/localAdvisor.ts';
 import {
   analyzeNumber,
@@ -2008,6 +2009,61 @@ describe('Local Advisor & Strategy Optimizer', () => {
     );
     assert.equal(cmpDead.hasUserFix, true);
     assert.equal(cmpDead.verdict, 'dead');
+    assert.ok(cmpDead.relaxedSuggestion);
+    assert.ok(cmpDead.relaxedSuggestion.matches > 0);
+  });
+
+  it('supports Hybrid B5>= Fix codes and relaxes a 0%-match user basket while preserving core anchors', () => {
+    const draws = loadRealDraws();
+    const dec08Slice = sliceDrawsUpToCutoff(draws, '08.12.2026');
+
+    // Hybrid card generated with Bila 5 >= 40
+    const codes = buildShortFixCodes(dec08Slice.scopedDraws, 5, { minB5: 40 });
+    const hybrid = codes.find((c) => c.riskLevel === 'hibrid');
+    assert.ok(hybrid, 'Expected a hibrid Fix card');
+    assert.equal(hybrid.config.advancedRules.bila5.val, '40');
+    assert.ok(hybrid.historicalMatches >= 4);
+    const hybridGen = generateCombinationsV2(hybrid.config, dec08Slice.scopedDraws);
+    assert.equal(hybridGen.impossible, false);
+    assert.equal(hybridGen.combos.length, 5);
+
+    // Exact user 0/1011 basket: B1=1, L2 Euro=1, L3: 1·1·0·3, Bila 5 >= 40
+    const userZeroBasket: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: 5,
+      diverseSpread: true,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        main: [1, null, null, null, null],
+        line3: [1, 1, 0, 3],
+        euroLine2: [1],
+      },
+      advancedRules: {
+        ...DEFAULT_ADVANCED_RULES,
+        bila5: { op: '>=', val: '40' },
+      },
+    };
+    const relaxed = relaxZeroPercentFixConfig(userZeroBasket, dec08Slice.scopedDraws);
+    assert.ok(relaxed, 'Expected relaxation for 0/1011 basket');
+    assert.ok(relaxed.matches >= 3);
+    assert.equal(relaxed.config.advancedRules.bila5.val, '40');
+    assert.equal(relaxed.config.posFilters.main[0], 1);
+    assert.equal(relaxed.config.posFilters.euroLine2[0], 1);
+    const relaxedGen = generateCombinationsV2(relaxed.config, dec08Slice.scopedDraws);
+    assert.equal(relaxedGen.impossible, false);
+
+    // Prompt command for relaxing current basket
+    const relaxReply = answerAdvisorPrompt('Relaxează coșul meu activ din 0%', {
+      activeTab: 'generator',
+      scopedDraws: dec08Slice.scopedDraws,
+      currentConfig: userZeroBasket,
+      isImpossible: false,
+      cutoffDraw: dec08Slice.cutoffDraw,
+      nextTargetDraw: dec08Slice.nextTargetDraw,
+    });
+    assert.ok(relaxReply.recommendedConfig);
+    assert.equal(relaxReply.recommendedConfig.posFilters.main[0], 1);
+    assert.equal(relaxReply.recommendedConfig.advancedRules.bila5.val, '40');
   });
 });
 
