@@ -27,6 +27,7 @@ import {
   formatPositionalSlotsLabel,
   formatSearchMatchModeLabel,
   getActiveRuleEntries,
+  getDrawMetrics,
   getLine3Transition,
   getMarginalStartDigit,
   hasActiveHeaderQuickFilters,
@@ -1972,4 +1973,195 @@ export function runHistoricalBacktestV2(
     windowEndDate: historicalDraws[0]?.date ?? '',
   };
 }
+
+export type SimulationTargetPattern =
+  | '5+2'
+  | '5+1'
+  | '5+0'
+  | '4+2'
+  | '4+1'
+  | '4+0';
+
+export const ALL_SIMULATION_STOP_TARGETS: SimulationTargetPattern[] = [
+  '5+2',
+  '5+1',
+  '5+0',
+  '4+2',
+  '4+1',
+  '4+0',
+];
+
+export const DEFAULT_SIMULATION_STOP_TARGETS: SimulationTargetPattern[] = [
+  '5+2',
+  '5+1',
+  '5+0',
+  '4+2',
+];
+
+export interface TargetCompatibilityReport {
+  solverImpossible: boolean;
+  canHit5Main: boolean;
+  canHit4Main: boolean;
+  maxEuroOverlap: number;
+  reachableTargets: SimulationTargetPattern[];
+  blockedTargets: SimulationTargetPattern[];
+  reasons: string[];
+}
+
+export function matchesSimulationStopTargets(
+  mainMatches: number,
+  euroMatches: number,
+  targets: SimulationTargetPattern[]
+): boolean {
+  const key = `${mainMatches}+${euroMatches}` as SimulationTargetPattern;
+  return targets.includes(key);
+}
+
+export function checkSimulationTargetCompatibility(
+  config: Generator2Config,
+  scopedDraws: Draw[],
+  targetDraw: Draw,
+  selectedTargets: SimulationTargetPattern[]
+): TargetCompatibilityReport {
+  const norm = normalizeGenerator2Config(config);
+  const latestMainNums = scopedDraws.length > 0 ? scopedDraws[0].mainNumbers : [];
+  const latestMainSet = new Set(latestMainNums);
+  const spec = compileMainSolverSpec(norm, latestMainSet);
+  const validEuroPairs = getValidEuroPairsV2(norm);
+  const solverImpossible = spec.impossible || validEuroPairs.length === 0;
+
+  if (solverImpossible) {
+    return {
+      solverImpossible: true,
+      canHit5Main: false,
+      canHit4Main: false,
+      maxEuroOverlap: 0,
+      reachableTargets: [],
+      blockedTargets: [...selectedTargets],
+      reasons: ['Combinația curentă de reguli nu permite nicio variantă validă.'],
+    };
+  }
+
+  const targetEuroSet = new Set(targetDraw.euroNumbers);
+  let maxEuroOverlap = 0;
+  let canHitEuro0 = false;
+  let canHitEuro1 = false;
+  let canHitEuro2 = false;
+  for (const [e1, e2] of validEuroPairs) {
+    const hit = (targetEuroSet.has(e1) ? 1 : 0) + (targetEuroSet.has(e2) ? 1 : 0);
+    if (hit > maxEuroOverlap) maxEuroOverlap = hit;
+    if (hit === 0) canHitEuro0 = true;
+    if (hit === 1) canHitEuro1 = true;
+    if (hit === 2) canHitEuro2 = true;
+  }
+
+  const mainOnlyConfig: Generator2Config = {
+    ...norm,
+    searchEuro: '',
+    euroMatchMode: 'all',
+    searchEuroLine1: '',
+    euroLine1MatchMode: 'all',
+    searchEuroLine2: '',
+    posFilters: {
+      ...norm.posFilters,
+      euro: [null, null],
+      euroLine1: [null, null],
+      euroLine2: [null],
+    },
+  };
+  const canHit5Main = matchesGenerator2Draw(targetDraw, mainOnlyConfig, latestMainSet);
+
+  const unionSet = new Set(spec.unionDomain);
+  let mainInDomain = 0;
+  for (const n of targetDraw.mainNumbers) {
+    if (unionSet.has(n)) mainInDomain++;
+  }
+  const canHit4Main = mainInDomain >= 4;
+
+  const isTargetReachable = (pattern: SimulationTargetPattern): boolean => {
+    const [mStr, eStr] = pattern.split('+');
+    const reqM = Number(mStr);
+    const reqE = Number(eStr);
+    if (reqM === 5 && !canHit5Main) return false;
+    if (reqM === 4 && !canHit4Main) return false;
+    if (reqE === 2 && !canHitEuro2) return false;
+    if (reqE === 1 && !canHitEuro1) return false;
+    if (reqE === 0 && !canHitEuro0) return false;
+    return true;
+  };
+
+  const reachableTargets = selectedTargets.filter(isTargetReachable);
+  const blockedTargets = selectedTargets.filter((t) => !isTargetReachable(t));
+
+  const reasons: string[] = [];
+  if (!canHit5Main) {
+    const tm = getDrawMetrics(targetDraw);
+    if (norm.excludeLatest) {
+      const overlap = targetDraw.mainNumbers.filter((n) => latestMainSet.has(n));
+      if (overlap.length > 0) {
+        reasons.push(
+          `„Fără ultima extragere” exclude nr. ${overlap.join(', ')} (prezent în ${targetDraw.date}).`
+        );
+      }
+    }
+    const hf = norm.headerFilters;
+    if (hf.piEvenCounts.length > 0 && !hf.piEvenCounts.includes(tm.p)) {
+      reasons.push(`Regula P/I cere ${hf.piEvenCounts.map((p) => `${p}P`).join('/')}, dar ${targetDraw.date} are ${tm.p}P·${tm.i}I.`);
+    }
+    if (hf.halvesLowCounts.length > 0 && !hf.halvesLowCounts.includes(tm.lowCount)) {
+      reasons.push(
+        `Regula Jumătăți exclude distribuția ${tm.lowCount}/${5 - tm.lowCount} din ${targetDraw.date}.`
+      );
+    }
+    if (hf.culoriCounts.length > 0 && !hf.culoriCounts.includes(tm.culori)) {
+      reasons.push(
+        `Regula Culori cere ${hf.culoriCounts.map((c) => `${c}/4`).join('/')}, dar ${targetDraw.date} are Culori ${tm.culori}/4.`
+      );
+    }
+    if (reasons.length === 0) {
+      reasons.push(
+        `Alte filtre active (numere, L1–L4, Fix sau Avansate) exclud combinația exactă 5/5 din ${targetDraw.date}.`
+      );
+    }
+  }
+
+  if (!canHitEuro2 && selectedTargets.some((t) => t.endsWith('+2'))) {
+    reasons.push(
+      `Regulile Euro curente nu permit ambele numere Euro (${targetDraw.euroNumbers.join(', ')}) simultan.`
+    );
+  }
+
+  return {
+    solverImpossible: false,
+    canHit5Main,
+    canHit4Main,
+    maxEuroOverlap,
+    reachableTargets,
+    blockedTargets,
+    reasons,
+  };
+}
+
+export function prepareSimulationHuntContext(
+  config: Generator2Config,
+  historicalDraws: Draw[]
+) {
+  const norm = normalizeGenerator2Config(config);
+  const latestMainNumbers =
+    historicalDraws.length > 0 ? historicalDraws[0].mainNumbers : [];
+  const latestMainSet = new Set(latestMainNumbers);
+  const historicalKeys = new Set(
+    historicalDraws.map((d) => [...d.mainNumbers].sort((a, b) => a - b).join(','))
+  );
+  const validEuroPairs = getValidEuroPairsV2(norm);
+  const spec = compileMainSolverSpec(norm, latestMainSet);
+  return {
+    norm,
+    latestMainNumbers,
+    historicalKeys,
+    validEuroPairs,
+    spec,
+  };
+}
+
 

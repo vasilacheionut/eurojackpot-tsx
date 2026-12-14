@@ -26,6 +26,7 @@ import type {
 } from './types/eurojackpot';
 import {
   DEFAULT_ADVANCED_RULES,
+  evaluateComboAgainstTarget,
   formatPresetDefaultName,
   getActiveRuleEntries,
   hasActiveHeaderQuickFilters,
@@ -43,9 +44,14 @@ import {
   type SearchMatchMode,
 } from './utils/eurojackpotMath';
 import {
+  checkSimulationTargetCompatibility,
   DEFAULT_GENERATOR2_CONFIG,
+  DEFAULT_SIMULATION_STOP_TARGETS,
   generateCombinationsV2,
+  matchesSimulationStopTargets,
   normalizeGenerator2Config,
+  prepareSimulationHuntContext,
+  type SimulationTargetPattern,
 } from './utils/generator2Solver';
 import {
   loadSavedFilterPresets,
@@ -220,6 +226,41 @@ export default function App() {
   const [gen2StatusMessage, setGen2StatusMessage] = useState('');
   const [gen2Impossible, setGen2Impossible] = useState(false);
   const [gen2UnfilledCount, setGen2UnfilledCount] = useState(0);
+
+  const [autoStopOnTarget, setAutoStopOnTarget] = useState(false);
+  const [stopTargets, setStopTargets] = useState<SimulationTargetPattern[]>(
+    DEFAULT_SIMULATION_STOP_TARGETS
+  );
+  const [isHuntingTarget, setIsHuntingTarget] = useState(false);
+  const [huntMatchSeq, setHuntMatchSeq] = useState(0);
+  const [huntStats, setHuntStats] = useState<{
+    attempts: number;
+    variantsChecked: number;
+    bestScore: number;
+    bestPattern: string;
+    bestTier: number | null;
+    matchedPattern: string | null;
+    matchedTier: number | null;
+    statusNote: string | null;
+  }>({
+    attempts: 0,
+    variantsChecked: 0,
+    bestScore: -1,
+    bestPattern: '',
+    bestTier: null,
+    matchedPattern: null,
+    matchedTier: null,
+    statusNote: null,
+  });
+
+  const huntCancelRef = useRef(false);
+  const huntTimerRef = useRef<number | null>(null);
+  const huntBestRef = useRef<{
+    combos: Draw[];
+    score: number;
+    pattern: string;
+    tier: number | null;
+  }>({ combos: [], score: -1, pattern: '', tier: null });
 
   // Sync theme on <html> and meta theme-color
   useEffect(() => {
@@ -534,6 +575,9 @@ export default function App() {
   const handleApplyAdvisorConfig = useCallback(
     (nextCfg: Generator2Config) => {
       const normalized = normalizeGenerator2Config(nextCfg);
+      if (hasActivePositionalFilters(normalized.posFilters)) {
+        setFixMode(true);
+      }
       setGenerator2Config(normalized);
       setLockedCombos2({});
       runGenerator2WithDraws(normalized, scopedDraws);
@@ -558,6 +602,259 @@ export default function App() {
     },
     [generatedCombos2]
   );
+
+  const stopTargetHunt = useCallback((commitBest = true) => {
+    huntCancelRef.current = true;
+    if (huntTimerRef.current !== null) {
+      window.clearTimeout(huntTimerRef.current);
+      huntTimerRef.current = null;
+    }
+    setIsHuntingTarget(false);
+    if (commitBest && huntBestRef.current.combos.length > 0) {
+      setGeneratedCombos2(huntBestRef.current.combos);
+      setGen2Impossible(false);
+      setGen2UnfilledCount(0);
+      setGen2StatusMessage(
+        `Oprit manual · Cel mai bun scor găsit: ${huntBestRef.current.pattern}${
+          huntBestRef.current.tier !== null ? ` (Cat. ${huntBestRef.current.tier})` : ''
+        }`
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      huntCancelRef.current = true;
+      if (huntTimerRef.current !== null) {
+        window.clearTimeout(huntTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Reset hunt state cleanly when cutoff date, config, or draws change
+  useEffect(() => {
+    huntCancelRef.current = true;
+    if (huntTimerRef.current !== null) {
+      window.clearTimeout(huntTimerRef.current);
+      huntTimerRef.current = null;
+    }
+    setIsHuntingTarget(false);
+    huntBestRef.current = { combos: [], score: -1, pattern: '', tier: null };
+    setHuntStats({
+      attempts: 0,
+      variantsChecked: 0,
+      bestScore: -1,
+      bestPattern: '',
+      bestTier: null,
+      matchedPattern: null,
+      matchedTier: null,
+      statusNote: null,
+    });
+  }, [cutoffDate, generator2Config, allDraws]);
+
+  const startTargetHunt = useCallback(() => {
+    const targetDraw = cutoffSlice.nextTargetDraw;
+    if (!targetDraw) return;
+
+    if (huntTimerRef.current !== null) {
+      window.clearTimeout(huntTimerRef.current);
+      huntTimerRef.current = null;
+    }
+
+    const activeTargets =
+      stopTargets.length > 0 ? stopTargets : DEFAULT_SIMULATION_STOP_TARGETS;
+    const compat = checkSimulationTargetCompatibility(
+      generator2Config,
+      scopedDraws,
+      targetDraw,
+      activeTargets
+    );
+
+    if (compat.solverImpossible) {
+      setGen2Impossible(true);
+      setHuntStats({
+        attempts: 0,
+        variantsChecked: 0,
+        bestScore: -1,
+        bestPattern: '',
+        bestTier: null,
+        matchedPattern: null,
+        matchedTier: null,
+        statusNote: compat.reasons[0] ?? 'Regulile curente sunt imposibile.',
+      });
+      return;
+    }
+
+    if (compat.reachableTargets.length === 0) {
+      setHuntStats({
+        attempts: 0,
+        variantsChecked: 0,
+        bestScore: -1,
+        bestPattern: '',
+        bestTier: null,
+        matchedPattern: null,
+        matchedTier: null,
+        statusNote: `Nicio țintă bifată (${activeTargets.join(', ')}) nu poate fi atinsă cu regulile curente. ${compat.reasons.join(' ')}`,
+      });
+      return;
+    }
+
+    const ctx = prepareSimulationHuntContext(generator2Config, scopedDraws);
+    huntCancelRef.current = false;
+    huntBestRef.current = { combos: [], score: -1, pattern: '', tier: null };
+    setIsHuntingTarget(true);
+
+    const skippedNote =
+      compat.blockedTargets.length > 0
+        ? `Ţinte posibile: ${compat.reachableTargets.join(', ')} (excluse de reguli: ${compat.blockedTargets.join(', ')}).`
+        : null;
+
+    setHuntStats({
+      attempts: 0,
+      variantsChecked: 0,
+      bestScore: -1,
+      bestPattern: '',
+      bestTier: null,
+      matchedPattern: null,
+      matchedTier: null,
+      statusNote: skippedNote,
+    });
+
+    let attempts = 0;
+    let variantsChecked = 0;
+    const MAX_HUNT_BATCHES = 250000;
+
+    const stepFrame = () => {
+      if (huntCancelRef.current) return;
+      const frameStart = performance.now();
+
+      while (
+        !huntCancelRef.current &&
+        attempts < MAX_HUNT_BATCHES &&
+        performance.now() - frameStart < 24
+      ) {
+        attempts++;
+        const res = generateCombinationsV2(ctx.norm, [], lockedCombos2, {
+          precomputedHistoricalKeys: ctx.historicalKeys,
+          latestMainNumbers: ctx.latestMainNumbers,
+          precomputedValidEuroPairs: ctx.validEuroPairs,
+          precomputedSpec: ctx.spec,
+          sampleLimit: 120,
+          maxBacktrackSteps: 10000,
+        });
+
+        if (res.combos.length === 0) {
+          huntCancelRef.current = true;
+          setIsHuntingTarget(false);
+          setGen2Impossible(true);
+          setHuntStats((prev) => ({
+            ...prev,
+            attempts,
+            variantsChecked,
+            statusNote: 'Nu s-au putut construi variante valide pe aceste reguli.',
+          }));
+          return;
+        }
+
+        variantsChecked += res.combos.length;
+
+        for (const combo of res.combos) {
+          const ev = evaluateComboAgainstTarget(combo, targetDraw);
+          const score = ev.mainMatches * 10 + ev.euroMatches;
+          if (score > huntBestRef.current.score) {
+            huntBestRef.current = {
+              combos: res.combos,
+              score,
+              pattern: ev.pattern,
+              tier: ev.tier,
+            };
+          }
+
+          if (
+            matchesSimulationStopTargets(
+              ev.mainMatches,
+              ev.euroMatches,
+              compat.reachableTargets
+            )
+          ) {
+            huntCancelRef.current = true;
+            huntTimerRef.current = null;
+            setIsHuntingTarget(false);
+            setGeneratedCombos2(res.combos);
+            setGen2Impossible(false);
+            setGen2UnfilledCount(res.unfilledCount);
+            setGen2StatusMessage(
+              `Țintă atinsă: ${ev.pattern}${
+                ev.tier !== null ? ` (Cat. ${ev.tier})` : ''
+              } după ${attempts.toLocaleString('ro-RO')} încercări (${variantsChecked.toLocaleString('ro-RO')} variante)`
+            );
+            setHuntStats({
+              attempts,
+              variantsChecked,
+              bestScore: huntBestRef.current.score,
+              bestPattern: huntBestRef.current.pattern,
+              bestTier: huntBestRef.current.tier,
+              matchedPattern: ev.pattern,
+              matchedTier: ev.tier,
+              statusNote: null,
+            });
+            setHuntMatchSeq((n) => n + 1);
+            return;
+          }
+        }
+      }
+
+      if (huntCancelRef.current) return;
+
+      if (attempts >= MAX_HUNT_BATCHES) {
+        huntCancelRef.current = true;
+        huntTimerRef.current = null;
+        setIsHuntingTarget(false);
+        if (huntBestRef.current.combos.length > 0) {
+          setGeneratedCombos2(huntBestRef.current.combos);
+        }
+        setHuntStats({
+          attempts,
+          variantsChecked,
+          bestScore: huntBestRef.current.score,
+          bestPattern: huntBestRef.current.pattern,
+          bestTier: huntBestRef.current.tier,
+          matchedPattern: null,
+          matchedTier: null,
+          statusNote: `Pauză automată la ${MAX_HUNT_BATCHES.toLocaleString('ro-RO')} încercări fără potrivire exactă. Poți continua căutarea sau relaxa un filtru.`,
+        });
+        return;
+      }
+
+      setHuntStats((prev) => ({
+        ...prev,
+        attempts,
+        variantsChecked,
+        bestScore: huntBestRef.current.score,
+        bestPattern: huntBestRef.current.pattern,
+        bestTier: huntBestRef.current.tier,
+      }));
+
+      huntTimerRef.current = window.setTimeout(stepFrame, 0);
+    };
+
+    huntTimerRef.current = window.setTimeout(stepFrame, 0);
+  }, [
+    cutoffSlice.nextTargetDraw,
+    stopTargets,
+    generator2Config,
+    scopedDraws,
+    lockedCombos2,
+  ]);
+
+  const handleToggleHuntTarget = useCallback((pattern: SimulationTargetPattern) => {
+    setStopTargets((prev) => {
+      if (prev.includes(pattern)) {
+        return prev.length > 1 ? prev.filter((p) => p !== pattern) : prev;
+      }
+      return [...prev, pattern];
+    });
+  }, []);
 
   const handleRegenerateOne2 = useCallback(
     (index: number) => {
@@ -1151,11 +1448,29 @@ export default function App() {
               onOpenAdvisor={() => setIsAdvisorOpen(true)}
               onImportFromExtrageri={handleImportExtrageriToGen2}
               onSendToExtrageri={handleSendGen2ToExtrageri}
-              onGenerate={() =>
-                runGenerator2WithDraws(generator2Config, scopedDraws, lockedCombos2)
-              }
+              onGenerate={() => {
+                if (isHuntingTarget) {
+                  stopTargetHunt(true);
+                } else if (autoStopOnTarget && cutoffSlice.nextTargetDraw) {
+                  startTargetHunt();
+                } else {
+                  runGenerator2WithDraws(generator2Config, scopedDraws, lockedCombos2);
+                }
+              }}
               onToggleLock={handleToggleLock2}
               onRegenerateOne={handleRegenerateOne2}
+              autoStopOnTarget={autoStopOnTarget}
+              stopTargets={stopTargets}
+              isHuntingTarget={isHuntingTarget}
+              huntStats={huntStats}
+              huntMatchSeq={huntMatchSeq}
+              onToggleAutoStopOnTarget={(enabled) => {
+                if (!enabled && isHuntingTarget) stopTargetHunt(true);
+                setAutoStopOnTarget(enabled);
+              }}
+              onToggleStopTarget={handleToggleHuntTarget}
+              onStartTargetHunt={startTargetHunt}
+              onStopTargetHunt={() => stopTargetHunt(true)}
             />
           </Suspense>
         )}

@@ -9,12 +9,16 @@ import type {
 } from '../src/types/eurojackpot.ts';
 import {
   applyGenerator2QuickPreset,
+  checkSimulationTargetCompatibility,
   DEFAULT_GENERATOR2_CONFIG,
+  DEFAULT_SIMULATION_STOP_TARGETS,
   GENERATOR2_QUICK_PRESETS,
   generateCombinationsV2,
   getGenerator2ActiveChips,
   hasGenerator2ExtrageriSyncableRules,
   matchesGenerator2Draw,
+  matchesSimulationStopTargets,
+  prepareSimulationHuntContext,
   runHistoricalBacktestV2,
   summarizeGenerator2Config,
 } from '../src/utils/generator2Solver.ts';
@@ -22,6 +26,7 @@ import {
   analyzeScopedHistory,
   answerAdvisorPrompt,
   buildAdvisorStrategies,
+  buildShortFixCodes,
   diagnoseGeneratorConfig,
   evaluateQuickBacktestSummary,
 } from '../src/utils/localAdvisor.ts';
@@ -1850,5 +1855,106 @@ describe('Local Advisor & Strategy Optimizer', () => {
     });
     assert.match(oddsReply.text, /aleatorii independente/i);
     assert.ok(oddsReply.recommendedConfig);
+
+    const stopReply = answerAdvisorPrompt('Cum se oprește generatorul la 5+2 sau 4+2?', {
+      activeTab: 'generator',
+      scopedDraws: dec08Slice.scopedDraws,
+      currentConfig: DEFAULT_GENERATOR2_CONFIG,
+      isImpossible: false,
+      cutoffDraw: dec08Slice.cutoffDraw,
+      nextTargetDraw: dec08Slice.nextTargetDraw,
+    });
+    assert.match(stopReply.text, /Auto-stop pe țintă/i);
+  });
+
+  it('checks simulation target compatibility (detecting blocked 5/5 vs reachable 4+2) and precomputes fast hunt batches', () => {
+    const realDraws = loadRealDraws();
+    const dec08Slice = sliceDrawsUpToCutoff(realDraws, '08.12.2026');
+    const target = dec08Slice.nextTargetDraw!; // 11.12.2026: [1, 21, 22, 27, 43] + [1, 2]
+
+    // With Balanced + ExcludeLatest, 11.12.2026 shares #1 with 08.12.2026 and has 1P·4I, Culori 2/4
+    // -> 5+2/5+1/5+0 are blocked, while 4+2 remains reachable!
+    const balancedCfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      excludeLatest: true,
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        piEvenCounts: [2, 3],
+        halvesLowCounts: [2, 3],
+        culoriCounts: [3, 4],
+      },
+    };
+    const report = checkSimulationTargetCompatibility(
+      balancedCfg,
+      dec08Slice.scopedDraws,
+      target,
+      DEFAULT_SIMULATION_STOP_TARGETS
+    );
+    assert.equal(report.solverImpossible, false);
+    assert.equal(report.canHit5Main, false);
+    assert.equal(report.canHit4Main, true);
+    assert.deepEqual(report.blockedTargets, ['5+2', '5+1', '5+0']);
+    assert.deepEqual(report.reachableTargets, ['4+2']);
+    assert.ok(report.reasons.length > 0);
+
+    // With open rules, all default targets are reachable
+    const openReport = checkSimulationTargetCompatibility(
+      DEFAULT_GENERATOR2_CONFIG,
+      dec08Slice.scopedDraws,
+      target,
+      DEFAULT_SIMULATION_STOP_TARGETS
+    );
+    assert.equal(openReport.canHit5Main, true);
+    assert.deepEqual(openReport.reachableTargets, DEFAULT_SIMULATION_STOP_TARGETS);
+
+    assert.equal(matchesSimulationStopTargets(5, 2, DEFAULT_SIMULATION_STOP_TARGETS), true);
+    assert.equal(matchesSimulationStopTargets(5, 0, DEFAULT_SIMULATION_STOP_TARGETS), true);
+    assert.equal(matchesSimulationStopTargets(4, 2, DEFAULT_SIMULATION_STOP_TARGETS), true);
+    assert.equal(matchesSimulationStopTargets(4, 1, DEFAULT_SIMULATION_STOP_TARGETS), false);
+
+    // Precomputed hunt context produces valid rule-compliant batches
+    const ctx = prepareSimulationHuntContext(balancedCfg, dec08Slice.scopedDraws);
+    const batch = generateCombinationsV2(ctx.norm, [], undefined, {
+      precomputedHistoricalKeys: ctx.historicalKeys,
+      latestMainNumbers: ctx.latestMainNumbers,
+      precomputedValidEuroPairs: ctx.validEuroPairs,
+      precomputedSpec: ctx.spec,
+      sampleLimit: 120,
+    });
+    assert.equal(batch.impossible, false);
+    assert.equal(batch.combos.length, 5);
+  });
+
+  it('generates realistic short Fix codes strictly from scopedDraws with positive historical match and solvability', () => {
+    const draws = loadRealDraws();
+    const dec08Slice = sliceDrawsUpToCutoff(draws, '08.12.2026');
+
+    const fixCodes = buildShortFixCodes(dec08Slice.scopedDraws, 4);
+    assert.ok(fixCodes.length >= 3);
+
+    for (const fc of fixCodes) {
+      assert.equal(fc.config.count, 4);
+      assert.ok(fc.historicalMatches > 0, `${fc.id} should match > 0 historical draws`);
+      assert.equal(hasActivePositionalFilters(fc.config.posFilters), true);
+      const gen = generateCombinationsV2(fc.config, dec08Slice.scopedDraws);
+      assert.equal(gen.impossible, false, `${fc.id} should be solvable`);
+      assert.equal(gen.combos.length, 4);
+    }
+
+    const reply = answerAdvisorPrompt('Generează un cod Fix scurt din istoric', {
+      activeTab: 'generator',
+      scopedDraws: dec08Slice.scopedDraws,
+      currentConfig: DEFAULT_GENERATOR2_CONFIG,
+      isImpossible: false,
+      cutoffDraw: dec08Slice.cutoffDraw,
+      nextTargetDraw: dec08Slice.nextTargetDraw,
+    });
+    assert.ok(reply.recommendedConfig);
+    assert.equal(
+      hasActivePositionalFilters(reply.recommendedConfig.posFilters),
+      true
+    );
+    assert.ok(reply.text.includes('%'));
   });
 });
+

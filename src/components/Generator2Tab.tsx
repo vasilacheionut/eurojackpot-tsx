@@ -18,6 +18,7 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
+  Square,
   Target,
   Unlock,
   Wand2,
@@ -40,7 +41,9 @@ import {
   parsePoolNumbers,
 } from '../utils/eurojackpotMath';
 import {
+  ALL_SIMULATION_STOP_TARGETS,
   applyGenerator2QuickPreset,
+  checkSimulationTargetCompatibility,
   countGenerator2HistoricalMatches,
   DEFAULT_GENERATOR2_CONFIG,
   GENERATOR2_QUICK_PRESETS,
@@ -48,6 +51,7 @@ import {
   hasGenerator2ExtrageriSyncableRules,
   isGenerator2Modified,
   runHistoricalBacktestV2,
+  type SimulationTargetPattern,
   summarizeGenerator2Config,
 } from '../utils/generator2Solver';
 import { DrawCard } from './DrawCard';
@@ -75,6 +79,24 @@ interface Generator2TabProps {
   onGenerate: () => void;
   onToggleLock: (index: number) => void;
   onRegenerateOne: (index: number) => void;
+  autoStopOnTarget?: boolean;
+  stopTargets?: SimulationTargetPattern[];
+  isHuntingTarget?: boolean;
+  huntStats?: {
+    attempts: number;
+    variantsChecked: number;
+    bestScore: number;
+    bestPattern: string;
+    bestTier: number | null;
+    matchedPattern: string | null;
+    matchedTier: number | null;
+    statusNote: string | null;
+  };
+  huntMatchSeq?: number;
+  onToggleAutoStopOnTarget?: (enabled: boolean) => void;
+  onToggleStopTarget?: (pattern: SimulationTargetPattern) => void;
+  onStartTargetHunt?: () => void;
+  onStopTargetHunt?: () => void;
 }
 
 export const Generator2Tab: React.FC<Generator2TabProps> = ({
@@ -99,6 +121,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   onGenerate,
   onToggleLock,
   onRegenerateOne,
+  autoStopOnTarget = false,
+  stopTargets = ['5+2', '5+1', '5+0', '4+2'],
+  isHuntingTarget = false,
+  huntStats,
+  huntMatchSeq = 0,
+  onToggleAutoStopOnTarget,
+  onToggleStopTarget,
+  onStartTargetHunt,
+  onStopTargetHunt,
 }) => {
   const [copied, setCopied] = useState(false);
   const [exportFormat, setExportFormat] = useState<ComboExportFormat>('detailed');
@@ -121,6 +152,23 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   useEffect(() => {
     setRevealTarget(false);
   }, [nextTargetDraw?.date]);
+
+  // Auto-reveal hidden target comparison when an Auto-Stop hunt finds a match
+  useEffect(() => {
+    if (huntMatchSeq > 0) {
+      setRevealTarget(true);
+    }
+  }, [huntMatchSeq]);
+
+  const targetCompatibility = useMemo(() => {
+    if (!nextTargetDraw) return null;
+    return checkSimulationTargetCompatibility(
+      config,
+      allDraws,
+      nextTargetDraw,
+      stopTargets
+    );
+  }, [config, allDraws, nextTargetDraw, stopTargets]);
 
   const handleRunBacktest = () => {
     if (allDraws.length === 0) return;
@@ -306,7 +354,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         >
         {/* Header: Tipar istoric + Reset + Collapse */}
         <div className="flex items-center justify-between gap-2 flex-nowrap">
-          <div className="min-w-0 flex items-center gap-1 truncate text-xs min-[350px]:text-[13px] sm:text-sm">
+          <div className="min-w-0 flex flex-wrap items-baseline gap-x-1 text-xs min-[360px]:text-[13px] sm:text-sm">
             <span className="text-slate-500 dark:text-slate-400 font-semibold whitespace-nowrap">
               Tipar istoric:
             </span>
@@ -671,19 +719,100 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           </div>
         )}
 
+        {/* Simulation Auto-Stop Controls (only when Simulare până la is active) */}
+        {nextTargetDraw && onToggleAutoStopOnTarget && onToggleStopTarget && (
+          <div className="rounded-xl border border-amber-500/35 bg-amber-50/75 dark:bg-amber-950/20 p-2.5 space-y-2">
+            <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
+              <span className="flex items-center gap-1.5 text-[12.5px] font-bold text-amber-900 dark:text-amber-200">
+                <Target className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>Oprește automat la țintă ({nextTargetDraw.date})</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={autoStopOnTarget}
+                onChange={(e) => onToggleAutoStopOnTarget(e.target.checked)}
+                className="w-4 h-4 shrink-0 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+              />
+            </label>
+
+            {autoStopOnTarget && (
+              <div className="space-y-1.5 pt-1 border-t border-amber-500/20">
+                <div className="grid grid-cols-3 gap-1.5">
+                  {ALL_SIMULATION_STOP_TARGETS.map((pattern) => {
+                    const checked = stopTargets.includes(pattern);
+                    const blocked = targetCompatibility?.blockedTargets.includes(pattern);
+                    return (
+                      <button
+                        key={pattern}
+                        type="button"
+                        aria-pressed={checked}
+                        onClick={() => onToggleStopTarget(pattern)}
+                        title={
+                          blocked
+                            ? `Exclus de regulile curente față de ${nextTargetDraw.date}`
+                            : `Oprește dacă o variantă atinge ${pattern}`
+                        }
+                        className={`min-h-[30px] px-2 rounded-lg border text-xs font-mono-num font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                          checked
+                            ? blocked
+                              ? 'border-amber-500/50 bg-amber-100/70 text-amber-800/80 line-through dark:bg-amber-950/50 dark:text-amber-300/70'
+                              : 'border-emerald-500 bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
+                            : 'border-slate-300 dark:border-[#2a3b58] bg-white/80 dark:bg-[#131c2e] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1b273d]'
+                        }`}
+                      >
+                        {pattern === '5+0' ? '5 (5+0)' : pattern}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {targetCompatibility && targetCompatibility.reasons.length > 0 && (
+                  <p className="text-[11.5px] text-amber-800 dark:text-amber-300 leading-snug">
+                    {targetCompatibility.reasons[0]}{' '}
+                    {targetCompatibility.reachableTargets.length > 0
+                      ? `Se poate atinge: ${targetCompatibility.reachableTargets.join(', ')}.`
+                      : 'Debifează regula sau alege o țintă posibilă (ex. 4+2).'}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Primary Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
           <button
             type="button"
+            disabled={
+              !isHuntingTarget &&
+              autoStopOnTarget &&
+              Boolean(nextTargetDraw) &&
+              targetCompatibility?.reachableTargets.length === 0
+            }
             onClick={onGenerate}
-            className="min-h-[44px] flex-1 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className={`min-h-[44px] flex-1 px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+              isHuntingTarget
+                ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                : 'bg-blue-600 hover:bg-blue-700 text-white'
+            }`}
           >
-            <Sparkles className="w-[18px] h-[18px] shrink-0" />
-            <span>
-              {lockedCount > 0
-                ? `Regenerează (${config.count - lockedCount} libere)`
-                : 'Generează'}
-            </span>
+            {isHuntingTarget ? (
+              <>
+                <Square className="w-4 h-4 fill-current shrink-0" />
+                <span>Oprește căutarea</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-[18px] h-[18px] shrink-0" />
+                <span>
+                  {autoStopOnTarget && nextTargetDraw
+                    ? 'Generează până la țintă'
+                    : lockedCount > 0
+                      ? `Regenerează (${config.count - lockedCount} libere)`
+                      : 'Generează'}
+                </span>
+              </>
+            )}
           </button>
 
           <button
@@ -822,24 +951,111 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setRevealTarget((v) => !v)}
-                className="min-h-[36px] px-3 rounded-xl border border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {revealTarget ? (
-                  <>
-                    <EyeOff className="w-4 h-4 shrink-0" />
-                    <span>Ascunde ținta</span>
-                  </>
-                ) : (
-                  <>
-                    <Eye className="w-4 h-4 shrink-0" />
-                    <span>Arată &amp; Compară</span>
-                  </>
+              <div className="flex flex-wrap items-center gap-2">
+                {onStartTargetHunt && onStopTargetHunt && (
+                  <button
+                    type="button"
+                    disabled={
+                      !isHuntingTarget &&
+                      targetCompatibility?.reachableTargets.length === 0
+                    }
+                    onClick={() => {
+                      if (isHuntingTarget) {
+                        onStopTargetHunt();
+                      } else {
+                        if (!autoStopOnTarget && onToggleAutoStopOnTarget) {
+                          onToggleAutoStopOnTarget(true);
+                        }
+                        onStartTargetHunt();
+                      }
+                    }}
+                    className={`min-h-[36px] px-3 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                      isHuntingTarget
+                        ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                        : 'border border-amber-500/60 bg-amber-600 hover:bg-amber-700 text-white'
+                    }`}
+                  >
+                    {isHuntingTarget ? (
+                      <>
+                        <Square className="w-3.5 h-3.5 fill-current shrink-0" />
+                        <span>Oprește</span>
+                      </>
+                    ) : (
+                      <>
+                        <Target className="w-4 h-4 shrink-0" />
+                        <span>Caută țintă</span>
+                      </>
+                    )}
+                  </button>
                 )}
-              </button>
+
+                <button
+                  type="button"
+                  onClick={() => setRevealTarget((v) => !v)}
+                  className="min-h-[36px] px-3 rounded-xl border border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {revealTarget ? (
+                    <>
+                      <EyeOff className="w-4 h-4 shrink-0" />
+                      <span>Ascunde ținta</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-4 h-4 shrink-0" />
+                      <span>Arată &amp; Compară</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
+
+            {huntStats && (isHuntingTarget || huntStats.attempts > 0 || huntStats.statusNote) && (
+              <div className="rounded-xl border border-amber-400/40 bg-white/80 dark:bg-[#131c2e]/90 px-3 py-2 text-xs space-y-1">
+                {huntStats.attempts > 0 && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono-num text-slate-700 dark:text-slate-200">
+                    <span>
+                      Încercări:{' '}
+                      <strong>{huntStats.attempts.toLocaleString('ro-RO')}</strong>
+                    </span>
+                    <span>
+                      Variante:{' '}
+                      <strong>{huntStats.variantsChecked.toLocaleString('ro-RO')}</strong>
+                    </span>
+                    {huntStats.bestPattern && (
+                      <span>
+                        Cel mai bun:{' '}
+                        <strong
+                          className={
+                            huntStats.matchedPattern
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-sky-600 dark:text-sky-400'
+                          }
+                        >
+                          {huntStats.bestPattern}
+                          {huntStats.bestTier !== null
+                            ? ` (Cat. ${huntStats.bestTier})`
+                            : ''}
+                        </strong>
+                      </span>
+                    )}
+                  </div>
+                )}
+                {huntStats.matchedPattern && (
+                  <p className="font-bold text-emerald-700 dark:text-emerald-300">
+                    Țintă atinsă: {huntStats.matchedPattern}
+                    {huntStats.matchedTier !== null
+                      ? ` · Cat. ${huntStats.matchedTier}`
+                      : ''}{' '}
+                    — căutarea s-a oprit automat.
+                  </p>
+                )}
+                {huntStats.statusNote && (
+                  <p className="text-amber-800 dark:text-amber-300 leading-snug">
+                    {huntStats.statusNote}
+                  </p>
+                )}
+              </div>
+            )}
 
             {revealTarget && (
               <div className="space-y-2.5 pt-2 border-t border-amber-400/30">

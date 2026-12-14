@@ -6,6 +6,7 @@ import type {
 import {
   DEFAULT_ADVANCED_RULES,
   DEFAULT_HEADER_QUICK_FILTERS,
+  DEFAULT_POSITIONAL_FILTERS,
   getDrawMetrics,
   getSingularDigitCounts,
 } from './eurojackpotMath';
@@ -37,6 +38,16 @@ export interface AdvisorStrategy {
   id: string;
   title: string;
   tagline: string;
+  explanation: string;
+  historicalMatches: number;
+  historicalPercent: string;
+  config: Generator2Config;
+}
+
+export interface ShortFixCode {
+  id: string;
+  title: string;
+  codeSignature: string;
   explanation: string;
   historicalMatches: number;
   historicalPercent: string;
@@ -305,6 +316,242 @@ export function buildAdvisorStrategies(
   ];
 }
 
+function getTopKey(freqMap: Map<string, number>, excludeKeys?: Set<string>): [string, number] | null {
+  let bestKey: string | null = null;
+  let bestCount = -1;
+  for (const [k, cnt] of freqMap.entries()) {
+    if (excludeKeys?.has(k)) continue;
+    if (cnt > bestCount || (cnt === bestCount && bestKey !== null && k < bestKey)) {
+      bestKey = k;
+      bestCount = cnt;
+    }
+  }
+  return bestKey !== null ? [bestKey, bestCount] : null;
+}
+
+function formatPosLabel4(vals: Array<number | null>): string {
+  return vals.map((v) => (v === null ? '_' : String(v))).join(' · ');
+}
+
+export function buildShortFixCodes(
+  draws: Draw[],
+  currentCount = 5
+): ShortFixCode[] {
+  const count = Math.max(1, Math.min(20, currentCount));
+  const total = draws.length;
+
+  const b1L30EuroMap = new Map<string, number>();
+  const l301EuroMap = new Map<string, number>();
+  const b1L31EuroMap = new Map<string, number>();
+  const recentL301EuroMap = new Map<string, number>();
+  const l30Freq = new Map<number, number>();
+  const euroDiffFreq = new Map<number, number>();
+  const b1Freq = new Map<number, number>();
+
+  draws.forEach((draw, idx) => {
+    const m = getDrawMetrics(draw);
+    const b1 = draw.mainNumbers[0];
+    const euroDiff = Math.abs(draw.euroNumbers[1] - draw.euroNumbers[0]);
+    const l30 = m.line3[0];
+    const l31 = m.line3[1];
+
+    b1Freq.set(b1, (b1Freq.get(b1) ?? 0) + 1);
+    l30Freq.set(l30, (l30Freq.get(l30) ?? 0) + 1);
+    euroDiffFreq.set(euroDiff, (euroDiffFreq.get(euroDiff) ?? 0) + 1);
+
+    const k1 = `${b1}|${l30}|${euroDiff}`;
+    b1L30EuroMap.set(k1, (b1L30EuroMap.get(k1) ?? 0) + 1);
+
+    const k2 = `${l30}|${l31}|${euroDiff}`;
+    l301EuroMap.set(k2, (l301EuroMap.get(k2) ?? 0) + 1);
+
+    const k3 = `${b1}|${l31}|${euroDiff}`;
+    b1L31EuroMap.set(k3, (b1L31EuroMap.get(k3) ?? 0) + 1);
+
+    if (idx < 60) {
+      recentL301EuroMap.set(k2, (recentL301EuroMap.get(k2) ?? 0) + 1);
+    }
+  });
+
+  const makeEntry = (
+    id: string,
+    title: string,
+    codeSignature: string,
+    explanation: string,
+    config: Generator2Config
+  ): ShortFixCode => {
+    const matches = countGenerator2HistoricalMatches(config, draws);
+    const pct = total > 0 ? ((matches / total) * 100).toFixed(1) : '0.0';
+    return {
+      id,
+      title,
+      codeSignature,
+      explanation,
+      historicalMatches: matches,
+      historicalPercent: pct,
+      config,
+    };
+  };
+
+  // Fallback if no draws loaded
+  if (total === 0) {
+    const fallbackCfg = normalizeGenerator2Config({
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count,
+      diverseSpread: true,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        main: [1, null, null, null, null],
+        line3: [1, null, null, null],
+        euroLine2: [1],
+      },
+    });
+    return [
+      makeEntry(
+        'fix_fallback',
+        'Cod Fix Scurt Clasic',
+        'B1: 1 · L3: 1 · _ · _ · _ · L2 Euro: 1',
+        'Ancoră compactă pe Bila 1, prima tranziție L3 și pasul Euro.',
+        fallbackCfg
+      ),
+    ];
+  }
+
+  const out: ShortFixCode[] = [];
+
+  // 1. Most frequent real triple: (Bila 1, L3[0], L2 Euro) + Culori 3-4/4 or 2-3P
+  const topB1L30Euro = getTopKey(b1L30EuroMap);
+  if (topB1L30Euro) {
+    const [b1, l30, ed] = topB1L30Euro[0].split('|').map(Number);
+    const cfg1 = normalizeGenerator2Config({
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count,
+      diverseSpread: true,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        main: [b1, null, null, null, null],
+        line3: [l30, null, null, null],
+        euroLine2: [ed],
+      },
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        culoriCounts: [3, 4],
+      },
+    });
+    if (!generateCombinationsV2({ ...cfg1, count: 1 }, draws).impossible) {
+      out.push(
+        makeEntry(
+          'fix_b1_l30_euro',
+          'Ancoră B1 + L3[1] + L2 Euro',
+          `B1: ${b1} · L3: ${formatPosLabel4([l30, null, null, null])} · L2 Euro: ${ed} · Culori 3–4`,
+          `Cea mai frecventă ancoră reală (Bila 1=${b1}, prima tranziție L3=${l30}, distanță Euro=${ed}) din istoricul curent, comprimând căutarea păstrând tipar istoric real.`,
+          cfg1
+        )
+      );
+    }
+  }
+
+  // 2. Most frequent real L3 pair + L2 Euro: (L3[0], L3[1], L2 Euro) + 2-3 Pare
+  const topL301Euro = getTopKey(l301EuroMap);
+  const usedL3Pairs = new Set<string>();
+  if (topL301Euro) {
+    usedL3Pairs.add(topL301Euro[0]);
+    const [l30, l31, ed] = topL301Euro[0].split('|').map(Number);
+    const cfg2 = normalizeGenerator2Config({
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count,
+      diverseSpread: true,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        line3: [l30, l31, null, null],
+        euroLine2: [ed],
+      },
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        piEvenCounts: [2, 3],
+      },
+    });
+    if (!generateCombinationsV2({ ...cfg2, count: 1 }, draws).impossible) {
+      out.push(
+        makeEntry(
+          'fix_l3_pair_euro',
+          'Pereche L3 Dominantă + L2 Euro',
+          `L3: ${formatPosLabel4([l30, l31, null, null])} · L2 Euro: ${ed} · 2–3P`,
+          `Fixează doar primele două tranziții portocalii (${l30}, ${l31}) și pasul Euro (${ed}) care au ieșit cel mai des împreună, lăsând restul numerelor libere.`,
+          cfg2
+        )
+      );
+    }
+  }
+
+  // 3. Most frequent real (Bila 1, L3[1], L2 Euro) + 2-3P & Culori 3-4
+  const topB1L31Euro = getTopKey(b1L31EuroMap);
+  if (topB1L31Euro) {
+    const [b1, l31, ed] = topB1L31Euro[0].split('|').map(Number);
+    const cfg3 = normalizeGenerator2Config({
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count,
+      diverseSpread: true,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        main: [b1, null, null, null, null],
+        line3: [null, l31, null, null],
+        euroLine2: [ed],
+      },
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        piEvenCounts: [2, 3],
+        culoriCounts: [3, 4],
+      },
+    });
+    if (!generateCombinationsV2({ ...cfg3, count: 1 }, draws).impossible) {
+      out.push(
+        makeEntry(
+          'fix_b1_l31_balanced',
+          'Ancoră B1 + L3[2] + Echilibru',
+          `B1: ${b1} · L3: ${formatPosLabel4([null, l31, null, null])} · L2 Euro: ${ed} · 2–3P`,
+          `Combină cea mai activă legătură B1=${b1} + L3 poziția 2=${l31} cu echilibru 2–3 Pare și 3–4 Culori.`,
+          cfg3
+        )
+      );
+    }
+  }
+
+  // 4. Recent 60 draws hot short Fix code (distinct from #2)
+  const topRecent = getTopKey(recentL301EuroMap, usedL3Pairs) ?? getTopKey(recentL301EuroMap);
+  if (topRecent) {
+    const [l30, l31, ed] = topRecent[0].split('|').map(Number);
+    const cfg4 = normalizeGenerator2Config({
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count,
+      diverseSpread: true,
+      excludeLatest: true,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        line3: [l30, l31, null, null],
+        euroLine2: [ed],
+      },
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        culoriCounts: [3, 4],
+      },
+    });
+    if (!generateCombinationsV2({ ...cfg4, count: 1 }, draws).impossible) {
+      out.push(
+        makeEntry(
+          'fix_recent_trend',
+          'Cod Fix Scurt Recent (Ultimele 60 ext.)',
+          `L3: ${formatPosLabel4([l30, l31, null, null])} · L2 Euro: ${ed} · Fără ultima`,
+          `Extrage cea mai activă pereche L3 + Euro L2 din ultimele ${Math.min(60, total)} extrageri, cu excluderea ultimei trageri și Culori 3–4/4.`,
+          cfg4
+        )
+      );
+    }
+  }
+
+  return out;
+}
+
 export function diagnoseGeneratorConfig(
   cfg: Generator2Config,
   draws: Draw[],
@@ -423,6 +670,23 @@ export function answerAdvisorPrompt(
     ? `până la ${ctx.cutoffDraw.date} (${ctx.scopedDraws.length} extrageri)`
     : `${ctx.scopedDraws.length} extrageri`;
 
+  // 0. Check Short Fix Code intent before general strategy intent
+  const wantsFixCode =
+    /(cod\s*fix|coduri\s*fix|fix\s*scurt|l3\s*fix|ancora\s*fix|b1\s*\+\s*l3|tipar\s*fix)/.test(
+      norm
+    );
+  if (wantsFixCode) {
+    const count = parseRequestedCount(norm, ctx.currentConfig.count);
+    const fixCodes = buildShortFixCodes(ctx.scopedDraws, count);
+    const chosenFix = fixCodes[0];
+    return {
+      text: `Am calculat codul Fix scurt „${chosenFix.title}” (${chosenFix.codeSignature}) strict din istoricul ${scopeLabel}: apare real de ${chosenFix.historicalMatches}/${ctx.scopedDraws.length} ori (${chosenFix.historicalPercent}%), comprimând căutarea fără a bloca șansa cu 0% istoric.`,
+      recommendedConfig: chosenFix.config,
+      actionLabel: `Aplică cod Fix (${count} var.)`,
+      statsLine: `Alternative disponibile în tab-ul „Coduri Fix”: ${fixCodes.length} coduri verificate`,
+    };
+  }
+
   // 1. Check generator command / strategy intent
   const wantsStrategyBuild =
     /(genereaz|fa-mi|fami|configureaz|propune|strategie|reguli|optim|preset|echilibrat|fierbint|absent|culori\s*4|4\/4|pare|fara ultima|matricea in generator)/.test(
@@ -529,7 +793,15 @@ export function answerAdvisorPrompt(
     };
   }
 
-  // 6. Cutoff / time simulation
+  // 6. Auto-stop simulation target search & Cutoff / time simulation
+  if (/(5\+2|5\+1|4\+2|oprest|opreasca|auto-stop|autostop|cauta tinta)/.test(norm)) {
+    return {
+      text: ctx.nextTargetDraw
+        ? `Când ești în simulare (acum ținta ascunsă este ${ctx.nextTargetDraw.date}), activează opțiunea „Auto-stop pe țintă” deasupra butonului Generează și bifează pragurile dorite (ex: 5+2, 5+1, 5+0, 4+2). Apoi apasă Generează: generatorul rulează continuu fără să blocheze ecranul și se oprește automat la prima potrivire (sau când apeși Oprește), avertizându-te din start dacă regulile curente exclud 5/5.`
+        : 'Opțiunea „Auto-stop pe țintă” (5+2, 5+1, 5+0, 4+2) devine activă imediat ce alegi o dată din trecut în bara „Istoric până la”, ca să existe o extragere următoare ascunsă pe care să o testezi.',
+    };
+  }
+
   if (/(cutoff|trecut|pana la|1000|compara|arata|verific|simulare in timp)/.test(norm)) {
     return {
       text: ctx.nextTargetDraw
