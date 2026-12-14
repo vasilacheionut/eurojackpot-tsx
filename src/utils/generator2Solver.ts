@@ -58,6 +58,8 @@ import {
 
 export const DEFAULT_GENERATOR2_CONFIG: Generator2Config = {
   count: 5,
+  generateMode: 'batch',
+  maxAllVariants: 1000,
   diverseSpread: true,
   excludeLatest: false,
   searchNumber: '',
@@ -97,8 +99,16 @@ export function normalizeGenerator2Config(
     ? Math.max(1, Math.min(50, rawCount))
     : DEFAULT_GENERATOR2_CONFIG.count;
 
+  const generateMode = raw.generateMode === 'all' ? 'all' : 'batch';
+  const rawMaxAll = Number(raw.maxAllVariants);
+  const maxAllVariants = Number.isInteger(rawMaxAll)
+    ? Math.max(50, Math.min(5000, rawMaxAll))
+    : 1000;
+
   return {
     count,
+    generateMode,
+    maxAllVariants,
     diverseSpread:
       typeof raw.diverseSpread === 'boolean'
         ? raw.diverseSpread
@@ -757,10 +767,19 @@ function runBacktrackPass(
   searchAbove: Uint8Array,
   digitOccAbove: Uint8Array[],
   oddDigitOccAbove: Uint8Array[],
-  evenDigitOccAbove: Uint8Array[]
+  evenDigitOccAbove: Uint8Array[],
+  enumerateOptions?: {
+    collectOut: number[][];
+    collectLimit: number;
+    leafValidator?: (nums: number[]) => boolean;
+    stepRef: { steps: number };
+  }
 ): number[] | null {
+  const isEnumerating = Boolean(enumerateOptions);
   const orderedPosDomains = spec.posDomains.map((dom) =>
-    buildOrderedCandidates(dom, usedFreq, diverseSpread)
+    isEnumerating
+      ? [...dom].sort((a, b) => a - b)
+      : buildOrderedCandidates(dom, usedFreq, diverseSpread)
   );
 
   const minP = Math.min(...spec.allowedP);
@@ -810,7 +829,18 @@ function runBacktrackPass(
 
       const key = chosen.join(',');
       if (generatedKeys.has(key) || historicalKeys.has(key)) return null;
-      return [...chosen];
+      const cand = [...chosen];
+      if (enumerateOptions) {
+        if (enumerateOptions.leafValidator && !enumerateOptions.leafValidator(cand)) {
+          return null;
+        }
+        enumerateOptions.collectOut.push(cand);
+        if (enumerateOptions.collectOut.length >= enumerateOptions.collectLimit) {
+          return cand;
+        }
+        return null;
+      }
+      return cand;
     }
 
     const rem = 4 - pos;
@@ -1041,10 +1071,13 @@ function runBacktrackPass(
       if (dB !== -1) digitCounts[dB]--;
     }
 
+    if (enumerateOptions) {
+      enumerateOptions.stepRef.steps = steps;
+    }
     return null;
   };
 
-  return dfs(
+  const res = dfs(
     0,
     0,
     0,
@@ -1069,18 +1102,13 @@ function runBacktrackPass(
     false,
     false
   );
+  if (enumerateOptions) {
+    enumerateOptions.stepRef.steps = steps;
+  }
+  return res;
 }
 
-function solveMainBacktrackingV2(
-  spec: CompiledMainSolverSpec,
-  cfg: Generator2Config,
-  historicalKeys: Set<string>,
-  generatedKeys: Set<string>,
-  usedFreq: Map<number, number>,
-  maxSteps: number
-): number[] | null {
-  if (spec.impossible) return null;
-
+function buildSolverLookupTables(spec: CompiledMainSolverSpec) {
   const searchAbove = new Uint8Array(51);
   for (let n = 0; n <= 50; n++) {
     let c = 0;
@@ -1105,6 +1133,22 @@ function solveMainBacktrackingV2(
       }
     }
   }
+
+  return { searchAbove, digitOccAbove, oddDigitOccAbove, evenDigitOccAbove };
+}
+
+function solveMainBacktrackingV2(
+  spec: CompiledMainSolverSpec,
+  cfg: Generator2Config,
+  historicalKeys: Set<string>,
+  generatedKeys: Set<string>,
+  usedFreq: Map<number, number>,
+  maxSteps: number
+): number[] | null {
+  if (spec.impossible) return null;
+
+  const { searchAbove, digitOccAbove, oddDigitOccAbove, evenDigitOccAbove } =
+    buildSolverLookupTables(spec);
 
   const firstTry = runBacktrackPass(
     spec,
@@ -1409,6 +1453,159 @@ export function generateCombinationsV2(
     combos: results,
     impossible: results.length === 0 && unfilledCount > 0,
     unfilledCount,
+  };
+}
+
+export interface EnumerateAllResult {
+  combos: Draw[];
+  impossible: boolean;
+  unfilledCount: number;
+  uniqueMainCount: number;
+  euroPairsCount: number;
+  totalPossibleEstimate: number;
+  isComplete: boolean;
+  mainsTruncated: boolean;
+  hitStepCap: boolean;
+}
+
+export function enumerateAllCombinationsV2(
+  config: Generator2Config,
+  historicalDraws: Draw[],
+  options?: {
+    maxVariants?: number;
+    maxBacktrackSteps?: number;
+  }
+): EnumerateAllResult {
+  const norm = normalizeGenerator2Config(config);
+  const limit = Math.max(
+    1,
+    Math.min(5000, Math.floor(options?.maxVariants ?? norm.maxAllVariants ?? 1000))
+  );
+  const maxSteps = options?.maxBacktrackSteps ?? 800000;
+  const validEuroPairs = getValidEuroPairsV2(norm);
+
+  if (validEuroPairs.length === 0) {
+    return {
+      combos: [],
+      impossible: true,
+      unfilledCount: 1,
+      uniqueMainCount: 0,
+      euroPairsCount: 0,
+      totalPossibleEstimate: 0,
+      isComplete: true,
+      mainsTruncated: false,
+      hitStepCap: false,
+    };
+  }
+
+  const latestMainNums =
+    historicalDraws.length > 0 ? historicalDraws[0].mainNumbers : [];
+  const latestMainSet = new Set(latestMainNums);
+  const spec = compileMainSolverSpec(norm, latestMainSet);
+
+  if (spec.impossible) {
+    return {
+      combos: [],
+      impossible: true,
+      unfilledCount: 1,
+      uniqueMainCount: 0,
+      euroPairsCount: validEuroPairs.length,
+      totalPossibleEstimate: 0,
+      isComplete: true,
+      mainsTruncated: false,
+      hitStepCap: false,
+    };
+  }
+
+  const historicalKeys = new Set(
+    historicalDraws.map((d) => [...d.mainNumbers].sort((a, b) => a - b).join(','))
+  );
+
+  const { searchAbove, digitOccAbove, oddDigitOccAbove, evenDigitOccAbove } =
+    buildSolverLookupTables(spec);
+
+  const currentYear = new Date().getFullYear();
+  const sampleEuro = validEuroPairs[0];
+  const collectOut: number[][] = [];
+  const stepRef = { steps: 0 };
+
+  runBacktrackPass(
+    spec,
+    historicalKeys,
+    new Set<string>(),
+    new Map<number, number>(),
+    false,
+    maxSteps,
+    searchAbove,
+    digitOccAbove,
+    oddDigitOccAbove,
+    evenDigitOccAbove,
+    {
+      collectOut,
+      collectLimit: limit + 1,
+      stepRef,
+      leafValidator: (mainNums) =>
+        matchesGenerator2Draw(
+          {
+            year: currentYear,
+            date: 'temp',
+            mainNumbers: mainNums,
+            euroNumbers: sampleEuro,
+          },
+          norm,
+          latestMainSet
+        ),
+    }
+  );
+
+  const mainsTruncated = collectOut.length > limit;
+  const hitStepCap = stepRef.steps >= maxSteps && !mainsTruncated;
+  const effectiveMains = mainsTruncated ? collectOut.slice(0, limit) : collectOut;
+  const M = effectiveMains.length;
+  const E = validEuroPairs.length;
+
+  if (M === 0) {
+    return {
+      combos: [],
+      impossible: !hitStepCap,
+      unfilledCount: 1,
+      uniqueMainCount: 0,
+      euroPairsCount: E,
+      totalPossibleEstimate: 0,
+      isComplete: !hitStepCap,
+      mainsTruncated: false,
+      hitStepCap,
+    };
+  }
+
+  const totalPossibleEstimate = M * E;
+  const combos: Draw[] = [];
+
+  // Interleave passes over valid Euro pairs so every unique 5-main combination appears first before repeating Euro pairings
+  for (let pass = 0; pass < E && combos.length < limit; pass++) {
+    for (let mIdx = 0; mIdx < M && combos.length < limit; mIdx++) {
+      const euroIdx = (mIdx + pass) % E;
+      combos.push({
+        year: currentYear,
+        date: `Varianta #${combos.length + 1}`,
+        mainNumbers: effectiveMains[mIdx],
+        euroNumbers: validEuroPairs[euroIdx],
+      });
+    }
+  }
+
+  const isComplete = !mainsTruncated && !hitStepCap && totalPossibleEstimate <= limit;
+
+  return {
+    combos,
+    impossible: false,
+    unfilledCount: 0,
+    uniqueMainCount: M,
+    euroPairsCount: E,
+    totalPossibleEstimate,
+    isComplete,
+    mainsTruncated,
+    hitStepCap,
   };
 }
 
@@ -1717,7 +1914,10 @@ export function getGenerator2ActiveChips(
 
 export function summarizeGenerator2Config(cfg: Generator2Config): string {
   const chips = getGenerator2ActiveChips(cfg);
-  const head = `${cfg.count} var.`;
+  const head =
+    cfg.generateMode === 'all'
+      ? `Toate (max ${(cfg.maxAllVariants ?? 1000).toLocaleString('ro-RO')})`
+      : `${cfg.count} var.`;
   if (chips.length === 0) return `${head} · Toate regulile libere (Oricare)`;
   return `${head} · ${chips.map((c) => c.label).join(' · ')}`;
 }

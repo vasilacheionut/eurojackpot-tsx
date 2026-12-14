@@ -6,6 +6,8 @@ import {
   Bot,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Copy,
   Download,
@@ -26,9 +28,9 @@ import {
 } from 'lucide-react';
 import type { BacktestResult, Draw, Generator2Config } from '../types/eurojackpot';
 import {
-  analyzeGeneratedBatch,
   type ComboExportFormat,
   evaluateComboAgainstTarget,
+  evaluateLiveSelectionAgainstCombos,
   formatCombosExportText,
   getActiveRuleEntries,
   getCombosMaxHistoricalOverlaps,
@@ -38,6 +40,7 @@ import {
   parseEuroNumbers,
   parseLine2EuroDiffs,
   parseLine2MainDiffs,
+  parseLiveDrawInput,
   parsePoolNumbers,
 } from '../utils/eurojackpotMath';
 import {
@@ -99,6 +102,8 @@ interface Generator2TabProps {
   onStopTargetHunt?: () => void;
 }
 
+const PAGE_SIZE = 20;
+
 export const Generator2Tab: React.FC<Generator2TabProps> = ({
   cutoffBar,
   allDraws,
@@ -142,6 +147,63 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [btTicketsPerDraw, setBtTicketsPerDraw] = useState<number>(5);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
   const [isBacktesting, setIsBacktesting] = useState(false);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [isLiveCheckOpen, setIsLiveCheckOpen] = useState<boolean>(false);
+  const [liveMain, setLiveMain] = useState<number[]>([]);
+  const [liveEuro, setLiveEuro] = useState<number[]>([]);
+  const [livePasteText, setLivePasteText] = useState<string>('');
+  const [liveViewFilter, setLiveViewFilter] = useState<'default' | 'best' | 'winners'>('default');
+
+  // Reset to page 1 when generated batch or live view filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [generatedCombos, liveViewFilter]);
+
+  const formatLiveText = (mains: number[], euros: number[]): string => {
+    const left = mains.join(' ');
+    const right = euros.join(' ');
+    if (left && right) return `${left} + ${right}`;
+    if (left) return left;
+    return right ? `+ ${right}` : '';
+  };
+
+  const handleToggleLiveMain = (num: number) => {
+    setLiveMain((prev) => {
+      const next = prev.includes(num)
+        ? prev.filter((x) => x !== num)
+        : prev.length < 5
+          ? [...prev, num].sort((a, b) => a - b)
+          : prev;
+      setLivePasteText(formatLiveText(next, liveEuro));
+      return next;
+    });
+  };
+
+  const handleToggleLiveEuro = (num: number) => {
+    setLiveEuro((prev) => {
+      const next = prev.includes(num)
+        ? prev.filter((x) => x !== num)
+        : prev.length < 2
+          ? [...prev, num].sort((a, b) => a - b)
+          : prev;
+      setLivePasteText(formatLiveText(liveMain, next));
+      return next;
+    });
+  };
+
+  const handleLivePasteChange = (raw: string) => {
+    setLivePasteText(raw);
+    const parsed = parseLiveDrawInput(raw);
+    setLiveMain(parsed.main);
+    setLiveEuro(parsed.euro);
+  };
+
+  const handleClearLive = () => {
+    setLiveMain([]);
+    setLiveEuro([]);
+    setLivePasteText('');
+    setLiveViewFilter('default');
+  };
 
   // Invalidate previous backtest whenever rules or draws change
   useEffect(() => {
@@ -193,14 +255,66 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       ? ((historicalMatches / allDraws.length) * 100).toFixed(1)
       : '0.0';
 
-  const batchSummary = useMemo(
-    () => analyzeGeneratedBatch(generatedCombos, allDraws),
-    [generatedCombos, allDraws]
-  );
-
   const perCardOverlaps = useMemo(
     () => getCombosMaxHistoricalOverlaps(generatedCombos, allDraws),
     [generatedCombos, allDraws]
+  );
+
+  const batchSummary = useMemo(() => {
+    const mainSet = new Set<number>();
+    const euroSet = new Set<number>();
+    for (const c of generatedCombos) {
+      for (const n of c.mainNumbers) mainSet.add(n);
+      for (const e of c.euroNumbers) euroSet.add(e);
+    }
+    let maxHistOverlap = 0;
+    for (const ov of perCardOverlaps) {
+      if (ov > maxHistOverlap) maxHistOverlap = ov;
+    }
+    return {
+      uniqueMainCount: mainSet.size,
+      uniqueEuroCount: euroSet.size,
+      maxHistOverlap,
+    };
+  }, [generatedCombos, perCardOverlaps]);
+
+  const hasLiveSelection = liveMain.length > 0 || liveEuro.length > 0;
+
+  const liveEvalResult = useMemo(() => {
+    if (!hasLiveSelection || generatedCombos.length === 0) return null;
+    return evaluateLiveSelectionAgainstCombos(generatedCombos, liveMain, liveEuro);
+  }, [hasLiveSelection, generatedCombos, liveMain, liveEuro]);
+
+  const displayItems = useMemo(() => {
+    const base = generatedCombos.map((combo, originalIdx) => ({
+      combo,
+      originalIdx,
+      liveEval: liveEvalResult ? liveEvalResult.evaluations[originalIdx] : null,
+    }));
+    if (!hasLiveSelection || !liveEvalResult || liveViewFilter === 'default') {
+      return base;
+    }
+    const filtered =
+      liveViewFilter === 'winners'
+        ? base.filter((item) => {
+            if (!item.liveEval) return false;
+            if (liveEvalResult.isCompleteDraw) return item.liveEval.tier !== null;
+            return item.liveEval.mainMatches + item.liveEval.euroMatches >= 1;
+          })
+        : base;
+    return [...filtered].sort((a, b) => {
+      const sa = a.liveEval ? a.liveEval.mainMatches * 10 + a.liveEval.euroMatches : 0;
+      const sb = b.liveEval ? b.liveEval.mainMatches * 10 + b.liveEval.euroMatches : 0;
+      return sb - sa || a.originalIdx - b.originalIdx;
+    });
+  }, [generatedCombos, hasLiveSelection, liveEvalResult, liveViewFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(displayItems.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStart = (safePage - 1) * PAGE_SIZE;
+  const visibleItems = useMemo(
+    () => displayItems.slice(pageStart, pageStart + PAGE_SIZE),
+    [displayItems, pageStart]
   );
 
   const targetEvals = useMemo(() => {
@@ -438,6 +552,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   onChangeConfig({
                     ...DEFAULT_GENERATOR2_CONFIG,
                     count: config.count,
+                    generateMode: config.generateMode ?? 'batch',
+                    maxAllVariants: config.maxAllVariants ?? 1000,
                   });
                 }}
                 className="min-h-[34px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -473,18 +589,38 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               <select
                 id="gen2-count-select"
                 aria-label="Număr de variante Generator"
-                value={config.count}
-                onChange={(e) =>
-                  onChangeConfig({ ...config, count: Number(e.target.value) })
+                value={
+                  config.generateMode === 'all'
+                    ? `all-${config.maxAllVariants ?? 1000}`
+                    : String(config.count)
                 }
-                className="min-w-[140px] flex-1 max-w-[210px] min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val.startsWith('all-')) {
+                    const cap = Number(val.slice(4)) || 1000;
+                    onChangeConfig({
+                      ...config,
+                      generateMode: 'all',
+                      maxAllVariants: cap,
+                    });
+                  } else {
+                    onChangeConfig({
+                      ...config,
+                      generateMode: 'batch',
+                      count: Number(val),
+                    });
+                  }
+                }}
+                className="min-w-[140px] flex-1 max-w-[225px] min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               >
-                <option value={1}>1 variantă</option>
-                <option value={3}>3 variante</option>
-                <option value={5}>5 variante</option>
-                <option value={10}>10 variante</option>
-                <option value={15}>15 variante</option>
-                <option value={20}>20 variante</option>
+                <option value="1">1 variantă</option>
+                <option value="3">3 variante</option>
+                <option value="5">5 variante</option>
+                <option value="10">10 variante</option>
+                <option value="15">15 variante</option>
+                <option value="20">20 variante</option>
+                <option value="all-1000">Toate posibile (max 1.000)</option>
+                <option value="all-2000">Toate posibile (max 2.000)</option>
               </select>
             </div>
 
@@ -607,7 +743,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {GENERATOR2_QUICK_PRESETS.map((preset) => {
-                  const presetConfig = applyGenerator2QuickPreset(preset, config.count);
+                  const presetConfig: Generator2Config = {
+                    ...applyGenerator2QuickPreset(preset, config.count),
+                    generateMode: config.generateMode ?? 'batch',
+                    maxAllVariants: config.maxAllVariants ?? 1000,
+                  };
                   const isActive =
                     summarizeGenerator2Config(presetConfig) === currentSummarySignature;
                   return (
@@ -619,7 +759,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       onClick={() =>
                         onChangeConfig(
                           isActive
-                            ? { ...DEFAULT_GENERATOR2_CONFIG, count: config.count }
+                            ? {
+                                ...DEFAULT_GENERATOR2_CONFIG,
+                                count: config.count,
+                                generateMode: config.generateMode ?? 'batch',
+                                maxAllVariants: config.maxAllVariants ?? 1000,
+                              }
                             : presetConfig
                         )
                       }
@@ -807,9 +952,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 <span>
                   {autoStopOnTarget && nextTargetDraw
                     ? 'Generează până la țintă'
-                    : lockedCount > 0
-                      ? `Regenerează (${config.count - lockedCount} libere)`
-                      : 'Generează'}
+                    : config.generateMode === 'all'
+                      ? 'Generează toate'
+                      : lockedCount > 0
+                        ? `Regenerează (${config.count - lockedCount} libere)`
+                        : 'Generează'}
                 </span>
               </>
             )}
@@ -855,7 +1002,14 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         )}
 
         {statusMessage && !isImpossible && unfilledCount === 0 && (
-          <p className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
+          <p
+            role="status"
+            className={`text-[13px] font-medium ${
+              config.generateMode === 'all' && generatedCombos.length > 0
+                ? 'rounded-xl border border-sky-500/30 bg-sky-50/70 dark:bg-sky-950/30 px-3 py-2 text-sky-900 dark:text-sky-200'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
             {statusMessage}
           </p>
         )}
@@ -929,6 +1083,298 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </div>
           </div>
         )}
+
+        {/* Live Draw Checker (works in Prezent & any date without modifying draws.json) */}
+        <section
+          aria-label="Verificare extragere în direct"
+          className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs"
+        >
+          <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                <h3 className="text-[13.5px] sm:text-sm font-bold text-slate-900 dark:text-white">
+                  Verificare extragere în direct
+                </h3>
+                {hasLiveSelection && (
+                  <span className="font-mono-num tabular-nums text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    {liveMain.length}/5 nr. · {liveEuro.length}/2 Euro
+                    {liveEvalResult && generatedCombos.length > 0 && (
+                      <>
+                        {' · '}Cel mai bun: {liveEvalResult.bestPattern}
+                        {liveEvalResult.isCompleteDraw && liveEvalResult.bestTier !== null
+                          ? ` (Cat. ${liveEvalResult.bestTier})`
+                          : ''}
+                      </>
+                    )}
+                  </span>
+                )}
+              </div>
+              {!isLiveCheckOpen && !hasLiveSelection && (
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Alege numerele reale pe măsură ce ies în direct și verifică instant variantele generate, fără modificări în JSON.
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 ml-auto shrink-0">
+              {hasLiveSelection && (
+                <button
+                  type="button"
+                  onClick={handleClearLive}
+                  className="min-h-[36px] px-3 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Șterge</span>
+                </button>
+              )}
+              <button
+                type="button"
+                aria-expanded={isLiveCheckOpen}
+                onClick={() => setIsLiveCheckOpen((v) => !v)}
+                className={`min-h-[36px] px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  isLiveCheckOpen || hasLiveSelection
+                    ? 'border-sky-500/50 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/45 dark:text-sky-300 dark:hover:bg-sky-950/65'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
+                }`}
+              >
+                {isLiveCheckOpen ? (
+                  <>
+                    <ChevronUp className="w-4 h-4 shrink-0" />
+                    <span>Ascunde</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-4 h-4 shrink-0" />
+                    <span>{hasLiveSelection ? 'Editează numere' : 'Alege numere'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {isLiveCheckOpen && (
+            <div className="px-4 pb-4 pt-3 border-t border-slate-100 dark:border-[#22304a] space-y-4">
+              {/* Selected 5+2 visual strip + Quick input */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5" aria-label="Numere live selectate">
+                  {Array.from({ length: 5 }, (_, idx) => {
+                    const n = liveMain[idx];
+                    return n !== undefined ? (
+                      <button
+                        key={`live-slot-m-${idx}`}
+                        type="button"
+                        onClick={() => handleToggleLiveMain(n)}
+                        title={`Elimină numărul ${n}`}
+                        className="w-9 h-9 rounded-full bg-emerald-600 text-white font-mono-num tabular-nums text-sm font-bold inline-flex items-center justify-center hover:bg-emerald-700 transition-colors cursor-pointer"
+                      >
+                        {n}
+                      </button>
+                    ) : (
+                      <span
+                        key={`live-slot-m-${idx}`}
+                        aria-hidden="true"
+                        className="w-9 h-9 rounded-full border border-dashed border-slate-300 dark:border-[#334666] text-slate-400 dark:text-slate-500 font-mono-num text-xs inline-flex items-center justify-center"
+                      >
+                        {idx + 1}
+                      </span>
+                    );
+                  })}
+                  <span className="px-1 font-bold text-slate-400 dark:text-slate-500 select-none">
+                    +
+                  </span>
+                  {Array.from({ length: 2 }, (_, idx) => {
+                    const e = liveEuro[idx];
+                    return e !== undefined ? (
+                      <button
+                        key={`live-slot-e-${idx}`}
+                        type="button"
+                        onClick={() => handleToggleLiveEuro(e)}
+                        title={`Elimină Euro ${e}`}
+                        className="w-9 h-9 rounded-full bg-amber-500 text-slate-950 font-mono-num tabular-nums text-sm font-bold inline-flex items-center justify-center hover:bg-amber-400 transition-colors cursor-pointer"
+                      >
+                        {e}
+                      </button>
+                    ) : (
+                      <span
+                        key={`live-slot-e-${idx}`}
+                        aria-hidden="true"
+                        className="w-9 h-9 rounded-full border border-dashed border-amber-400/50 text-amber-500/70 font-mono-num text-xs inline-flex items-center justify-center"
+                      >
+                        E{idx + 1}
+                      </span>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2 sm:min-w-[230px] sm:max-w-[280px] flex-1">
+                  <input
+                    type="text"
+                    value={livePasteText}
+                    onChange={(e) => handleLivePasteChange(e.target.value)}
+                    aria-label="Introdu rapid numere live (ex. 1 21 22 27 43 + 1 2)"
+                    placeholder="Rapid: 1 21 22 27 43 + 1 2"
+                    className="w-full min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  />
+                </div>
+              </div>
+
+              {/* 1-50 Tap Grid */}
+              <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">
+                    Numere principale (1–50)
+                  </span>
+                  <span className="font-mono-num tabular-nums">
+                    Selectate: {liveMain.length}/5
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 min-[420px]:grid-cols-10 gap-1.5">
+                  {Array.from({ length: 50 }, (_, i) => i + 1).map((num) => {
+                    const selected = liveMain.includes(num);
+                    const disabled = !selected && liveMain.length >= 5;
+                    return (
+                      <button
+                        key={`live-m-${num}`}
+                        type="button"
+                        aria-pressed={selected}
+                        disabled={disabled}
+                        onClick={() => handleToggleLiveMain(num)}
+                        className={`min-h-[38px] rounded-lg border font-mono-num tabular-nums text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
+                          selected
+                            ? 'border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-700'
+                            : 'border-slate-200 dark:border-[#26354f] bg-slate-50/80 dark:bg-[#182338] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#22324e]'
+                        }`}
+                      >
+                        {num}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 1-12 Euro Tap Grid */}
+              <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">
+                    Numere Euro (1–12)
+                  </span>
+                  <span className="font-mono-num tabular-nums">
+                    Selectate: {liveEuro.length}/2
+                  </span>
+                </div>
+                <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5">
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((num) => {
+                    const selected = liveEuro.includes(num);
+                    const disabled = !selected && liveEuro.length >= 2;
+                    return (
+                      <button
+                        key={`live-e-${num}`}
+                        type="button"
+                        aria-pressed={selected}
+                        disabled={disabled}
+                        onClick={() => handleToggleLiveEuro(num)}
+                        className={`min-h-[38px] rounded-lg border font-mono-num tabular-nums text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
+                          selected
+                            ? 'border-amber-400 bg-amber-500 text-slate-950 hover:bg-amber-400'
+                            : 'border-slate-200 dark:border-[#26354f] bg-slate-50/80 dark:bg-[#182338] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#22324e]'
+                        }`}
+                      >
+                        {num}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Live Batch Score Summary + View Filter Controls (visible whenever numbers are selected) */}
+          {hasLiveSelection && generatedCombos.length > 0 && liveEvalResult && (
+            <div className="px-4 py-3 border-t border-slate-100 dark:border-[#22304a] flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+              <div className="space-y-0.5 text-[13px]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-slate-700 dark:text-slate-200">
+                  <span>
+                    Cel mai bun:{' '}
+                    <strong
+                      className={`font-mono-num tabular-nums ${
+                        liveEvalResult.bestTier !== null
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-sky-600 dark:text-sky-400'
+                      }`}
+                    >
+                      {liveEvalResult.bestPattern}
+                      {liveEvalResult.isCompleteDraw && liveEvalResult.bestTier !== null
+                        ? ` · Cat. ${liveEvalResult.bestTier}`
+                        : ''}
+                    </strong>{' '}
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      ({liveEvalResult.bestCount}{' '}
+                      {liveEvalResult.bestCount === 1 ? 'variantă' : 'variante'})
+                    </span>
+                  </span>
+                  {liveEvalResult.isCompleteDraw && (
+                    <span className="text-slate-600 dark:text-slate-300">
+                      · Premii:{' '}
+                      <strong className="font-mono-num tabular-nums text-slate-900 dark:text-white">
+                        {liveEvalResult.winningCount}
+                      </strong>
+                      /{generatedCombos.length}
+                    </span>
+                  )}
+                </div>
+
+                {liveEvalResult.isCompleteDraw && liveEvalResult.tierBreakdown.length > 0 && (
+                  <p className="text-xs font-mono-num tabular-nums text-slate-500 dark:text-slate-400">
+                    Categorii:{' '}
+                    {liveEvalResult.tierBreakdown
+                      .map((tb) => `${tb.pattern} (${tb.count})`)
+                      .join(' · ')}
+                  </p>
+                )}
+              </div>
+
+              <div
+                role="group"
+                aria-label="Sortare și filtrare după verificare live"
+                className="inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338] self-start md:self-auto shrink-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLiveViewFilter('default')}
+                  className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    liveViewFilter === 'default'
+                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  Ordine
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLiveViewFilter('best')}
+                  className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    liveViewFilter === 'best'
+                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  Cele mai bune
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLiveViewFilter('winners')}
+                  className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    liveViewFilter === 'winners'
+                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {liveEvalResult.isCompleteDraw ? 'Doar premii' : 'Cu potriviri'}
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
 
         {nextTargetDraw && (
           <div className="rounded-2xl bg-amber-50/85 dark:bg-amber-950/25 border border-amber-400/50 dark:border-amber-500/40 px-4 py-3 space-y-3 shadow-xs">
@@ -1099,95 +1545,216 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 : 'Apasă Generează pentru a construi variante noi pe regulile selectate.'}
             </p>
           </div>
+        ) : displayItems.length === 0 ? (
+          <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-6 text-center space-y-3 shadow-xs">
+            <p className="font-semibold text-slate-800 dark:text-slate-100">
+              Nicio variantă câștigătoare în lot pentru numerele live selectate
+            </p>
+            <button
+              type="button"
+              onClick={() => setLiveViewFilter('best')}
+              className="min-h-[38px] px-4 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
+            >
+              Arată cele mai apropiate variante
+            </button>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4">
-            {generatedCombos.map((combo, idx) => {
-              const isLocked = Boolean(lockedIndices[idx]);
-              const histOverlap = perCardOverlaps[idx] ?? 0;
-              const targetEval =
-                revealTarget && nextTargetDraw ? targetEvals[idx] : null;
-              return (
-                <div key={`${combo.date}-${idx}`} className="space-y-1.5">
-                  <DrawCard
-                    draw={combo}
-                    highlightedNumbers={
-                      revealTarget && nextTargetDraw
-                        ? nextTargetDraw.mainNumbers
-                        : undefined
-                    }
-                    highlightedEuroNumbers={
-                      revealTarget && nextTargetDraw
-                        ? nextTargetDraw.euroNumbers
-                        : undefined
-                    }
-                  />
-                  <div className="px-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[13px]">
-                    <button
-                      type="button"
-                      onClick={() => onToggleLock(idx)}
-                      className={`min-h-[34px] px-2 rounded-lg inline-flex items-center gap-1 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        isLocked
-                          ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      {isLocked ? (
-                        <>
-                          <Lock className="w-4 h-4" />
-                          <span>Păstrată</span>
-                        </>
-                      ) : (
-                        <>
-                          <Unlock className="w-4 h-4" />
-                          <span>Păstrează</span>
-                        </>
-                      )}
-                    </button>
+          <div className="space-y-4">
+            {totalPages > 1 && (
+              <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium">
+                  Variantele{' '}
+                  <strong className="font-mono-num text-slate-900 dark:text-white">
+                    {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, displayItems.length)}
+                  </strong>{' '}
+                  din{' '}
+                  <strong className="font-mono-num text-slate-900 dark:text-white">
+                    {displayItems.length.toLocaleString('ro-RO')}
+                  </strong>
+                </span>
 
-                    {targetEval ? (
-                      <span
-                        title={`Potrivire față de extragerea următoare (${nextTargetDraw?.date})`}
-                        className={`font-mono-num text-xs font-bold whitespace-nowrap ${
-                          targetEval.mainMatches === 5
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : targetEval.tier !== null
-                              ? 'text-sky-600 dark:text-sky-400'
-                              : 'text-slate-500 dark:text-slate-400'
+                <div className="flex items-center gap-1.5 ml-auto shrink-0">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Înapoi</span>
+                  </button>
+                  <span className="px-2 text-[13px] font-mono-num font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                    {safePage} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <span>Înainte</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4">
+              {visibleItems.map((item) => {
+                const idx = item.originalIdx;
+                const combo = item.combo;
+                const isLocked = Boolean(lockedIndices[idx]);
+                const histOverlap = perCardOverlaps[idx] ?? 0;
+                const liveEval = item.liveEval;
+                const targetEval =
+                  !hasLiveSelection && revealTarget && nextTargetDraw
+                    ? targetEvals[idx]
+                    : null;
+                return (
+                  <div key={`${combo.date}-${idx}`} className="space-y-1.5">
+                    <DrawCard
+                      draw={combo}
+                      highlightedNumbers={
+                        hasLiveSelection
+                          ? liveMain
+                          : revealTarget && nextTargetDraw
+                            ? nextTargetDraw.mainNumbers
+                            : undefined
+                      }
+                      highlightedEuroNumbers={
+                        hasLiveSelection
+                          ? liveEuro
+                          : revealTarget && nextTargetDraw
+                            ? nextTargetDraw.euroNumbers
+                            : undefined
+                      }
+                    />
+                    <div className="px-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[13px]">
+                      <button
+                        type="button"
+                        onClick={() => onToggleLock(idx)}
+                        className={`min-h-[34px] px-2 rounded-lg inline-flex items-center gap-1 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          isLocked
+                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                         }`}
                       >
-                        Țintă: {targetEval.pattern}
-                        {targetEval.tier !== null ? ` (Cat. ${targetEval.tier})` : ''}
-                      </span>
-                    ) : (
-                      allDraws.length > 0 && (
+                        {isLocked ? (
+                          <>
+                            <Lock className="w-4 h-4" />
+                            <span>Păstrată</span>
+                          </>
+                        ) : (
+                          <>
+                            <Unlock className="w-4 h-4" />
+                            <span>Păstrează</span>
+                          </>
+                        )}
+                      </button>
+
+                      {liveEval ? (
                         <span
-                          title="Cea mai mare suprapunere pe numerele principale față de o singură extragere din istoric"
-                          className={`font-mono-num text-xs font-semibold whitespace-nowrap ${
-                            histOverlap >= 4
-                              ? 'text-amber-600 dark:text-amber-400'
-                              : histOverlap === 3
+                          title="Potrivire față de numerele alese în direct"
+                          className={`font-mono-num tabular-nums text-xs font-bold whitespace-nowrap ${
+                            liveEval.mainMatches === 5
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : liveEval.tier !== null
                                 ? 'text-sky-600 dark:text-sky-400'
-                                : 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
-                          Max istoric: {histOverlap}/5
+                          Live: {liveEval.pattern}
+                          {liveEvalResult?.isCompleteDraw && liveEval.tier !== null
+                            ? ` (Cat. ${liveEval.tier})`
+                            : ''}
                         </span>
-                      )
-                    )}
+                      ) : targetEval ? (
+                        <span
+                          title={`Potrivire față de extragerea următoare (${nextTargetDraw?.date})`}
+                          className={`font-mono-num text-xs font-bold whitespace-nowrap ${
+                            targetEval.mainMatches === 5
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : targetEval.tier !== null
+                                ? 'text-sky-600 dark:text-sky-400'
+                                : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          Țintă: {targetEval.pattern}
+                          {targetEval.tier !== null ? ` (Cat. ${targetEval.tier})` : ''}
+                        </span>
+                      ) : (
+                        allDraws.length > 0 && (
+                          <span
+                            title="Cea mai mare suprapunere pe numerele principale față de o singură extragere din istoric"
+                            className={`font-mono-num text-xs font-semibold whitespace-nowrap ${
+                              histOverlap >= 4
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : histOverlap === 3
+                                  ? 'text-sky-600 dark:text-sky-400'
+                                  : 'text-emerald-600 dark:text-emerald-400'
+                            }`}
+                          >
+                            Max istoric: {histOverlap}/5
+                          </span>
+                        )
+                      )}
 
-                    <button
-                      type="button"
-                      disabled={isLocked}
-                      onClick={() => onRegenerateOne(idx)}
-                      className="min-h-[34px] px-2 rounded-lg inline-flex items-center gap-1 font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                      <span>Regenerează</span>
-                    </button>
+                      <button
+                        type="button"
+                        disabled={isLocked}
+                        onClick={() => onRegenerateOne(idx)}
+                        className="min-h-[34px] px-2 rounded-lg inline-flex items-center gap-1 font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                        <span>Regenerează</span>
+                      </button>
+                    </div>
                   </div>
+                );
+              })}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium">
+                  Pagina{' '}
+                  <strong className="font-mono-num text-slate-900 dark:text-white">
+                    {safePage}
+                  </strong>{' '}
+                  din{' '}
+                  <strong className="font-mono-num text-slate-900 dark:text-white">
+                    {totalPages}
+                  </strong>
+                </span>
+
+                <div className="flex items-center gap-1.5 ml-auto shrink-0">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => {
+                      setCurrentPage((p) => Math.max(1, p - 1));
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Înapoi</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => {
+                      setCurrentPage((p) => Math.min(totalPages, p + 1));
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <span>Înainte</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
-              );
-            })}
+              </div>
+            )}
           </div>
         )}
 

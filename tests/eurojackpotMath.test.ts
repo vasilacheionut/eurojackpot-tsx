@@ -12,6 +12,7 @@ import {
   checkSimulationTargetCompatibility,
   DEFAULT_GENERATOR2_CONFIG,
   DEFAULT_SIMULATION_STOP_TARGETS,
+  enumerateAllCombinationsV2,
   GENERATOR2_QUICK_PRESETS,
   generateCombinationsV2,
   getGenerator2ActiveChips,
@@ -44,6 +45,7 @@ import {
   EUROJACKPOT_PRIZE_TIERS,
   evaluateComboAgainstTarget,
   evaluateEurojackpotTier,
+  evaluateLiveSelectionAgainstCombos,
   evaluateMatrixAgainstTarget,
   formatCombosExportText,
   formatEuroSearchMatchModeLabel,
@@ -74,6 +76,7 @@ import {
   parseEuroNumbers,
   parseLine2EuroDiffs,
   parseLine2MainDiffs,
+  parseLiveDrawInput,
   parsePoolNumbers,
   shouldAutoEnableLine4Exact,
   sliceDrawsUpToCutoff,
@@ -2064,6 +2067,152 @@ describe('Local Advisor & Strategy Optimizer', () => {
     assert.ok(relaxReply.recommendedConfig);
     assert.equal(relaxReply.recommendedConfig.posFilters.main[0], 1);
     assert.equal(relaxReply.recommendedConfig.advancedRules.bila5.val, '40');
+  });
+});
+
+describe('enumerateAllCombinationsV2 exhaustive enumeration', () => {
+  it('enumerates all unique combinations completely for a narrow filter and prevents historical duplicates', () => {
+    const draws = loadRealDraws();
+    const narrowCfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      generateMode: 'all',
+      maxAllVariants: 1000,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        line1: [1, 1, 0, 5, 1],
+        euro: [1, 2],
+      },
+    };
+    const res = enumerateAllCombinationsV2(narrowCfg, draws);
+    assert.equal(res.impossible, false);
+    assert.equal(res.isComplete, true);
+    assert.equal(res.mainsTruncated, false);
+    assert.equal(res.euroPairsCount, 1);
+    assert.ok(res.uniqueMainCount > 5);
+    assert.equal(res.combos.length, res.uniqueMainCount);
+
+    const histMainKeys = new Set(
+      draws.map((d) => [...d.mainNumbers].sort((a, b) => a - b).join(','))
+    );
+    const seenKeys = new Set<string>();
+    for (const combo of res.combos) {
+      const mainKey = combo.mainNumbers.join(',');
+      assert.equal(histMainKeys.has(mainKey), false);
+      const fullKey = `${mainKey}+${combo.euroNumbers.join(',')}`;
+      assert.equal(seenKeys.has(fullKey), false);
+      seenKeys.add(fullKey);
+      assert.equal(matchesGenerator2Draw(combo, narrowCfg, new Set()), true);
+    }
+  });
+
+  it('interleaves Euro pairs so every unique 5/50 main set appears first and computes total estimate', () => {
+    const draws = loadRealDraws();
+    const dec08Slice = sliceDrawsUpToCutoff(draws, '08.12.2026');
+    const narrowOpenEuroCfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      generateMode: 'all',
+      maxAllVariants: 1000,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        main: [1, null, null, null, null],
+        line1: [1, 1, 0, 5, 1],
+      },
+    };
+    const res = enumerateAllCombinationsV2(narrowOpenEuroCfg, dec08Slice.scopedDraws);
+    assert.equal(res.impossible, false);
+    assert.equal(res.euroPairsCount, 66);
+    assert.ok(res.uniqueMainCount >= 2);
+    assert.equal(res.totalPossibleEstimate, res.uniqueMainCount * 66);
+
+    const firstPassMains = new Set(
+      res.combos
+        .slice(0, res.uniqueMainCount)
+        .map((c) => c.mainNumbers.join(','))
+    );
+    assert.equal(firstPassMains.size, res.uniqueMainCount);
+  });
+
+  it('detects wide filter truncation at maxVariants cap and impossible filters cleanly', () => {
+    const draws = loadRealDraws();
+    const wideCfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      generateMode: 'all',
+      maxAllVariants: 150,
+      headerFilters: {
+        ...DEFAULT_HEADER_QUICK_FILTERS,
+        culoriCounts: [3, 4],
+      },
+    };
+    const wideRes = enumerateAllCombinationsV2(wideCfg, draws, { maxVariants: 150 });
+    assert.equal(wideRes.impossible, false);
+    assert.equal(wideRes.isComplete, false);
+    assert.equal(wideRes.mainsTruncated, true);
+    assert.equal(wideRes.combos.length, 150);
+
+    const impossibleCfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      generateMode: 'all',
+      maxAllVariants: 1000,
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        main: [50, 1, null, null, null],
+      },
+    };
+    const impRes = enumerateAllCombinationsV2(impossibleCfg, draws);
+    assert.equal(impRes.impossible, true);
+    assert.equal(impRes.combos.length, 0);
+  });
+});
+
+describe('Live Draw Verification helpers', () => {
+  it('parses separated, unseparated, and partial live draw strings cleanly', () => {
+    assert.deepEqual(parseLiveDrawInput('43 1 27 21 22 + 2 1'), {
+      main: [1, 21, 22, 27, 43],
+      euro: [1, 2],
+    });
+    assert.deepEqual(parseLiveDrawInput('5, 12, 18, 30, 44 / 9, 3'), {
+      main: [5, 12, 18, 30, 44],
+      euro: [3, 9],
+    });
+    assert.deepEqual(parseLiveDrawInput('1 21 22 27 43 2 1'), {
+      main: [1, 21, 22, 27, 43],
+      euro: [1, 2],
+    });
+    assert.deepEqual(parseLiveDrawInput('10 25 99 0 25'), {
+      main: [10, 25],
+      euro: [],
+    });
+  });
+
+  it('evaluates partial and complete live draws across a batch and builds tier breakdown', () => {
+    const combos: Draw[] = [
+      { year: 2026, date: 'Varianta #1', mainNumbers: [1, 10, 11, 16, 21], euroNumbers: [1, 3] },
+      { year: 2026, date: 'Varianta #2', mainNumbers: [1, 21, 22, 27, 43], euroNumbers: [1, 2] },
+      { year: 2026, date: 'Varianta #3', mainNumbers: [1, 21, 22, 33, 44], euroNumbers: [1, 8] },
+      { year: 2026, date: 'Varianta #4', mainNumbers: [4, 5, 6, 7, 8], euroNumbers: [11, 12] },
+    ];
+
+    const partial = evaluateLiveSelectionAgainstCombos(combos, [1, 21, 22], [1]);
+    assert.equal(partial.isCompleteDraw, false);
+    assert.equal(partial.bestIndex, 1);
+    assert.equal(partial.bestPattern, '3+1');
+    assert.equal(partial.bestCount, 2);
+
+    const complete = evaluateLiveSelectionAgainstCombos(
+      combos,
+      [1, 21, 22, 27, 43],
+      [1, 2]
+    );
+    assert.equal(complete.isCompleteDraw, true);
+    assert.equal(complete.bestIndex, 1);
+    assert.equal(complete.bestPattern, '5+2');
+    assert.equal(complete.bestTier, 1);
+    assert.equal(complete.winningCount, 3);
+    assert.deepEqual(complete.tierBreakdown, [
+      { tier: 1, pattern: '5 + 2', count: 1 },
+      { tier: 9, pattern: '3 + 1', count: 1 },
+      { tier: 12, pattern: '2 + 1', count: 1 },
+    ]);
   });
 });
 

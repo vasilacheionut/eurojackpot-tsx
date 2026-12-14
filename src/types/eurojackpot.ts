@@ -133,8 +133,12 @@ export interface SavedFilterPreset {
   rules: AdvancedFilterRules;
 }
 
+export type Generator2Mode = 'batch' | 'all';
+
 export interface Generator2Config {
   count: number;
+  generateMode?: Generator2Mode;
+  maxAllVariants?: number;
   diverseSpread: boolean;
   excludeLatest: boolean;
   searchNumber: string;

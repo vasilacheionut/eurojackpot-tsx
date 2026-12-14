@@ -47,6 +47,7 @@ import {
   checkSimulationTargetCompatibility,
   DEFAULT_GENERATOR2_CONFIG,
   DEFAULT_SIMULATION_STOP_TARGETS,
+  enumerateAllCombinationsV2,
   generateCombinationsV2,
   matchesSimulationStopTargets,
   normalizeGenerator2Config,
@@ -545,8 +546,47 @@ export default function App() {
 
   const runGenerator2WithDraws = useCallback(
     (cfg: Generator2Config, drawsData: Draw[], lockedMap?: Record<number, Draw>) => {
+      const hasLocks = Boolean(lockedMap && Object.keys(lockedMap).length > 0);
+      if (cfg.generateMode === 'all' && !hasLocks) {
+        const res = enumerateAllCombinationsV2(cfg, drawsData);
+        setGeneratedCombos2(res.combos);
+        setGen2Impossible(res.impossible);
+        setGen2UnfilledCount(0);
+        if (res.combos.length === 0) {
+          setGen2StatusMessage(
+            res.hitStepCap
+              ? 'Căutarea exhaustivă a atins pragul maxim de pași fără variante valide — mai relaxează sau ajustează un filtru.'
+              : '0 variante valide pentru regulile curente.'
+          );
+        } else if (res.isComplete) {
+          setGen2StatusMessage(
+            `Enumerare completă: toate ${res.combos.length.toLocaleString('ro-RO')} variantele posibile găsite (${res.uniqueMainCount.toLocaleString('ro-RO')} combinații 5/50 × ${res.euroPairsCount} Euro) · Fără duplicate din istoric`
+          );
+        } else if (!res.mainsTruncated && !res.hitStepCap) {
+          setGen2StatusMessage(
+            `Toate cele ${res.uniqueMainCount.toLocaleString('ro-RO')} combinații 5/50 găsite (× ${res.euroPairsCount} Euro = ${res.totalPossibleEstimate.toLocaleString('ro-RO')} total · afișate primele ${res.combos.length.toLocaleString('ro-RO')})`
+          );
+        } else {
+          setGen2StatusMessage(
+            `Spațiu larg: primele ${res.combos.length.toLocaleString('ro-RO')} variante unice generate (peste prag — mai strânge un filtru pentru toate)`
+          );
+        }
+        return;
+      }
+
+      const effectiveCfg =
+        cfg.generateMode === 'all' && hasLocks
+          ? {
+              ...cfg,
+              count: Math.max(
+                cfg.count,
+                Math.max(...Object.keys(lockedMap!).map(Number)) + 1
+              ),
+            }
+          : cfg;
+
       const { combos, impossible, unfilledCount } = generateCombinationsV2(
-        cfg,
+        effectiveCfg,
         drawsData,
         lockedMap
       );
@@ -560,17 +600,27 @@ export default function App() {
     []
   );
 
-  const handleChangeGenerator2Config = useCallback((next: Generator2Config) => {
-    setGenerator2Config(next);
-    setLockedCombos2((prev) => {
-      const pruned: Record<number, Draw> = {};
-      for (const [k, v] of Object.entries(prev)) {
-        const idx = Number(k);
-        if (idx < next.count) pruned[idx] = v;
-      }
-      return pruned;
-    });
-  }, []);
+  const handleChangeGenerator2Config = useCallback(
+    (next: Generator2Config) => {
+      setGenerator2Config(next);
+      setLockedCombos2((prev) => {
+        if (next.generateMode === 'all' && generator2Config.generateMode !== 'all') {
+          return {};
+        }
+        const maxIndex =
+          next.generateMode === 'all'
+            ? (next.maxAllVariants ?? 1000)
+            : next.count;
+        const pruned: Record<number, Draw> = {};
+        for (const [k, v] of Object.entries(prev)) {
+          const idx = Number(k);
+          if (idx < maxIndex) pruned[idx] = v;
+        }
+        return pruned;
+      });
+    },
+    [generator2Config.generateMode]
+  );
 
   const handleApplyAdvisorConfig = useCallback(
     (nextCfg: Generator2Config) => {
@@ -1453,6 +1503,9 @@ export default function App() {
                   stopTargetHunt(true);
                 } else if (autoStopOnTarget && cutoffSlice.nextTargetDraw) {
                   startTargetHunt();
+                } else if (generator2Config.generateMode === 'all') {
+                  setLockedCombos2({});
+                  runGenerator2WithDraws(generator2Config, scopedDraws);
                 } else {
                   runGenerator2WithDraws(generator2Config, scopedDraws, lockedCombos2);
                 }

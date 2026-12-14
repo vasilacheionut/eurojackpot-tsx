@@ -1206,6 +1206,152 @@ export function evaluateComboAgainstTarget(
   };
 }
 
+export function parseLiveDrawInput(raw: string): {
+  main: number[];
+  euro: number[];
+} {
+  const trimmed = raw.trim();
+  if (!trimmed) return { main: [], euro: [] };
+
+  const sepIdx = trimmed.search(/[+/]/);
+  if (sepIdx !== -1) {
+    const leftPart = trimmed.slice(0, sepIdx);
+    const rightPart = trimmed.slice(sepIdx + 1);
+    const main: number[] = [];
+    const mainSeen = new Set<number>();
+    for (const m of leftPart.match(/\d+/g) ?? []) {
+      const n = Number(m);
+      if (n >= 1 && n <= 50 && !mainSeen.has(n)) {
+        mainSeen.add(n);
+        main.push(n);
+        if (main.length === 5) break;
+      }
+    }
+    const euro: number[] = [];
+    const euroSeen = new Set<number>();
+    for (const m of rightPart.match(/\d+/g) ?? []) {
+      const n = Number(m);
+      if (n >= 1 && n <= 12 && !euroSeen.has(n)) {
+        euroSeen.add(n);
+        euro.push(n);
+        if (euro.length === 2) break;
+      }
+    }
+    return {
+      main: main.sort((a, b) => a - b),
+      euro: euro.sort((a, b) => a - b),
+    };
+  }
+
+  const main: number[] = [];
+  const mainSeen = new Set<number>();
+  const euro: number[] = [];
+  const euroSeen = new Set<number>();
+  for (const m of trimmed.match(/\d+/g) ?? []) {
+    const n = Number(m);
+    if (main.length < 5) {
+      if (n >= 1 && n <= 50 && !mainSeen.has(n)) {
+        mainSeen.add(n);
+        main.push(n);
+      }
+    } else if (euro.length < 2) {
+      if (n >= 1 && n <= 12 && !euroSeen.has(n)) {
+        euroSeen.add(n);
+        euro.push(n);
+      }
+    } else {
+      break;
+    }
+  }
+  return {
+    main: main.sort((a, b) => a - b),
+    euro: euro.sort((a, b) => a - b),
+  };
+}
+
+export interface LiveBatchEvaluationResult {
+  evaluations: TargetComboEvaluation[];
+  bestScore: number;
+  bestIndex: number;
+  bestPattern: string;
+  bestTier: BacktestTier | null;
+  bestCount: number;
+  winningCount: number;
+  isCompleteDraw: boolean;
+  tierBreakdown: Array<{ tier: BacktestTier; pattern: string; count: number }>;
+}
+
+export function evaluateLiveSelectionAgainstCombos(
+  combos: Draw[],
+  liveMain: number[],
+  liveEuro: number[]
+): LiveBatchEvaluationResult {
+  const mainSet = new Set(liveMain);
+  const euroSet = new Set(liveEuro);
+  const isCompleteDraw = liveMain.length === 5 && liveEuro.length === 2;
+
+  const evaluations: TargetComboEvaluation[] = [];
+  const tierCounts = new Map<BacktestTier, number>();
+  let bestScore = -1;
+  let bestIndex = -1;
+  let bestPattern = '0+0';
+  let bestTier: BacktestTier | null = null;
+  let bestCount = 0;
+  let winningCount = 0;
+
+  for (let i = 0; i < combos.length; i++) {
+    const c = combos[i];
+    let mainMatches = 0;
+    for (const n of c.mainNumbers) {
+      if (mainSet.has(n)) mainMatches++;
+    }
+    let euroMatches = 0;
+    for (const e of c.euroNumbers) {
+      if (euroSet.has(e)) euroMatches++;
+    }
+    const tier = evaluateEurojackpotTier(mainMatches, euroMatches);
+    const pattern = `${mainMatches}+${euroMatches}`;
+    const ev: TargetComboEvaluation = { mainMatches, euroMatches, tier, pattern };
+    evaluations.push(ev);
+
+    if (tier !== null) {
+      winningCount++;
+      tierCounts.set(tier, (tierCounts.get(tier) ?? 0) + 1);
+    }
+
+    const score = mainMatches * 10 + euroMatches;
+    if (score > bestScore) {
+      bestScore = score;
+      bestIndex = i;
+      bestPattern = pattern;
+      bestTier = tier;
+      bestCount = 1;
+    } else if (score === bestScore) {
+      bestCount++;
+    }
+  }
+
+  const tierBreakdown: Array<{ tier: BacktestTier; pattern: string; count: number }> = [];
+  for (const def of EUROJACKPOT_PRIZE_TIERS) {
+    const count = tierCounts.get(def.tier) ?? 0;
+    if (count > 0) {
+      tierBreakdown.push({ tier: def.tier, pattern: def.pattern, count });
+    }
+  }
+
+  return {
+    evaluations,
+    bestScore,
+    bestIndex,
+    bestPattern,
+    bestTier,
+    bestCount,
+    winningCount,
+    isCompleteDraw,
+    tierBreakdown,
+  };
+}
+
 export interface MatrixTargetEvaluation {
   top10HotNumbers: number[];
   top10DueNumbers: number[];
