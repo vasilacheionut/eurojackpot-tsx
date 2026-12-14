@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowDownToLine,
   ArrowUpRight,
+  Bot,
   Check,
   ChevronDown,
   ChevronUp,
@@ -68,6 +69,7 @@ interface Generator2TabProps {
   onChangeConfig: (next: Generator2Config) => void;
   onOpenNumbersModal: () => void;
   onOpenAdvancedModal: () => void;
+  onOpenAdvisor?: () => void;
   onImportFromExtrageri: () => void;
   onSendToExtrageri: () => void;
   onGenerate: () => void;
@@ -91,6 +93,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   onChangeConfig,
   onOpenNumbersModal,
   onOpenAdvancedModal,
+  onOpenAdvisor,
   onImportFromExtrageri,
   onSendToExtrageri,
   onGenerate,
@@ -539,9 +542,21 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
             {/* Row 3: Quick Presets */}
             <div className="space-y-1.5">
-              <span className="block text-[11.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Preseturi rapide
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="block text-[11.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  Preseturi rapide
+                </span>
+                {onOpenAdvisor && (
+                  <button
+                    type="button"
+                    onClick={onOpenAdvisor}
+                    className="min-h-[28px] px-2 py-0.5 rounded-lg border border-blue-500/35 bg-blue-50 dark:bg-sky-950/40 text-blue-700 dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-sky-900/50 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Bot className="w-3.5 h-3.5 shrink-0" />
+                    <span>Optimizator local</span>
+                  </button>
+                )}
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {GENERATOR2_QUICK_PRESETS.map((preset) => {
                   const presetConfig = applyGenerator2QuickPreset(preset, config.count);

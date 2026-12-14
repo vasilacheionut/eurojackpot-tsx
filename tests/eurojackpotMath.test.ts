@@ -19,6 +19,13 @@ import {
   summarizeGenerator2Config,
 } from '../src/utils/generator2Solver.ts';
 import {
+  analyzeScopedHistory,
+  answerAdvisorPrompt,
+  buildAdvisorStrategies,
+  diagnoseGeneratorConfig,
+  evaluateQuickBacktestSummary,
+} from '../src/utils/localAdvisor.ts';
+import {
   analyzeNumber,
   areAdvancedRulesEqual,
   areNumberListsEqual,
@@ -1722,6 +1729,126 @@ describe('Global Historical Cutoff & Target Comparison', () => {
   });
 });
 
+describe('Local Advisor & Strategy Optimizer', () => {
+  it('computes scoped history summary and 4 solvable strategies strictly within cutoff', () => {
+    const realDraws = loadRealDraws();
+    const dec08Slice = sliceDrawsUpToCutoff(realDraws, '08.12.2026');
+    const summary = analyzeScopedHistory(dec08Slice.scopedDraws);
 
+    assert.equal(summary.totalDraws, dec08Slice.scopedDraws.length);
+    assert.equal(summary.top10Hot.length, 10);
+    assert.equal(summary.top10Due.length, 10);
+    assert.equal(summary.top4EuroHot.length, 4);
+    assert.equal(summary.top3DigitsHot.length, 3);
+    assert.ok(summary.pctCulori34 > 50);
 
+    const strategies = buildAdvisorStrategies(dec08Slice.scopedDraws, 4);
+    assert.equal(strategies.length, 4);
+    for (const strat of strategies) {
+      assert.equal(strat.config.count, 4);
+      const res = generateCombinationsV2(strat.config, dec08Slice.scopedDraws);
+      assert.equal(res.impossible, false, `Strategy ${strat.id} must be solvable`);
+      assert.equal(res.combos.length, 4);
+      for (const combo of res.combos) {
+        assert.equal(
+          matchesGenerator2Draw(
+            combo,
+            strat.config,
+            new Set(dec08Slice.scopedDraws[0].mainNumbers)
+          ),
+          true
+        );
+      }
+    }
 
+    const { bt, winRate } = evaluateQuickBacktestSummary(
+      strategies[0].config,
+      dec08Slice.scopedDraws,
+      15
+    );
+    assert.equal(bt.drawsTested, 15);
+    assert.ok(Number(winRate) >= 0);
+  });
+
+  it('diagnoses impossible, completely free, and missing-diversity configurations', () => {
+    const realDraws = loadRealDraws();
+    const sampleDraws = realDraws.slice(0, 60);
+
+    const impossibleDiag = diagnoseGeneratorConfig(
+      DEFAULT_GENERATOR2_CONFIG,
+      sampleDraws,
+      true
+    );
+    assert.equal(impossibleDiag.status, 'impossible');
+    assert.ok(impossibleDiag.suggestedConfig);
+
+    const freeDiag = diagnoseGeneratorConfig(
+      DEFAULT_GENERATOR2_CONFIG,
+      sampleDraws,
+      false
+    );
+    assert.equal(freeDiag.status, 'warning');
+    assert.ok(freeDiag.suggestedConfig);
+
+    const noDiversityDiag = diagnoseGeneratorConfig(
+      {
+        ...DEFAULT_GENERATOR2_CONFIG,
+        diverseSpread: false,
+        headerFilters: { ...DEFAULT_HEADER_QUICK_FILTERS, piEvenCounts: [2, 3] },
+      },
+      sampleDraws,
+      false
+    );
+    assert.equal(noDiversityDiag.status, 'ok');
+    assert.equal(noDiversityDiag.suggestedConfig?.diverseSpread, true);
+  });
+
+  it('parses Romanian Generator commands and answers methodology/honesty questions offline', () => {
+    const realDraws = loadRealDraws();
+    const dec08Slice = sliceDrawsUpToCutoff(realDraws, '08.12.2026');
+
+    const cmdReply = answerAdvisorPrompt(
+      'Fă-mi 8 variante cu culori 4/4 și fără ultima extragere',
+      {
+        activeTab: 'generator',
+        scopedDraws: dec08Slice.scopedDraws,
+        currentConfig: DEFAULT_GENERATOR2_CONFIG,
+        isImpossible: false,
+        cutoffDraw: dec08Slice.cutoffDraw,
+        nextTargetDraw: dec08Slice.nextTargetDraw,
+      }
+    );
+    assert.ok(cmdReply.recommendedConfig);
+    assert.equal(cmdReply.recommendedConfig?.count, 8);
+    assert.deepEqual(cmdReply.recommendedConfig?.headerFilters.culoriCounts, [4]);
+    assert.equal(cmdReply.recommendedConfig?.excludeLatest, true);
+    const cmdGen = generateCombinationsV2(
+      cmdReply.recommendedConfig!,
+      dec08Slice.scopedDraws
+    );
+    assert.equal(cmdGen.impossible, false);
+    assert.equal(cmdGen.combos.length, 8);
+
+    const l3Reply = answerAdvisorPrompt('Explică regula L3 fără 0 în față', {
+      activeTab: 'despre',
+      scopedDraws: dec08Slice.scopedDraws,
+      currentConfig: DEFAULT_GENERATOR2_CONFIG,
+      isImpossible: false,
+      cutoffDraw: dec08Slice.cutoffDraw,
+      nextTargetDraw: dec08Slice.nextTargetDraw,
+    });
+    assert.match(l3Reply.text, /Linia 3/i);
+    assert.match(l3Reply.text, /01–09/);
+
+    const oddsReply = answerAdvisorPrompt('Cum pot avea șanse mai mari?', {
+      activeTab: 'extrageri',
+      scopedDraws: dec08Slice.scopedDraws,
+      currentConfig: DEFAULT_GENERATOR2_CONFIG,
+      isImpossible: false,
+      cutoffDraw: dec08Slice.cutoffDraw,
+      nextTargetDraw: dec08Slice.nextTargetDraw,
+    });
+    assert.match(oddsReply.text, /aleatorii independente/i);
+    assert.ok(oddsReply.recommendedConfig);
+  });
+});

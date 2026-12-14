@@ -12,6 +12,7 @@ import {
   Home,
   Pin,
   PinOff,
+  Bot,
 } from 'lucide-react';
 import type {
   AdvancedFilterRules,
@@ -76,6 +77,11 @@ const AdvancedFiltersModal = React.lazy(() =>
 const NumbersSelectorModal = React.lazy(() =>
   import('./components/NumbersSelectorModal').then((m) => ({
     default: m.NumbersSelectorModal,
+  }))
+);
+const LocalAdvisorModal = React.lazy(() =>
+  import('./components/LocalAdvisorModal').then((m) => ({
+    default: m.LocalAdvisorModal,
   }))
 );
 
@@ -192,6 +198,7 @@ export default function App() {
 
   const [filterModalTarget, setFilterModalTarget] = useState<'extrageri' | 'generator' | null>(null);
   const [numbersModalTarget, setNumbersModalTarget] = useState<'extrageri' | 'generator' | null>(null);
+  const [isAdvisorOpen, setIsAdvisorOpen] = useState(false);
 
   const [savedNumberPresets, setSavedNumberPresets] = useState<SavedNumberListPreset[]>(
     () => loadSavedNumberPresets(STORAGE_KEY_NUMBER_PRESETS)
@@ -523,6 +530,19 @@ export default function App() {
       return pruned;
     });
   }, []);
+
+  const handleApplyAdvisorConfig = useCallback(
+    (nextCfg: Generator2Config) => {
+      const normalized = normalizeGenerator2Config(nextCfg);
+      setGenerator2Config(normalized);
+      setLockedCombos2({});
+      runGenerator2WithDraws(normalized, scopedDraws);
+      setIsAdvisorOpen(false);
+      setActiveTab('generator');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [scopedDraws, runGenerator2WithDraws]
+  );
 
   const handleToggleLock2 = useCallback(
     (index: number) => {
@@ -966,6 +986,18 @@ export default function App() {
             <OfflineIndicator />
             <button
               type="button"
+              onClick={() => setIsAdvisorOpen(true)}
+              aria-label="Deschide Asistentul & Optimizatorul Local"
+              title="Asistent & Optimizator Local (100% offline)"
+              className="h-[34px] w-[34px] sm:w-auto sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Bot className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline text-slate-800 dark:text-slate-100">
+                Asistent
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={handleToggleFixMode}
               aria-pressed={fixMode}
               aria-label={
@@ -1116,6 +1148,7 @@ export default function App() {
               onChangeConfig={handleChangeGenerator2Config}
               onOpenNumbersModal={handleOpenGen2NumbersModal}
               onOpenAdvancedModal={handleOpenGen2AdvancedModal}
+              onOpenAdvisor={() => setIsAdvisorOpen(true)}
               onImportFromExtrageri={handleImportExtrageriToGen2}
               onSendToExtrageri={handleSendGen2ToExtrageri}
               onGenerate={() =>
@@ -1494,6 +1527,21 @@ export default function App() {
                 );
               }
             }}
+          />
+        </Suspense>
+      )}
+      {isAdvisorOpen && (
+        <Suspense fallback={null}>
+          <LocalAdvisorModal
+            isOpen={isAdvisorOpen}
+            activeTab={activeTab}
+            scopedDraws={scopedDraws}
+            currentConfig={generator2Config}
+            isImpossible={gen2Impossible}
+            cutoffDraw={cutoffSlice.cutoffDraw}
+            nextTargetDraw={cutoffSlice.nextTargetDraw}
+            onClose={() => setIsAdvisorOpen(false)}
+            onApplyConfig={handleApplyAdvisorConfig}
           />
         </Suspense>
       )}
