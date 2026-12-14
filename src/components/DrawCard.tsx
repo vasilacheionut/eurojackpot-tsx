@@ -559,9 +559,9 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
 
       {/* Line 4: Singular Digits 0–9 Spectrum (5 main numbers only, no leading zero) */}
       <div className="mt-3.5 pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] space-y-2">
-        <div className="flex items-center justify-between gap-2 text-xs min-[350px]:text-[13px] text-slate-600 dark:text-slate-400">
-          <span className="font-semibold">Linia 4 · Cifre 0–9</span>
-          <span className="font-mono-num">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11.5px] min-[380px]:text-[13px] text-slate-600 dark:text-slate-400">
+          <span className="font-semibold whitespace-nowrap">Linia 4 · Cifre 0–9</span>
+          <span className="font-mono-num whitespace-nowrap">
             Prezente: <strong className="text-slate-900 dark:text-slate-200">{m.distinctDigits}/10</strong>
             <span className="mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
             Lipsă: <strong className="text-slate-900 dark:text-slate-200">{10 - m.distinctDigits}</strong>

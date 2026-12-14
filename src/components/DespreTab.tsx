@@ -31,16 +31,16 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-5 items-start">
       {/* Left column: live example card + philosophy */}
-      <aside className="space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-6.25rem)] lg:overflow-y-auto">
-        <div className="flex items-center justify-between gap-2">
+      <aside className="min-w-0 space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-6.25rem)] lg:overflow-y-auto">
+        <div className="flex flex-col min-[480px]:flex-row min-[480px]:items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Exemplu interactiv
           </span>
-          <div className="inline-flex items-center p-1 rounded-xl bg-slate-200/70 dark:bg-[#1b273d]">
+          <div className="grid grid-cols-2 min-[480px]:inline-flex items-center p-1 rounded-xl bg-slate-200/70 dark:bg-[#1b273d] w-full min-[480px]:w-auto">
             <button
               type="button"
               onClick={() => setExampleMode('latest')}
-              className={`px-2.5 py-1 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-2 min-[380px]:px-2.5 py-1.5 min-[480px]:py-1 rounded-lg text-[12px] min-[380px]:text-[13px] font-semibold transition-colors whitespace-nowrap truncate text-center cursor-pointer ${
                 exampleMode === 'latest'
                   ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -51,7 +51,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             <button
               type="button"
               onClick={() => setExampleMode('classic')}
-              className={`px-2.5 py-1 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-2 min-[380px]:px-2.5 py-1.5 min-[480px]:py-1 rounded-lg text-[12px] min-[380px]:text-[13px] font-semibold transition-colors whitespace-nowrap truncate text-center cursor-pointer ${
                 exampleMode === 'classic'
                   ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -79,7 +79,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
       </aside>
 
       {/* Right column: synchronized step-by-step guide */}
-      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-5 sm:p-6 shadow-xs divide-y divide-slate-100 dark:divide-[#22304a]">
+      <section className="min-w-0 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-6 shadow-xs divide-y divide-slate-100 dark:divide-[#22304a]">
         <div className="pb-4 space-y-1">
           <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
             Cum se citește cardul și cum funcționează metoda

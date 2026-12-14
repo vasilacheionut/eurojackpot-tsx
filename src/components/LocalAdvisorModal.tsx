@@ -219,9 +219,12 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                 Asistent & Optimizator Local
               </h2>
             </div>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 font-mono-num truncate">
-              {scopedDraws.length} extrageri · Cutoff: {cutoffDraw?.date ?? 'Prezent'} · Tab:{' '}
-              {TAB_LABELS[activeTab]}
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 font-mono-num flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span>{scopedDraws.length} extrageri</span>
+              <span aria-hidden="true">·</span>
+              <span>Cutoff: {cutoffDraw?.date ?? 'Prezent'}</span>
+              <span aria-hidden="true">·</span>
+              <span>Tab: {TAB_LABELS[activeTab]}</span>
             </p>
           </div>
 
@@ -236,36 +239,41 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
         </div>
 
         {/* Sub-tab Switcher */}
-        <div className="px-4 sm:px-5 py-2.5 border-b border-slate-100 dark:border-[#22304a] bg-slate-50/70 dark:bg-[#101827] flex items-center gap-2 shrink-0">
+        <div className="px-3.5 sm:px-5 py-2.5 border-b border-slate-100 dark:border-[#22304a] bg-slate-50/70 dark:bg-[#101827] grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setSubTab('strategies')}
-            className={`min-h-[36px] px-3 rounded-xl text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[36px] min-w-0 px-2.5 sm:px-3 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
               subTab === 'strategies'
                 ? 'bg-blue-600 text-white dark:bg-sky-500 dark:text-slate-950'
                 : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#2a3b58] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
             }`}
           >
             <Sparkles className="w-4 h-4 shrink-0" />
-            <span>Strategii & Diagnostic</span>
+            <span className="truncate">
+              Strategii<span className="hidden sm:inline"> & Diagnostic</span>
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setSubTab('chat')}
-            className={`min-h-[36px] px-3 rounded-xl text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[36px] min-w-0 px-2.5 sm:px-3 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
               subTab === 'chat'
                 ? 'bg-blue-600 text-white dark:bg-sky-500 dark:text-slate-950'
                 : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#2a3b58] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
             }`}
           >
             <Bot className="w-4 h-4 shrink-0" />
-            <span>Întreabă Asistentul</span>
+            <span className="truncate">
+              <span className="sm:hidden">Întreabă</span>
+              <span className="hidden sm:inline">Întreabă Asistentul</span>
+            </span>
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 space-y-4">
           {subTab === 'strategies' ? (
             <>
               {/* Current Config Diagnosis */}
@@ -295,11 +303,11 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                 </ul>
 
                 {diagnosis.suggestedConfig && diagnosis.suggestedLabel && (
-                  <div className="pt-1 pl-7">
+                  <div className="pt-1 pl-0 sm:pl-7">
                     <button
                       type="button"
                       onClick={() => onApplyConfig(diagnosis.suggestedConfig!)}
-                      className="min-h-[38px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="w-full sm:w-auto min-h-[38px] px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors text-center leading-snug cursor-pointer"
                     >
                       <Wrench className="w-4 h-4 shrink-0" />
                       <span>{diagnosis.suggestedLabel}</span>
@@ -388,7 +396,7 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                           <button
                             type="button"
                             onClick={() => onApplyConfig(strat.config)}
-                            className="min-h-[38px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                            className="flex-1 sm:flex-none min-h-[38px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             <Sparkles className="w-4 h-4 shrink-0" />
                             <span>Aplică în Generator</span>
@@ -398,7 +406,7 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                             type="button"
                             disabled={scopedDraws.length < 2 || isRunning}
                             onClick={() => handleRunStrategyBacktest(strat.id, strat.config)}
-                            className="min-h-[38px] px-3 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
+                            className="flex-1 sm:flex-none min-h-[38px] px-3 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             <FlaskConical className="w-4 h-4 shrink-0 text-sky-600 dark:text-sky-400" />
                             <span>
@@ -455,7 +463,7 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                           <button
                             type="button"
                             onClick={() => onApplyConfig(msg.recommendedConfig!)}
-                            className="min-h-[36px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                            className="min-h-[36px] px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors text-left leading-snug cursor-pointer"
                           >
                             <Sparkles className="w-3.5 h-3.5 shrink-0" />
                             <span>
