@@ -97,11 +97,12 @@ interface Generator2TabProps {
     matchedTier: number | null;
     statusNote: string | null;
   };
-  huntMatchSeq?: number;
   onToggleAutoStopOnTarget?: (enabled: boolean) => void;
   onToggleStopTarget?: (pattern: SimulationTargetPattern) => void;
   onStartTargetHunt?: () => void;
   onStopTargetHunt?: () => void;
+  revealTarget: boolean;
+  onToggleRevealTarget: () => void;
   isLiveCheckOpen: boolean;
   liveMain: number[];
   liveEuro: number[];
@@ -142,11 +143,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   stopTargets = ['5+2', '5+1', '5+0', '4+2'],
   isHuntingTarget = false,
   huntStats,
-  huntMatchSeq = 0,
   onToggleAutoStopOnTarget,
   onToggleStopTarget,
   onStartTargetHunt,
   onStopTargetHunt,
+  revealTarget,
+  onToggleRevealTarget,
   isLiveCheckOpen,
   liveMain,
   liveEuro,
@@ -160,7 +162,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [exportFormat, setExportFormat] = useState<ComboExportFormat>('detailed');
-  const [revealTarget, setRevealTarget] = useState(false);
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
@@ -226,18 +227,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   useEffect(() => {
     setBacktestResult(null);
   }, [config, allDraws]);
-
-  // Hide target comparison by default when stepping to a different cutoff target
-  useEffect(() => {
-    setRevealTarget(false);
-  }, [nextTargetDraw?.date]);
-
-  // Auto-reveal hidden target comparison when an Auto-Stop hunt finds a match
-  useEffect(() => {
-    if (huntMatchSeq > 0) {
-      setRevealTarget(true);
-    }
-  }, [huntMatchSeq]);
 
   const targetCompatibility = useMemo(() => {
     if (!nextTargetDraw) return null;
@@ -1546,7 +1535,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => setRevealTarget((v) => !v)}
+                  onClick={onToggleRevealTarget}
                   className="min-h-[36px] px-3 rounded-xl border border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {revealTarget ? (

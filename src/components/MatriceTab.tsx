@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Flame, Clock, Sparkles, Filter, X, Target, Eye, EyeOff } from 'lucide-react';
 import type { Draw, ParityCategory } from '../types/eurojackpot';
 import {
@@ -19,6 +19,8 @@ interface MatriceTabProps {
   cutoffDraw?: Draw | null;
   nextTargetDraw?: Draw | null;
   totalDrawsCount?: number;
+  revealTarget: boolean;
+  onToggleRevealTarget: () => void;
   onFilterByNumber: (num: number) => void;
   onSendToGenerator: (nums: number[]) => void;
   onFilterByEuroNumber: (num: number) => void;
@@ -41,6 +43,8 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   cutoffDraw = null,
   nextTargetDraw = null,
   totalDrawsCount,
+  revealTarget,
+  onToggleRevealTarget,
   onFilterByNumber,
   onSendToGenerator,
   onFilterByEuroNumber,
@@ -49,7 +53,6 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   onSendDigitsToGenerator,
 }) => {
   const [useExtrageriFilter, setUseExtrageriFilter] = useState(false);
-  const [revealTarget, setRevealTarget] = useState(false);
   const [highlightMode, setHighlightMode] = useState<HighlightMode>('default');
   const [interactionMode, setInteractionMode] = useState<InteractionMode>('filter');
   const [selectedForGen, setSelectedForGen] = useState<number[]>([]);
@@ -60,10 +63,6 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   const [digitHighlightMode, setDigitHighlightMode] = useState<HighlightMode>('default');
   const [digitInteractionMode, setDigitInteractionMode] = useState<InteractionMode>('filter');
   const [digitModes, setDigitModes] = useState<Record<number, 'required' | 'excluded'>>({});
-
-  useEffect(() => {
-    setRevealTarget(false);
-  }, [nextTargetDraw?.date]);
 
   const hasFilterDifference =
     hasActiveExtrageriFilters ||
@@ -521,7 +520,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
             <button
               type="button"
-              onClick={() => setRevealTarget((v) => !v)}
+              onClick={onToggleRevealTarget}
               className="min-h-[36px] px-3 rounded-xl border border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               {revealTarget ? (

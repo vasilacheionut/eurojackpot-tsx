@@ -102,6 +102,7 @@ const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
 const STORAGE_KEY_CUTOFF = 'ej_cutoff_date_v14';
 const STORAGE_KEY_LIVE_CHECK = 'ej_live_draw_check_v14';
+const STORAGE_KEY_REVEAL_TARGET = 'ej_reveal_target_v14';
 const DRAWS_URL = `${import.meta.env.BASE_URL}draws.json`;
 const FALLBACK_DRAWS_URL = `${import.meta.env.BASE_URL}assets/aistudio/draws_f5e0ca9e.json`;
 
@@ -291,12 +292,39 @@ export default function App() {
     }
   }, [liveMain, liveEuro]);
 
+  const [genRevealTarget, setGenRevealTarget] = useState<boolean>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_REVEAL_TARGET) || '{}');
+      return Boolean(saved.generator);
+    } catch {
+      return false;
+    }
+  });
+  const [matriceRevealTarget, setMatriceRevealTarget] = useState<boolean>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_REVEAL_TARGET) || '{}');
+      return Boolean(saved.matrice);
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_REVEAL_TARGET,
+        JSON.stringify({ generator: genRevealTarget, matrice: matriceRevealTarget })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [genRevealTarget, matriceRevealTarget]);
+
   const [autoStopOnTarget, setAutoStopOnTarget] = useState(false);
   const [stopTargets, setStopTargets] = useState<SimulationTargetPattern[]>(
     DEFAULT_SIMULATION_STOP_TARGETS
   );
   const [isHuntingTarget, setIsHuntingTarget] = useState(false);
-  const [huntMatchSeq, setHuntMatchSeq] = useState(0);
   const [huntStats, setHuntStats] = useState<{
     attempts: number;
     variantsChecked: number;
@@ -911,7 +939,7 @@ export default function App() {
               matchedTier: ev.tier,
               statusNote: null,
             });
-            setHuntMatchSeq((n) => n + 1);
+            setGenRevealTarget(true);
             return;
           }
         }
@@ -1197,12 +1225,16 @@ export default function App() {
 
   const handleSelectCutoffDate = useCallback(
     (nextDate: string) => {
+      if (nextDate !== cutoffDate) {
+        setGenRevealTarget(false);
+        setMatriceRevealTarget(false);
+      }
       setCutoffDate(nextDate);
       setLockedCombos2({});
       const nextSlice = sliceDrawsUpToCutoff(allDraws, nextDate);
       runGenerator2WithDraws(generator2Config, nextSlice.scopedDraws);
     },
-    [allDraws, generator2Config, runGenerator2WithDraws]
+    [allDraws, cutoffDate, generator2Config, runGenerator2WithDraws]
   );
 
   const handleOpenNumbersModal = useCallback(() => setNumbersModalTarget('extrageri'), []);
@@ -1309,6 +1341,8 @@ export default function App() {
   const handleImportDraws = (draws: Draw[], fileName: string) => {
     setAllDraws(draws);
     setCutoffDate('latest');
+    setGenRevealTarget(false);
+    setMatriceRevealTarget(false);
     setSourceLabel(`Importat local: ${draws.length} extrageri (${fileName})`);
     try {
       localStorage.setItem(STORAGE_KEY_DRAWS, JSON.stringify(draws));
@@ -1347,6 +1381,8 @@ export default function App() {
       !availableYears.includes(Number(year))
     ) {
       setCutoffDate('latest');
+      setGenRevealTarget(false);
+      setMatriceRevealTarget(false);
     }
     setSelectedYear(year);
     setActiveTab('extrageri');
@@ -1579,7 +1615,6 @@ export default function App() {
               stopTargets={stopTargets}
               isHuntingTarget={isHuntingTarget}
               huntStats={huntStats}
-              huntMatchSeq={huntMatchSeq}
               onToggleAutoStopOnTarget={(enabled) => {
                 if (!enabled && isHuntingTarget) stopTargetHunt(true);
                 setAutoStopOnTarget(enabled);
@@ -1587,6 +1622,8 @@ export default function App() {
               onToggleStopTarget={handleToggleHuntTarget}
               onStartTargetHunt={startTargetHunt}
               onStopTargetHunt={() => stopTargetHunt(true)}
+              revealTarget={genRevealTarget}
+              onToggleRevealTarget={() => setGenRevealTarget((v) => !v)}
               isLiveCheckOpen={isLiveCheckOpen}
               liveMain={liveMain}
               liveEuro={liveEuro}
@@ -1612,6 +1649,8 @@ export default function App() {
               cutoffDraw={cutoffSlice.cutoffDraw}
               nextTargetDraw={cutoffSlice.nextTargetDraw}
               totalDrawsCount={allDraws.length}
+              revealTarget={matriceRevealTarget}
+              onToggleRevealTarget={() => setMatriceRevealTarget((v) => !v)}
               onFilterByNumber={handleFilterFromMatrix}
               onSendToGenerator={handleSendToGenerator}
               onFilterByEuroNumber={handleFilterEuroFromMatrix}
