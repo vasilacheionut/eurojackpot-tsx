@@ -1225,16 +1225,12 @@ export default function App() {
 
   const handleSelectCutoffDate = useCallback(
     (nextDate: string) => {
-      if (nextDate !== cutoffDate) {
-        setGenRevealTarget(false);
-        setMatriceRevealTarget(false);
-      }
       setCutoffDate(nextDate);
       setLockedCombos2({});
       const nextSlice = sliceDrawsUpToCutoff(allDraws, nextDate);
       runGenerator2WithDraws(generator2Config, nextSlice.scopedDraws);
     },
-    [allDraws, cutoffDate, generator2Config, runGenerator2WithDraws]
+    [allDraws, generator2Config, runGenerator2WithDraws]
   );
 
   const handleOpenNumbersModal = useCallback(() => setNumbersModalTarget('extrageri'), []);
@@ -1381,8 +1377,6 @@ export default function App() {
       !availableYears.includes(Number(year))
     ) {
       setCutoffDate('latest');
-      setGenRevealTarget(false);
-      setMatriceRevealTarget(false);
     }
     setSelectedYear(year);
     setActiveTab('extrageri');
