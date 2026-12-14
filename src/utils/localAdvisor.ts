@@ -9,6 +9,7 @@ import {
   DEFAULT_POSITIONAL_FILTERS,
   getDrawMetrics,
   getSingularDigitCounts,
+  hasActivePositionalFilters,
 } from './eurojackpotMath';
 import {
   countGenerator2HistoricalMatches,
@@ -44,14 +45,34 @@ export interface AdvisorStrategy {
   config: Generator2Config;
 }
 
+export type FixRiskLevel = 'lejer' | 'mediu' | 'sniper';
+
+export interface BuildShortFixOptions {
+  batchIndex?: number;
+  anchorMainB1?: number | null;
+  anchorMainB5?: number | null;
+  anchorEuroDiff?: number | null;
+}
+
 export interface ShortFixCode {
   id: string;
   title: string;
+  riskLevel: FixRiskLevel;
+  riskLabel: string;
+  compressionText: string;
   codeSignature: string;
   explanation: string;
   historicalMatches: number;
   historicalPercent: string;
   config: Generator2Config;
+}
+
+export interface UserFixComparison {
+  hasUserFix: boolean;
+  userMatches: number;
+  userPercent: string;
+  verdict: 'dead' | 'tight' | 'balanced' | 'none';
+  message: string;
 }
 
 export interface AdvisorDiagnosis {
@@ -316,75 +337,69 @@ export function buildAdvisorStrategies(
   ];
 }
 
-function getTopKey(freqMap: Map<string, number>, excludeKeys?: Set<string>): [string, number] | null {
-  let bestKey: string | null = null;
-  let bestCount = -1;
-  for (const [k, cnt] of freqMap.entries()) {
-    if (excludeKeys?.has(k)) continue;
-    if (cnt > bestCount || (cnt === bestCount && bestKey !== null && k < bestKey)) {
-      bestKey = k;
-      bestCount = cnt;
-    }
-  }
-  return bestKey !== null ? [bestKey, bestCount] : null;
+function sortMapEntries(freqMap: Map<string, number>): Array<[string, number]> {
+  return [...freqMap.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+function pickRankedCandidate(
+  entries: Array<[string, number]>,
+  rankIndex: number,
+  shouldSkip?: (key: string) => boolean
+): [string, number] | null {
+  if (entries.length === 0) return null;
+  const preferred = shouldSkip
+    ? entries.filter(([k]) => !shouldSkip(k))
+    : entries;
+  const pool = preferred.length > 0 ? preferred : entries;
+  const idx = ((rankIndex % pool.length) + pool.length) % pool.length;
+  return pool[idx];
 }
 
 function formatPosLabel4(vals: Array<number | null>): string {
   return vals.map((v) => (v === null ? '_' : String(v))).join(' · ');
 }
 
+function clampOptionalAnchor(
+  val: number | null | undefined,
+  min: number,
+  max: number
+): number | null {
+  if (typeof val !== 'number' || !Number.isInteger(val)) return null;
+  if (val < min || val > max) return null;
+  return val;
+}
+
 export function buildShortFixCodes(
   draws: Draw[],
-  currentCount = 5
+  currentCount = 5,
+  options: BuildShortFixOptions = {}
 ): ShortFixCode[] {
   const count = Math.max(1, Math.min(20, currentCount));
   const total = draws.length;
-
-  const b1L30EuroMap = new Map<string, number>();
-  const l301EuroMap = new Map<string, number>();
-  const b1L31EuroMap = new Map<string, number>();
-  const recentL301EuroMap = new Map<string, number>();
-  const l30Freq = new Map<number, number>();
-  const euroDiffFreq = new Map<number, number>();
-  const b1Freq = new Map<number, number>();
-
-  draws.forEach((draw, idx) => {
-    const m = getDrawMetrics(draw);
-    const b1 = draw.mainNumbers[0];
-    const euroDiff = Math.abs(draw.euroNumbers[1] - draw.euroNumbers[0]);
-    const l30 = m.line3[0];
-    const l31 = m.line3[1];
-
-    b1Freq.set(b1, (b1Freq.get(b1) ?? 0) + 1);
-    l30Freq.set(l30, (l30Freq.get(l30) ?? 0) + 1);
-    euroDiffFreq.set(euroDiff, (euroDiffFreq.get(euroDiff) ?? 0) + 1);
-
-    const k1 = `${b1}|${l30}|${euroDiff}`;
-    b1L30EuroMap.set(k1, (b1L30EuroMap.get(k1) ?? 0) + 1);
-
-    const k2 = `${l30}|${l31}|${euroDiff}`;
-    l301EuroMap.set(k2, (l301EuroMap.get(k2) ?? 0) + 1);
-
-    const k3 = `${b1}|${l31}|${euroDiff}`;
-    b1L31EuroMap.set(k3, (b1L31EuroMap.get(k3) ?? 0) + 1);
-
-    if (idx < 60) {
-      recentL301EuroMap.set(k2, (recentL301EuroMap.get(k2) ?? 0) + 1);
-    }
-  });
+  const batchIndex = Math.max(0, Math.floor(options.batchIndex ?? 0));
+  const anchorB1 = clampOptionalAnchor(options.anchorMainB1, 1, 46);
+  const anchorB5 = clampOptionalAnchor(options.anchorMainB5, 5, 50);
+  const anchorED = clampOptionalAnchor(options.anchorEuroDiff, 1, 11);
 
   const makeEntry = (
     id: string,
     title: string,
+    riskLevel: FixRiskLevel,
+    riskLabel: string,
     codeSignature: string,
     explanation: string,
     config: Generator2Config
   ): ShortFixCode => {
     const matches = countGenerator2HistoricalMatches(config, draws);
-    const pct = total > 0 ? ((matches / total) * 100).toFixed(1) : '0.0';
+    const pctNum = total > 0 ? (matches / total) * 100 : 0;
+    const pct = pctNum.toFixed(1);
+    const compPct = Math.max(0, Math.min(99.9, 100 - pctNum)).toFixed(1);
     return {
       id,
       title,
+      riskLevel,
+      riskLabel,
+      compressionText: total > 0 ? `Restrânge cu ~${compPct}%` : 'Ancoră compactă',
       codeSignature,
       explanation,
       historicalMatches: matches,
@@ -395,161 +410,457 @@ export function buildShortFixCodes(
 
   // Fallback if no draws loaded
   if (total === 0) {
+    const b1Val = anchorB1 ?? 1;
+    const b5Val = anchorB5 ?? null;
+    const edVal = anchorED ?? 1;
     const fallbackCfg = normalizeGenerator2Config({
       ...DEFAULT_GENERATOR2_CONFIG,
       count,
       diverseSpread: true,
       posFilters: {
         ...DEFAULT_POSITIONAL_FILTERS,
-        main: [1, null, null, null, null],
+        main: [b1Val, null, null, null, b5Val],
         line3: [1, null, null, null],
-        euroLine2: [1],
+        euroLine2: [edVal],
       },
     });
     return [
       makeEntry(
         'fix_fallback',
         'Cod Fix Scurt Clasic',
-        'B1: 1 · L3: 1 · _ · _ · _ · L2 Euro: 1',
+        'sniper',
+        'Sniper (țintit)',
+        `B1: ${b1Val}${b5Val !== null ? ` · B5: ${b5Val}` : ''} · L3: 1 · _ · _ · _ · L2 Euro: ${edVal}`,
         'Ancoră compactă pe Bila 1, prima tranziție L3 și pasul Euro.',
         fallbackCfg
       ),
     ];
   }
 
+  // Filter draws matching user's optional anchors for frequency mining, falling back to full draws if empty
+  const anchoredDraws = draws.filter((d) => {
+    if (anchorB1 !== null && d.mainNumbers[0] !== anchorB1) return false;
+    if (anchorB5 !== null && d.mainNumbers[4] !== anchorB5) return false;
+    if (anchorED !== null && Math.abs(d.euroNumbers[1] - d.euroNumbers[0]) !== anchorED) {
+      return false;
+    }
+    return true;
+  });
+  const miningDraws = anchoredDraws.length >= 3 ? anchoredDraws : draws;
+
+  const l3Pos0Map = new Map<string, number>();
+  const l3Pos3Map = new Map<string, number>();
+  const b5L33Map = new Map<string, number>();
+  const l10EuroMap = new Map<string, number>();
+  const l20DigitMap = new Map<string, number>();
+  const b1L30EuroMap = new Map<string, number>();
+  const recentL323EuroMap = new Map<string, number>();
+
+  miningDraws.forEach((draw, idx) => {
+    const m = getDrawMetrics(draw);
+    const b1 = draw.mainNumbers[0];
+    const b5 = draw.mainNumbers[4];
+    const euroDiff = Math.abs(draw.euroNumbers[1] - draw.euroNumbers[0]);
+    const l10 = m.line1[0];
+    const l20 = m.line2[0];
+    const l30 = m.line3[0];
+    const l32 = m.line3[2];
+    const l33 = m.line3[3];
+
+    l3Pos0Map.set(`${l30}`, (l3Pos0Map.get(`${l30}`) ?? 0) + 1);
+    l3Pos3Map.set(`${l33}`, (l3Pos3Map.get(`${l33}`) ?? 0) + 1);
+    b5L33Map.set(`${b5}|${l33}`, (b5L33Map.get(`${b5}|${l33}`) ?? 0) + 1);
+    l10EuroMap.set(`${l10}|${euroDiff}`, (l10EuroMap.get(`${l10}|${euroDiff}`) ?? 0) + 1);
+
+    const kB1L30E = `${b1}|${l30}|${euroDiff}`;
+    b1L30EuroMap.set(kB1L30E, (b1L30EuroMap.get(kB1L30E) ?? 0) + 1);
+
+    if (idx < 80) {
+      const kRec = `${l32}|${l33}|${euroDiff}`;
+      recentL323EuroMap.set(kRec, (recentL323EuroMap.get(kRec) ?? 0) + 1);
+    }
+
+    const { digitCounts } = getSingularDigitCounts(draw.mainNumbers);
+    for (let dig = 0; dig <= 9; dig++) {
+      if (digitCounts[dig] > 0) {
+        const k = `${l20}|${dig}|${euroDiff}`;
+        l20DigitMap.set(k, (l20DigitMap.get(k) ?? 0) + 1);
+      }
+    }
+  });
+
   const out: ShortFixCode[] = [];
+  const usedL3Values = new Set<string>();
+  const usedEuroDiffs = new Set<number>();
+  const usedL3EndPairs = new Set<string>();
 
-  // 1. Most frequent real triple: (Bila 1, L3[0], L2 Euro) + Culori 3-4/4 or 2-3P
-  const topB1L30Euro = getTopKey(b1L30EuroMap);
-  if (topB1L30Euro) {
-    const [b1, l30, ed] = topB1L30Euro[0].split('|').map(Number);
-    const cfg1 = normalizeGenerator2Config({
+  const buildMainAnchors = (extraB1?: number | null, extraB5?: number | null): Array<number | null> => [
+    anchorB1 ?? extraB1 ?? null,
+    null,
+    null,
+    null,
+    anchorB5 ?? extraB5 ?? null,
+  ];
+
+  // CARD 1 — LEJER (1-2 anchors, broad coverage ~5%–15%)
+  if (anchorB1 !== null || anchorB5 !== null || anchorED !== null) {
+    // Anchor-driven Lejer card
+    const l3Candidates = sortMapEntries(batchIndex % 2 === 0 ? l3Pos0Map : l3Pos3Map);
+    const l3Pick = pickRankedCandidate(l3Candidates, Math.floor(batchIndex / 2));
+    const useEndPos = batchIndex % 2 === 1;
+    const pickedL3Val = l3Pick ? Number(l3Pick[0]) : null;
+    const line3Arr: Array<number | null> =
+      anchorB1 !== null && anchorB5 !== null
+        ? [null, null, null, null]
+        : pickedL3Val !== null
+          ? useEndPos
+            ? [null, null, null, pickedL3Val]
+            : [pickedL3Val, null, null, null]
+          : [null, null, null, null];
+
+    const cfgLejer = normalizeGenerator2Config({
       ...DEFAULT_GENERATOR2_CONFIG,
       count,
       diverseSpread: true,
       posFilters: {
         ...DEFAULT_POSITIONAL_FILTERS,
-        main: [b1, null, null, null, null],
-        line3: [l30, null, null, null],
-        euroLine2: [ed],
+        main: buildMainAnchors(null, null),
+        line3: line3Arr,
+        euroLine2: [anchorED],
       },
       headerFilters: {
         ...DEFAULT_HEADER_QUICK_FILTERS,
         culoriCounts: [3, 4],
       },
     });
-    if (!generateCombinationsV2({ ...cfg1, count: 1 }, draws).impossible) {
+    if (!generateCombinationsV2({ ...cfgLejer, count: 1 }, draws).impossible) {
+      if (pickedL3Val !== null) usedL3Values.add(`${useEndPos ? 3 : 0}:${pickedL3Val}`);
+      if (anchorED !== null) usedEuroDiffs.add(anchorED);
+      const parts: string[] = [];
+      if (anchorB1 !== null) parts.push(`B1: ${anchorB1}`);
+      if (anchorB5 !== null) parts.push(`B5: ${anchorB5}`);
+      if (line3Arr.some((v) => v !== null)) parts.push(`L3: ${formatPosLabel4(line3Arr)}`);
+      if (anchorED !== null) parts.push(`L2 Euro: ${anchorED}`);
+      parts.push('Culori 3–4');
       out.push(
         makeEntry(
-          'fix_b1_l30_euro',
-          'Ancoră B1 + L3[1] + L2 Euro',
-          `B1: ${b1} · L3: ${formatPosLabel4([l30, null, null, null])} · L2 Euro: ${ed} · Culori 3–4`,
-          `Cea mai frecventă ancoră reală (Bila 1=${b1}, prima tranziție L3=${l30}, distanță Euro=${ed}) din istoricul curent, comprimând căutarea păstrând tipar istoric real.`,
-          cfg1
+          'fix_tier_lejer',
+          'Lejer · Ancora Ta + Acoperire Largă',
+          'lejer',
+          'Lejer (acoperire largă)',
+          parts.join(' · '),
+          'Păstrează ancora aleasă cu restricție ușoară (Culori 3–4/4), lăsând restul biletului liber pentru acoperire mare.',
+          cfgLejer
         )
       );
     }
+  } else {
+    const useEndPos = batchIndex % 2 === 1;
+    const l3Candidates = sortMapEntries(useEndPos ? l3Pos3Map : l3Pos0Map);
+    const l3Pick = pickRankedCandidate(l3Candidates, Math.floor(batchIndex / 2));
+    if (l3Pick) {
+      const l3Val = Number(l3Pick[0]);
+      const line3Arr: Array<number | null> = useEndPos
+        ? [null, null, null, l3Val]
+        : [l3Val, null, null, null];
+      const cfgLejer = normalizeGenerator2Config({
+        ...DEFAULT_GENERATOR2_CONFIG,
+        count,
+        diverseSpread: true,
+        posFilters: {
+          ...DEFAULT_POSITIONAL_FILTERS,
+          line3: line3Arr,
+        },
+        headerFilters: {
+          ...DEFAULT_HEADER_QUICK_FILTERS,
+          culoriCounts: [3, 4],
+        },
+      });
+      if (!generateCombinationsV2({ ...cfgLejer, count: 1 }, draws).impossible) {
+        usedL3Values.add(`${useEndPos ? 3 : 0}:${l3Val}`);
+        out.push(
+          makeEntry(
+            'fix_tier_lejer',
+            useEndPos ? 'Lejer · Tranziție Finală L3[4]' : 'Lejer · Tranziție Start L3[1]',
+            'lejer',
+            'Lejer (acoperire largă)',
+            `L3: ${formatPosLabel4(line3Arr)} · Culori 3–4`,
+            `Fixează o singură tranziție portocalie (${l3Val}) combinată cu Culori 3–4/4 — lasă ~85–92% dintre biletele posibile libere pentru acoperire largă.`,
+            cfgLejer
+          )
+        );
+      }
+    }
   }
 
-  // 2. Most frequent real L3 pair + L2 Euro: (L3[0], L3[1], L2 Euro) + 2-3 Pare
-  const topL301Euro = getTopKey(l301EuroMap);
-  const usedL3Pairs = new Set<string>();
-  if (topL301Euro) {
-    usedL3Pairs.add(topL301Euro[0]);
-    const [l30, l31, ed] = topL301Euro[0].split('|').map(Number);
-    const cfg2 = normalizeGenerator2Config({
-      ...DEFAULT_GENERATOR2_CONFIG,
-      count,
-      diverseSpread: true,
-      posFilters: {
-        ...DEFAULT_POSITIONAL_FILTERS,
-        line3: [l30, l31, null, null],
-        euroLine2: [ed],
-      },
-      headerFilters: {
-        ...DEFAULT_HEADER_QUICK_FILTERS,
-        piEvenCounts: [2, 3],
-      },
+  // CARD 2 — MEDIU (Start/Final or L1 + L2 Euro, ~1.5%–5%)
+  const useFinalB5 = batchIndex % 2 === 0;
+  if (useFinalB5) {
+    const b5List = sortMapEntries(b5L33Map);
+    const pick = pickRankedCandidate(b5List, Math.floor(batchIndex / 2), (k) => {
+      const [b5, l33] = k.split('|').map(Number);
+      if (anchorB5 !== null && b5 !== anchorB5) return true;
+      return usedL3Values.has(`3:${l33}`);
     });
-    if (!generateCombinationsV2({ ...cfg2, count: 1 }, draws).impossible) {
-      out.push(
-        makeEntry(
-          'fix_l3_pair_euro',
-          'Pereche L3 Dominantă + L2 Euro',
-          `L3: ${formatPosLabel4([l30, l31, null, null])} · L2 Euro: ${ed} · 2–3P`,
-          `Fixează doar primele două tranziții portocalii (${l30}, ${l31}) și pasul Euro (${ed}) care au ieșit cel mai des împreună, lăsând restul numerelor libere.`,
-          cfg2
-        )
-      );
+    if (pick) {
+      const [b5, l33] = pick[0].split('|').map(Number);
+      const finalB5 = anchorB5 ?? b5;
+      const line3Arr: Array<number | null> = [null, null, null, l33];
+      const cfgMedEnd = normalizeGenerator2Config({
+        ...DEFAULT_GENERATOR2_CONFIG,
+        count,
+        diverseSpread: true,
+        posFilters: {
+          ...DEFAULT_POSITIONAL_FILTERS,
+          main: buildMainAnchors(null, finalB5),
+          line3: line3Arr,
+          euroLine2: [anchorED],
+        },
+        headerFilters: {
+          ...DEFAULT_HEADER_QUICK_FILTERS,
+          piEvenCounts: [2, 3],
+        },
+      });
+      if (!generateCombinationsV2({ ...cfgMedEnd, count: 1 }, draws).impossible) {
+        usedL3Values.add(`3:${l33}`);
+        const sig = `${anchorB1 !== null ? `B1: ${anchorB1} · ` : ''}B5: ${finalB5} · L3: ${formatPosLabel4(line3Arr)}${anchorED !== null ? ` · L2 Euro: ${anchorED}` : ''} · 2–3P`;
+        out.push(
+          makeEntry(
+            'fix_tier_mediu_final',
+            'Mediu · Final Bilet (B5 + L3[4])',
+            'mediu',
+            'Mediu (echilibrat)',
+            sig,
+            `Ancorează capătul biletului (ultima bilă B5=${finalB5} și tranziția finală L3[4]=${l33}) cu paritate 2–3 Pare.`,
+            cfgMedEnd
+          )
+        );
+      }
+    }
+  } else {
+    const l1EuroList = sortMapEntries(l10EuroMap);
+    const pick = pickRankedCandidate(l1EuroList, Math.floor(batchIndex / 2), (k) => {
+      const [, ed] = k.split('|').map(Number);
+      if (anchorED !== null && ed !== anchorED) return true;
+      return usedEuroDiffs.has(ed);
+    });
+    if (pick) {
+      const [l10, ed] = pick[0].split('|').map(Number);
+      const finalED = anchorED ?? ed;
+      const cfgMedL1 = normalizeGenerator2Config({
+        ...DEFAULT_GENERATOR2_CONFIG,
+        count,
+        diverseSpread: true,
+        posFilters: {
+          ...DEFAULT_POSITIONAL_FILTERS,
+          main: buildMainAnchors(null, null),
+          line1: [l10, null, null, null, null],
+          euroLine2: [finalED],
+        },
+        headerFilters: {
+          ...DEFAULT_HEADER_QUICK_FILTERS,
+          culoriCounts: [3, 4],
+        },
+      });
+      if (!generateCombinationsV2({ ...cfgMedL1, count: 1 }, draws).impossible) {
+        usedEuroDiffs.add(finalED);
+        const sig = `${anchorB1 !== null ? `B1: ${anchorB1} · ` : ''}${anchorB5 !== null ? `B5: ${anchorB5} · ` : ''}L1: ${l10} · _ · _ · _ · _ · L2 Euro: ${finalED} · Culori 3–4`;
+        out.push(
+          makeEntry(
+            'fix_tier_mediu_l1',
+            'Mediu · Diferență Cifre L1[1] + Euro',
+            'mediu',
+            'Mediu (echilibrat)',
+            sig,
+            `Fixează diferența de cifre a primei bile (L1=${l10}) și pasul Euro (${finalED}) împreună cu Culori 3–4/4.`,
+            cfgMedL1
+          )
+        );
+      }
     }
   }
 
-  // 3. Most frequent real (Bila 1, L3[1], L2 Euro) + 2-3P & Culori 3-4
-  const topB1L31Euro = getTopKey(b1L31EuroMap);
-  if (topB1L31Euro) {
-    const [b1, l31, ed] = topB1L31Euro[0].split('|').map(Number);
-    const cfg3 = normalizeGenerator2Config({
+  // CARD 3 — MEDIU (Pas L2 + Cifră L4 + L2 Euro distinct, ~1.5%–4%)
+  const l2DigitList = sortMapEntries(l20DigitMap);
+  const pickL2Dig = pickRankedCandidate(l2DigitList, batchIndex, (k) => {
+    const [, , ed] = k.split('|').map(Number);
+    if (anchorED !== null && ed !== anchorED) return true;
+    return usedEuroDiffs.has(ed);
+  });
+  if (pickL2Dig) {
+    const [l20, dig, ed] = pickL2Dig[0].split('|').map(Number);
+    const finalED = anchorED ?? ed;
+    const cfgMedL2L4 = normalizeGenerator2Config({
       ...DEFAULT_GENERATOR2_CONFIG,
       count,
       diverseSpread: true,
+      searchLine4: String(dig),
+      line4MatchMode: 'all',
       posFilters: {
         ...DEFAULT_POSITIONAL_FILTERS,
-        main: [b1, null, null, null, null],
-        line3: [null, l31, null, null],
-        euroLine2: [ed],
+        main: buildMainAnchors(null, null),
+        line2: [l20, null, null, null],
+        euroLine2: [finalED],
       },
       headerFilters: {
         ...DEFAULT_HEADER_QUICK_FILTERS,
-        piEvenCounts: [2, 3],
         culoriCounts: [3, 4],
       },
     });
-    if (!generateCombinationsV2({ ...cfg3, count: 1 }, draws).impossible) {
+    if (!generateCombinationsV2({ ...cfgMedL2L4, count: 1 }, draws).impossible) {
+      usedEuroDiffs.add(finalED);
+      const sig = `${anchorB1 !== null ? `B1: ${anchorB1} · ` : ''}${anchorB5 !== null ? `B5: ${anchorB5} · ` : ''}L2: ${l20} · _ · _ · _ · Cifră L4: ${dig} · L2 Euro: ${finalED}`;
       out.push(
         makeEntry(
-          'fix_b1_l31_balanced',
-          'Ancoră B1 + L3[2] + Echilibru',
-          `B1: ${b1} · L3: ${formatPosLabel4([null, l31, null, null])} · L2 Euro: ${ed} · 2–3P`,
-          `Combină cea mai activă legătură B1=${b1} + L3 poziția 2=${l31} cu echilibru 2–3 Pare și 3–4 Culori.`,
-          cfg3
+          'fix_tier_mediu_l2_l4',
+          'Mediu · Pas L2[1] + Cifră L4 + Euro',
+          'mediu',
+          'Mediu (echilibrat)',
+          sig,
+          `Combină cel mai activ pas între Bila 1 și Bila 2 (L2=${l20}) cu cifra obligatorie ${dig} pe Linia 4 și pas Euro=${finalED}.`,
+          cfgMedL2L4
         )
       );
     }
   }
 
-  // 4. Recent 60 draws hot short Fix code (distinct from #2)
-  const topRecent = getTopKey(recentL301EuroMap, usedL3Pairs) ?? getTopKey(recentL301EuroMap);
-  if (topRecent) {
-    const [l30, l31, ed] = topRecent[0].split('|').map(Number);
-    const cfg4 = normalizeGenerator2Config({
-      ...DEFAULT_GENERATOR2_CONFIG,
-      count,
-      diverseSpread: true,
-      excludeLatest: true,
-      posFilters: {
-        ...DEFAULT_POSITIONAL_FILTERS,
-        line3: [l30, l31, null, null],
-        euroLine2: [ed],
-      },
-      headerFilters: {
-        ...DEFAULT_HEADER_QUICK_FILTERS,
-        culoriCounts: [3, 4],
-      },
+  // CARD 4 — SNIPER (3 strict anchors rotating via batchIndex, distinct L3 & Euro)
+  const sniperModeRecent = batchIndex % 2 === 1;
+  if (!sniperModeRecent) {
+    const b1L30List = sortMapEntries(b1L30EuroMap);
+    const pick = pickRankedCandidate(b1L30List, Math.floor(batchIndex / 2), (k) => {
+      const [b1, l30, ed] = k.split('|').map(Number);
+      if (anchorB1 !== null && b1 !== anchorB1) return true;
+      if (anchorED !== null && ed !== anchorED) return true;
+      return usedL3Values.has(`0:${l30}`) || usedEuroDiffs.has(ed);
     });
-    if (!generateCombinationsV2({ ...cfg4, count: 1 }, draws).impossible) {
-      out.push(
-        makeEntry(
-          'fix_recent_trend',
-          'Cod Fix Scurt Recent (Ultimele 60 ext.)',
-          `L3: ${formatPosLabel4([l30, l31, null, null])} · L2 Euro: ${ed} · Fără ultima`,
-          `Extrage cea mai activă pereche L3 + Euro L2 din ultimele ${Math.min(60, total)} extrageri, cu excluderea ultimei trageri și Culori 3–4/4.`,
-          cfg4
-        )
-      );
+    if (pick) {
+      const [b1, l30, ed] = pick[0].split('|').map(Number);
+      const finalB1 = anchorB1 ?? b1;
+      const finalED = anchorED ?? ed;
+      const cfgSniper = normalizeGenerator2Config({
+        ...DEFAULT_GENERATOR2_CONFIG,
+        count,
+        diverseSpread: true,
+        posFilters: {
+          ...DEFAULT_POSITIONAL_FILTERS,
+          main: buildMainAnchors(finalB1, null),
+          line3: [l30, null, null, null],
+          euroLine2: [finalED],
+        },
+        headerFilters: {
+          ...DEFAULT_HEADER_QUICK_FILTERS,
+          culoriCounts: [3, 4],
+        },
+      });
+      if (!generateCombinationsV2({ ...cfgSniper, count: 1 }, draws).impossible) {
+        usedL3Values.add(`0:${l30}`);
+        usedEuroDiffs.add(finalED);
+        out.push(
+          makeEntry(
+            'fix_tier_sniper_b1',
+            'Sniper · Ancoră B1 + L3[1] + L2 Euro',
+            'sniper',
+            'Sniper (țintit)',
+            `B1: ${finalB1}${anchorB5 !== null ? ` · B5: ${anchorB5}` : ''} · L3: ${formatPosLabel4([l30, null, null, null])} · L2 Euro: ${finalED} · Culori 3–4`,
+            `Țintă îngustă pe Bila 1=${finalB1}, tranziția L3=${l30} și pasul Euro=${finalED} — comprimă maxim căutarea păstrând tipar istoric real.`,
+            cfgSniper
+          )
+        );
+      }
+    }
+  } else {
+    const recList = sortMapEntries(recentL323EuroMap);
+    const pick = pickRankedCandidate(recList, Math.floor(batchIndex / 2), (k) => {
+      const [l32, l33, ed] = k.split('|').map(Number);
+      if (anchorED !== null && ed !== anchorED) return true;
+      return usedL3EndPairs.has(`${l32}|${l33}`) || usedEuroDiffs.has(ed);
+    });
+    if (pick) {
+      const [l32, l33, ed] = pick[0].split('|').map(Number);
+      const finalED = anchorED ?? ed;
+      usedL3EndPairs.add(`${l32}|${l33}`);
+      usedEuroDiffs.add(finalED);
+      const cfgSniperRec = normalizeGenerator2Config({
+        ...DEFAULT_GENERATOR2_CONFIG,
+        count,
+        diverseSpread: true,
+        excludeLatest: true,
+        posFilters: {
+          ...DEFAULT_POSITIONAL_FILTERS,
+          main: buildMainAnchors(null, null),
+          line3: [null, null, l32, l33],
+          euroLine2: [finalED],
+        },
+        headerFilters: {
+          ...DEFAULT_HEADER_QUICK_FILTERS,
+          culoriCounts: [3, 4],
+        },
+      });
+      if (!generateCombinationsV2({ ...cfgSniperRec, count: 1 }, draws).impossible) {
+        out.push(
+          makeEntry(
+            'fix_tier_sniper_recent',
+            'Sniper Recent · L3 Final [3–4] + Euro',
+            'sniper',
+            'Sniper (țintit)',
+            `${anchorB1 !== null ? `B1: ${anchorB1} · ` : ''}${anchorB5 !== null ? `B5: ${anchorB5} · ` : ''}L3: ${formatPosLabel4([null, null, l32, l33])} · L2 Euro: ${finalED} · Fără ultima`,
+            `Fixează ultimele două tranziții L3 (${l32}, ${l33}) și pasul Euro (${finalED}) cele mai active din ultimele ${Math.min(80, total)} extrageri.`,
+            cfgSniperRec
+          )
+        );
+      }
     }
   }
 
   return out;
+}
+
+export function compareUserFixWithGenerated(
+  currentConfig: Generator2Config,
+  draws: Draw[]
+): UserFixComparison {
+  if (!hasActivePositionalFilters(currentConfig.posFilters)) {
+    return {
+      hasUserFix: false,
+      userMatches: 0,
+      userPercent: '0.0',
+      verdict: 'none',
+      message: '',
+    };
+  }
+  const total = draws.length;
+  const userMatches = countGenerator2HistoricalMatches(currentConfig, draws);
+  const pctNum = total > 0 ? (userMatches / total) * 100 : 0;
+  const pct = pctNum.toFixed(1);
+
+  if (total > 0 && userMatches === 0) {
+    return {
+      hasUserFix: true,
+      userMatches,
+      userPercent: pct,
+      verdict: 'dead',
+      message: `Codul tău Fix activ din Generator are 0/${total} potriviri în istoric. Îți recomand un cod Lejer sau Mediu de mai jos cu rată reală > 0%.`,
+    };
+  }
+
+  if (total > 0 && pctNum < 0.4) {
+    return {
+      hasUserFix: true,
+      userMatches,
+      userPercent: pct,
+      verdict: 'tight',
+      message: `Codul tău Fix activ are ${userMatches}/${total} potriviri (${pct}%) — foarte strict. Dacă vrei acoperire mai mare, testează o variantă Lejer sau Mediu.`,
+    };
+  }
+
+  return {
+    hasUserFix: true,
+    userMatches,
+    userPercent: pct,
+    verdict: 'balanced',
+    message: `Codul tău Fix activ are ${userMatches}/${total} potriviri reale (${pct}%) în istoricul curent.`,
+  };
 }
 
 export function diagnoseGeneratorConfig(
@@ -672,18 +983,39 @@ export function answerAdvisorPrompt(
 
   // 0. Check Short Fix Code intent before general strategy intent
   const wantsFixCode =
-    /(cod\s*fix|coduri\s*fix|fix\s*scurt|l3\s*fix|ancora\s*fix|b1\s*\+\s*l3|tipar\s*fix)/.test(
+    /(cod\s*fix|coduri\s*fix|fix\s*scurt|l3\s*fix|ancora\s*fix|b1\s*=|b5\s*=|b1\s*\+\s*l3|tipar\s*fix)/.test(
       norm
     );
   if (wantsFixCode) {
     const count = parseRequestedCount(norm, ctx.currentConfig.count);
-    const fixCodes = buildShortFixCodes(ctx.scopedDraws, count);
-    const chosenFix = fixCodes[0];
+    const b1Match = norm.match(/\bb1\s*(?:=|:)?\s*(\d{1,2})\b/);
+    const b5Match = norm.match(/\bb5\s*(?:=|:)?\s*(\d{1,2})\b/);
+    const edMatch = norm.match(/\b(?:l2\s*euro|pas\s*euro|euro)\s*(?:=|:)?\s*(\d{1,2})\b/);
+    const anchorMainB1 = b1Match ? Number(b1Match[1]) : null;
+    const anchorMainB5 = b5Match ? Number(b5Match[1]) : null;
+    const anchorEuroDiff = edMatch ? Number(edMatch[1]) : null;
+
+    const fixCodes = buildShortFixCodes(ctx.scopedDraws, count, {
+      anchorMainB1,
+      anchorMainB5,
+      anchorEuroDiff,
+    });
+    const wantsLejer = /(lejer|usor|larg)/.test(norm);
+    const wantsMediu = /(mediu|echilibrat)/.test(norm);
+    const wantsSniper = /(sniper|strict|ingust)/.test(norm);
+
+    const chosenFix =
+      (wantsLejer && fixCodes.find((f) => f.riskLevel === 'lejer')) ||
+      (wantsMediu && fixCodes.find((f) => f.riskLevel === 'mediu')) ||
+      (wantsSniper && fixCodes.find((f) => f.riskLevel === 'sniper')) ||
+      fixCodes.find((f) => f.riskLevel === 'mediu') ||
+      fixCodes[0];
+
     return {
-      text: `Am calculat codul Fix scurt „${chosenFix.title}” (${chosenFix.codeSignature}) strict din istoricul ${scopeLabel}: apare real de ${chosenFix.historicalMatches}/${ctx.scopedDraws.length} ori (${chosenFix.historicalPercent}%), comprimând căutarea fără a bloca șansa cu 0% istoric.`,
+      text: `Am calculat codul Fix [${chosenFix.riskLabel}] „${chosenFix.title}” (${chosenFix.codeSignature}) strict din istoricul ${scopeLabel}: apare real de ${chosenFix.historicalMatches}/${ctx.scopedDraws.length} ori (${chosenFix.historicalPercent}%, ${chosenFix.compressionText}).`,
       recommendedConfig: chosenFix.config,
       actionLabel: `Aplică cod Fix (${count} var.)`,
-      statsLine: `Alternative disponibile în tab-ul „Coduri Fix”: ${fixCodes.length} coduri verificate`,
+      statsLine: `În tab-ul „Coduri Fix” ai variante Lejer, Mediu și Sniper + buton „Alte coduri”`,
     };
   }
 

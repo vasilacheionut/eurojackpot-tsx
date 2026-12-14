@@ -27,6 +27,7 @@ import {
   answerAdvisorPrompt,
   buildAdvisorStrategies,
   buildShortFixCodes,
+  compareUserFixWithGenerated,
   diagnoseGeneratorConfig,
   evaluateQuickBacktestSummary,
 } from '../src/utils/localAdvisor.ts';
@@ -1955,6 +1956,58 @@ describe('Local Advisor & Strategy Optimizer', () => {
       true
     );
     assert.ok(reply.text.includes('%'));
+
+    // Verifies 3-tier spread (lejer, mediu, sniper), rotation batchIndex, and user anchor B1=1
+    const riskLevels = new Set(fixCodes.map((fc) => fc.riskLevel));
+    assert.equal(riskLevels.has('lejer'), true);
+    assert.equal(riskLevels.has('mediu'), true);
+    assert.equal(riskLevels.has('sniper'), true);
+
+    const batch2 = buildShortFixCodes(dec08Slice.scopedDraws, 4, { batchIndex: 1 });
+    assert.ok(batch2.length >= 3);
+    assert.notDeepEqual(
+      batch2.map((b) => b.codeSignature),
+      fixCodes.map((a) => a.codeSignature)
+    );
+
+    const anchored = buildShortFixCodes(dec08Slice.scopedDraws, 4, {
+      anchorMainB1: 1,
+    });
+    assert.ok(anchored.length >= 3);
+    for (const fc of anchored) {
+      assert.equal(fc.config.posFilters.main[0], 1);
+      assert.ok(fc.historicalMatches > 0);
+    }
+
+    const anchoredPromptReply = answerAdvisorPrompt('Cod fix cu B1=1 lejer', {
+      activeTab: 'generator',
+      scopedDraws: dec08Slice.scopedDraws,
+      currentConfig: DEFAULT_GENERATOR2_CONFIG,
+      isImpossible: false,
+      cutoffDraw: dec08Slice.cutoffDraw,
+      nextTargetDraw: dec08Slice.nextTargetDraw,
+    });
+    assert.ok(anchoredPromptReply.recommendedConfig);
+    assert.equal(anchoredPromptReply.recommendedConfig.posFilters.main[0], 1);
+
+    const cmpNone = compareUserFixWithGenerated(
+      DEFAULT_GENERATOR2_CONFIG,
+      dec08Slice.scopedDraws
+    );
+    assert.equal(cmpNone.hasUserFix, false);
+
+    const cmpDead = compareUserFixWithGenerated(
+      {
+        ...DEFAULT_GENERATOR2_CONFIG,
+        posFilters: {
+          ...DEFAULT_POSITIONAL_FILTERS,
+          main: [46, 47, 48, 49, 50],
+        },
+      },
+      dec08Slice.scopedDraws
+    );
+    assert.equal(cmpDead.hasUserFix, true);
+    assert.equal(cmpDead.verdict, 'dead');
   });
 });
 

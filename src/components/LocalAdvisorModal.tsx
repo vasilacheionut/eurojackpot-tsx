@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   FlaskConical,
   Pin,
+  RefreshCw,
   Send,
   Sparkles,
   Wrench,
@@ -16,8 +17,10 @@ import {
   answerAdvisorPrompt,
   buildAdvisorStrategies,
   buildShortFixCodes,
+  compareUserFixWithGenerated,
   diagnoseGeneratorConfig,
   evaluateQuickBacktestSummary,
+  type FixRiskLevel,
 } from '../utils/localAdvisor';
 
 interface LocalAdvisorModalProps {
@@ -93,11 +96,26 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
 }) => {
   const [subTab, setSubTab] = useState<'strategies' | 'fixcodes' | 'chat'>('strategies');
   const [promptInput, setPromptInput] = useState('');
+  const [fixBatchIndex, setFixBatchIndex] = useState(0);
+  const [anchorB1Input, setAnchorB1Input] = useState('');
+  const [anchorB5Input, setAnchorB5Input] = useState('');
+  const [anchorEDInput, setAnchorEDInput] = useState('');
   const [quickBacktests, setQuickBacktests] = useState<
     Record<string, { bt: BacktestResult; winRate: string }>
   >({});
   const [runningBtId, setRunningBtId] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  const parseOptInt = (raw: string, min: number, max: number): number | null => {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const n = Number(trimmed);
+    return Number.isInteger(n) && n >= min && n <= max ? n : null;
+  };
+
+  const parsedAnchorB1 = parseOptInt(anchorB1Input, 1, 46);
+  const parsedAnchorB5 = parseOptInt(anchorB5Input, 5, 50);
+  const parsedAnchorED = parseOptInt(anchorEDInput, 1, 11);
 
   const historySummary = useMemo(
     () => analyzeScopedHistory(scopedDraws),
@@ -115,8 +133,26 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
   );
 
   const fixCodes = useMemo(
-    () => buildShortFixCodes(scopedDraws, currentConfig.count),
-    [scopedDraws, currentConfig.count]
+    () =>
+      buildShortFixCodes(scopedDraws, currentConfig.count, {
+        batchIndex: fixBatchIndex,
+        anchorMainB1: parsedAnchorB1,
+        anchorMainB5: parsedAnchorB5,
+        anchorEuroDiff: parsedAnchorED,
+      }),
+    [
+      scopedDraws,
+      currentConfig.count,
+      fixBatchIndex,
+      parsedAnchorB1,
+      parsedAnchorB5,
+      parsedAnchorED,
+    ]
+  );
+
+  const userFixComparison = useMemo(
+    () => compareUserFixWithGenerated(currentConfig, scopedDraws),
+    [currentConfig, scopedDraws]
   );
 
   const initialAssistantMessage = useMemo<ChatMessage>(() => {
@@ -138,7 +174,14 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
 
   useEffect(() => {
     setQuickBacktests({});
-  }, [scopedDraws, currentConfig.count]);
+  }, [
+    scopedDraws,
+    currentConfig.count,
+    fixBatchIndex,
+    parsedAnchorB1,
+    parsedAnchorB5,
+    parsedAnchorED,
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -164,11 +207,15 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleRunStrategyBacktest = (strategyId: string, cfg: Generator2Config) => {
+  const handleRunStrategyBacktest = (
+    strategyId: string,
+    cfg: Generator2Config,
+    windowSize = 50
+  ) => {
     if (scopedDraws.length < 2) return;
     setRunningBtId(strategyId);
     window.setTimeout(() => {
-      const res = evaluateQuickBacktestSummary(cfg, scopedDraws, 50);
+      const res = evaluateQuickBacktestSummary(cfg, scopedDraws, windowSize);
       setQuickBacktests((prev) => ({ ...prev, [strategyId]: res }));
       setRunningBtId(null);
     }, 10);
@@ -446,30 +493,155 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
             </>
           ) : subTab === 'fixcodes' ? (
             <section className="space-y-3">
-              <div className="rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#182338] p-3.5 text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                <strong className="text-slate-900 dark:text-slate-100">
-                  Coduri Fix scurte (2–3 poziții active)
-                </strong>{' '}
-                extrase automat din istoricul curent: spre deosebire de codurile cu{' '}
-                <code className="font-mono-num">0/{scopedDraws.length}</code> potriviri, fiecare cod de mai jos a apărut real în istoric și comprimă căutarea păstrând o rată reală de apariție.
+              {/* Controls: Risk intro + Optional user anchor + Rotate button */}
+              <div className="rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#182338] p-3.5 space-y-3">
+                <div className="text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <strong className="text-slate-900 dark:text-slate-100">
+                    Coduri Fix pe 3 trepte (Lejer · Mediu · Sniper)
+                  </strong>{' '}
+                  calculate din istoricul curent: fiecare are apariție reală {'>'} 0%, acoperă atât începutul cât și finalul biletului (B5, L1, L2, L3, L4) și nu repetă aceleași ancore.
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <label className="block">
+                    <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Ancoră B1 (1–46)
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={46}
+                      inputMode="numeric"
+                      value={anchorB1Input}
+                      onChange={(e) => {
+                        setAnchorB1Input(e.target.value);
+                        setFixBatchIndex(0);
+                      }}
+                      placeholder="Auto"
+                      className="w-full min-h-[36px] rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] px-2.5 text-xs font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Ancoră B5 (5–50)
+                    </span>
+                    <input
+                      type="number"
+                      min={5}
+                      max={50}
+                      inputMode="numeric"
+                      value={anchorB5Input}
+                      onChange={(e) => {
+                        setAnchorB5Input(e.target.value);
+                        setFixBatchIndex(0);
+                      }}
+                      placeholder="Auto"
+                      className="w-full min-h-[36px] rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] px-2.5 text-xs font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      L2 Euro (1–11)
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={11}
+                      inputMode="numeric"
+                      value={anchorEDInput}
+                      onChange={(e) => {
+                        setAnchorEDInput(e.target.value);
+                        setFixBatchIndex(0);
+                      }}
+                      placeholder="Auto"
+                      className="w-full min-h-[36px] rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] px-2.5 text-xs font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFixBatchIndex((v) => v + 1)}
+                    className="flex-1 sm:flex-none min-h-[36px] px-3 rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                    <span>Generează alte coduri (Lot #{fixBatchIndex + 1})</span>
+                  </button>
+
+                  {(anchorB1Input || anchorB5Input || anchorEDInput || fixBatchIndex > 0) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAnchorB1Input('');
+                        setAnchorB5Input('');
+                        setAnchorEDInput('');
+                        setFixBatchIndex(0);
+                      }}
+                      className="min-h-[36px] px-3 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#233350] text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {/* Active user Fix diagnostic if positional filters are currently active */}
+              {userFixComparison.hasUserFix && (
+                <div
+                  className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed flex items-start gap-2 ${
+                    userFixComparison.verdict === 'balanced'
+                      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+                      : 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                  }`}
+                >
+                  {userFixComparison.verdict === 'balanced' ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  )}
+                  <span>{userFixComparison.message}</span>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 gap-3">
                 {fixCodes.map((fc) => {
                   const btSummary = quickBacktests[fc.id];
                   const isRunning = runningBtId === fc.id;
+                  const btWindow = Math.min(200, scopedDraws.length);
+                  const riskBadgeStyle: Record<FixRiskLevel, string> = {
+                    lejer:
+                      'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                    mediu:
+                      'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+                    sniper:
+                      'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+                  };
                   return (
                     <div
-                      key={fc.id}
+                      key={`${fc.id}-${fixBatchIndex}`}
                       className="rounded-xl border border-slate-200 dark:border-[#26354f] bg-white dark:bg-[#182338] p-3.5 space-y-2.5"
                     >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h4 className="text-[14.5px] font-bold text-slate-900 dark:text-slate-100">
                           {fc.title}
                         </h4>
-                        <span className="text-xs font-mono-num font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                        <span
+                          className={`px-2 py-0.5 rounded-md border text-[11px] font-bold whitespace-nowrap ${riskBadgeStyle[fc.riskLevel]}`}
+                        >
+                          {fc.riskLabel}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-mono-num">
+                        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                           Istoric: {fc.historicalMatches}/{scopedDraws.length} ·{' '}
                           {fc.historicalPercent}%
+                        </span>
+                        <span className="text-slate-500 dark:text-slate-400">
+                          {fc.compressionText}
                         </span>
                       </div>
 
@@ -520,12 +692,16 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                         <button
                           type="button"
                           disabled={scopedDraws.length < 2 || isRunning}
-                          onClick={() => handleRunStrategyBacktest(fc.id, fc.config)}
+                          onClick={() =>
+                            handleRunStrategyBacktest(fc.id, fc.config, btWindow)
+                          }
                           className="flex-1 sm:flex-none min-h-[38px] px-3 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           <FlaskConical className="w-4 h-4 shrink-0 text-sky-600 dark:text-sky-400" />
                           <span>
-                            {isRunning ? 'Se simulează...' : 'Test Backtest (50)'}
+                            {isRunning
+                              ? 'Se simulează...'
+                              : `Test Backtest (${btWindow})`}
                           </span>
                         </button>
                       </div>
