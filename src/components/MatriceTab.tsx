@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Flame, Clock, Sparkles, Filter, X, Target, Eye, EyeOff, SlidersHorizontal, RotateCcw } from 'lucide-react';
+import { Flame, Clock, Sparkles, Filter, X, Target, Eye, EyeOff } from 'lucide-react';
 import type { Draw, ParityCategory } from '../types/eurojackpot';
 import {
   analyzeNumber,
@@ -9,7 +9,6 @@ import {
   PARITY_META,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
-import { MobileFilterSheet } from './MobileFilterSheet';
 
 interface MatriceTabProps {
   scopedDraws: Draw[];
@@ -52,7 +51,6 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   onSendDigitsToGenerator,
 }) => {
   const [useExtrageriFilter, setUseExtrageriFilter] = useState(false);
-  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [highlightMode, setHighlightMode] = useState<HighlightMode>('default');
   const [interactionMode, setInteractionMode] = useState<InteractionMode>('filter');
   const [selectedForGen, setSelectedForGen] = useState<number[]>([]);
@@ -388,160 +386,51 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     [revealTarget, nextTargetDraw]
   );
 
-  const mobileBadgeCount = useExtrageriFilter ? 1 : 0;
-
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-3 sm:gap-4 lg:gap-5 items-start">
-      <aside className="hidden lg:block space-y-4 lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
-
-        {/* Matrice Scope & Quick Summary Card */}
-        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-3.5 sm:p-4 shadow-xs space-y-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-[13px] sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-              Analizate:{' '}
-              <span className="font-mono-num font-bold">
-                {activeDraws.length}
-                {activeDraws.length !== scopedDraws.length
-                  ? ` din ${scopedDraws.length}`
-                  : ' extrageri'}
-              </span>
-            </span>
-            {cutoffDraw && (
-              <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                ≤ {cutoffDraw.date}
-              </span>
-            )}
-          </div>
-
-          {hasFilterDifference && (
-            <div className="space-y-2 pt-2.5 border-t border-slate-200/75 dark:border-[#22304a]">
-              <p className="text-[12.5px] text-slate-600 dark:text-slate-300 leading-snug">
-                {useExtrageriFilter
-                  ? `Afișez doar selecția filtrată din Extrageri (${filteredDraws.length} din ${scopedDraws.length}).`
-                  : `În Extrageri este activ un filtru (${filteredDraws.length}/${scopedDraws.length}); Matricea folosește tot istoricul (${scopedDraws.length}).`}
-              </p>
-              <div
-                role="group"
-                aria-label="Sursă date Matrice"
-                className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d]"
-              >
-                <button
-                  type="button"
-                  onClick={() => setUseExtrageriFilter(false)}
-                  className={`min-h-[34px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                    !useExtrageriFilter
-                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  Tot istoricul ({scopedDraws.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUseExtrageriFilter(true)}
-                  className={`min-h-[34px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                    useExtrageriFilter
-                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  Filtrat ({filteredDraws.length})
-                </button>
-              </div>
-            </div>
-          )}
-
-          {activeDraws.length > 0 && (
-            <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] text-[12.5px]">
-              <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-2.5 py-2">
-                <span className="block text-[11.5px] text-slate-500 dark:text-slate-400">
-                  Lider frecvență
-                </span>
-                <strong className="font-mono-num text-amber-600 dark:text-amber-400">
-                  #{stats.hottestNum} ({stats.freq[stats.hottestNum]}×)
-                </strong>
-              </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-2.5 py-2">
-                <span className="block text-[11.5px] text-slate-500 dark:text-slate-400">
-                  Cel mai absent
-                </span>
-                <strong className="font-mono-num text-sky-600 dark:text-sky-400">
-                  #{stats.mostDueNum} (
-                  {stats.lastSeen[stats.mostDueNum] === Infinity
-                    ? '0×'
-                    : `−${stats.lastSeen[stats.mostDueNum]}`}
-                  )
-                </strong>
-              </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-2.5 py-2">
-                <span className="block text-[11.5px] text-slate-500 dark:text-slate-400">
-                  Culori 3/4 + 4/4
-                </span>
-                <strong className="font-mono-num text-emerald-600 dark:text-emerald-400">
-                  {optimalColorsPct}%
-                </strong>
-              </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-2.5 py-2">
-                <span className="block text-[11.5px] text-slate-500 dark:text-slate-400">
-                  Medie cifre L4
-                </span>
-                <strong className="font-mono-num text-slate-800 dark:text-slate-100">
-                  {avgDistinctDigits}/10
-                </strong>
-              </div>
-            </div>
-          )}
-        </section>
-      </aside>
-
-      <div className="space-y-3.5 sm:space-y-5 min-w-0">
-        {/* Compact Mobile Strip (shows Matrice 50 Numere immediately below) */}
-        <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 py-2 shadow-xs flex items-center justify-between gap-2">
+    <div className="space-y-3.5 sm:space-y-5 min-w-0">
+      {/* Data Scope Switcher (shown on mobile & desktop only when Extrageri has an active filter/year) */}
+      {hasFilterDifference && (
+        <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-2.5 sm:px-4 sm:py-3 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
           <div className="min-w-0">
-            <span className="text-[13px] font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-              Analizate:{' '}
-              <strong className="font-mono-num">
-                {activeDraws.length}
-                {activeDraws.length !== scopedDraws.length ? `/${scopedDraws.length}` : ''}
-              </strong>
+            <span className="text-[12.5px] sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200">
+              Sursă statistici Matrice:
             </span>
-            {cutoffDraw && nextTargetDraw && (
-              <p className="text-[12px] font-mono-num text-amber-700 dark:text-amber-300 truncate">
-                Simulare ≤ {cutoffDraw.date}
-              </p>
-            )}
+            <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">
+              {useExtrageriFilter
+                ? `Afișez doar selecția filtrată din Extrageri (${filteredDraws.length} din ${scopedDraws.length}).`
+                : `În Extrageri este activ un filtru (${filteredDraws.length}/${scopedDraws.length}); Matricea folosește tot istoricul.`}
+            </p>
           </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {useExtrageriFilter && (
-              <button
-                type="button"
-                onClick={() => setUseExtrageriFilter(false)}
-                className="min-h-[38px] px-2.5 rounded-xl border border-amber-500/45 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                <span>Reset</span>
-              </button>
-            )}
+          <div
+            role="group"
+            aria-label="Sursă date Matrice"
+            className="grid grid-cols-2 sm:inline-grid p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d] shrink-0"
+          >
             <button
               type="button"
-              onClick={() => setIsMobileFiltersOpen(true)}
-              className={`min-h-[38px] px-3 rounded-xl border text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                mobileBadgeCount > 0
-                  ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
+              onClick={() => setUseExtrageriFilter(false)}
+              className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                !useExtrageriFilter
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <SlidersHorizontal className="w-4 h-4 shrink-0" />
-              <span>FILTRE</span>
-              {mobileBadgeCount > 0 && (
-                <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white">
-                  {mobileBadgeCount}
-                </span>
-              )}
+              Tot istoricul ({scopedDraws.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setUseExtrageriFilter(true)}
+              className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                useExtrageriFilter
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Filtrat din Extrageri ({filteredDraws.length})
             </button>
           </div>
         </div>
+      )}
 
       {/* Time-Travel Target Comparison Banner */}
       {nextTargetDraw && (
@@ -639,12 +528,26 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         {/* Header + Key Takeaways */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
               <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                 Matrice 50 Numere (1–50)
               </h2>
-              <span className="text-[13px] font-semibold font-mono-num text-slate-500 dark:text-slate-400">
-                · {scopeLabel}
+              <span className="text-[13px] sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                Analizate:{' '}
+                <strong className="font-mono-num">
+                  {activeDraws.length}
+                  {activeDraws.length !== scopedDraws.length
+                    ? ` din ${scopedDraws.length}`
+                    : ' extrageri'}
+                </strong>
+                {cutoffDraw &&
+                  typeof totalDrawsCount === 'number' &&
+                  scopedDraws.length < totalDrawsCount && (
+                    <span className="font-mono-num text-amber-700 dark:text-amber-300">
+                      {' '}
+                      · ≤ {cutoffDraw.date}
+                    </span>
+                  )}
               </span>
             </div>
             <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1558,98 +1461,6 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           </div>
         </section>
       </div>
-      </div>
-
-      {/* Mobile Bottom Sheet for Cutoff, Scope & Matrix Stats */}
-      <MobileFilterSheet
-        isOpen={isMobileFiltersOpen}
-        onClose={() => setIsMobileFiltersOpen(false)}
-        title="Filtre & Sumar Matrice"
-        subtitle={`${activeDraws.length} extrageri analizate`}
-        activeCount={mobileBadgeCount}
-        canReset={useExtrageriFilter}
-        onReset={() => setUseExtrageriFilter(false)}
-        primaryActionLabel="Vezi Matrice"
-      >
-        {hasFilterDifference && (
-          <div className="space-y-2">
-            <p className="text-[12.5px] text-slate-600 dark:text-slate-300 leading-snug">
-              {useExtrageriFilter
-                ? `Afișez doar selecția filtrată din Extrageri (${filteredDraws.length} din ${scopedDraws.length}).`
-                : `În Extrageri este activ un filtru (${filteredDraws.length}/${scopedDraws.length}); Matricea folosește tot istoricul (${scopedDraws.length}).`}
-            </p>
-            <div
-              role="group"
-              aria-label="Sursă date Matrice"
-              className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d]"
-            >
-              <button
-                type="button"
-                onClick={() => setUseExtrageriFilter(false)}
-                className={`min-h-[38px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                  !useExtrageriFilter
-                    ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                Tot istoricul ({scopedDraws.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setUseExtrageriFilter(true)}
-                className={`min-h-[38px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                  useExtrageriFilter
-                    ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                Filtrat ({filteredDraws.length})
-              </button>
-            </div>
-          </div>
-        )}
-
-        {activeDraws.length > 0 && (
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/75 dark:border-[#22304a] text-[12.5px]">
-            <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-2.5 py-2">
-              <span className="block text-[11.5px] text-slate-500 dark:text-slate-400">
-                Lider frecvență
-              </span>
-              <strong className="font-mono-num text-amber-600 dark:text-amber-400">
-                #{stats.hottestNum} ({stats.freq[stats.hottestNum]}×)
-              </strong>
-            </div>
-            <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-2.5 py-2">
-              <span className="block text-[11.5px] text-slate-500 dark:text-slate-400">
-                Cel mai absent
-              </span>
-              <strong className="font-mono-num text-sky-600 dark:text-sky-400">
-                #{stats.mostDueNum} (
-                {stats.lastSeen[stats.mostDueNum] === Infinity
-                  ? '0×'
-                  : `−${stats.lastSeen[stats.mostDueNum]}`}
-                )
-              </strong>
-            </div>
-            <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-2.5 py-2">
-              <span className="block text-[11.5px] text-slate-500 dark:text-slate-400">
-                Culori 3/4 + 4/4
-              </span>
-              <strong className="font-mono-num text-emerald-600 dark:text-emerald-400">
-                {optimalColorsPct}%
-              </strong>
-            </div>
-            <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-2.5 py-2">
-              <span className="block text-[11.5px] text-slate-500 dark:text-slate-400">
-                Medie cifre L4
-              </span>
-              <strong className="font-mono-num text-slate-800 dark:text-slate-100">
-                {avgDistinctDigits}/10
-              </strong>
-            </div>
-          </div>
-        )}
-      </MobileFilterSheet>
     </div>
   );
 };
