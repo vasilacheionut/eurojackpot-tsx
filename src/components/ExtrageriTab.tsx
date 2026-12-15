@@ -1064,31 +1064,32 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       </aside>
 
-      {/* Right Column: Compact Mobile Strip + Draw cards */}
-      <div className="space-y-3 sm:space-y-4 min-w-0">
-        {/* Compact Single-Tap Mobile Controls (Summary + Reset | Year, Filtre & Selecție | Active Chips) */}
-        <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 py-2 shadow-xs space-y-2">
-          <div className="flex items-center justify-between gap-2 min-h-[26px]">
-            <span className="text-[12.5px] font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-              Afișate:{' '}
-              <strong className="font-mono-num">
-                {filteredDraws.length}/{allDraws.length}
-              </strong>
-            </span>
+      {/* Right Column: Mobile Summary + Sticky 3-Button Row + Chips + Draw cards */}
+      <div className="space-y-2.5 sm:space-y-3 min-w-0">
+        {/* Scrollable Mobile Summary Row (Afișate + Reset) */}
+        <div className="lg:hidden flex items-center justify-between gap-2 px-0.5 min-h-[24px]">
+          <span className="text-[12.5px] font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+            Afișate:{' '}
+            <strong className="font-mono-num">
+              {filteredDraws.length}/{allDraws.length}
+            </strong>
+          </span>
 
-            {hasAnyFilterActive && (
-              <button
-                type="button"
-                onClick={onResetFilters}
-                aria-label="Resetează toate filtrele"
-                className="h-[28px] px-2.5 rounded-lg border border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-[11.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3 shrink-0" />
-                <span>Reset</span>
-              </button>
-            )}
-          </div>
+          {hasAnyFilterActive && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              aria-label="Resetează toate filtrele"
+              className="h-[28px] px-2.5 rounded-lg border border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-[11.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3 shrink-0" />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
 
+        {/* Sticky 3-Button Row (Year, Filtre & Selecție) directly under Istoric */}
+        <div className="lg:hidden sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940]">
           <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1.5">
             <select
               aria-label="Filtrează după an"
@@ -1097,7 +1098,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               className={`h-[38px] w-full min-w-0 rounded-xl border px-2.5 text-[12.5px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors cursor-pointer ${
                 selectedYear !== 'all'
                   ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-900 dark:text-slate-100'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100'
               }`}
             >
               <option value="all">Toți anii</option>
@@ -1114,7 +1115,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               className={`h-[38px] px-3 rounded-xl border text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 activeAdvCount > 0
                   ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-800 dark:text-slate-100'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
@@ -1132,7 +1133,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               className={`h-[38px] px-3 rounded-xl border text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 hasQuickNumberSelection
                   ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-800 dark:text-slate-100'
               }`}
             >
               <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
@@ -1144,234 +1145,235 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               </span>
             </button>
           </div>
+        </div>
 
-          {(activeAdvCount > 0 || hasQuickNumberSelection) && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/75 dark:border-[#22304a]">
-              {activeEntries.map(([key]) => (
-                <button
-                  key={`mob-${key}`}
-                  type="button"
-                  onClick={() => onRemoveAdvancedRule(key)}
-                  title="Elimină acest filtru"
-                  className="min-h-[30px] px-2 rounded-lg border border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              ))}
-              {activePosItems.map((item) => (
-                <button
-                  key={`mob-pos-${item.field}`}
-                  type="button"
-                  onClick={() => onClearPositionalField(item.field)}
-                  className="min-h-[30px] px-2 rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>{`${item.prefix}: ${formatPositionalSlotsLabel(item.slots)}`}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              ))}
-              {searchedNums.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onNumberChange('')}
-                  className="min-h-[30px] px-2 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>{mainSelectionChipLabel}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {searchedEuros.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onEuroChange('')}
-                  className="min-h-[30px] px-2 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>{euroSelectionChipLabel}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {searchedLine1.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onLine1Change('')}
-                  className="min-h-[30px] px-2 rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>{line1ChipLabel}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {searchedEuroLine1.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onEuroLine1Change('')}
-                  className="min-h-[30px] px-2 rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>{euroLine1ChipLabel}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {searchedLine2.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onLine2Change('')}
-                  className="min-h-[30px] px-2 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>{line2ChipLabel}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {searchedEuroLine2.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onEuroLine2Change('')}
-                  className="min-h-[30px] px-2 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>{euroLine2ChipLabel}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {searchedLine3.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onLine3Change('')}
-                  className="min-h-[30px] px-2 rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>{line3ChipLabel}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {searchedLine4.length > 0 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => onLine4Change('')}
-                    className="min-h-[30px] px-2 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                  >
-                    <span>{line4ChipLabel}</span>
-                    <X className="w-3 h-3 opacity-75" />
-                  </button>
-                  {searchedLine4.length >= 2 && (
-                    <button
-                      type="button"
-                      onClick={() => onLine4ExactChange(!line4Exact)}
-                      aria-pressed={line4Exact}
-                      className={`min-h-[30px] px-2 rounded-lg border text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${
-                        line4Exact
-                          ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
-                          : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300'
-                      }`}
-                    >
-                      {line4Exact ? (
-                        <Pin className="w-3 h-3 shrink-0" />
-                      ) : (
-                        <PinOff className="w-3 h-3 shrink-0" />
-                      )}
-                      <span>{line4Exact ? 'Exact' : 'Fix exact'}</span>
-                    </button>
-                  )}
-                </>
-              )}
-              {headerFilters.piEvenCounts.length > 0 && (
+        {/* Scrollable Active Filter Chips (only when active) */}
+        {(activeAdvCount > 0 || hasQuickNumberSelection) && (
+          <div className="lg:hidden flex flex-wrap items-center gap-1.5 px-0.5">
+            {activeEntries.map(([key]) => (
+              <button
+                key={`mob-${key}`}
+                type="button"
+                onClick={() => onRemoveAdvancedRule(key)}
+                title="Elimină acest filtru"
+                className="min-h-[30px] px-2 rounded-lg border border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            ))}
+            {activePosItems.map((item) => (
+              <button
+                key={`mob-pos-${item.field}`}
+                type="button"
+                onClick={() => onClearPositionalField(item.field)}
+                className="min-h-[30px] px-2 rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>{`${item.prefix}: ${formatPositionalSlotsLabel(item.slots)}`}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            ))}
+            {searchedNums.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onNumberChange('')}
+                className="min-h-[30px] px-2 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>{mainSelectionChipLabel}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {searchedEuros.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onEuroChange('')}
+                className="min-h-[30px] px-2 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>{euroSelectionChipLabel}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {searchedLine1.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onLine1Change('')}
+                className="min-h-[30px] px-2 rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>{line1ChipLabel}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {searchedEuroLine1.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onEuroLine1Change('')}
+                className="min-h-[30px] px-2 rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>{euroLine1ChipLabel}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {searchedLine2.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onLine2Change('')}
+                className="min-h-[30px] px-2 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>{line2ChipLabel}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {searchedEuroLine2.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onEuroLine2Change('')}
+                className="min-h-[30px] px-2 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>{euroLine2ChipLabel}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {searchedLine3.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onLine3Change('')}
+                className="min-h-[30px] px-2 rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>{line3ChipLabel}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {searchedLine4.length > 0 && (
+              <>
                 <button
                   type="button"
-                  onClick={() =>
-                    onHeaderFiltersChange({ ...headerFilters, piEvenCounts: [] })
-                  }
-                  className="min-h-[30px] px-2 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>
-                    {headerFilters.piEvenCounts.length === 1
-                      ? `${headerFilters.piEvenCounts[0]}P · ${5 - headerFilters.piEvenCounts[0]}I`
-                      : `P/I: ${headerFilters.piEvenCounts
-                          .map((p) => `${p}P·${5 - p}I`)
-                          .join(', ')}`}
-                  </span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {headerFilters.halvesLowCounts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onHeaderFiltersChange({ ...headerFilters, halvesLowCounts: [] })
-                  }
-                  className="min-h-[30px] px-2 rounded-lg border border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>
-                    {headerFilters.halvesLowCounts.length === 1
-                      ? `1–25:${headerFilters.halvesLowCounts[0]} · 26–50:${5 - headerFilters.halvesLowCounts[0]}`
-                      : `Jum.: ${headerFilters.halvesLowCounts
-                          .map((l) => `${l}/${5 - l}`)
-                          .join(', ')}`}
-                  </span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {headerFilters.culoriCounts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onHeaderFiltersChange({ ...headerFilters, culoriCounts: [] })
-                  }
-                  className="min-h-[30px] px-2 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>
-                    Culori: {headerFilters.culoriCounts.map((c) => `${c}/4`).join(', ')}
-                  </span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {headerFilters.ppCounts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onHeaderFiltersChange({ ...headerFilters, ppCounts: [] })
-                  }
-                  className="min-h-[30px] px-2 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>PP: {headerFilters.ppCounts.join(', ')}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {headerFilters.piCounts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onHeaderFiltersChange({ ...headerFilters, piCounts: [] })
-                  }
+                  onClick={() => onLine4Change('')}
                   className="min-h-[30px] px-2 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                 >
-                  <span>PI: {headerFilters.piCounts.join(', ')}</span>
+                  <span>{line4ChipLabel}</span>
                   <X className="w-3 h-3 opacity-75" />
                 </button>
-              )}
-              {headerFilters.ipCounts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onHeaderFiltersChange({ ...headerFilters, ipCounts: [] })
-                  }
-                  className="min-h-[30px] px-2 rounded-lg border border-purple-500/30 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>IP: {headerFilters.ipCounts.join(', ')}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-              {headerFilters.iiCounts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onHeaderFiltersChange({ ...headerFilters, iiCounts: [] })
-                  }
-                  className="min-h-[30px] px-2 rounded-lg border border-red-500/30 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                >
-                  <span>II: {headerFilters.iiCounts.join(', ')}</span>
-                  <X className="w-3 h-3 opacity-75" />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+                {searchedLine4.length >= 2 && (
+                  <button
+                    type="button"
+                    onClick={() => onLine4ExactChange(!line4Exact)}
+                    aria-pressed={line4Exact}
+                    className={`min-h-[30px] px-2 rounded-lg border text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                      line4Exact
+                        ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                        : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    {line4Exact ? (
+                      <Pin className="w-3 h-3 shrink-0" />
+                    ) : (
+                      <PinOff className="w-3 h-3 shrink-0" />
+                    )}
+                    <span>{line4Exact ? 'Exact' : 'Fix exact'}</span>
+                  </button>
+                )}
+              </>
+            )}
+            {headerFilters.piEvenCounts.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onHeaderFiltersChange({ ...headerFilters, piEvenCounts: [] })
+                }
+                className="min-h-[30px] px-2 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>
+                  {headerFilters.piEvenCounts.length === 1
+                    ? `${headerFilters.piEvenCounts[0]}P · ${5 - headerFilters.piEvenCounts[0]}I`
+                    : `P/I: ${headerFilters.piEvenCounts
+                        .map((p) => `${p}P·${5 - p}I`)
+                        .join(', ')}`}
+                </span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {headerFilters.halvesLowCounts.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onHeaderFiltersChange({ ...headerFilters, halvesLowCounts: [] })
+                }
+                className="min-h-[30px] px-2 rounded-lg border border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>
+                  {headerFilters.halvesLowCounts.length === 1
+                    ? `1–25:${headerFilters.halvesLowCounts[0]} · 26–50:${5 - headerFilters.halvesLowCounts[0]}`
+                    : `Jum.: ${headerFilters.halvesLowCounts
+                        .map((l) => `${l}/${5 - l}`)
+                        .join(', ')}`}
+                </span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {headerFilters.culoriCounts.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onHeaderFiltersChange({ ...headerFilters, culoriCounts: [] })
+                }
+                className="min-h-[30px] px-2 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>
+                  Culori: {headerFilters.culoriCounts.map((c) => `${c}/4`).join(', ')}
+                </span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {headerFilters.ppCounts.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onHeaderFiltersChange({ ...headerFilters, ppCounts: [] })
+                }
+                className="min-h-[30px] px-2 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>PP: {headerFilters.ppCounts.join(', ')}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {headerFilters.piCounts.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onHeaderFiltersChange({ ...headerFilters, piCounts: [] })
+                }
+                className="min-h-[30px] px-2 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>PI: {headerFilters.piCounts.join(', ')}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {headerFilters.ipCounts.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onHeaderFiltersChange({ ...headerFilters, ipCounts: [] })
+                }
+                className="min-h-[30px] px-2 rounded-lg border border-purple-500/30 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>IP: {headerFilters.ipCounts.join(', ')}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+            {headerFilters.iiCounts.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onHeaderFiltersChange({ ...headerFilters, iiCounts: [] })
+                }
+                className="min-h-[30px] px-2 rounded-lg border border-red-500/30 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>II: {headerFilters.iiCounts.join(', ')}</span>
+                <X className="w-3 h-3 opacity-75" />
+              </button>
+            )}
+          </div>
+        )}
 
       {/* Loading skeleton */}
       {isLoading ? (
