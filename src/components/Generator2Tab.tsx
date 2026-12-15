@@ -163,6 +163,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [showLiveDetails, setShowLiveDetails] = useState(false);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
   const variantsTopRef = useRef<HTMLDivElement | null>(null);
@@ -1274,39 +1275,32 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             aria-label="Verificare extragere în direct"
             className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs"
           >
-            <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                  <h3 className="text-[13.5px] sm:text-sm font-bold text-slate-900 dark:text-white">
-                    Verificare extragere în direct
-                  </h3>
-                  {hasLiveSelection && (
-                    <span className="font-mono-num tabular-nums text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                      {liveMain.length}/5 nr. · {liveEuro.length}/2 Euro
-                      {liveEvalResult && generatedCombos.length > 0 && (
-                        <>
-                          {' · '}Cel mai bun: {liveEvalResult.bestPattern}
-                          {liveEvalResult.isCompleteDraw && liveEvalResult.bestTier !== null
-                            ? ` (Cat. ${liveEvalResult.bestTier})`
-                            : ''}
-                        </>
-                      )}
-                    </span>
+            <div className="px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 flex items-center gap-2">
+                <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                  Verificare extragere în direct
+                </h3>
+                <button
+                  type="button"
+                  aria-expanded={showLiveDetails}
+                  onClick={() => setShowLiveDetails((v) => !v)}
+                  className="min-h-[26px] px-2 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>{showLiveDetails ? 'Ascunde detalii' : 'Detalii'}</span>
+                  {showLiveDetails ? (
+                    <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                   )}
-                </div>
-                {!isLiveCheckOpen && !hasLiveSelection && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Alege numerele reale pe măsură ce ies în direct și verifică instant variantele generate, fără modificări în JSON.
-                  </p>
-                )}
+                </button>
               </div>
 
-              <div className="flex items-center gap-2 ml-auto shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 ml-auto">
                 {hasLiveSelection && (
                   <button
                     type="button"
                     onClick={handleClearLive}
-                    className="min-h-[36px] px-3 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="min-h-[34px] px-2.5 sm:px-3 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                     <span>Șterge</span>
@@ -1316,7 +1310,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   type="button"
                   aria-expanded={isLiveCheckOpen}
                   onClick={() => onChangeLiveCheckOpen(!isLiveCheckOpen)}
-                  className={`min-h-[36px] px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[34px] px-2.5 sm:px-3 rounded-xl border text-[12.5px] sm:text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isLiveCheckOpen || hasLiveSelection
                       ? 'border-sky-500/50 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/45 dark:text-sky-300 dark:hover:bg-sky-950/65'
                       : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
@@ -1336,6 +1330,28 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 </button>
               </div>
             </div>
+
+            {showLiveDetails && (
+              <div className="px-3.5 sm:px-4 pb-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a] text-xs">
+                {hasLiveSelection ? (
+                  <span className="font-mono-num tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
+                    {liveMain.length}/5 nr. · {liveEuro.length}/2 Euro
+                    {liveEvalResult && generatedCombos.length > 0 && (
+                      <>
+                        {' · '}Cel mai bun: {liveEvalResult.bestPattern}
+                        {liveEvalResult.isCompleteDraw && liveEvalResult.bestTier !== null
+                          ? ` (Cat. ${liveEvalResult.bestTier})`
+                          : ''}
+                      </>
+                    )}
+                  </span>
+                ) : (
+                  <p className="text-slate-500 dark:text-slate-400">
+                    Alege numerele reale pe măsură ce ies în direct și verifică instant variantele generate, fără modificări în JSON.
+                  </p>
+                )}
+              </div>
+            )}
 
             {isLiveCheckOpen && (
               <div className="px-4 pb-4 pt-3 border-t border-slate-100 dark:border-[#22304a] space-y-4">
@@ -1540,60 +1556,64 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </div>
             )}
 
-            {/* Live Batch Score Summary + View Filter Controls */}
+            {/* Live Batch Score Summary (optional Detalii) + View Filter Controls */}
             {hasLiveSelection && generatedCombos.length > 0 && liveEvalResult && (
-              <div className="px-4 py-3 border-t border-slate-100 dark:border-[#22304a] flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-                <div className="space-y-0.5 text-[13px]">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-slate-700 dark:text-slate-200">
-                    <span>
-                      Cel mai bun:{' '}
-                      <strong
-                        className={`font-mono-num tabular-nums ${
-                          liveEvalResult.bestTier !== null
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-sky-600 dark:text-sky-400'
-                        }`}
-                      >
-                        {liveEvalResult.bestPattern}
-                        {liveEvalResult.isCompleteDraw && liveEvalResult.bestTier !== null
-                          ? ` · Cat. ${liveEvalResult.bestTier}`
-                          : ''}
-                      </strong>{' '}
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        ({liveEvalResult.bestCount}{' '}
-                        {liveEvalResult.bestCount === 1 ? 'variantă' : 'variante'})
+              <div className="px-3.5 sm:px-4 py-2.5 border-t border-slate-100 dark:border-[#22304a] flex flex-col md:flex-row md:items-center justify-between gap-2">
+                {showLiveDetails && (
+                  <div className="space-y-0.5 text-[13px]">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-slate-700 dark:text-slate-200">
+                      <span>
+                        Cel mai bun:{' '}
+                        <strong
+                          className={`font-mono-num tabular-nums ${
+                            liveEvalResult.bestTier !== null
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-sky-600 dark:text-sky-400'
+                          }`}
+                        >
+                          {liveEvalResult.bestPattern}
+                          {liveEvalResult.isCompleteDraw && liveEvalResult.bestTier !== null
+                            ? ` · Cat. ${liveEvalResult.bestTier}`
+                            : ''}
+                        </strong>{' '}
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                          ({liveEvalResult.bestCount}{' '}
+                          {liveEvalResult.bestCount === 1 ? 'variantă' : 'variante'})
+                        </span>
                       </span>
-                    </span>
-                    {liveEvalResult.isCompleteDraw && (
-                      <span className="text-slate-600 dark:text-slate-300">
-                        · Premii:{' '}
-                        <strong className="font-mono-num tabular-nums text-slate-900 dark:text-white">
-                          {liveEvalResult.winningCount}
-                        </strong>
-                        /{generatedCombos.length}
-                      </span>
+                      {liveEvalResult.isCompleteDraw && (
+                        <span className="text-slate-600 dark:text-slate-300">
+                          · Premii:{' '}
+                          <strong className="font-mono-num tabular-nums text-slate-900 dark:text-white">
+                            {liveEvalResult.winningCount}
+                          </strong>
+                          /{generatedCombos.length}
+                        </span>
+                      )}
+                    </div>
+
+                    {liveEvalResult.isCompleteDraw && liveEvalResult.tierBreakdown.length > 0 && (
+                      <p className="text-xs font-mono-num tabular-nums text-slate-500 dark:text-slate-400">
+                        Categorii:{' '}
+                        {liveEvalResult.tierBreakdown
+                          .map((tb) => `${tb.pattern} (${tb.count})`)
+                          .join(' · ')}
+                      </p>
                     )}
                   </div>
-
-                  {liveEvalResult.isCompleteDraw && liveEvalResult.tierBreakdown.length > 0 && (
-                    <p className="text-xs font-mono-num tabular-nums text-slate-500 dark:text-slate-400">
-                      Categorii:{' '}
-                      {liveEvalResult.tierBreakdown
-                        .map((tb) => `${tb.pattern} (${tb.count})`)
-                        .join(' · ')}
-                    </p>
-                  )}
-                </div>
+                )}
 
                 <div
                   role="group"
                   aria-label="Sortare și filtrare după verificare live"
-                  className="inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338] self-start md:self-auto shrink-0"
+                  className={`inline-flex items-center p-1 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338] shrink-0 ${
+                    showLiveDetails ? 'self-start md:self-auto' : 'self-start sm:self-end md:ml-auto'
+                  }`}
                 >
                   <button
                     type="button"
                     onClick={() => onChangeLiveViewFilter('default')}
-                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`min-h-[30px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       liveViewFilter === 'default'
                         ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -1604,7 +1624,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeLiveViewFilter('best')}
-                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`min-h-[30px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       liveViewFilter === 'best'
                         ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -1615,7 +1635,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeLiveViewFilter('winners')}
-                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`min-h-[30px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       liveViewFilter === 'winners'
                         ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'

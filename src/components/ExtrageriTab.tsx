@@ -1419,16 +1419,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 type="button"
                 onClick={() => setIsMobileRulesCollapsed((v) => !v)}
                 aria-expanded={!isMobileRulesCollapsed}
-                className="min-w-0 flex-1 text-left flex items-center gap-2 cursor-pointer"
+                className="min-w-0 flex-1 text-left flex items-center cursor-pointer"
               >
                 <span className="text-[12.5px] font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap shrink-0">
                   Filtre active ({mobileActiveRowCount})
                 </span>
-                {isMobileRulesCollapsed && collapsedActiveParts.length > 0 && (
-                  <span className="text-[11.5px] font-mono-num text-sky-700 dark:text-sky-400 truncate">
-                    · {collapsedActiveParts.join(' · ')}
-                  </span>
-                )}
               </button>
 
               <button
