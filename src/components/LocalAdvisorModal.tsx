@@ -48,6 +48,7 @@ const TAB_LABELS: Record<TabId, string> = {
   extrageri: 'Extrageri',
   generator: 'Generator',
   matrice: 'Matrice',
+  backtest: 'Backtest',
   despre: 'Despre',
   json: 'JSON',
 };

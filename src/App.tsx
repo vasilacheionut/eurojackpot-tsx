@@ -5,6 +5,7 @@ import {
   Grid3X3,
   BookOpen,
   Database,
+  FlaskConical,
   Sun,
   Moon,
   ZoomIn,
@@ -13,9 +14,11 @@ import {
   Pin,
   PinOff,
   Bot,
+  Clock,
 } from 'lucide-react';
 import type {
   AdvancedFilterRules,
+  BacktestResult,
   Draw,
   Generator2Config,
   HeaderQuickFilters,
@@ -52,6 +55,7 @@ import {
   matchesSimulationStopTargets,
   normalizeGenerator2Config,
   prepareSimulationHuntContext,
+  runHistoricalBacktestV2,
   type SimulationTargetPattern,
 } from './utils/generator2Solver';
 import {
@@ -69,6 +73,9 @@ const Generator2Tab = React.lazy(() =>
 );
 const MatriceTab = React.lazy(() =>
   import('./components/MatriceTab').then((m) => ({ default: m.MatriceTab }))
+);
+const BacktestTab = React.lazy(() =>
+  import('./components/BacktestTab').then((m) => ({ default: m.BacktestTab }))
 );
 const DespreTab = React.lazy(() =>
   import('./components/DespreTab').then((m) => ({ default: m.DespreTab }))
@@ -111,7 +118,20 @@ function parseDrawTimestamp(dateStr: string): number {
   return Date.UTC(yyyy, mm - 1, dd);
 }
 
-const NAV_ITEMS: Array<{
+const DESKTOP_NAV_ITEMS: Array<{
+  id: TabId;
+  label: string;
+  Icon: React.FC<{ className?: string }>;
+}> = [
+  { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
+  { id: 'generator', label: 'Generator', Icon: Sparkles },
+  { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
+  { id: 'backtest', label: 'Backtest', Icon: FlaskConical },
+  { id: 'despre', label: 'Despre', Icon: BookOpen },
+  { id: 'json', label: 'JSON', Icon: Database },
+];
+
+const BOTTOM_NAV_ITEMS: Array<{
   id: TabId;
   label: string;
   Icon: React.FC<{ className?: string }>;
@@ -229,6 +249,11 @@ export default function App() {
   const [gen2StatusMessage, setGen2StatusMessage] = useState('');
   const [gen2Impossible, setGen2Impossible] = useState(false);
   const [gen2UnfilledCount, setGen2UnfilledCount] = useState(0);
+
+  const [btWindow, setBtWindow] = useState<number>(100);
+  const [btTicketsPerDraw, setBtTicketsPerDraw] = useState<number>(5);
+  const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
+  const [isBacktesting, setIsBacktesting] = useState(false);
 
   const [isLiveCheckOpen, setIsLiveCheckOpen] = useState(false);
   const [liveMain, setLiveMain] = useState<number[]>(() => {
@@ -712,6 +737,25 @@ export default function App() {
     },
     [generator2Config.generateMode]
   );
+
+  useEffect(() => {
+    setBacktestResult(null);
+  }, [generator2Config, scopedDraws]);
+
+  const handleRunBacktest = useCallback(() => {
+    setIsBacktesting(true);
+    window.setTimeout(() => {
+      try {
+        const res = runHistoricalBacktestV2(generator2Config, scopedDraws, {
+          windowSize: btWindow,
+          ticketsPerDraw: btTicketsPerDraw,
+        });
+        setBacktestResult(res);
+      } finally {
+        setIsBacktesting(false);
+      }
+    }, 15);
+  }, [generator2Config, scopedDraws, btWindow, btTicketsPerDraw]);
 
   const handleApplyAdvisorConfig = useCallback(
     (nextCfg: Generator2Config) => {
@@ -1385,24 +1429,24 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#eef2f7] text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
-      {/* Top Bar (3-zone contract: Wordmark — Single-line Nav — Primary utility action) */}
-      <header className="sticky top-0 z-30 h-[48px] md:h-16 bg-white/95 dark:bg-[#0b1220]/90 border-b border-slate-200/80 dark:border-transparent backdrop-blur-md">
-        <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-3 md:gap-8">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-30 h-[48px] md:h-16 bg-white/95 dark:bg-[#0b1220]/90 border-b border-slate-200/80 dark:border-slate-800/70 backdrop-blur-md">
+        <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto h-full px-2 sm:px-6 flex items-center justify-between gap-1.5 sm:gap-3 md:gap-4 lg:gap-8">
           <button
             type="button"
             onClick={handleGoHome}
             aria-label="Acasă — Reîncarcă pagina"
             title="Acasă — Reîncarcă pagina"
-            className="h-[34px] w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            className="h-[34px] w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
             <Home className="w-4 h-4" />
           </button>
 
           <nav
             aria-label="Navigație principală"
-            className="hidden md:flex items-center gap-6 h-full"
+            className="hidden md:flex items-center gap-3.5 lg:gap-6 h-full"
           >
-            {NAV_ITEMS.map(({ id, label }) => {
+            {DESKTOP_NAV_ITEMS.map(({ id, label }) => {
               const isActive = activeTab === id;
               return (
                 <button
@@ -1421,7 +1465,7 @@ export default function App() {
             })}
           </nav>
 
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
             <PWAInstallButton />
             <OfflineIndicator />
             <button
@@ -1429,13 +1473,51 @@ export default function App() {
               onClick={() => setIsAdvisorOpen(true)}
               aria-label="Deschide Asistentul & Optimizatorul Local"
               title="Asistent & Optimizator Local (100% offline)"
-              className="h-[34px] w-[34px] sm:w-auto sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-[34px] w-[32px] sm:w-auto sm:px-2 md:w-[38px] md:px-0 lg:w-auto lg:px-2.5 md:h-auto md:min-h-[38px] md:py-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Bot className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline text-slate-800 dark:text-slate-100">
+              <span className="hidden sm:inline md:hidden lg:inline text-slate-800 dark:text-slate-100">
                 Asistent
               </span>
             </button>
+            {(() => {
+              const isSimulating =
+                cutoffSlice.cutoffIndex > 0 && cutoffSlice.nextTargetDraw !== null;
+              const canSimulate = allDraws.length >= 2;
+              return (
+                <button
+                  type="button"
+                  disabled={!canSimulate}
+                  onClick={() =>
+                    handleSelectCutoffDate(isSimulating ? 'latest' : allDraws[1].date)
+                  }
+                  aria-pressed={isSimulating}
+                  aria-label={
+                    isSimulating
+                      ? 'Dezactivează Simulare istorică și revino la Prezent'
+                      : 'Activează Simulare istorică pe ultima extragere anterioară'
+                  }
+                  title={
+                    isSimulating
+                      ? 'Simulare: ON (istoric restrâns pentru testare)'
+                      : 'Simulare: OFF (Prezent · bază completă)'
+                  }
+                  className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                    isSimulating
+                      ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                      : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  <span>
+                    Simulare{' '}
+                    <span className="inline-block w-[3ch] text-center">
+                      {isSimulating ? 'ON' : 'OFF'}
+                    </span>
+                  </span>
+                </button>
+              );
+            })()}
             <button
               type="button"
               onClick={handleToggleFixMode}
@@ -1450,16 +1532,16 @@ export default function App() {
                   ? 'Mod Fix: ON (coloane exacte Nr/L1/L2/L3 + L4 exact)'
                   : 'Mod Fix: OFF (Aleator, indiferent de ordine)'
               }
-              className={`h-[34px] px-2 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 fixMode
                   ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
               }`}
             >
               {fixMode ? (
-                <Pin className="w-4 h-4 shrink-0" />
+                <Pin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               ) : (
-                <PinOff className="w-4 h-4 shrink-0" />
+                <PinOff className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               )}
               <span>
                 Fix{' '}
@@ -1473,16 +1555,16 @@ export default function App() {
               onClick={() => setZoomOn((z) => !z)}
               aria-label={zoomOn ? 'Dezactivează zoom și revino la minim' : 'Activează zoom pe mobil'}
               title={zoomOn ? 'Zoom: ON (gesturi active)' : 'Zoom: OFF (minim 1×)'}
-              className={`h-[34px] px-2 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 zoomOn
                   ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
               }`}
             >
               {zoomOn ? (
-                <ZoomIn className="w-4 h-4 shrink-0" />
+                <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               ) : (
-                <ZoomOut className="w-4 h-4 shrink-0" />
+                <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               )}
               <span className="inline-block w-[3ch] text-center">
                 {zoomOn ? 'ON' : 'OFF'}
@@ -1493,7 +1575,7 @@ export default function App() {
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               aria-label={theme === 'dark' ? 'Comută la tema luminoasă' : 'Comută la tema întunecată'}
               title={theme === 'dark' ? 'Tema luminoasă' : 'Tema întunecată'}
-              className="h-[34px] w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-800 dark:text-slate-100 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              className="h-[34px] w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-800 dark:text-slate-100 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4 text-amber-400" />
@@ -1505,26 +1587,21 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 w-full max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 md:pb-10">
-        {(() => {
-          const cutoffBar = (
-            <CutoffSelectorBar
-              allDraws={allDraws}
-              cutoffIndex={cutoffSlice.cutoffIndex}
-              cutoffDraw={cutoffSlice.cutoffDraw}
-              nextTargetDraw={cutoffSlice.nextTargetDraw}
-              scopedCount={scopedDraws.length}
-              onSelectCutoffDate={handleSelectCutoffDate}
-            />
-          );
+      {/* Permanently Fixed History Selector Bar below Top Menu */}
+      <CutoffSelectorBar
+        allDraws={allDraws}
+        cutoffIndex={cutoffSlice.cutoffIndex}
+        cutoffDraw={cutoffSlice.cutoffDraw}
+        nextTargetDraw={cutoffSlice.nextTargetDraw}
+        scopedCount={scopedDraws.length}
+        onSelectCutoffDate={handleSelectCutoffDate}
+      />
 
-          return (
-            <>
-              {activeTab === 'extrageri' && (
-                <ExtrageriTab
-                  cutoffBar={cutoffBar}
-                  allDraws={scopedDraws}
+      {/* Main Content */}
+      <main className="flex-1 w-full max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 pt-3 sm:py-5 pb-24 md:pb-10">
+        {activeTab === 'extrageri' && (
+          <ExtrageriTab
+            allDraws={scopedDraws}
                   filteredDraws={filteredDraws}
             availableYears={availableYears}
             selectedYear={selectedYear}
@@ -1573,7 +1650,6 @@ export default function App() {
         {activeTab === 'generator' && (
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
             <Generator2Tab
-              cutoffBar={cutoffBar}
               allDraws={scopedDraws}
               cutoffDraw={cutoffSlice.cutoffDraw}
               nextTargetDraw={cutoffSlice.nextTargetDraw}
@@ -1628,6 +1704,7 @@ export default function App() {
               onChangeLiveEuro={setLiveEuro}
               onChangeLivePasteText={setLivePasteText}
               onChangeLiveViewFilter={setLiveViewFilter}
+              onOpenBacktest={() => handleTabChange('backtest')}
             />
           </Suspense>
         )}
@@ -1635,7 +1712,6 @@ export default function App() {
         {activeTab === 'matrice' && (
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
             <MatriceTab
-              cutoffBar={cutoffBar}
               scopedDraws={scopedDraws}
               filteredDraws={filteredDraws}
               selectedYear={selectedYear}
@@ -1651,6 +1727,29 @@ export default function App() {
               onSendEurosToGenerator={handleSendEurosToGenerator}
               onFilterByDigit={handleFilterByDigit}
               onSendDigitsToGenerator={handleSendDigitsToGenerator}
+            />
+          </Suspense>
+        )}
+
+        {activeTab === 'backtest' && (
+          <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
+            <BacktestTab
+              allDraws={scopedDraws}
+              cutoffDraw={cutoffSlice.cutoffDraw}
+              config={generator2Config}
+              isImpossible={gen2Impossible}
+              btWindow={btWindow}
+              btTicketsPerDraw={btTicketsPerDraw}
+              isBacktesting={isBacktesting}
+              backtestResult={backtestResult}
+              onWindowChange={setBtWindow}
+              onTicketsPerDrawChange={setBtTicketsPerDraw}
+              onRunBacktest={handleRunBacktest}
+              onChangeConfig={handleChangeGenerator2Config}
+              onOpenNumbersModal={handleOpenGen2NumbersModal}
+              onOpenAdvancedModal={handleOpenGen2AdvancedModal}
+              onOpenGuide={() => handleTabChange('despre')}
+              onOpenGenerator={() => handleTabChange('generator')}
             />
           </Suspense>
         )}
@@ -1673,9 +1772,6 @@ export default function App() {
             />
           </Suspense>
         )}
-            </>
-          );
-        })()}
       </main>
 
       {/* Mobile Bottom Tab Bar (Thumb Zone) */}
@@ -1683,7 +1779,7 @@ export default function App() {
         aria-label="Meniu mobil"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none grid grid-cols-5 items-center"
       >
-        {NAV_ITEMS.map(({ id, label, Icon }) => {
+        {BOTTOM_NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
           return (
             <button

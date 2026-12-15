@@ -13,6 +13,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FlaskConical,
   Lock,
   Pin,
   PinOff,
@@ -26,7 +27,7 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import type { BacktestResult, Draw, Generator2Config } from '../types/eurojackpot';
+import type { Draw, Generator2Config } from '../types/eurojackpot';
 import {
   analyzeNumber,
   type ComboExportFormat,
@@ -55,15 +56,13 @@ import {
   getGenerator2ActiveChips,
   hasGenerator2ExtrageriSyncableRules,
   isGenerator2Modified,
-  runHistoricalBacktestV2,
   type SimulationTargetPattern,
   summarizeGenerator2Config,
 } from '../utils/generator2Solver';
 import { DrawCard } from './DrawCard';
-import { BacktestPanel } from './BacktestPanel';
+import { MobileFilterSheet } from './MobileFilterSheet';
 
 interface Generator2TabProps {
-  cutoffBar?: React.ReactNode;
   allDraws: Draw[];
   cutoffDraw?: Draw | null;
   nextTargetDraw?: Draw | null;
@@ -113,12 +112,12 @@ interface Generator2TabProps {
   onChangeLiveEuro: (next: number[]) => void;
   onChangeLivePasteText: (next: string) => void;
   onChangeLiveViewFilter: (next: 'default' | 'best' | 'winners') => void;
+  onOpenBacktest?: () => void;
 }
 
 const PAGE_SIZE = 20;
 
 export const Generator2Tab: React.FC<Generator2TabProps> = ({
-  cutoffBar,
   allDraws,
   cutoffDraw = null,
   nextTargetDraw = null,
@@ -159,17 +158,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   onChangeLiveEuro,
   onChangeLivePasteText,
   onChangeLiveViewFilter,
+  onOpenBacktest,
 }) => {
   const [copied, setCopied] = useState(false);
   const [exportFormat, setExportFormat] = useState<ComboExportFormat>('detailed');
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
-  const [btWindow, setBtWindow] = useState<number>(100);
-  const [btTicketsPerDraw, setBtTicketsPerDraw] = useState<number>(5);
-  const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
-  const [isBacktesting, setIsBacktesting] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   // Reset to page 1 when generated batch or live view filter changes
@@ -223,11 +220,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     onChangeLiveViewFilter('default');
   };
 
-  // Invalidate previous backtest whenever rules or draws change
-  useEffect(() => {
-    setBacktestResult(null);
-  }, [config, allDraws]);
-
   const targetCompatibility = useMemo(() => {
     if (!nextTargetDraw) return null;
     return checkSimulationTargetCompatibility(
@@ -237,19 +229,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       stopTargets
     );
   }, [config, allDraws, nextTargetDraw, stopTargets]);
-
-  const handleRunBacktest = () => {
-    if (allDraws.length === 0) return;
-    setIsBacktesting(true);
-    setTimeout(() => {
-      const result = runHistoricalBacktestV2(config, allDraws, {
-        windowSize: btWindow,
-        ticketsPerDraw: btTicketsPerDraw,
-      });
-      setBacktestResult(result);
-      setIsBacktesting(false);
-    }, 10);
-  };
 
   const historicalMatches = useMemo(
     () => countGenerator2HistoricalMatches(config, allDraws),
@@ -485,11 +464,369 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     }
   };
 
+  const totalActiveFilterCount = advancedActiveCount + selectorActiveCount;
+
+  const handleResetAllRules = () => {
+    onChangeConfig({
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: config.count,
+      generateMode: config.generateMode ?? 'batch',
+      maxAllVariants: config.maxAllVariants ?? 1000,
+    });
+  };
+
+  const generatorFilterBody = (
+    <>
+      <div className="space-y-3">
+        {/* Row 1: Variant count */}
+        <div className="flex items-center justify-between gap-2.5">
+          <label
+            htmlFor="gen2-count-select"
+            className="text-[13px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap"
+          >
+            Număr de variante
+          </label>
+          <select
+            id="gen2-count-select"
+            aria-label="Număr de variante Generator"
+            value={
+              config.generateMode === 'all'
+                ? `all-${config.maxAllVariants ?? 1000}`
+                : String(config.count)
+            }
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val.startsWith('all-')) {
+                const cap = Number(val.slice(4)) || 1000;
+                onChangeConfig({
+                  ...config,
+                  generateMode: 'all',
+                  maxAllVariants: cap,
+                });
+              } else {
+                onChangeConfig({
+                  ...config,
+                  generateMode: 'batch',
+                  count: Number(val),
+                });
+              }
+            }}
+            className="min-w-[140px] flex-1 max-w-[225px] min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          >
+            <option value="1">1 variantă</option>
+            <option value="3">3 variante</option>
+            <option value="5">5 variante</option>
+            <option value="10">10 variante</option>
+            <option value="15">15 variante</option>
+            <option value="20">20 variante</option>
+            <option value="all-1000">Toate posibile (max 1.000)</option>
+            <option value="all-2000">Toate posibile (max 2.000)</option>
+          </select>
+        </div>
+
+        {/* Row 1b: Bi-directional Extrageri Sync */}
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={handleImportClick}
+            title={
+              hasActiveExtrageriFilters
+                ? 'Importă în Generator toate filtrele și selecțiile active din tab-ul Extrageri'
+                : 'Nu există filtre active în tab-ul Extrageri'
+            }
+            className={`min-h-[42px] px-2.5 py-2 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+              importFeedback === 'imported'
+                ? 'border-emerald-500/50 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                : importFeedback === 'empty'
+                  ? 'border-amber-500/50 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300'
+                  : hasActiveExtrageriFilters
+                    ? 'border-sky-500/50 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-500/50 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/60'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {importFeedback === 'imported' ? (
+              <>
+                <Check className="w-4 h-4 shrink-0" />
+                <span>Preluat</span>
+              </>
+            ) : importFeedback === 'empty' ? (
+              <>
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>Fără filtre</span>
+              </>
+            ) : (
+              <>
+                <ArrowDownToLine className="w-4 h-4 shrink-0" />
+                <span className="truncate">Preia din Extrageri</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            disabled={!hasSyncableToExtrageri}
+            onClick={onSendToExtrageri}
+            title={
+              hasSyncableToExtrageri
+                ? 'Trimite regulile active din Generator în tab-ul Extrageri pentru a vedea extragerile istorice potrivite'
+                : 'Adaugă cel puțin un filtru pentru a-l testa în Extrageri'
+            }
+            className="min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap cursor-pointer"
+          >
+            <ArrowUpRight className="w-4 h-4 shrink-0 text-sky-600 dark:text-sky-400" />
+            <span className="truncate">Trimite în Extrageri</span>
+          </button>
+        </div>
+
+        {importFeedback === 'empty' && (
+          <p
+            role="status"
+            className="text-[12.5px] font-medium text-amber-700 dark:text-amber-300"
+          >
+            Nu există filtre active în tab-ul Extrageri. Alege cel puțin un filtru acolo ca să îl poți prelua aici.
+          </p>
+        )}
+
+        {/* Row 2: Two Exact Extrageri Modals */}
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onOpenAdvancedModal}
+            className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+              advancedActiveCount > 0
+                ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4 shrink-0" />
+            <span>
+              {advancedActiveCount > 0 ? `Filtre (${advancedActiveCount})` : 'Filtre'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenNumbersModal}
+            className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+              selectorActiveCount > 0
+                ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
+            }`}
+          >
+            <Wand2 className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              {selectorActiveCount > 0
+                ? `Liste & Selecție (${selectorActiveCount})`
+                : 'Liste & Selecție'}
+            </span>
+          </button>
+        </div>
+
+        {/* Row 3: Quick Presets */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="block text-[11.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Preseturi rapide
+            </span>
+            {onOpenAdvisor && (
+              <button
+                type="button"
+                onClick={onOpenAdvisor}
+                className="min-h-[28px] px-2 py-0.5 rounded-lg border border-blue-500/35 bg-blue-50 dark:bg-sky-950/40 text-blue-700 dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-sky-900/50 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Bot className="w-3.5 h-3.5 shrink-0" />
+                <span>Optimizator local</span>
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {GENERATOR2_QUICK_PRESETS.map((preset) => {
+              const presetConfig: Generator2Config = {
+                ...applyGenerator2QuickPreset(preset, config.count),
+                generateMode: config.generateMode ?? 'batch',
+                maxAllVariants: config.maxAllVariants ?? 1000,
+              };
+              const isActive =
+                summarizeGenerator2Config(presetConfig) === currentSummarySignature;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  title={preset.description}
+                  onClick={() =>
+                    onChangeConfig(
+                      isActive
+                        ? {
+                            ...DEFAULT_GENERATOR2_CONFIG,
+                            count: config.count,
+                            generateMode: config.generateMode ?? 'batch',
+                            maxAllVariants: config.maxAllVariants ?? 1000,
+                          }
+                        : presetConfig
+                    )
+                  }
+                  className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                      : 'border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#21304b]'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Row 4: Quick Solver Options */}
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 pt-0.5">
+          <label className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={config.excludeLatest}
+              onChange={(e) =>
+                onChangeConfig({ ...config, excludeLatest: e.target.checked })
+              }
+              className="w-4 h-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
+            />
+            <span className="truncate">Fără ultima extragere</span>
+          </label>
+
+          <label className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={config.diverseSpread}
+              onChange={(e) =>
+                onChangeConfig({ ...config, diverseSpread: e.target.checked })
+              }
+              className="w-4 h-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
+            />
+            <span className="truncate">Diversitate maximă</span>
+          </label>
+        </div>
+
+        {/* Row 5: Active Rules Chips */}
+        <div className="pt-2 border-t border-slate-100 dark:border-[#22304a]">
+          {activeChips.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeChips.map((chip) => (
+                <React.Fragment key={chip.id}>
+                  <button
+                    type="button"
+                    onClick={() => onChangeConfig(chip.clear(config))}
+                    title="Elimină această regulă singulară"
+                    className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>{chip.label}</span>
+                    <X className="w-3.5 h-3.5 opacity-75" />
+                  </button>
+                  {chip.id === 'searchLine4' && canInlineToggleLine4Exact && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChangeConfig({
+                          ...config,
+                          line4Exact: !config.line4Exact,
+                        })
+                      }
+                      aria-pressed={config.line4Exact}
+                      title={
+                        config.line4Exact
+                          ? 'Fix exact activ (doar aceste cifre, fără altele în plus). Apasă pentru mod subset.'
+                          : 'Comută între modul subset și Fix exact (doar aceste cifre pe Linia 4)'
+                      }
+                      className={`min-h-[32px] px-2.5 rounded-lg border text-[12.5px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        config.line4Exact
+                          ? 'border-amber-500/50 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/70'
+                          : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#233350]'
+                      }`}
+                    >
+                      {config.line4Exact ? (
+                        <Pin className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <PinOff className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>{config.line4Exact ? 'L4 Exact ON' : 'L4 Exact'}</span>
+                    </button>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[13px] text-slate-500 dark:text-slate-400">
+              Toate regulile sunt libere (<strong className="text-slate-700 dark:text-slate-200">Oricare</strong>). Alege un preset rapid, o singură regulă sau combină oricâte din <em>Filtre</em> sau <em>Liste & Selecție</em>.
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Simulation Auto-Stop Controls (only when Simulare istorică is active) */}
+      {nextTargetDraw && onToggleAutoStopOnTarget && onToggleStopTarget && (
+        <div className="rounded-xl border border-amber-500/35 bg-amber-50/75 dark:bg-amber-950/20 p-2.5 space-y-2">
+          <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
+            <span className="flex items-center gap-1.5 text-[12.5px] font-bold text-amber-900 dark:text-amber-200">
+              <Target className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>Oprește automat la țintă ({nextTargetDraw.date})</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={autoStopOnTarget}
+              onChange={(e) => onToggleAutoStopOnTarget(e.target.checked)}
+              className="w-4 h-4 shrink-0 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+            />
+          </label>
+
+          {autoStopOnTarget && (
+            <div className="space-y-1.5 pt-1 border-t border-amber-500/20">
+              <div className="grid grid-cols-3 gap-1.5">
+                {ALL_SIMULATION_STOP_TARGETS.map((pattern) => {
+                  const checked = stopTargets.includes(pattern);
+                  const blocked = targetCompatibility?.blockedTargets.includes(pattern);
+                  return (
+                    <button
+                      key={pattern}
+                      type="button"
+                      aria-pressed={checked}
+                      onClick={() => onToggleStopTarget(pattern)}
+                      title={
+                        blocked
+                          ? `Exclus de regulile curente față de ${nextTargetDraw.date}`
+                          : `Oprește dacă o variantă atinge ${pattern}`
+                      }
+                      className={`min-h-[30px] px-2 rounded-lg border text-xs font-mono-num font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                        checked
+                          ? blocked
+                            ? 'border-amber-500/50 bg-amber-100/70 text-amber-800/80 line-through dark:bg-amber-950/50 dark:text-amber-300/70'
+                            : 'border-emerald-500 bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
+                          : 'border-slate-300 dark:border-[#2a3b58] bg-white/80 dark:bg-[#131c2e] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1b273d]'
+                      }`}
+                    >
+                      {pattern === '5+0' ? '5 (5+0)' : pattern}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {targetCompatibility && targetCompatibility.reasons.length > 0 && (
+                <p className="text-[11.5px] text-amber-800 dark:text-amber-300 leading-snug">
+                  {targetCompatibility.reasons[0]}{' '}
+                  {targetCompatibility.reachableTargets.length > 0
+                    ? `Se poate atinge: ${targetCompatibility.reachableTargets.join(', ')}.`
+                    : 'Debifează regula sau alege o țintă posibilă (ex. 4+2).'}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-4 lg:gap-5 items-start">
-      {/* Left Column: Cutoff + Extrageri-style Filter & Selection Controls for Generator */}
-      <aside className="space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-6.25rem)] lg:overflow-y-auto">
-        {cutoffBar}
+    <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-3 sm:gap-4 lg:gap-5 items-start">
+      {/* Desktop Left Column: Cutoff + Filter & Selection Controls */}
+      <aside className="hidden lg:block space-y-4 lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
         <div
           className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs ${
             isControlsCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-2' : 'p-3.5 sm:p-4 space-y-3'
@@ -607,349 +944,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         {/* Expanded Controls */}
         {!isControlsCollapsed && (
           <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-[#22304a]">
-            {/* Row 1: Variant count */}
-            <div className="flex items-center justify-between gap-2.5">
-              <label
-                htmlFor="gen2-count-select"
-                className="text-[13px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap"
-              >
-                Număr de variante
-              </label>
-              <select
-                id="gen2-count-select"
-                aria-label="Număr de variante Generator"
-                value={
-                  config.generateMode === 'all'
-                    ? `all-${config.maxAllVariants ?? 1000}`
-                    : String(config.count)
-                }
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val.startsWith('all-')) {
-                    const cap = Number(val.slice(4)) || 1000;
-                    onChangeConfig({
-                      ...config,
-                      generateMode: 'all',
-                      maxAllVariants: cap,
-                    });
-                  } else {
-                    onChangeConfig({
-                      ...config,
-                      generateMode: 'batch',
-                      count: Number(val),
-                    });
-                  }
-                }}
-                className="min-w-[140px] flex-1 max-w-[225px] min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-              >
-                <option value="1">1 variantă</option>
-                <option value="3">3 variante</option>
-                <option value="5">5 variante</option>
-                <option value="10">10 variante</option>
-                <option value="15">15 variante</option>
-                <option value="20">20 variante</option>
-                <option value="all-1000">Toate posibile (max 1.000)</option>
-                <option value="all-2000">Toate posibile (max 2.000)</option>
-              </select>
-            </div>
-
-            {/* Row 1b: Bi-directional Extrageri Sync */}
-            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={handleImportClick}
-                title={
-                  hasActiveExtrageriFilters
-                    ? 'Importă în Generator toate filtrele și selecțiile active din tab-ul Extrageri'
-                    : 'Nu există filtre active în tab-ul Extrageri'
-                }
-                className={`min-h-[42px] px-2.5 py-2 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                  importFeedback === 'imported'
-                    ? 'border-emerald-500/50 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                    : importFeedback === 'empty'
-                      ? 'border-amber-500/50 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300'
-                      : hasActiveExtrageriFilters
-                        ? 'border-sky-500/50 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-500/50 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/60'
-                        : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200'
-                }`}
-              >
-                {importFeedback === 'imported' ? (
-                  <>
-                    <Check className="w-4 h-4 shrink-0" />
-                    <span>Preluat</span>
-                  </>
-                ) : importFeedback === 'empty' ? (
-                  <>
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span>Fără filtre</span>
-                  </>
-                ) : (
-                  <>
-                    <ArrowDownToLine className="w-4 h-4 shrink-0" />
-                    <span className="truncate">Preia din Extrageri</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                disabled={!hasSyncableToExtrageri}
-                onClick={onSendToExtrageri}
-                title={
-                  hasSyncableToExtrageri
-                    ? 'Trimite regulile active din Generator în tab-ul Extrageri pentru a vedea extragerile istorice potrivite'
-                    : 'Adaugă cel puțin un filtru pentru a-l testa în Extrageri'
-                }
-                className="min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap cursor-pointer"
-              >
-                <ArrowUpRight className="w-4 h-4 shrink-0 text-sky-600 dark:text-sky-400" />
-                <span className="truncate">Trimite în Extrageri</span>
-              </button>
-            </div>
-
-            {importFeedback === 'empty' && (
-              <p
-                role="status"
-                className="text-[12.5px] font-medium text-amber-700 dark:text-amber-300"
-              >
-                Nu există filtre active în tab-ul Extrageri. Alege cel puțin un filtru acolo ca să îl poți prelua aici.
-              </p>
-            )}
-
-            {/* Row 2: Two Exact Extrageri Modals (Filtre + Liste numere salvate & Selecție) */}
-            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={onOpenAdvancedModal}
-                className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
-                  advancedActiveCount > 0
-                    ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
-                }`}
-              >
-                <SlidersHorizontal className="w-4 h-4 shrink-0" />
-                <span>
-                  {advancedActiveCount > 0
-                    ? `Filtre (${advancedActiveCount})`
-                    : 'Filtre'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenNumbersModal}
-                className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
-                  selectorActiveCount > 0
-                    ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
-                }`}
-              >
-                <Wand2 className="w-4 h-4 shrink-0" />
-                <span className="truncate">
-                  {selectorActiveCount > 0
-                    ? `Liste & Selecție (${selectorActiveCount})`
-                    : 'Liste & Selecție'}
-                </span>
-              </button>
-            </div>
-
-            {/* Row 3: Quick Presets */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="block text-[11.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  Preseturi rapide
-                </span>
-                {onOpenAdvisor && (
-                  <button
-                    type="button"
-                    onClick={onOpenAdvisor}
-                    className="min-h-[28px] px-2 py-0.5 rounded-lg border border-blue-500/35 bg-blue-50 dark:bg-sky-950/40 text-blue-700 dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-sky-900/50 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Bot className="w-3.5 h-3.5 shrink-0" />
-                    <span>Optimizator local</span>
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {GENERATOR2_QUICK_PRESETS.map((preset) => {
-                  const presetConfig: Generator2Config = {
-                    ...applyGenerator2QuickPreset(preset, config.count),
-                    generateMode: config.generateMode ?? 'batch',
-                    maxAllVariants: config.maxAllVariants ?? 1000,
-                  };
-                  const isActive =
-                    summarizeGenerator2Config(presetConfig) === currentSummarySignature;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      title={preset.description}
-                      onClick={() =>
-                        onChangeConfig(
-                          isActive
-                            ? {
-                                ...DEFAULT_GENERATOR2_CONFIG,
-                                count: config.count,
-                                generateMode: config.generateMode ?? 'batch',
-                                maxAllVariants: config.maxAllVariants ?? 1000,
-                              }
-                            : presetConfig
-                        )
-                      }
-                      className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                        isActive
-                          ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                          : 'border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#21304b]'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Row 4: Quick Solver Options */}
-            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 pt-0.5">
-              <label className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={config.excludeLatest}
-                  onChange={(e) =>
-                    onChangeConfig({ ...config, excludeLatest: e.target.checked })
-                  }
-                  className="w-4 h-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
-                />
-                <span className="truncate">Fără ultima extragere</span>
-              </label>
-
-              <label className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={config.diverseSpread}
-                  onChange={(e) =>
-                    onChangeConfig({ ...config, diverseSpread: e.target.checked })
-                  }
-                  className="w-4 h-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
-                />
-                <span className="truncate">Diversitate maximă</span>
-              </label>
-            </div>
-
-            {/* Row 5: Singular / Combined Active Rules Chips */}
-            <div className="pt-2 border-t border-slate-100 dark:border-[#22304a]">
-              {activeChips.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {activeChips.map((chip) => (
-                    <React.Fragment key={chip.id}>
-                      <button
-                        type="button"
-                        onClick={() => onChangeConfig(chip.clear(config))}
-                        title="Elimină această regulă singulară"
-                        className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        <span>{chip.label}</span>
-                        <X className="w-3.5 h-3.5 opacity-75" />
-                      </button>
-                      {chip.id === 'searchLine4' && canInlineToggleLine4Exact && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onChangeConfig({
-                              ...config,
-                              line4Exact: !config.line4Exact,
-                            })
-                          }
-                          aria-pressed={config.line4Exact}
-                          title={
-                            config.line4Exact
-                              ? 'Fix exact activ (doar aceste cifre, fără altele în plus). Apasă pentru mod subset.'
-                              : 'Comută între modul subset și Fix exact (doar aceste cifre pe Linia 4)'
-                          }
-                          className={`min-h-[32px] px-2.5 rounded-lg border text-[12.5px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            config.line4Exact
-                              ? 'border-amber-500/50 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/70'
-                              : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#233350]'
-                          }`}
-                        >
-                          {config.line4Exact ? (
-                            <Pin className="w-3.5 h-3.5 shrink-0" />
-                          ) : (
-                            <PinOff className="w-3.5 h-3.5 shrink-0" />
-                          )}
-                          <span>{config.line4Exact ? 'L4 Exact ON' : 'L4 Exact'}</span>
-                        </button>
-                      )}
-                    </React.Fragment>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[13px] text-slate-500 dark:text-slate-400">
-                  Toate regulile sunt libere (<strong className="text-slate-700 dark:text-slate-200">Oricare</strong>). Alege un preset rapid, o singură regulă sau combină oricâte din <em>Filtre</em> sau <em>Liste & Selecție</em>.
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Simulation Auto-Stop Controls (only when Simulare până la is active) */}
-        {nextTargetDraw && onToggleAutoStopOnTarget && onToggleStopTarget && (
-          <div className="rounded-xl border border-amber-500/35 bg-amber-50/75 dark:bg-amber-950/20 p-2.5 space-y-2">
-            <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
-              <span className="flex items-center gap-1.5 text-[12.5px] font-bold text-amber-900 dark:text-amber-200">
-                <Target className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span>Oprește automat la țintă ({nextTargetDraw.date})</span>
-              </span>
-              <input
-                type="checkbox"
-                checked={autoStopOnTarget}
-                onChange={(e) => onToggleAutoStopOnTarget(e.target.checked)}
-                className="w-4 h-4 shrink-0 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
-              />
-            </label>
-
-            {autoStopOnTarget && (
-              <div className="space-y-1.5 pt-1 border-t border-amber-500/20">
-                <div className="grid grid-cols-3 gap-1.5">
-                  {ALL_SIMULATION_STOP_TARGETS.map((pattern) => {
-                    const checked = stopTargets.includes(pattern);
-                    const blocked = targetCompatibility?.blockedTargets.includes(pattern);
-                    return (
-                      <button
-                        key={pattern}
-                        type="button"
-                        aria-pressed={checked}
-                        onClick={() => onToggleStopTarget(pattern)}
-                        title={
-                          blocked
-                            ? `Exclus de regulile curente față de ${nextTargetDraw.date}`
-                            : `Oprește dacă o variantă atinge ${pattern}`
-                        }
-                        className={`min-h-[30px] px-2 rounded-lg border text-xs font-mono-num font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                          checked
-                            ? blocked
-                              ? 'border-amber-500/50 bg-amber-100/70 text-amber-800/80 line-through dark:bg-amber-950/50 dark:text-amber-300/70'
-                              : 'border-emerald-500 bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950'
-                            : 'border-slate-300 dark:border-[#2a3b58] bg-white/80 dark:bg-[#131c2e] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1b273d]'
-                        }`}
-                      >
-                        {pattern === '5+0' ? '5 (5+0)' : pattern}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {targetCompatibility && targetCompatibility.reasons.length > 0 && (
-                  <p className="text-[11.5px] text-amber-800 dark:text-amber-300 leading-snug">
-                    {targetCompatibility.reasons[0]}{' '}
-                    {targetCompatibility.reachableTargets.length > 0
-                      ? `Se poate atinge: ${targetCompatibility.reachableTargets.join(', ')}.`
-                      : 'Debifează regula sau alege o țintă posibilă (ex. 4+2).'}
-                  </p>
-                )}
-              </div>
-            )}
+            {generatorFilterBody}
           </div>
         )}
 
@@ -1045,8 +1040,135 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         </div>
       </aside>
 
-      {/* Right Column: Batch Coverage Summary + Generated Variant Cards */}
-      <div className="space-y-4 min-w-0">
+      {/* Right Column: Compact Mobile Action Bar + Batch Coverage + Generated Variant Cards */}
+      <div className="space-y-3 sm:space-y-4 min-w-0">
+        {/* Compact Mobile Top Bar (shows Generate + FILTRE + Reset + Copy in 1 strip) */}
+        <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 py-2.5 shadow-xs space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={
+                !isHuntingTarget &&
+                autoStopOnTarget &&
+                Boolean(nextTargetDraw) &&
+                targetCompatibility?.reachableTargets.length === 0
+              }
+              onClick={onGenerate}
+              className={`min-h-[42px] flex-1 min-w-0 px-3 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                isHuntingTarget
+                  ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+              }`}
+            >
+              {isHuntingTarget ? (
+                <>
+                  <Square className="w-3.5 h-3.5 fill-current shrink-0" />
+                  <span className="truncate">Oprește</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span className="truncate">
+                    {autoStopOnTarget && nextTargetDraw
+                      ? 'Caută țintă'
+                      : config.generateMode === 'all'
+                        ? 'Generează toate'
+                        : lockedCount > 0
+                          ? `Regen. (${config.count - lockedCount})`
+                          : 'Generează'}
+                  </span>
+                </>
+              )}
+            </button>
+
+            {isModified && (
+              <button
+                type="button"
+                onClick={handleResetAllRules}
+                aria-label="Resetează filtrele Generator"
+                className="min-h-[42px] px-2.5 rounded-xl border border-amber-500/45 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Reset</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsMobileFiltersOpen(true)}
+              className={`min-h-[42px] px-3 rounded-xl border text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                totalActiveFilterCount > 0
+                  ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4 shrink-0" />
+              <span>FILTRE</span>
+              {totalActiveFilterCount > 0 && (
+                <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white">
+                  {totalActiveFilterCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopy}
+              disabled={generatedCombos.length === 0}
+              aria-label="Copiază variantele"
+              title="Copiază variantele"
+              className="min-h-[42px] min-w-[42px] rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center disabled:opacity-40 shrink-0 cursor-pointer"
+            >
+              {copied ? (
+                <Check className="w-4 h-4 text-emerald-500" />
+              ) : (
+                <Copy className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-[12px] text-slate-500 dark:text-slate-400">
+            <span className="truncate font-mono-num">
+              Tipar:{' '}
+              <strong
+                className={
+                  isImpossible || historicalMatches === 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-700 dark:text-emerald-400'
+                }
+              >
+                {allDraws.length > 0
+                  ? `${historicalMatches}/${allDraws.length} (${historicalPercent}%)`
+                  : '—'}
+              </strong>
+              {nextTargetDraw ? ` · Simulare ≤ ${cutoffDraw?.date}` : ''}
+            </span>
+            <div className="flex items-center gap-2.5 shrink-0">
+              {onOpenBacktest && (
+                <button
+                  type="button"
+                  onClick={onOpenBacktest}
+                  className="text-[12px] font-bold text-sky-700 dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+                  <span>Backtest</span>
+                </button>
+              )}
+              <span className="font-mono-num shrink-0">
+                {generatedCombos.length} var.
+              </span>
+            </div>
+          </div>
+
+          {(isImpossible || unfilledCount > 0) && (
+            <p className="text-[12px] font-medium text-amber-700 dark:text-amber-300 leading-snug">
+              {isImpossible
+                ? 'Combinație imposibilă (0 variante). Deschide FILTRE sau apasă Reset.'
+                : `S-au putut construi ${generatedCombos.length} din ${config.count} variante.`}
+            </p>
+          )}
+        </div>
+
         {generatedCombos.length > 0 && (
           <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
@@ -1855,20 +1977,41 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             )}
           </div>
         )}
-
-        <BacktestPanel
-          allDrawsLength={allDraws.length}
-          subtitle="Simulare walk-forward cu regulile curente din Generator, fără acces la extragerile viitoare."
-          btWindow={btWindow}
-          btTicketsPerDraw={btTicketsPerDraw}
-          isBacktesting={isBacktesting}
-          backtestResult={backtestResult}
-          strictMode
-          onWindowChange={setBtWindow}
-          onTicketsPerDrawChange={setBtTicketsPerDraw}
-          onRunBacktest={handleRunBacktest}
-        />
       </div>
+
+      {/* Mobile Bottom Sheet for Cutoff, Filters, Presets, and Solver Options */}
+      <MobileFilterSheet
+        isOpen={isMobileFiltersOpen}
+        onClose={() => setIsMobileFiltersOpen(false)}
+        title="Filtre & Reguli Generator"
+        subtitle={
+          allDraws.length > 0
+            ? `Tipar istoric: ${historicalMatches}/${allDraws.length} (${historicalPercent}%)`
+            : undefined
+        }
+        activeCount={totalActiveFilterCount}
+        canReset={isModified}
+        onReset={handleResetAllRules}
+        primaryActionLabel={
+          isHuntingTarget
+            ? 'Închide'
+            : autoStopOnTarget && nextTargetDraw
+              ? 'Caută țintă & Vezi variante'
+              : config.generateMode === 'all'
+                ? 'Generează toate'
+                : 'Generează & Vezi variante'
+        }
+        onPrimaryAction={() => {
+          setIsMobileFiltersOpen(false);
+          if (!isHuntingTarget) {
+            onGenerate();
+          }
+        }}
+      >
+        <div className="space-y-3">
+          {generatorFilterBody}
+        </div>
+      </MobileFilterSheet>
     </div>
   );
 };

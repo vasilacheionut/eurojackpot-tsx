@@ -36,10 +36,10 @@ import {
   type SearchMatchMode,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
+import { MobileFilterSheet } from './MobileFilterSheet';
 import type { ClickedSlotHint } from '../hooks/useExtrageriFilters';
 
 interface ExtrageriTabProps {
-  cutoffBar?: React.ReactNode;
   allDraws: Draw[];
   filteredDraws: Draw[];
   availableYears: number[];
@@ -92,7 +92,6 @@ interface ExtrageriTabProps {
 const PAGE_SIZE = 60;
 
 export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
-  cutoffBar,
   allDraws,
   filteredDraws,
   availableYears,
@@ -140,6 +139,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(true);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
@@ -613,10 +613,29 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     );
   }
 
+  const totalActiveFilterCount =
+    activeAdvCount +
+    (selectedYear !== 'all' ? 1 : 0) +
+    activePosItems.length +
+    (searchedNums.length > 0 ? 1 : 0) +
+    (searchedEuros.length > 0 ? 1 : 0) +
+    (searchedLine1.length > 0 ? 1 : 0) +
+    (searchedEuroLine1.length > 0 ? 1 : 0) +
+    (searchedLine2.length > 0 ? 1 : 0) +
+    (searchedEuroLine2.length > 0 ? 1 : 0) +
+    (searchedLine3.length > 0 ? 1 : 0) +
+    (searchedLine4.length > 0 ? 1 : 0) +
+    (headerFilters.piEvenCounts.length > 0 ? 1 : 0) +
+    (headerFilters.halvesLowCounts.length > 0 ? 1 : 0) +
+    (headerFilters.culoriCounts.length > 0 ? 1 : 0) +
+    (headerFilters.ppCounts.length > 0 ? 1 : 0) +
+    (headerFilters.piCounts.length > 0 ? 1 : 0) +
+    (headerFilters.ipCounts.length > 0 ? 1 : 0) +
+    (headerFilters.iiCounts.length > 0 ? 1 : 0);
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-4 lg:gap-5 items-start">
-      <aside className="space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-6.25rem)] lg:overflow-y-auto">
-        {cutoffBar}
+    <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-3 sm:gap-4 lg:gap-5 items-start">
+      <aside className="hidden lg:block space-y-4 lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
         {/* Toolbar: Header + Reset + Collapse | Zone 1: An & Filtre | Zone 2: Liste numere salvate */}
         <div
           className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs ${
@@ -1047,8 +1066,59 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       </aside>
 
-      {/* Right Column: Draw cards */}
-      <div className="space-y-4 min-w-0">
+      {/* Right Column: Compact Mobile Strip + Draw cards */}
+      <div className="space-y-3 sm:space-y-4 min-w-0">
+        {/* Compact Mobile Filter Trigger Strip (shows draws immediately below) */}
+        <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 py-2 shadow-xs space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-[13px] font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                Afișate:{' '}
+                <strong className="font-mono-num">
+                  {filteredDraws.length}/{allDraws.length}
+                </strong>
+              </span>
+              {collapsedActiveParts.length > 0 && (
+                <p className="text-[12px] font-mono-num text-sky-700 dark:text-sky-400 truncate">
+                  {collapsedActiveParts.join(' · ')}
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {hasAnyFilterActive && (
+                <button
+                  type="button"
+                  onClick={onResetFilters}
+                  aria-label="Resetează filtrele active"
+                  className="min-h-[38px] px-2.5 rounded-xl border border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                  <span>Reset</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsMobileFiltersOpen(true)}
+                className={`min-h-[38px] px-3 rounded-xl border text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                  totalActiveFilterCount > 0
+                    ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                <span>FILTRE</span>
+                {totalActiveFilterCount > 0 && (
+                  <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white">
+                    {totalActiveFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
       {/* Loading skeleton */}
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4">
@@ -1138,6 +1208,183 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </>
       )}
       </div>
+
+      {/* Mobile Bottom Sheet for Cutoff, Year, Advanced Filters, and Number Lists */}
+      <MobileFilterSheet
+        isOpen={isMobileFiltersOpen}
+        onClose={() => setIsMobileFiltersOpen(false)}
+        title="Filtre Extrageri"
+        subtitle={
+          newest && oldest
+            ? `${filteredDraws.length} din ${allDraws.length} · ${newest} → ${oldest}`
+            : `${filteredDraws.length} din ${allDraws.length}`
+        }
+        activeCount={totalActiveFilterCount}
+        canReset={hasAnyFilterActive}
+        onReset={onResetFilters}
+        primaryActionLabel={`Vezi ${filteredDraws.length} extrageri`}
+      >
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Filtrează după an"
+              value={selectedYear}
+              onChange={(e) => onYearChange(e.target.value)}
+              className="flex-1 min-h-[44px] rounded-xl bg-slate-100/80 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            >
+              <option value="all">Toți anii</option>
+              {availableYears.map((yr) => (
+                <option key={yr} value={String(yr)}>
+                  {yr}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={onOpenAdvancedModal}
+              className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeAdvCount > 0
+                  ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4 shrink-0" />
+              <span>{activeAdvCount > 0 ? `Filtre (${activeAdvCount})` : 'Filtre Avansate'}</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenNumbersModal}
+            className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+              hasQuickNumberSelection
+                ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
+            }`}
+          >
+            <BookmarkPlus className="w-4 h-4 shrink-0" />
+            <span>
+              Liste numere salvate{' '}
+              <span className="font-mono-num opacity-80">
+                ({savedNumberPresets.length})
+              </span>
+            </span>
+          </button>
+
+          {activeAdvCount > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeEntries.map(([key]) => (
+                <button
+                  key={`mob-${key}`}
+                  type="button"
+                  onClick={() => onRemoveAdvancedRule(key)}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <span>{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
+                  <X className="w-3.5 h-3.5 opacity-75" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {hasQuickNumberSelection && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activePosItems.map((item) => (
+                <button
+                  key={`mob-pos-${item.field}`}
+                  type="button"
+                  onClick={() => onClearPositionalField(item.field)}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <span>{`${item.prefix}: ${formatPositionalSlotsLabel(item.slots)}`}</span>
+                  <X className="w-3.5 h-3.5 opacity-75" />
+                </button>
+              ))}
+              {searchedNums.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onNumberChange('')}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <span>{mainSelectionChipLabel}</span>
+                  <X className="w-3.5 h-3.5 opacity-75" />
+                </button>
+              )}
+              {searchedEuros.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onEuroChange('')}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <span>{euroSelectionChipLabel}</span>
+                  <X className="w-3.5 h-3.5 opacity-75" />
+                </button>
+              )}
+              {searchedLine1.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onLine1Change('')}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <span>{line1ChipLabel}</span>
+                  <X className="w-3.5 h-3.5 opacity-75" />
+                </button>
+              )}
+              {searchedEuroLine1.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onEuroLine1Change('')}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <span>{euroLine1ChipLabel}</span>
+                  <X className="w-3.5 h-3.5 opacity-75" />
+                </button>
+              )}
+              {searchedLine2.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onLine2Change('')}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <span>{line2ChipLabel}</span>
+                  <X className="w-3.5 h-3.5 opacity-75" />
+                </button>
+              )}
+              {searchedEuroLine2.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onEuroLine2Change('')}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <span>{euroLine2ChipLabel}</span>
+                  <X className="w-3.5 h-3.5 opacity-75" />
+                </button>
+              )}
+              {searchedLine3.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onLine3Change('')}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <span>{line3ChipLabel}</span>
+                  <X className="w-3.5 h-3.5 opacity-75" />
+                </button>
+              )}
+              {searchedLine4.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onLine4Change('')}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <span>{line4ChipLabel}</span>
+                  <X className="w-3.5 h-3.5 opacity-75" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </MobileFilterSheet>
     </div>
   );
 });

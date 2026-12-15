@@ -166,6 +166,7 @@ export type TabId =
   | 'extrageri'
   | 'generator'
   | 'matrice'
+  | 'backtest'
   | 'despre'
   | 'json';
 
