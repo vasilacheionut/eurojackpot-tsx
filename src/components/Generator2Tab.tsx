@@ -167,7 +167,18 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
+  const variantsTopRef = useRef<HTMLDivElement | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
+
+  const handleChangePage = (nextPage: number) => {
+    setCurrentPage(nextPage);
+    if (variantsTopRef.current) {
+      const rect = variantsTopRef.current.getBoundingClientRect();
+      if (rect.top < 110) {
+        variantsTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
 
   // Reset to page 1 when generated batch or live view filter changes
   useEffect(() => {
@@ -1790,42 +1801,47 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </button>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div ref={variantsTopRef} className="space-y-4 scroll-mt-[98px] md:scroll-mt-[120px]">
             {totalPages > 1 && (
-              <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium">
-                  Variantele{' '}
-                  <strong className="font-mono-num text-slate-900 dark:text-white">
-                    {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, displayItems.length)}
-                  </strong>{' '}
-                  din{' '}
-                  <strong className="font-mono-num text-slate-900 dark:text-white">
-                    {displayItems.length.toLocaleString('ro-RO')}
-                  </strong>
-                </span>
+              <div className="sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940] lg:mx-0 lg:p-0 lg:bg-transparent lg:dark:bg-transparent lg:backdrop-blur-none lg:border-0">
+                <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 sm:px-3.5 py-2 shadow-xs flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
+                      Pagina{' '}
+                      <strong className="font-mono-num text-slate-900 dark:text-white">
+                        {safePage}
+                      </strong>{' '}
+                      din{' '}
+                      <strong className="font-mono-num text-slate-900 dark:text-white">
+                        {totalPages}
+                      </strong>
+                    </span>
+                    <span className="hidden sm:inline text-xs font-mono-num text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                      ({pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, displayItems.length)} /{' '}
+                      {displayItems.length.toLocaleString('ro-RO')})
+                    </span>
+                  </div>
 
-                <div className="flex items-center gap-1.5 ml-auto shrink-0">
-                  <button
-                    type="button"
-                    disabled={safePage <= 1}
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    <span>Înapoi</span>
-                  </button>
-                  <span className="px-2 text-[13px] font-mono-num font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                    {safePage} / {totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={safePage >= totalPages}
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                  >
-                    <span>Înainte</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => handleChangePage(Math.max(1, safePage - 1))}
+                      className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                      <span>Înapoi</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => handleChangePage(Math.min(totalPages, safePage + 1))}
+                      className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                    >
+                      <span>Înainte</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -1944,48 +1960,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 );
               })}
             </div>
-
-            {totalPages > 1 && (
-              <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium">
-                  Pagina{' '}
-                  <strong className="font-mono-num text-slate-900 dark:text-white">
-                    {safePage}
-                  </strong>{' '}
-                  din{' '}
-                  <strong className="font-mono-num text-slate-900 dark:text-white">
-                    {totalPages}
-                  </strong>
-                </span>
-
-                <div className="flex items-center gap-1.5 ml-auto shrink-0">
-                  <button
-                    type="button"
-                    disabled={safePage <= 1}
-                    onClick={() => {
-                      setCurrentPage((p) => Math.max(1, p - 1));
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    <span>Înapoi</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={safePage >= totalPages}
-                    onClick={() => {
-                      setCurrentPage((p) => Math.min(totalPages, p + 1));
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                  >
-                    <span>Înainte</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>
