@@ -644,49 +644,44 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     onSelect: (nextFix: boolean) => void,
     ariaLabel: string,
     disableFixOnReason?: string
-  ) => (
-    <div
-      role="group"
-      aria-label={ariaLabel}
-      className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-100/90 dark:bg-[#182338] shrink-0"
-    >
-      <button
-        type="button"
-        aria-pressed={!isFixOn}
-        onClick={() => {
-          if (isFixOn) onSelect(false);
-        }}
-        title="Fix OFF — aceleași valori în orice poziție / ordine"
-        className={`min-h-[25px] px-2 rounded-md text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-          !isFixOn
-            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-        }`}
-      >
-        Fix OFF
-      </button>
+  ) => {
+    const isDisabled = !isFixOn && Boolean(disableFixOnReason);
+    return (
       <button
         type="button"
         aria-pressed={isFixOn}
-        disabled={!isFixOn && Boolean(disableFixOnReason)}
+        aria-label={ariaLabel}
+        disabled={isDisabled}
         onClick={() => {
-          if (!isFixOn && !disableFixOnReason) onSelect(true);
+          if (!isDisabled) onSelect(!isFixOn);
         }}
         title={
-          disableFixOnReason && !isFixOn
+          isDisabled
             ? disableFixOnReason
-            : 'Fix ON — doar pe pozițiile / valorile exacte'
+            : isFixOn
+            ? 'Fix ON (poziții / valori exacte) — apasă pentru Fix OFF'
+            : 'Fix OFF (orice poziție / ordine) — apasă pentru Fix ON'
         }
-        className={`min-h-[25px] px-2 rounded-md text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
+        className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11.5px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
           isFixOn
-            ? 'bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold shadow-xs'
-            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            ? 'border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/70'
+            : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
         }`}
       >
-        Fix ON
+        {isFixOn ? (
+          <Pin className="w-3.5 h-3.5 shrink-0" />
+        ) : (
+          <PinOff className="w-3.5 h-3.5 shrink-0" />
+        )}
+        <span>
+          Fix{' '}
+          <span className="inline-block w-[3ch] text-center">
+            {isFixOn ? 'ON' : 'OFF'}
+          </span>
+        </span>
       </button>
-    </div>
-  );
+    );
+  };
 
   const assignPosValue = (field: keyof PositionalFilters, val: number) => {
     const arr = [...draftPosFilters[field]];

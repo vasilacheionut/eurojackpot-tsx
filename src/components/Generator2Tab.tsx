@@ -15,6 +15,8 @@ import {
   EyeOff,
   FlaskConical,
   Lock,
+  Pin,
+  PinOff,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
@@ -883,6 +885,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     : chip.label;
 
                 if (inlineToggleSpec) {
+                  const toggleSpec = inlineToggleSpec;
                   return (
                     <div
                       key={chip.id}
@@ -902,46 +905,34 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         <X className="w-3.5 h-3.5 opacity-75 shrink-0" />
                       </button>
 
-                      <div
-                        role="group"
-                        aria-label={inlineToggleSpec.ariaLabel}
-                        className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-100/90 dark:bg-[#182338] shrink-0"
+                      <button
+                        type="button"
+                        aria-pressed={toggleSpec.isFixOn}
+                        aria-label={toggleSpec.ariaLabel}
+                        onClick={() => toggleSpec.onSelect(!toggleSpec.isFixOn)}
+                        title={
+                          toggleSpec.isFixOn
+                            ? 'Fix ON (poziții / valori exacte) — apasă pentru Fix OFF'
+                            : 'Fix OFF (orice poziție / ordine) — apasă pentru Fix ON'
+                        }
+                        className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11.5px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          toggleSpec.isFixOn
+                            ? 'border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/70'
+                            : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+                        }`}
                       >
-                        <button
-                          type="button"
-                          aria-pressed={!inlineToggleSpec.isFixOn}
-                          onClick={() => {
-                            if (inlineToggleSpec.isFixOn) {
-                              inlineToggleSpec.onSelect(false);
-                            }
-                          }}
-                          title="Fix OFF — aceleași valori în orice poziție / ordine"
-                          className={`min-h-[24px] px-2 rounded-md text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                            !inlineToggleSpec.isFixOn
-                              ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                          }`}
-                        >
-                          Fix OFF
-                        </button>
-                        <button
-                          type="button"
-                          aria-pressed={inlineToggleSpec.isFixOn}
-                          onClick={() => {
-                            if (!inlineToggleSpec.isFixOn) {
-                              inlineToggleSpec.onSelect(true);
-                            }
-                          }}
-                          title="Fix ON — doar pe pozițiile / valorile exacte"
-                          className={`min-h-[24px] px-2 rounded-md text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                            inlineToggleSpec.isFixOn
-                              ? 'bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold shadow-xs'
-                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                          }`}
-                        >
-                          Fix ON
-                        </button>
-                      </div>
+                        {toggleSpec.isFixOn ? (
+                          <Pin className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <PinOff className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>
+                          Fix{' '}
+                          <span className="inline-block w-[3ch] text-center">
+                            {toggleSpec.isFixOn ? 'ON' : 'OFF'}
+                          </span>
+                        </span>
+                      </button>
                     </div>
                   );
                 }

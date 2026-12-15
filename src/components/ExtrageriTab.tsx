@@ -6,6 +6,8 @@ import {
   BookmarkPlus,
   ChevronDown,
   ChevronUp,
+  Pin,
+  PinOff,
 } from 'lucide-react';
 import type {
   AdvancedFilterRuleKey,
@@ -670,47 +672,39 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     onSelect: (nextFix: boolean) => void,
     ariaLabel: string
   ) => (
-    <div
-      role="group"
+    <button
+      type="button"
+      aria-pressed={isFixOn}
       aria-label={ariaLabel}
-      className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-100/90 dark:bg-[#182338] shrink-0"
+      onClick={() => onSelect(!isFixOn)}
+      title={
+        isFixOn
+          ? 'Fix ON (poziții / valori exacte) — apasă pentru Fix OFF'
+          : 'Fix OFF (orice poziție / ordine) — apasă pentru Fix ON'
+      }
+      className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11.5px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+        isFixOn
+          ? 'border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/70'
+          : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+      }`}
     >
-      <button
-        type="button"
-        aria-pressed={!isFixOn}
-        onClick={() => {
-          if (isFixOn) onSelect(false);
-        }}
-        title="Fix OFF — aceleași valori în orice poziție / ordine"
-        className={`min-h-[24px] px-1.5 min-[390px]:px-2 rounded-md text-[11px] min-[390px]:text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-          !isFixOn
-            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-        }`}
-      >
-        Fix OFF
-      </button>
-      <button
-        type="button"
-        aria-pressed={isFixOn}
-        onClick={() => {
-          if (!isFixOn) onSelect(true);
-        }}
-        title="Fix ON — doar pe pozițiile / valorile exacte"
-        className={`min-h-[24px] px-1.5 min-[390px]:px-2 rounded-md text-[11px] min-[390px]:text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-          isFixOn
-            ? 'bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold shadow-xs'
-            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-        }`}
-      >
-        Fix ON
-      </button>
-    </div>
+      {isFixOn ? (
+        <Pin className="w-3.5 h-3.5 shrink-0" />
+      ) : (
+        <PinOff className="w-3.5 h-3.5 shrink-0" />
+      )}
+      <span>
+        Fix{' '}
+        <span className="inline-block w-[3ch] text-center">
+          {isFixOn ? 'ON' : 'OFF'}
+        </span>
+      </span>
+    </button>
   );
 
   const renderOrderedRuleRows = (
     isMobileLayout: boolean,
-    extraBottomItems?: React.ReactNode
+    extraBottomRows?: React.ReactNode[]
   ) => {
     const chipBtnPad = isMobileLayout
       ? 'min-h-[29px] px-2 text-[11.5px] min-[390px]:text-[12px]'
@@ -1194,9 +1188,15 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       );
     }
-    if (otherRows.length > 0) groups.push({ key: 'header-quick', rows: otherRows });
-    if (extraBottomItems) {
-      groups.push({ key: 'advanced-extra', rows: [extraBottomItems] });
+    if (otherRows.length > 0) {
+      otherRows.forEach((row, rIdx) => {
+        groups.push({ key: `header-quick-${rIdx}`, rows: [row] });
+      });
+    }
+    if (extraBottomRows && extraBottomRows.length > 0) {
+      extraBottomRows.forEach((row, rIdx) => {
+        groups.push({ key: `advanced-extra-${rIdx}`, rows: [row] });
+      });
     }
 
     return (
@@ -1536,12 +1536,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
 
             {!isMobileRulesCollapsed && (
               <div className="px-2.5 sm:px-3 pb-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-                <div className="max-h-[138px] overflow-y-auto overscroll-contain pr-1">
+                <div className="max-h-[146px] overflow-y-auto overscroll-contain pr-1">
                   {renderOrderedRuleRows(
                     true,
-                    activeEntries.length > 0 ? (
-                      <div className="space-y-1.5">
-                        {activeEntries.map(([key]) => (
+                    activeEntries.length > 0
+                      ? activeEntries.map(([key]) => (
                           <div key={`mob-${key}`} className="flex items-center min-h-[30px]">
                             <button
                               type="button"
@@ -1553,9 +1552,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                               <X className="w-3 h-3 opacity-75 shrink-0" />
                             </button>
                           </div>
-                        ))}
-                      </div>
-                    ) : undefined
+                        ))
+                      : undefined
                   )}
                 </div>
               </div>
