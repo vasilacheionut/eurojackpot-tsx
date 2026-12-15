@@ -221,6 +221,7 @@ export default function App() {
     togglePositionalSlot,
     clearPositionalField,
     applyFixModeTransition,
+    togglePositionalFieldExact,
     handleApplyNumbersSelection,
     handleResetFilters,
   } = useExtrageriFilters(scopedDraws);
@@ -461,6 +462,17 @@ export default function App() {
     setFixMode(next);
     applyFixModeTransition(next, filteredDraws[0] ?? scopedDraws[0] ?? null);
   }, [fixMode, applyFixModeTransition, filteredDraws, scopedDraws]);
+
+  const handleToggleFieldExact = useCallback(
+    (field: keyof PositionalFilters, exact: boolean) => {
+      togglePositionalFieldExact(
+        field,
+        exact,
+        filteredDraws[0] ?? scopedDraws[0] ?? null
+      );
+    },
+    [togglePositionalFieldExact, filteredDraws, scopedDraws]
+  );
 
   useEffect(() => {
     try {
@@ -1649,6 +1661,7 @@ export default function App() {
             onLine4ExactChange={setLine4Exact}
             onToggleFixSlot={togglePositionalSlot}
             onClearPositionalField={clearPositionalField}
+            onToggleFieldExact={handleToggleFieldExact}
             onHeaderFiltersChange={setHeaderFilters}
             onOpenNumbersModal={handleOpenNumbersModal}
             onOpenAdvancedModal={handleOpenAdvancedModal}

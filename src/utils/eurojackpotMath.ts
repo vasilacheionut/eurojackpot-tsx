@@ -802,7 +802,7 @@ export function hasActivePositionalFilters(
 }
 
 export function formatPositionalSlotsLabel(slots: Array<number | null>): string {
-  return slots.map((v) => (v === null ? '_' : String(v))).join(' · ');
+  return slots.map((v) => (v === null ? '_' : String(v))).join('·');
 }
 
 export function matchesPositionalFilters(
@@ -1953,5 +1953,185 @@ export function convertFiltersForFixMode(
     rememberedPosSlots: nextPosFilters,
   };
 }
+
+export function convertSingleFieldForFixMode(
+  state: FixModeConvertibleState,
+  field: keyof PositionalFilters,
+  targetExact: boolean,
+  rememberedPosSlots?: PositionalFilters | null,
+  referenceDraw?: Draw | null
+): { state: FixModeConvertibleState; rememberedPosSlots: PositionalFilters } {
+  const curPos = normalizePositionalFilters(state.posFilters);
+  const remPos = normalizePositionalFilters(rememberedPosSlots);
+
+  const nextState: FixModeConvertibleState = {
+    ...state,
+    posFilters: {
+      main: [...curPos.main],
+      euro: [...curPos.euro],
+      line1: [...curPos.line1],
+      euroLine1: [...curPos.euroLine1],
+      line2: [...curPos.line2],
+      euroLine2: [...curPos.euroLine2],
+      line3: [...curPos.line3],
+    },
+  };
+  const nextRem: PositionalFilters = {
+    main: [...remPos.main],
+    euro: [...remPos.euro],
+    line1: [...remPos.line1],
+    euroLine1: [...remPos.euroLine1],
+    line2: [...remPos.line2],
+    euroLine2: [...remPos.euroLine2],
+    line3: [...remPos.line3],
+  };
+
+  const mergeInto = (
+    existing: number[],
+    slots: Array<number | null>
+  ): number[] => {
+    const nonNull = slots.filter((v): v is number => v !== null);
+    if (nonNull.length === 0) return existing;
+    return Array.from(new Set([...existing, ...nonNull])).sort((a, b) => a - b);
+  };
+
+  if (!targetExact) {
+    const curSlots = curPos[field];
+    if (!curSlots.some((v) => v !== null)) {
+      return { state: nextState, rememberedPosSlots: nextRem };
+    }
+    nextRem[field] = [...curSlots];
+    nextState.posFilters[field] = Array(curSlots.length).fill(null);
+
+    if (field === 'main') {
+      const merged = mergeInto(parsePoolNumbers(state.searchNumber), curSlots);
+      nextState.searchNumber = merged.join(', ');
+      nextState.searchMatchMode = adjustMainModeForCount(merged.length, 'all');
+    } else if (field === 'euro') {
+      const merged = mergeInto(parseEuroNumbers(state.searchEuro), curSlots);
+      nextState.searchEuro = merged.join(', ');
+      nextState.euroMatchMode = adjustEuroModeForCount(merged.length, 'all');
+    } else if (field === 'line1') {
+      const merged = mergeInto(parseDigitDiffs(state.searchLine1), curSlots);
+      nextState.searchLine1 = merged.join(', ');
+      nextState.line1MatchMode = adjustMainModeForCount(merged.length, 'all');
+    } else if (field === 'euroLine1') {
+      const merged = mergeInto(parseDigitDiffs(state.searchEuroLine1), curSlots);
+      nextState.searchEuroLine1 = merged.join(', ');
+      nextState.euroLine1MatchMode = adjustEuroModeForCount(merged.length, 'all');
+    } else if (field === 'line2') {
+      const merged = mergeInto(parseLine2MainDiffs(state.searchLine2), curSlots);
+      nextState.searchLine2 = merged.join(', ');
+      nextState.line2MatchMode = adjustLine2MainModeForCount(merged.length, 'all');
+    } else if (field === 'euroLine2') {
+      const merged = mergeInto(parseLine2EuroDiffs(state.searchEuroLine2), curSlots);
+      nextState.searchEuroLine2 = merged.join(', ');
+    } else if (field === 'line3') {
+      const merged = mergeInto(parseDigitDiffs(state.searchLine3), curSlots);
+      nextState.searchLine3 = merged.join(', ');
+      nextState.line3MatchMode = adjustLine2MainModeForCount(merged.length, 'all');
+    }
+
+    return { state: nextState, rememberedPosSlots: nextRem };
+  }
+
+  const metrics = referenceDraw ? getDrawMetrics(referenceDraw) : null;
+  if (field === 'main') {
+    const res = assignUnorderedToSlots(
+      parsePoolNumbers(state.searchNumber),
+      curPos.main,
+      remPos.main,
+      referenceDraw ? referenceDraw.mainNumbers : null
+    );
+    if (res.converted) {
+      nextState.posFilters.main = res.slots;
+      nextRem.main = [...res.slots];
+      nextState.searchNumber = '';
+      nextState.searchMatchMode = 'all';
+    }
+  } else if (field === 'euro') {
+    const res = assignUnorderedToSlots(
+      parseEuroNumbers(state.searchEuro),
+      curPos.euro,
+      remPos.euro,
+      referenceDraw ? referenceDraw.euroNumbers : null
+    );
+    if (res.converted) {
+      nextState.posFilters.euro = res.slots;
+      nextRem.euro = [...res.slots];
+      nextState.searchEuro = '';
+      nextState.euroMatchMode = 'all';
+    }
+  } else if (field === 'line1') {
+    const res = assignUnorderedToSlots(
+      parseDigitDiffs(state.searchLine1),
+      curPos.line1,
+      remPos.line1,
+      metrics ? metrics.line1 : null
+    );
+    if (res.converted) {
+      nextState.posFilters.line1 = res.slots;
+      nextRem.line1 = [...res.slots];
+      nextState.searchLine1 = '';
+      nextState.line1MatchMode = 'all';
+    }
+  } else if (field === 'euroLine1') {
+    const res = assignUnorderedToSlots(
+      parseDigitDiffs(state.searchEuroLine1),
+      curPos.euroLine1,
+      remPos.euroLine1,
+      metrics ? metrics.euroInfo.map((info) => info.digitDiff) : null
+    );
+    if (res.converted) {
+      nextState.posFilters.euroLine1 = res.slots;
+      nextRem.euroLine1 = [...res.slots];
+      nextState.searchEuroLine1 = '';
+      nextState.euroLine1MatchMode = 'all';
+    }
+  } else if (field === 'line2') {
+    const res = assignUnorderedToSlots(
+      parseLine2MainDiffs(state.searchLine2),
+      curPos.line2,
+      remPos.line2,
+      metrics ? metrics.line2 : null
+    );
+    if (res.converted) {
+      nextState.posFilters.line2 = res.slots;
+      nextRem.line2 = [...res.slots];
+      nextState.searchLine2 = '';
+      nextState.line2MatchMode = 'all';
+    }
+  } else if (field === 'euroLine2') {
+    const res = assignUnorderedToSlots(
+      parseLine2EuroDiffs(state.searchEuroLine2),
+      curPos.euroLine2,
+      remPos.euroLine2,
+      referenceDraw
+        ? [Math.abs(referenceDraw.euroNumbers[1] - referenceDraw.euroNumbers[0])]
+        : null
+    );
+    if (res.converted) {
+      nextState.posFilters.euroLine2 = res.slots;
+      nextRem.euroLine2 = [...res.slots];
+      nextState.searchEuroLine2 = '';
+    }
+  } else if (field === 'line3') {
+    const res = assignUnorderedToSlots(
+      parseDigitDiffs(state.searchLine3),
+      curPos.line3,
+      remPos.line3,
+      metrics ? metrics.line3 : null
+    );
+    if (res.converted) {
+      nextState.posFilters.line3 = res.slots;
+      nextRem.line3 = [...res.slots];
+      nextState.searchLine3 = '';
+      nextState.line3MatchMode = 'all';
+    }
+  }
+
+  return { state: nextState, rememberedPosSlots: nextRem };
+}
+
 
 

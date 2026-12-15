@@ -15,8 +15,6 @@ import {
   EyeOff,
   FlaskConical,
   Lock,
-  Pin,
-  PinOff,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
@@ -733,33 +731,46 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     <X className="w-3.5 h-3.5 opacity-75" />
                   </button>
                   {chip.id === 'searchLine4' && canInlineToggleLine4Exact && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onChangeConfig({
-                          ...config,
-                          line4Exact: !config.line4Exact,
-                        })
-                      }
-                      aria-pressed={config.line4Exact}
-                      title={
-                        config.line4Exact
-                          ? 'Fix exact activ (doar aceste cifre, fără altele în plus). Apasă pentru mod subset.'
-                          : 'Comută între modul subset și Fix exact (doar aceste cifre pe Linia 4)'
-                      }
-                      className={`min-h-[32px] px-2.5 rounded-lg border text-[12.5px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        config.line4Exact
-                          ? 'border-amber-500/50 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/70'
-                          : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#233350]'
-                      }`}
+                    <div
+                      role="group"
+                      aria-label="Mod potrivire Linia 4"
+                      className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-100/90 dark:bg-[#182338] shrink-0"
                     >
-                      {config.line4Exact ? (
-                        <Pin className="w-3.5 h-3.5 shrink-0" />
-                      ) : (
-                        <PinOff className="w-3.5 h-3.5 shrink-0" />
-                      )}
-                      <span>{config.line4Exact ? 'L4 Exact ON' : 'L4 Exact'}</span>
-                    </button>
+                      <button
+                        type="button"
+                        aria-pressed={!config.line4Exact}
+                        onClick={() => {
+                          if (config.line4Exact) {
+                            onChangeConfig({ ...config, line4Exact: false });
+                          }
+                        }}
+                        title="Aceleași valori (pot apărea și alte cifre în plus)"
+                        className={`min-h-[26px] px-2 rounded-md text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          !config.line4Exact
+                            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        Aleatoriu
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={config.line4Exact}
+                        onClick={() => {
+                          if (!config.line4Exact) {
+                            onChangeConfig({ ...config, line4Exact: true });
+                          }
+                        }}
+                        title="Doar aceste cifre pe Linia 4, fără alte cifre în plus"
+                        className={`min-h-[26px] px-2 rounded-md text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          config.line4Exact
+                            ? 'bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        Exact
+                      </button>
+                    </div>
                   )}
                 </React.Fragment>
               ))}

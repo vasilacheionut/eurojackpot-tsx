@@ -11,6 +11,7 @@ import {
   adjustLine4ModeForCount,
   adjustMainModeForCount,
   convertFiltersForFixMode,
+  convertSingleFieldForFixMode,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_HEADER_QUICK_FILTERS,
   DEFAULT_POSITIONAL_FILTERS,
@@ -501,6 +502,76 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     ]
   );
 
+  const togglePositionalFieldExact = useCallback(
+    (
+      field: keyof PositionalFilters,
+      targetExact: boolean,
+      referenceDraw?: Draw | null
+    ) => {
+      const refDraw = referenceDraw ?? allDraws[0] ?? null;
+      const converted = convertSingleFieldForFixMode(
+        {
+          searchNumber,
+          searchMatchMode,
+          searchEuro,
+          euroMatchMode,
+          searchLine1,
+          line1MatchMode,
+          searchEuroLine1,
+          euroLine1MatchMode,
+          searchLine2,
+          line2MatchMode,
+          searchEuroLine2,
+          searchLine3,
+          line3MatchMode,
+          searchLine4,
+          line4MatchMode,
+          line4Exact,
+          posFilters,
+        },
+        field,
+        targetExact,
+        rememberedPosRef.current,
+        refDraw
+      );
+      rememberedPosRef.current = converted.rememberedPosSlots;
+      setSearchNumber(converted.state.searchNumber);
+      setSearchMatchMode(converted.state.searchMatchMode);
+      setSearchEuro(converted.state.searchEuro);
+      setEuroMatchMode(converted.state.euroMatchMode);
+      setSearchLine1(converted.state.searchLine1);
+      setLine1MatchMode(converted.state.line1MatchMode);
+      setSearchEuroLine1(converted.state.searchEuroLine1);
+      setEuroLine1MatchMode(converted.state.euroLine1MatchMode);
+      setSearchLine2(converted.state.searchLine2);
+      setLine2MatchMode(converted.state.line2MatchMode);
+      setSearchEuroLine2(converted.state.searchEuroLine2);
+      setSearchLine3(converted.state.searchLine3);
+      setLine3MatchMode(converted.state.line3MatchMode);
+      setPosFilters(converted.state.posFilters);
+    },
+    [
+      allDraws,
+      searchNumber,
+      searchMatchMode,
+      searchEuro,
+      euroMatchMode,
+      searchLine1,
+      line1MatchMode,
+      searchEuroLine1,
+      euroLine1MatchMode,
+      searchLine2,
+      line2MatchMode,
+      searchEuroLine2,
+      searchLine3,
+      line3MatchMode,
+      searchLine4,
+      line4MatchMode,
+      line4Exact,
+      posFilters,
+    ]
+  );
+
   const handleResetFilters = useCallback(() => {
     setSelectedYear('all');
     setSearchNumber('');
@@ -620,6 +691,7 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     togglePositionalSlot,
     clearPositionalField,
     applyFixModeTransition,
+    togglePositionalFieldExact,
     handleApplyNumbersSelection,
     handleResetFilters,
   };

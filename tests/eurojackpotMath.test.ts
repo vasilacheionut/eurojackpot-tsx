@@ -38,6 +38,7 @@ import {
   areAdvancedRulesEqual,
   areNumberListsEqual,
   convertFiltersForFixMode,
+  convertSingleFieldForFixMode,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_HEADER_QUICK_FILTERS,
   DEFAULT_POSITIONAL_FILTERS,
@@ -49,6 +50,7 @@ import {
   evaluateMatrixAgainstTarget,
   formatCombosExportText,
   formatEuroSearchMatchModeLabel,
+  formatPositionalSlotsLabel,
   formatPresetDefaultName,
   formatSearchMatchModeLabel,
   getComboMaxHistoricalOverlap,
@@ -1488,6 +1490,29 @@ describe('Generator Solver (Extrageri-based singular & combined rules)', () => {
     const largePoolToOn = convertFiltersForFixMode(largePoolOff, true);
     assert.equal(largePoolToOn.state.searchNumber, '1, 5, 12, 21, 22, 27');
     assert.deepEqual(largePoolToOn.state.posFilters.main, [null, null, null, null, null]);
+
+    // 4. Compact slot formatting removes spaces around middle dots and per-line Aleatoriu <-> Exact keeps other lines intact
+    assert.equal(formatPositionalSlotsLabel([1, 21, 22, 27, 43]), '1·21·22·27·43');
+    const singleL1ToAleatoriu = convertSingleFieldForFixMode(
+      fixOnState,
+      'line1',
+      false,
+      DEFAULT_POSITIONAL_FILTERS,
+      drawPanou1
+    );
+    assert.equal(singleL1ToAleatoriu.state.searchLine1, '0, 1, 5');
+    assert.deepEqual(singleL1ToAleatoriu.state.posFilters.line1, [null, null, null, null, null]);
+    assert.deepEqual(singleL1ToAleatoriu.state.posFilters.main, [1, 21, 22, null, null]);
+    assert.equal(singleL1ToAleatoriu.state.line4Exact, true);
+    const singleL1BackToExact = convertSingleFieldForFixMode(
+      singleL1ToAleatoriu.state,
+      'line1',
+      true,
+      singleL1ToAleatoriu.rememberedPosSlots,
+      drawPanou1
+    );
+    assert.equal(singleL1BackToExact.state.searchLine1, '');
+    assert.deepEqual(singleL1BackToExact.state.posFilters.line1, [1, 1, 0, 5, 1]);
   });
 
   it('computes per-combo historical overlap, export formats, quick presets, and Extrageri syncability', () => {

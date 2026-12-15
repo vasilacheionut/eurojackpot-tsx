@@ -79,6 +79,7 @@ interface ExtrageriTabProps {
     value: number
   ) => void;
   onClearPositionalField: (field: keyof PositionalFilters) => void;
+  onToggleFieldExact: (field: keyof PositionalFilters, exact: boolean) => void;
   onHeaderFiltersChange: (next: HeaderQuickFilters) => void;
   onOpenNumbersModal: () => void;
   onOpenAdvancedModal: () => void;
@@ -127,6 +128,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   onLine4ExactChange,
   onToggleFixSlot,
   onClearPositionalField,
+  onToggleFieldExact,
   onHeaderFiltersChange,
   onOpenNumbersModal,
   onOpenAdvancedModal,
@@ -199,9 +201,24 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     ]
   );
 
+  const hasPosMain = useMemo(() => posFilters.main.some((v) => v !== null), [posFilters.main]);
+  const hasPosEuro = useMemo(() => posFilters.euro.some((v) => v !== null), [posFilters.euro]);
+  const hasPosLine1 = useMemo(() => posFilters.line1.some((v) => v !== null), [posFilters.line1]);
+  const hasPosEuroLine1 = useMemo(
+    () => posFilters.euroLine1.some((v) => v !== null),
+    [posFilters.euroLine1]
+  );
+  const hasPosLine2 = useMemo(() => posFilters.line2.some((v) => v !== null), [posFilters.line2]);
+  const hasPosEuroLine2 = useMemo(
+    () => posFilters.euroLine2.some((v) => v !== null),
+    [posFilters.euroLine2]
+  );
+  const hasPosLine3 = useMemo(() => posFilters.line3.some((v) => v !== null), [posFilters.line3]);
+
   const toggleMainBall = useCallback(
     (num: number, idx: number) => {
-      if (fixMode) {
+      const usePos = hasPosMain || (searchedNums.length === 0 && fixMode);
+      if (usePos) {
         onToggleFixSlot('main', idx, num);
         return;
       }
@@ -211,12 +228,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         : [...searchedNums, num].sort((a, b) => a - b);
       onNumberChange(next.join(', '), { index: idx, value: num, added: !alreadySelected });
     },
-    [fixMode, searchedNums, onNumberChange, onToggleFixSlot]
+    [fixMode, hasPosMain, searchedNums, onNumberChange, onToggleFixSlot]
   );
 
   const toggleEuroBall = useCallback(
     (num: number, idx: number) => {
-      if (fixMode) {
+      const usePos = hasPosEuro || (searchedEuros.length === 0 && fixMode);
+      if (usePos) {
         onToggleFixSlot('euro', idx, num);
         return;
       }
@@ -226,12 +244,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         : [...searchedEuros, num].sort((a, b) => a - b);
       onEuroChange(next.join(', '), { index: idx, value: num, added: !alreadySelected });
     },
-    [fixMode, searchedEuros, onEuroChange, onToggleFixSlot]
+    [fixMode, hasPosEuro, searchedEuros, onEuroChange, onToggleFixSlot]
   );
 
   const toggleMainLine1Ball = useCallback(
     (diff: number, idx: number) => {
-      if (fixMode) {
+      const usePos = hasPosLine1 || (searchedLine1.length === 0 && fixMode);
+      if (usePos) {
         onToggleFixSlot('line1', idx, diff);
         return;
       }
@@ -241,12 +260,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         : [...searchedLine1, diff].sort((a, b) => a - b);
       onLine1Change(next.join(', '), { index: idx, value: diff, added: !alreadySelected });
     },
-    [fixMode, searchedLine1, onLine1Change, onToggleFixSlot]
+    [fixMode, hasPosLine1, searchedLine1, onLine1Change, onToggleFixSlot]
   );
 
   const toggleEuroLine1Ball = useCallback(
     (diff: number, idx: number) => {
-      if (fixMode) {
+      const usePos = hasPosEuroLine1 || (searchedEuroLine1.length === 0 && fixMode);
+      if (usePos) {
         onToggleFixSlot('euroLine1', idx, diff);
         return;
       }
@@ -256,12 +276,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         : [...searchedEuroLine1, diff].sort((a, b) => a - b);
       onEuroLine1Change(next.join(', '), { index: idx, value: diff, added: !alreadySelected });
     },
-    [fixMode, searchedEuroLine1, onEuroLine1Change, onToggleFixSlot]
+    [fixMode, hasPosEuroLine1, searchedEuroLine1, onEuroLine1Change, onToggleFixSlot]
   );
 
   const toggleMainLine2Ball = useCallback(
     (diff: number, idx: number) => {
-      if (fixMode) {
+      const usePos = hasPosLine2 || (searchedLine2.length === 0 && fixMode);
+      if (usePos) {
         onToggleFixSlot('line2', idx, diff);
         return;
       }
@@ -271,12 +292,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         : [...searchedLine2, diff].sort((a, b) => a - b);
       onLine2Change(next.join(', '), { index: idx, value: diff, added: !alreadySelected });
     },
-    [fixMode, searchedLine2, onLine2Change, onToggleFixSlot]
+    [fixMode, hasPosLine2, searchedLine2, onLine2Change, onToggleFixSlot]
   );
 
   const toggleEuroLine2Ball = useCallback(
     (diff: number) => {
-      if (fixMode) {
+      const usePos = hasPosEuroLine2 || (searchedEuroLine2.length === 0 && fixMode);
+      if (usePos) {
         onToggleFixSlot('euroLine2', 0, diff);
         return;
       }
@@ -286,12 +308,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         : [...searchedEuroLine2, diff].sort((a, b) => a - b);
       onEuroLine2Change(next.join(', '), { index: 0, value: diff, added: !alreadySelected });
     },
-    [fixMode, searchedEuroLine2, onEuroLine2Change, onToggleFixSlot]
+    [fixMode, hasPosEuroLine2, searchedEuroLine2, onEuroLine2Change, onToggleFixSlot]
   );
 
   const toggleMainLine3Ball = useCallback(
     (diff: number, idx: number) => {
-      if (fixMode) {
+      const usePos = hasPosLine3 || (searchedLine3.length === 0 && fixMode);
+      if (usePos) {
         onToggleFixSlot('line3', idx, diff);
         return;
       }
@@ -301,7 +324,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         : [...searchedLine3, diff].sort((a, b) => a - b);
       onLine3Change(next.join(', '), { index: idx, value: diff, added: !alreadySelected });
     },
-    [fixMode, searchedLine3, onLine3Change, onToggleFixSlot]
+    [fixMode, hasPosLine3, searchedLine3, onLine3Change, onToggleFixSlot]
   );
 
   const toggleMainLine4Digit = useCallback(
@@ -359,92 +382,84 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   const mainSelectionChipLabel =
     searchedNums.length === 1
       ? `Nr. ${searchedNums[0]}`
-      : searchedNums.length <= 4
-      ? `Nr. ${searchedNums.join(', ')} (${formatSearchMatchModeLabel(searchMatchMode)})`
-      : `${searchedNums.length} nr. (${formatSearchMatchModeLabel(
-          searchedNums.length === 5 && searchMatchMode === 'all'
-            ? 'min5'
-            : searchMatchMode
-        )})`;
+      : searchedNums.length <= 5
+        ? searchMatchMode === 'all' || (searchedNums.length === 5 && searchMatchMode === 'min5')
+          ? `Nr. ${searchedNums.join(',')}`
+          : `Nr. ${searchedNums.join(',')} (${formatSearchMatchModeLabel(searchMatchMode)})`
+        : `${searchedNums.length} nr. (${formatSearchMatchModeLabel(searchMatchMode)})`;
 
   const euroSelectionChipLabel =
     searchedEuros.length === 1
       ? `Euro ${searchedEuros[0]}`
-      : searchedEuros.length <= 3
-      ? `Euro ${searchedEuros.join(', ')} (${formatEuroSearchMatchModeLabel(
-          searchedEuros.length >= 3 && euroMatchMode === 'all'
-            ? 'min2'
-            : euroMatchMode
-        )})`
-      : `${searchedEuros.length} Euro (${formatEuroSearchMatchModeLabel(
-          euroMatchMode === 'all' ? 'min2' : euroMatchMode
-        )})`;
+      : searchedEuros.length <= 2
+        ? euroMatchMode === 'all'
+          ? `Euro ${searchedEuros.join(',')}`
+          : `Euro ${searchedEuros.join(',')} (${formatEuroSearchMatchModeLabel(euroMatchMode)})`
+        : `${searchedEuros.length} Euro (${formatEuroSearchMatchModeLabel(
+            euroMatchMode === 'all' ? 'min2' : euroMatchMode
+          )})`;
 
   const line1ChipLabel =
     searchedLine1.length === 1
       ? `L1: ${searchedLine1[0]}`
       : searchedLine1.length <= 5
-      ? `L1: ${searchedLine1.join(', ')} (${formatSearchMatchModeLabel(
-          searchedLine1.length === 5 && line1MatchMode === 'all'
-            ? 'min5'
-            : line1MatchMode
-        )})`
-      : `L1: ${searchedLine1.length} dif. (${formatSearchMatchModeLabel(line1MatchMode)})`;
+        ? line1MatchMode === 'all' || (searchedLine1.length === 5 && line1MatchMode === 'min5')
+          ? `L1: ${searchedLine1.join(',')}`
+          : `L1: ${searchedLine1.join(',')} (${formatSearchMatchModeLabel(line1MatchMode)})`
+        : `L1: ${searchedLine1.length} dif. (${formatSearchMatchModeLabel(line1MatchMode)})`;
 
   const euroLine1ChipLabel =
     searchedEuroLine1.length === 1
       ? `L1 Euro: ${searchedEuroLine1[0]}`
-      : searchedEuroLine1.length <= 3
-      ? `L1 Euro: ${searchedEuroLine1.join(', ')} (${formatEuroSearchMatchModeLabel(
-          searchedEuroLine1.length >= 3 && euroLine1MatchMode === 'all'
-            ? 'min2'
-            : euroLine1MatchMode
-        )})`
-      : `L1 Euro: ${searchedEuroLine1.length} dif. (${formatEuroSearchMatchModeLabel(
-          euroLine1MatchMode === 'all' ? 'min2' : euroLine1MatchMode
-        )})`;
+      : searchedEuroLine1.length <= 2
+        ? euroLine1MatchMode === 'all'
+          ? `L1 Euro: ${searchedEuroLine1.join(',')}`
+          : `L1 Euro: ${searchedEuroLine1.join(',')} (${formatEuroSearchMatchModeLabel(
+              euroLine1MatchMode
+            )})`
+        : `L1 Euro: ${searchedEuroLine1.length} dif. (${formatEuroSearchMatchModeLabel(
+            euroLine1MatchMode === 'all' ? 'min2' : euroLine1MatchMode
+          )})`;
 
   const line2ChipLabel =
     searchedLine2.length === 1
       ? `L2: ${searchedLine2[0]}`
       : searchedLine2.length <= 4
-      ? `L2: ${searchedLine2.join(', ')} (${formatSearchMatchModeLabel(
-          searchedLine2.length === 4 && line2MatchMode === 'all'
-            ? 'min4'
-            : line2MatchMode
-        )})`
-      : `L2: ${searchedLine2.length} dif. (${formatSearchMatchModeLabel(
-          line2MatchMode === 'all' ? 'min2' : line2MatchMode
-        )})`;
+        ? line2MatchMode === 'all' || (searchedLine2.length === 4 && line2MatchMode === 'min4')
+          ? `L2: ${searchedLine2.join(',')}`
+          : `L2: ${searchedLine2.join(',')} (${formatSearchMatchModeLabel(line2MatchMode)})`
+        : `L2: ${searchedLine2.length} dif. (${formatSearchMatchModeLabel(
+            line2MatchMode === 'all' ? 'min2' : line2MatchMode
+          )})`;
 
   const euroLine2ChipLabel =
     searchedEuroLine2.length === 1
       ? `L2 Euro: ${searchedEuroLine2[0]}`
-      : `L2 Euro: ${searchedEuroLine2.join(', ')} (≥1)`;
+      : `L2 Euro: ${searchedEuroLine2.join(',')} (≥1)`;
 
   const line3ChipLabel =
     searchedLine3.length === 1
       ? `L3: ${searchedLine3[0]}`
       : searchedLine3.length <= 4
-      ? `L3: ${searchedLine3.join(', ')} (${formatSearchMatchModeLabel(
-          searchedLine3.length === 4 && line3MatchMode === 'all'
-            ? 'min4'
-            : line3MatchMode
-        )})`
-      : `L3: ${searchedLine3.length} dif. (${formatSearchMatchModeLabel(
-          line3MatchMode === 'all' ? 'min2' : line3MatchMode
-        )})`;
+        ? line3MatchMode === 'all' || (searchedLine3.length === 4 && line3MatchMode === 'min4')
+          ? `L3: ${searchedLine3.join(',')}`
+          : `L3: ${searchedLine3.join(',')} (${formatSearchMatchModeLabel(line3MatchMode)})`
+        : `L3: ${searchedLine3.length} dif. (${formatSearchMatchModeLabel(
+            line3MatchMode === 'all' ? 'min2' : line3MatchMode
+          )})`;
 
   const line4ChipLabel =
     searchedLine4.length === 1
-      ? `L4: ${searchedLine4[0]}${line4Exact ? ' (Exact)' : ''}`
+      ? `L4: ${searchedLine4[0]}`
       : searchedLine4.length <= 5
         ? line4Exact || line4MatchMode === 'all' || (searchedLine4.length === 5 && line4MatchMode === 'min5')
-          ? `L4: ${searchedLine4.join(', ')}`
-          : `L4: ${searchedLine4.join(', ')} (${formatSearchMatchModeLabel(line4MatchMode)})`
-        : `L4: ${searchedLine4.length} cif. (${
-            line4Exact ? 'Exact' : formatSearchMatchModeLabel(line4MatchMode)
-          })`;
+          ? `L4: ${searchedLine4.join(',')}`
+          : `L4: ${searchedLine4.join(',')} (${formatSearchMatchModeLabel(line4MatchMode)})`
+        : `L4: ${searchedLine4.length} cif.${
+            !line4Exact && line4MatchMode !== 'all'
+              ? ` (${formatSearchMatchModeLabel(line4MatchMode)})`
+              : ''
+          }`;
 
   const activePosItems: Array<{
     field: keyof PositionalFilters;
@@ -559,7 +574,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   if (searchedLine4.length > 0) {
     collapsedActiveParts.push(
       line4Exact
-        ? `L4: ${searchedLine4.join(', ')} (Exact)`
+        ? `L4: ${searchedLine4.join(',')} (Exact)`
         : searchedLine4.length >= 2
           ? `L4 ${searchedLine4.length} cif. (${formatSearchMatchModeLabel(
               searchedLine4.length === 5 && line4MatchMode === 'min5' ? 'all' : line4MatchMode
@@ -585,20 +600,20 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     collapsedActiveParts.push(
       headerFilters.culoriCounts.length === 1
         ? `Culori ${headerFilters.culoriCounts[0]}/4`
-        : `Culori (${headerFilters.culoriCounts.join(', ')})`
+        : `Culori (${headerFilters.culoriCounts.join(',')})`
     );
   }
   if (headerFilters.ppCounts.length > 0) {
-    collapsedActiveParts.push(`PP: ${headerFilters.ppCounts.join(', ')}`);
+    collapsedActiveParts.push(`PP: ${headerFilters.ppCounts.join(',')}`);
   }
   if (headerFilters.piCounts.length > 0) {
-    collapsedActiveParts.push(`PI: ${headerFilters.piCounts.join(', ')}`);
+    collapsedActiveParts.push(`PI: ${headerFilters.piCounts.join(',')}`);
   }
   if (headerFilters.ipCounts.length > 0) {
-    collapsedActiveParts.push(`IP: ${headerFilters.ipCounts.join(', ')}`);
+    collapsedActiveParts.push(`IP: ${headerFilters.ipCounts.join(',')}`);
   }
   if (headerFilters.iiCounts.length > 0) {
-    collapsedActiveParts.push(`II: ${headerFilters.iiCounts.join(', ')}`);
+    collapsedActiveParts.push(`II: ${headerFilters.iiCounts.join(',')}`);
   }
   if (selectedYear !== 'all') {
     collapsedActiveParts.push(`An ${selectedYear}`);
@@ -647,6 +662,470 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     (headerFilters.piCounts.length > 0 ? 1 : 0) +
     (headerFilters.ipCounts.length > 0 ? 1 : 0) +
     (headerFilters.iiCounts.length > 0 ? 1 : 0);
+
+  const renderAleatoriuExactToggle = (
+    isExact: boolean,
+    onSelect: (nextExact: boolean) => void,
+    ariaLabel: string
+  ) => (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-100/90 dark:bg-[#182338] shrink-0"
+    >
+      <button
+        type="button"
+        aria-pressed={!isExact}
+        onClick={() => {
+          if (isExact) onSelect(false);
+        }}
+        title="Aceleași valori în orice poziție / ordine"
+        className={`min-h-[24px] px-1.5 min-[390px]:px-2 rounded-md text-[11px] min-[390px]:text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+          !isExact
+            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+        }`}
+      >
+        Aleatoriu
+      </button>
+      <button
+        type="button"
+        aria-pressed={isExact}
+        onClick={() => {
+          if (!isExact) onSelect(true);
+        }}
+        title="Doar pe pozițiile / valorile exacte"
+        className={`min-h-[24px] px-1.5 min-[390px]:px-2 rounded-md text-[11px] min-[390px]:text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+          isExact
+            ? 'bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold shadow-xs'
+            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+        }`}
+      >
+        Exact
+      </button>
+    </div>
+  );
+
+  const renderOrderedRuleRows = (isMobileLayout: boolean) => {
+    const chipBtnPad = isMobileLayout
+      ? 'min-h-[29px] px-2 text-[11.5px] min-[390px]:text-[12px]'
+      : 'min-h-[30px] px-2.5 text-[12.5px]';
+    const xIconCls = isMobileLayout ? 'w-3 h-3 opacity-75 shrink-0' : 'w-3.5 h-3.5 opacity-75 shrink-0';
+
+    return (
+      <>
+        {/* 1. Nr. (5 numere principale) */}
+        {hasPosMain && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onClearPositionalField('main')}
+              title="Elimină filtrul pozițional Nr. Fix"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{`Nr. Fix: ${formatPositionalSlotsLabel(posFilters.main)}`}</span>
+              <X className={xIconCls} />
+            </button>
+            {renderAleatoriuExactToggle(
+              true,
+              (exact) => onToggleFieldExact('main', exact),
+              'Mod potrivire Numere principale'
+            )}
+          </div>
+        )}
+        {searchedNums.length > 0 && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onNumberChange('')}
+              title="Elimină numerele principale selectate"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{mainSelectionChipLabel}</span>
+              <X className={xIconCls} />
+            </button>
+            {!hasPosMain &&
+              searchedNums.length <= 5 &&
+              renderAleatoriuExactToggle(
+                false,
+                (exact) => onToggleFieldExact('main', exact),
+                'Mod potrivire Numere principale'
+              )}
+          </div>
+        )}
+
+        {/* 2. Euro (2 numere Euro) */}
+        {hasPosEuro && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onClearPositionalField('euro')}
+              title="Elimină filtrul pozițional Euro Fix"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{`Euro Fix: ${formatPositionalSlotsLabel(posFilters.euro)}`}</span>
+              <X className={xIconCls} />
+            </button>
+            {renderAleatoriuExactToggle(
+              true,
+              (exact) => onToggleFieldExact('euro', exact),
+              'Mod potrivire Numere Euro'
+            )}
+          </div>
+        )}
+        {searchedEuros.length > 0 && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onEuroChange('')}
+              title="Elimină numerele Euro selectate"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{euroSelectionChipLabel}</span>
+              <X className={xIconCls} />
+            </button>
+            {!hasPosEuro &&
+              searchedEuros.length <= 2 &&
+              renderAleatoriuExactToggle(
+                false,
+                (exact) => onToggleFieldExact('euro', exact),
+                'Mod potrivire Numere Euro'
+              )}
+          </div>
+        )}
+
+        {/* 3. L1 (5 cifre diferențe) */}
+        {hasPosLine1 && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onClearPositionalField('line1')}
+              title="Elimină filtrul pozițional L1 Fix"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{`L1 Fix: ${formatPositionalSlotsLabel(posFilters.line1)}`}</span>
+              <X className={xIconCls} />
+            </button>
+            {renderAleatoriuExactToggle(
+              true,
+              (exact) => onToggleFieldExact('line1', exact),
+              'Mod potrivire Linia 1'
+            )}
+          </div>
+        )}
+        {searchedLine1.length > 0 && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onLine1Change('')}
+              title="Elimină distanțele L1 principale selectate"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{line1ChipLabel}</span>
+              <X className={xIconCls} />
+            </button>
+            {!hasPosLine1 &&
+              searchedLine1.length <= 5 &&
+              renderAleatoriuExactToggle(
+                false,
+                (exact) => onToggleFieldExact('line1', exact),
+                'Mod potrivire Linia 1'
+              )}
+          </div>
+        )}
+
+        {/* 4. L1 Euro (2 cifre diferențe) */}
+        {hasPosEuroLine1 && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onClearPositionalField('euroLine1')}
+              title="Elimină filtrul pozițional L1 Euro Fix"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{`L1 Euro Fix: ${formatPositionalSlotsLabel(posFilters.euroLine1)}`}</span>
+              <X className={xIconCls} />
+            </button>
+            {renderAleatoriuExactToggle(
+              true,
+              (exact) => onToggleFieldExact('euroLine1', exact),
+              'Mod potrivire Linia 1 Euro'
+            )}
+          </div>
+        )}
+        {searchedEuroLine1.length > 0 && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onEuroLine1Change('')}
+              title="Elimină distanțele L1 Euro selectate"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{euroLine1ChipLabel}</span>
+              <X className={xIconCls} />
+            </button>
+            {!hasPosEuroLine1 &&
+              searchedEuroLine1.length <= 2 &&
+              renderAleatoriuExactToggle(
+                false,
+                (exact) => onToggleFieldExact('euroLine1', exact),
+                'Mod potrivire Linia 1 Euro'
+              )}
+          </div>
+        )}
+
+        {/* 5. L2 (4 diferențe principale) */}
+        {hasPosLine2 && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onClearPositionalField('line2')}
+              title="Elimină filtrul pozițional L2 Fix"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{`L2 Fix: ${formatPositionalSlotsLabel(posFilters.line2)}`}</span>
+              <X className={xIconCls} />
+            </button>
+            {renderAleatoriuExactToggle(
+              true,
+              (exact) => onToggleFieldExact('line2', exact),
+              'Mod potrivire Linia 2'
+            )}
+          </div>
+        )}
+        {searchedLine2.length > 0 && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onLine2Change('')}
+              title="Elimină distanțele L2 principale selectate"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{line2ChipLabel}</span>
+              <X className={xIconCls} />
+            </button>
+            {!hasPosLine2 &&
+              searchedLine2.length <= 4 &&
+              renderAleatoriuExactToggle(
+                false,
+                (exact) => onToggleFieldExact('line2', exact),
+                'Mod potrivire Linia 2'
+              )}
+          </div>
+        )}
+
+        {/* 6. L2 Euro (1 singură diferență - fără comutator Aleatoriu/Exact) */}
+        {hasPosEuroLine2 && (
+          <div className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onClearPositionalField('euroLine2')}
+              title="Elimină filtrul pozițional L2 Euro Fix"
+              className={`max-w-full ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{`L2 Euro Fix: ${formatPositionalSlotsLabel(posFilters.euroLine2)}`}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        )}
+        {searchedEuroLine2.length > 0 && (
+          <div className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onEuroLine2Change('')}
+              title="Elimină distanțele L2 Euro selectate"
+              className={`max-w-full ${chipBtnPad} rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{euroLine2ChipLabel}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        )}
+
+        {/* 7. L3 (4 tranziții) */}
+        {hasPosLine3 && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onClearPositionalField('line3')}
+              title="Elimină filtrul pozițional L3 Fix"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{`L3 Fix: ${formatPositionalSlotsLabel(posFilters.line3)}`}</span>
+              <X className={xIconCls} />
+            </button>
+            {renderAleatoriuExactToggle(
+              true,
+              (exact) => onToggleFieldExact('line3', exact),
+              'Mod potrivire Linia 3'
+            )}
+          </div>
+        )}
+        {searchedLine3.length > 0 && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onLine3Change('')}
+              title="Elimină tranzițiile L3 selectate"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{line3ChipLabel}</span>
+              <X className={xIconCls} />
+            </button>
+            {!hasPosLine3 &&
+              searchedLine3.length <= 4 &&
+              renderAleatoriuExactToggle(
+                false,
+                (exact) => onToggleFieldExact('line3', exact),
+                'Mod potrivire Linia 3'
+              )}
+          </div>
+        )}
+
+        {/* 8. L4 (cifre 0-9) */}
+        {searchedLine4.length > 0 && (
+          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onLine4Change('')}
+              title="Elimină cifrele L4 selectate"
+              className={`min-w-0 ${chipBtnPad} rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">{line4ChipLabel}</span>
+              <X className={xIconCls} />
+            </button>
+            {searchedLine4.length >= 2 &&
+              renderAleatoriuExactToggle(
+                line4Exact,
+                onLine4ExactChange,
+                'Mod potrivire Linia 4'
+              )}
+          </div>
+        )}
+
+        {/* 9. Header Quick Filters */}
+        {headerFilters.piEvenCounts.length > 0 && (
+          <div className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() =>
+                onHeaderFiltersChange({ ...headerFilters, piEvenCounts: [] })
+              }
+              title="Elimină filtrul de paritate P·I"
+              className={`max-w-full ${chipBtnPad} rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">
+                {headerFilters.piEvenCounts.length === 1
+                  ? `${headerFilters.piEvenCounts[0]}P·${5 - headerFilters.piEvenCounts[0]}I`
+                  : `P/I: ${headerFilters.piEvenCounts
+                      .map((p) => `${p}P·${5 - p}I`)
+                      .join(',')}`}
+              </span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        )}
+        {headerFilters.halvesLowCounts.length > 0 && (
+          <div className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() =>
+                onHeaderFiltersChange({ ...headerFilters, halvesLowCounts: [] })
+              }
+              title="Elimină filtrul de jumătăți 1–25 / 26–50"
+              className={`max-w-full ${chipBtnPad} rounded-lg border border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">
+                {headerFilters.halvesLowCounts.length === 1
+                  ? `1–25:${headerFilters.halvesLowCounts[0]}·26–50:${5 - headerFilters.halvesLowCounts[0]}`
+                  : `Jum.: ${headerFilters.halvesLowCounts
+                      .map((l) => `${l}/${5 - l}`)
+                      .join(',')}`}
+              </span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        )}
+        {headerFilters.culoriCounts.length > 0 && (
+          <div className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() =>
+                onHeaderFiltersChange({ ...headerFilters, culoriCounts: [] })
+              }
+              title="Elimină filtrul Culori"
+              className={`max-w-full ${chipBtnPad} rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">
+                Culori: {headerFilters.culoriCounts.map((c) => `${c}/4`).join(',')}
+              </span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        )}
+        {headerFilters.ppCounts.length > 0 && (
+          <div className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() =>
+                onHeaderFiltersChange({ ...headerFilters, ppCounts: [] })
+              }
+              title="Elimină filtrul PP"
+              className={`max-w-full ${chipBtnPad} rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">PP: {headerFilters.ppCounts.join(',')}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        )}
+        {headerFilters.piCounts.length > 0 && (
+          <div className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() =>
+                onHeaderFiltersChange({ ...headerFilters, piCounts: [] })
+              }
+              title="Elimină filtrul PI"
+              className={`max-w-full ${chipBtnPad} rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">PI: {headerFilters.piCounts.join(',')}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        )}
+        {headerFilters.ipCounts.length > 0 && (
+          <div className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() =>
+                onHeaderFiltersChange({ ...headerFilters, ipCounts: [] })
+              }
+              title="Elimină filtrul IP"
+              className={`max-w-full ${chipBtnPad} rounded-lg border border-purple-500/30 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">IP: {headerFilters.ipCounts.join(',')}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        )}
+        {headerFilters.iiCounts.length > 0 && (
+          <div className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() =>
+                onHeaderFiltersChange({ ...headerFilters, iiCounts: [] })
+              }
+              title="Elimină filtrul II"
+              className={`max-w-full ${chipBtnPad} rounded-lg border border-red-500/30 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            >
+              <span className="truncate">II: {headerFilters.iiCounts.join(',')}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        )}
+      </>
+    );
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-3 sm:gap-4 lg:gap-5 items-start">
@@ -840,253 +1319,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               </button>
 
               {hasQuickNumberSelection && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {activePosItems.map((item) => (
-                    <button
-                      key={`pos-chip-${item.field}`}
-                      type="button"
-                      onClick={() => onClearPositionalField(item.field)}
-                      title={`Elimină filtrul pozițional ${item.prefix}`}
-                      className="min-h-[32px] px-2.5 rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>{`${item.prefix}: ${formatPositionalSlotsLabel(item.slots)}`}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  ))}
-                  {searchedNums.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onNumberChange('')}
-                      title="Elimină numerele principale selectate"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>{mainSelectionChipLabel}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {searchedEuros.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onEuroChange('')}
-                      title="Elimină numerele Euro selectate"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>{euroSelectionChipLabel}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {searchedLine1.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onLine1Change('')}
-                      title="Elimină distanțele L1 principale selectate"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>{line1ChipLabel}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {searchedEuroLine1.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onEuroLine1Change('')}
-                      title="Elimină distanțele L1 Euro selectate"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>{euroLine1ChipLabel}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {searchedLine2.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onLine2Change('')}
-                      title="Elimină distanțele L2 principale selectate"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>{line2ChipLabel}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {searchedEuroLine2.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onEuroLine2Change('')}
-                      title="Elimină distanțele L2 Euro selectate"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>{euroLine2ChipLabel}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {searchedLine3.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onLine3Change('')}
-                      title="Elimină tranzițiile L3 selectate"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>{line3ChipLabel}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {searchedLine4.length > 0 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => onLine4Change('')}
-                        title="Elimină cifrele L4 selectate"
-                        className="min-h-[32px] px-2.5 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        <span>{line4ChipLabel}</span>
-                        <X className="w-3.5 h-3.5 opacity-75" />
-                      </button>
-                      {searchedLine4.length >= 2 && (
-                        <div
-                          role="group"
-                          aria-label="Mod potrivire Linia 4"
-                          className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-100/90 dark:bg-[#182338] shrink-0"
-                        >
-                          <button
-                            type="button"
-                            aria-pressed={!line4Exact}
-                            onClick={() => {
-                              if (line4Exact) onLine4ExactChange(false);
-                            }}
-                            title="Conține toate cifrele selectate (pot apărea și altele)"
-                            className={`min-h-[26px] px-2 rounded-md text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                              !line4Exact
-                                ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                            }`}
-                          >
-                            Toate
-                          </button>
-                          <button
-                            type="button"
-                            aria-pressed={line4Exact}
-                            onClick={() => {
-                              if (!line4Exact) onLine4ExactChange(true);
-                            }}
-                            title="Doar aceste cifre, fără alte cifre în plus"
-                            className={`min-h-[26px] px-2 rounded-md text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                              line4Exact
-                                ? 'bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold shadow-xs'
-                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                            }`}
-                          >
-                            Exact
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                  {headerFilters.piEvenCounts.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onHeaderFiltersChange({ ...headerFilters, piEvenCounts: [] })
-                      }
-                      title="Elimină filtrul de paritate P · I"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>
-                        {headerFilters.piEvenCounts.length === 1
-                          ? `${headerFilters.piEvenCounts[0]}P · ${5 - headerFilters.piEvenCounts[0]}I`
-                          : `P/I: ${headerFilters.piEvenCounts
-                              .map((p) => `${p}P·${5 - p}I`)
-                              .join(', ')}`}
-                      </span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {headerFilters.halvesLowCounts.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onHeaderFiltersChange({ ...headerFilters, halvesLowCounts: [] })
-                      }
-                      title="Elimină filtrul de jumătăți 1–25 / 26–50"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>
-                        {headerFilters.halvesLowCounts.length === 1
-                          ? `1–25:${headerFilters.halvesLowCounts[0]} · 26–50:${5 - headerFilters.halvesLowCounts[0]}`
-                          : `Jum.: ${headerFilters.halvesLowCounts
-                              .map((l) => `${l}/${5 - l}`)
-                              .join(', ')}`}
-                      </span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {headerFilters.culoriCounts.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onHeaderFiltersChange({ ...headerFilters, culoriCounts: [] })
-                      }
-                      title="Elimină filtrul Culori"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>
-                        Culori:{' '}
-                        {headerFilters.culoriCounts.map((c) => `${c}/4`).join(', ')}
-                      </span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {headerFilters.ppCounts.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onHeaderFiltersChange({ ...headerFilters, ppCounts: [] })
-                      }
-                      title="Elimină filtrul PP"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>PP: {headerFilters.ppCounts.join(', ')}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {headerFilters.piCounts.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onHeaderFiltersChange({ ...headerFilters, piCounts: [] })
-                      }
-                      title="Elimină filtrul PI"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>PI: {headerFilters.piCounts.join(', ')}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {headerFilters.ipCounts.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onHeaderFiltersChange({ ...headerFilters, ipCounts: [] })
-                      }
-                      title="Elimină filtrul IP"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-purple-500/30 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>IP: {headerFilters.ipCounts.join(', ')}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
-                  {headerFilters.iiCounts.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onHeaderFiltersChange({ ...headerFilters, iiCounts: [] })
-                      }
-                      title="Elimină filtrul II"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-red-500/30 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>II: {headerFilters.iiCounts.join(', ')}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  )}
+                <div className="space-y-1.5">
+                  {renderOrderedRuleRows(false)}
                 </div>
               )}
             </div>
@@ -1218,273 +1452,16 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             </div>
 
             {!isMobileRulesCollapsed && (
-              <div className="px-3 pb-2.5 pt-1.5 border-t border-slate-100 dark:border-[#22304a]">
+              <div className="px-2.5 sm:px-3 pb-2.5 pt-1.5 border-t border-slate-100 dark:border-[#22304a]">
                 <div className="max-h-[126px] overflow-y-auto overscroll-contain pr-1 space-y-1.5">
-                  {activePosItems.map((item) => (
-                    <div key={`mob-pos-${item.field}`} className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() => onClearPositionalField(item.field)}
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">{`${item.prefix}: ${formatPositionalSlotsLabel(item.slots)}`}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  ))}
-                  {searchedNums.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() => onNumberChange('')}
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">{mainSelectionChipLabel}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {searchedEuros.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() => onEuroChange('')}
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">{euroSelectionChipLabel}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {searchedLine1.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() => onLine1Change('')}
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">{line1ChipLabel}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {searchedEuroLine1.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() => onEuroLine1Change('')}
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">{euroLine1ChipLabel}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {searchedLine2.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() => onLine2Change('')}
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">{line2ChipLabel}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {searchedEuroLine2.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() => onEuroLine2Change('')}
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">{euroLine2ChipLabel}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {searchedLine3.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() => onLine3Change('')}
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">{line3ChipLabel}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {searchedLine4.length > 0 && (
-                    <div className="flex items-center justify-between gap-2 min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() => onLine4Change('')}
-                        className="min-w-0 min-h-[30px] px-2.5 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">{line4ChipLabel}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                      {searchedLine4.length >= 2 && (
-                        <div
-                          role="group"
-                          aria-label="Mod potrivire Linia 4"
-                          className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-100/90 dark:bg-[#182338] shrink-0"
-                        >
-                          <button
-                            type="button"
-                            aria-pressed={!line4Exact}
-                            onClick={() => {
-                              if (line4Exact) onLine4ExactChange(false);
-                            }}
-                            title="Conține toate cifrele selectate (pot apărea și altele)"
-                            className={`min-h-[26px] px-2 rounded-md text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                              !line4Exact
-                                ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                            }`}
-                          >
-                            Toate
-                          </button>
-                          <button
-                            type="button"
-                            aria-pressed={line4Exact}
-                            onClick={() => {
-                              if (!line4Exact) onLine4ExactChange(true);
-                            }}
-                            title="Doar aceste cifre, fără alte cifre în plus"
-                            className={`min-h-[26px] px-2 rounded-md text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                              line4Exact
-                                ? 'bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold shadow-xs'
-                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                            }`}
-                          >
-                            Exact
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {headerFilters.piEvenCounts.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onHeaderFiltersChange({ ...headerFilters, piEvenCounts: [] })
-                        }
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">
-                          {headerFilters.piEvenCounts.length === 1
-                            ? `${headerFilters.piEvenCounts[0]}P · ${5 - headerFilters.piEvenCounts[0]}I`
-                            : `P/I: ${headerFilters.piEvenCounts
-                                .map((p) => `${p}P·${5 - p}I`)
-                                .join(', ')}`}
-                        </span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {headerFilters.halvesLowCounts.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onHeaderFiltersChange({ ...headerFilters, halvesLowCounts: [] })
-                        }
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">
-                          {headerFilters.halvesLowCounts.length === 1
-                            ? `1–25:${headerFilters.halvesLowCounts[0]} · 26–50:${5 - headerFilters.halvesLowCounts[0]}`
-                            : `Jum.: ${headerFilters.halvesLowCounts
-                                .map((l) => `${l}/${5 - l}`)
-                                .join(', ')}`}
-                        </span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {headerFilters.culoriCounts.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onHeaderFiltersChange({ ...headerFilters, culoriCounts: [] })
-                        }
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">
-                          Culori: {headerFilters.culoriCounts.map((c) => `${c}/4`).join(', ')}
-                        </span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {headerFilters.ppCounts.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onHeaderFiltersChange({ ...headerFilters, ppCounts: [] })
-                        }
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">PP: {headerFilters.ppCounts.join(', ')}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {headerFilters.piCounts.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onHeaderFiltersChange({ ...headerFilters, piCounts: [] })
-                        }
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">PI: {headerFilters.piCounts.join(', ')}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {headerFilters.ipCounts.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onHeaderFiltersChange({ ...headerFilters, ipCounts: [] })
-                        }
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-purple-500/30 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">IP: {headerFilters.ipCounts.join(', ')}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
-                  {headerFilters.iiCounts.length > 0 && (
-                    <div className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onHeaderFiltersChange({ ...headerFilters, iiCounts: [] })
-                        }
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-red-500/30 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
-                      >
-                        <span className="truncate">II: {headerFilters.iiCounts.join(', ')}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  )}
+                  {renderOrderedRuleRows(true)}
                   {activeEntries.map(([key]) => (
                     <div key={`mob-${key}`} className="flex items-center min-h-[30px]">
                       <button
                         type="button"
                         onClick={() => onRemoveAdvancedRule(key)}
                         title="Elimină acest filtru"
-                        className="max-w-full min-h-[30px] px-2.5 rounded-lg border border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 truncate cursor-pointer"
+                        className="max-w-full min-h-[29px] px-2 rounded-lg border border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 text-[11.5px] min-[390px]:text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer"
                       >
                         <span className="truncate">{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
                         <X className="w-3 h-3 opacity-75 shrink-0" />
