@@ -138,7 +138,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(true);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
-  const [isMobileRulesCollapsed, setIsMobileRulesCollapsed] = useState(false);
+  const [isMobileRulesCollapsed, setIsMobileRulesCollapsed] = useState(true);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
@@ -706,285 +706,321 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     </div>
   );
 
-  const renderOrderedRuleRows = (isMobileLayout: boolean) => {
+  const renderOrderedRuleRows = (
+    isMobileLayout: boolean,
+    extraBottomItems?: React.ReactNode
+  ) => {
     const chipBtnPad = isMobileLayout
       ? 'min-h-[29px] px-2 text-[11.5px] min-[390px]:text-[12px]'
       : 'min-h-[30px] px-2.5 text-[12.5px]';
     const xIconCls = isMobileLayout ? 'w-3 h-3 opacity-75 shrink-0' : 'w-3.5 h-3.5 opacity-75 shrink-0';
 
-    return (
-      <>
-        {/* 1. Nr. (5 numere principale) */}
-        {hasPosMain && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onClearPositionalField('main')}
-              title="Elimină filtrul pozițional Nr. Fix"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{`Nr. Fix: ${formatPositionalSlotsLabel(posFilters.main)}`}</span>
-              <X className={xIconCls} />
-            </button>
-            {renderAleatoriuExactToggle(
-              true,
+    const groups: Array<{ key: string; rows: React.ReactNode[] }> = [];
+
+    // Group 1: Nr. + Euro
+    const mainEuroRows: React.ReactNode[] = [];
+    if (hasPosMain) {
+      mainEuroRows.push(
+        <div key="pos-main" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onClearPositionalField('main')}
+            title="Elimină filtrul pozițional Nr. Fix"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{`Nr. Fix: ${formatPositionalSlotsLabel(posFilters.main)}`}</span>
+            <X className={xIconCls} />
+          </button>
+          {renderAleatoriuExactToggle(
+            true,
+            (exact) => onToggleFieldExact('main', exact),
+            'Mod potrivire Numere principale'
+          )}
+        </div>
+      );
+    }
+    if (searchedNums.length > 0) {
+      mainEuroRows.push(
+        <div key="num-main" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onNumberChange('')}
+            title="Elimină numerele principale selectate"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{mainSelectionChipLabel}</span>
+            <X className={xIconCls} />
+          </button>
+          {!hasPosMain &&
+            searchedNums.length <= 5 &&
+            renderAleatoriuExactToggle(
+              false,
               (exact) => onToggleFieldExact('main', exact),
               'Mod potrivire Numere principale'
             )}
-          </div>
-        )}
-        {searchedNums.length > 0 && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onNumberChange('')}
-              title="Elimină numerele principale selectate"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{mainSelectionChipLabel}</span>
-              <X className={xIconCls} />
-            </button>
-            {!hasPosMain &&
-              searchedNums.length <= 5 &&
-              renderAleatoriuExactToggle(
-                false,
-                (exact) => onToggleFieldExact('main', exact),
-                'Mod potrivire Numere principale'
-              )}
-          </div>
-        )}
-
-        {/* 2. Euro (2 numere Euro) */}
-        {hasPosEuro && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onClearPositionalField('euro')}
-              title="Elimină filtrul pozițional Euro Fix"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{`Euro Fix: ${formatPositionalSlotsLabel(posFilters.euro)}`}</span>
-              <X className={xIconCls} />
-            </button>
-            {renderAleatoriuExactToggle(
-              true,
+        </div>
+      );
+    }
+    if (hasPosEuro) {
+      mainEuroRows.push(
+        <div key="pos-euro" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onClearPositionalField('euro')}
+            title="Elimină filtrul pozițional Euro Fix"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{`Euro Fix: ${formatPositionalSlotsLabel(posFilters.euro)}`}</span>
+            <X className={xIconCls} />
+          </button>
+          {renderAleatoriuExactToggle(
+            true,
+            (exact) => onToggleFieldExact('euro', exact),
+            'Mod potrivire Numere Euro'
+          )}
+        </div>
+      );
+    }
+    if (searchedEuros.length > 0) {
+      mainEuroRows.push(
+        <div key="num-euro" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onEuroChange('')}
+            title="Elimină numerele Euro selectate"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{euroSelectionChipLabel}</span>
+            <X className={xIconCls} />
+          </button>
+          {!hasPosEuro &&
+            searchedEuros.length <= 2 &&
+            renderAleatoriuExactToggle(
+              false,
               (exact) => onToggleFieldExact('euro', exact),
               'Mod potrivire Numere Euro'
             )}
-          </div>
-        )}
-        {searchedEuros.length > 0 && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onEuroChange('')}
-              title="Elimină numerele Euro selectate"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{euroSelectionChipLabel}</span>
-              <X className={xIconCls} />
-            </button>
-            {!hasPosEuro &&
-              searchedEuros.length <= 2 &&
-              renderAleatoriuExactToggle(
-                false,
-                (exact) => onToggleFieldExact('euro', exact),
-                'Mod potrivire Numere Euro'
-              )}
-          </div>
-        )}
+        </div>
+      );
+    }
+    if (mainEuroRows.length > 0) groups.push({ key: 'main-euro', rows: mainEuroRows });
 
-        {/* 3. L1 (5 cifre diferențe) */}
-        {hasPosLine1 && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onClearPositionalField('line1')}
-              title="Elimină filtrul pozițional L1 Fix"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{`L1 Fix: ${formatPositionalSlotsLabel(posFilters.line1)}`}</span>
-              <X className={xIconCls} />
-            </button>
-            {renderAleatoriuExactToggle(
-              true,
+    // Group 2: L1 + L1 Euro
+    const l1Rows: React.ReactNode[] = [];
+    if (hasPosLine1) {
+      l1Rows.push(
+        <div key="pos-l1" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onClearPositionalField('line1')}
+            title="Elimină filtrul pozițional L1 Fix"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{`L1 Fix: ${formatPositionalSlotsLabel(posFilters.line1)}`}</span>
+            <X className={xIconCls} />
+          </button>
+          {renderAleatoriuExactToggle(
+            true,
+            (exact) => onToggleFieldExact('line1', exact),
+            'Mod potrivire Linia 1'
+          )}
+        </div>
+      );
+    }
+    if (searchedLine1.length > 0) {
+      l1Rows.push(
+        <div key="num-l1" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onLine1Change('')}
+            title="Elimină distanțele L1 principale selectate"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{line1ChipLabel}</span>
+            <X className={xIconCls} />
+          </button>
+          {!hasPosLine1 &&
+            searchedLine1.length <= 5 &&
+            renderAleatoriuExactToggle(
+              false,
               (exact) => onToggleFieldExact('line1', exact),
               'Mod potrivire Linia 1'
             )}
-          </div>
-        )}
-        {searchedLine1.length > 0 && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onLine1Change('')}
-              title="Elimină distanțele L1 principale selectate"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{line1ChipLabel}</span>
-              <X className={xIconCls} />
-            </button>
-            {!hasPosLine1 &&
-              searchedLine1.length <= 5 &&
-              renderAleatoriuExactToggle(
-                false,
-                (exact) => onToggleFieldExact('line1', exact),
-                'Mod potrivire Linia 1'
-              )}
-          </div>
-        )}
-
-        {/* 4. L1 Euro (2 cifre diferențe) */}
-        {hasPosEuroLine1 && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onClearPositionalField('euroLine1')}
-              title="Elimină filtrul pozițional L1 Euro Fix"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{`L1 Euro Fix: ${formatPositionalSlotsLabel(posFilters.euroLine1)}`}</span>
-              <X className={xIconCls} />
-            </button>
-            {renderAleatoriuExactToggle(
-              true,
+        </div>
+      );
+    }
+    if (hasPosEuroLine1) {
+      l1Rows.push(
+        <div key="pos-el1" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onClearPositionalField('euroLine1')}
+            title="Elimină filtrul pozițional L1 Euro Fix"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{`L1 Euro Fix: ${formatPositionalSlotsLabel(posFilters.euroLine1)}`}</span>
+            <X className={xIconCls} />
+          </button>
+          {renderAleatoriuExactToggle(
+            true,
+            (exact) => onToggleFieldExact('euroLine1', exact),
+            'Mod potrivire Linia 1 Euro'
+          )}
+        </div>
+      );
+    }
+    if (searchedEuroLine1.length > 0) {
+      l1Rows.push(
+        <div key="num-el1" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onEuroLine1Change('')}
+            title="Elimină distanțele L1 Euro selectate"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{euroLine1ChipLabel}</span>
+            <X className={xIconCls} />
+          </button>
+          {!hasPosEuroLine1 &&
+            searchedEuroLine1.length <= 2 &&
+            renderAleatoriuExactToggle(
+              false,
               (exact) => onToggleFieldExact('euroLine1', exact),
               'Mod potrivire Linia 1 Euro'
             )}
-          </div>
-        )}
-        {searchedEuroLine1.length > 0 && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onEuroLine1Change('')}
-              title="Elimină distanțele L1 Euro selectate"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{euroLine1ChipLabel}</span>
-              <X className={xIconCls} />
-            </button>
-            {!hasPosEuroLine1 &&
-              searchedEuroLine1.length <= 2 &&
-              renderAleatoriuExactToggle(
-                false,
-                (exact) => onToggleFieldExact('euroLine1', exact),
-                'Mod potrivire Linia 1 Euro'
-              )}
-          </div>
-        )}
+        </div>
+      );
+    }
+    if (l1Rows.length > 0) groups.push({ key: 'line1', rows: l1Rows });
 
-        {/* 5. L2 (4 diferențe principale) */}
-        {hasPosLine2 && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onClearPositionalField('line2')}
-              title="Elimină filtrul pozițional L2 Fix"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{`L2 Fix: ${formatPositionalSlotsLabel(posFilters.line2)}`}</span>
-              <X className={xIconCls} />
-            </button>
-            {renderAleatoriuExactToggle(
-              true,
+    // Group 3: L2 + L2 Euro
+    const l2Rows: React.ReactNode[] = [];
+    if (hasPosLine2) {
+      l2Rows.push(
+        <div key="pos-l2" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onClearPositionalField('line2')}
+            title="Elimină filtrul pozițional L2 Fix"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{`L2 Fix: ${formatPositionalSlotsLabel(posFilters.line2)}`}</span>
+            <X className={xIconCls} />
+          </button>
+          {renderAleatoriuExactToggle(
+            true,
+            (exact) => onToggleFieldExact('line2', exact),
+            'Mod potrivire Linia 2'
+          )}
+        </div>
+      );
+    }
+    if (searchedLine2.length > 0) {
+      l2Rows.push(
+        <div key="num-l2" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onLine2Change('')}
+            title="Elimină distanțele L2 principale selectate"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{line2ChipLabel}</span>
+            <X className={xIconCls} />
+          </button>
+          {!hasPosLine2 &&
+            searchedLine2.length <= 4 &&
+            renderAleatoriuExactToggle(
+              false,
               (exact) => onToggleFieldExact('line2', exact),
               'Mod potrivire Linia 2'
             )}
-          </div>
-        )}
-        {searchedLine2.length > 0 && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onLine2Change('')}
-              title="Elimină distanțele L2 principale selectate"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{line2ChipLabel}</span>
-              <X className={xIconCls} />
-            </button>
-            {!hasPosLine2 &&
-              searchedLine2.length <= 4 &&
-              renderAleatoriuExactToggle(
-                false,
-                (exact) => onToggleFieldExact('line2', exact),
-                'Mod potrivire Linia 2'
-              )}
-          </div>
-        )}
+        </div>
+      );
+    }
+    if (hasPosEuroLine2) {
+      l2Rows.push(
+        <div key="pos-el2" className="flex items-center min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onClearPositionalField('euroLine2')}
+            title="Elimină filtrul pozițional L2 Euro Fix"
+            className={`max-w-full ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{`L2 Euro Fix: ${formatPositionalSlotsLabel(posFilters.euroLine2)}`}</span>
+            <X className={xIconCls} />
+          </button>
+        </div>
+      );
+    }
+    if (searchedEuroLine2.length > 0) {
+      l2Rows.push(
+        <div key="num-el2" className="flex items-center min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onEuroLine2Change('')}
+            title="Elimină distanțele L2 Euro selectate"
+            className={`max-w-full ${chipBtnPad} rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{euroLine2ChipLabel}</span>
+            <X className={xIconCls} />
+          </button>
+        </div>
+      );
+    }
+    if (l2Rows.length > 0) groups.push({ key: 'line2', rows: l2Rows });
 
-        {/* 6. L2 Euro (1 singură diferență - fără comutator Aleatoriu/Exact) */}
-        {hasPosEuroLine2 && (
-          <div className="flex items-center min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onClearPositionalField('euroLine2')}
-              title="Elimină filtrul pozițional L2 Euro Fix"
-              className={`max-w-full ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{`L2 Euro Fix: ${formatPositionalSlotsLabel(posFilters.euroLine2)}`}</span>
-              <X className={xIconCls} />
-            </button>
-          </div>
-        )}
-        {searchedEuroLine2.length > 0 && (
-          <div className="flex items-center min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onEuroLine2Change('')}
-              title="Elimină distanțele L2 Euro selectate"
-              className={`max-w-full ${chipBtnPad} rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{euroLine2ChipLabel}</span>
-              <X className={xIconCls} />
-            </button>
-          </div>
-        )}
-
-        {/* 7. L3 (4 tranziții) */}
-        {hasPosLine3 && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onClearPositionalField('line3')}
-              title="Elimină filtrul pozițional L3 Fix"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{`L3 Fix: ${formatPositionalSlotsLabel(posFilters.line3)}`}</span>
-              <X className={xIconCls} />
-            </button>
-            {renderAleatoriuExactToggle(
-              true,
+    // Group 4: L3
+    const l3Rows: React.ReactNode[] = [];
+    if (hasPosLine3) {
+      l3Rows.push(
+        <div key="pos-l3" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onClearPositionalField('line3')}
+            title="Elimină filtrul pozițional L3 Fix"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{`L3 Fix: ${formatPositionalSlotsLabel(posFilters.line3)}`}</span>
+            <X className={xIconCls} />
+          </button>
+          {renderAleatoriuExactToggle(
+            true,
+            (exact) => onToggleFieldExact('line3', exact),
+            'Mod potrivire Linia 3'
+          )}
+        </div>
+      );
+    }
+    if (searchedLine3.length > 0) {
+      l3Rows.push(
+        <div key="num-l3" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <button
+            type="button"
+            onClick={() => onLine3Change('')}
+            title="Elimină tranzițiile L3 selectate"
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">{line3ChipLabel}</span>
+            <X className={xIconCls} />
+          </button>
+          {!hasPosLine3 &&
+            searchedLine3.length <= 4 &&
+            renderAleatoriuExactToggle(
+              false,
               (exact) => onToggleFieldExact('line3', exact),
               'Mod potrivire Linia 3'
             )}
-          </div>
-        )}
-        {searchedLine3.length > 0 && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
-            <button
-              type="button"
-              onClick={() => onLine3Change('')}
-              title="Elimină tranzițiile L3 selectate"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">{line3ChipLabel}</span>
-              <X className={xIconCls} />
-            </button>
-            {!hasPosLine3 &&
-              searchedLine3.length <= 4 &&
-              renderAleatoriuExactToggle(
-                false,
-                (exact) => onToggleFieldExact('line3', exact),
-                'Mod potrivire Linia 3'
-              )}
-          </div>
-        )}
+        </div>
+      );
+    }
+    if (l3Rows.length > 0) groups.push({ key: 'line3', rows: l3Rows });
 
-        {/* 8. L4 (cifre 0-9) */}
-        {searchedLine4.length > 0 && (
-          <div className="flex items-center justify-between gap-1.5 min-h-[30px]">
+    // Group 5: L4
+    if (searchedLine4.length > 0) {
+      groups.push({
+        key: 'line4',
+        rows: [
+          <div key="num-l4" className="flex items-center justify-between gap-1.5 min-h-[30px]">
             <button
               type="button"
               onClick={() => onLine4Change('')}
@@ -1000,130 +1036,164 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onLine4ExactChange,
                 'Mod potrivire Linia 4'
               )}
-          </div>
-        )}
+          </div>,
+        ],
+      });
+    }
 
-        {/* 9. Header Quick Filters */}
-        {headerFilters.piEvenCounts.length > 0 && (
-          <div className="flex items-center min-h-[30px]">
-            <button
-              type="button"
-              onClick={() =>
-                onHeaderFiltersChange({ ...headerFilters, piEvenCounts: [] })
-              }
-              title="Elimină filtrul de paritate P·I"
-              className={`max-w-full ${chipBtnPad} rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">
-                {headerFilters.piEvenCounts.length === 1
-                  ? `${headerFilters.piEvenCounts[0]}P·${5 - headerFilters.piEvenCounts[0]}I`
-                  : `P/I: ${headerFilters.piEvenCounts
-                      .map((p) => `${p}P·${5 - p}I`)
-                      .join(',')}`}
-              </span>
-              <X className={xIconCls} />
-            </button>
+    // Group 6: Header Quick Filters + Optional Extra Advanced Items
+    const otherRows: React.ReactNode[] = [];
+    if (headerFilters.piEvenCounts.length > 0) {
+      otherRows.push(
+        <div key="hf-pi-even" className="flex items-center min-h-[30px]">
+          <button
+            type="button"
+            onClick={() =>
+              onHeaderFiltersChange({ ...headerFilters, piEvenCounts: [] })
+            }
+            title="Elimină filtrul de paritate P·I"
+            className={`max-w-full ${chipBtnPad} rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">
+              {headerFilters.piEvenCounts.length === 1
+                ? `${headerFilters.piEvenCounts[0]}P·${5 - headerFilters.piEvenCounts[0]}I`
+                : `P/I: ${headerFilters.piEvenCounts
+                    .map((p) => `${p}P·${5 - p}I`)
+                    .join(',')}`}
+            </span>
+            <X className={xIconCls} />
+          </button>
+        </div>
+      );
+    }
+    if (headerFilters.halvesLowCounts.length > 0) {
+      otherRows.push(
+        <div key="hf-halves" className="flex items-center min-h-[30px]">
+          <button
+            type="button"
+            onClick={() =>
+              onHeaderFiltersChange({ ...headerFilters, halvesLowCounts: [] })
+            }
+            title="Elimină filtrul de jumătăți 1–25 / 26–50"
+            className={`max-w-full ${chipBtnPad} rounded-lg border border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">
+              {headerFilters.halvesLowCounts.length === 1
+                ? `1–25:${headerFilters.halvesLowCounts[0]}·26–50:${5 - headerFilters.halvesLowCounts[0]}`
+                : `Jum.: ${headerFilters.halvesLowCounts
+                    .map((l) => `${l}/${5 - l}`)
+                    .join(',')}`}
+            </span>
+            <X className={xIconCls} />
+          </button>
+        </div>
+      );
+    }
+    if (headerFilters.culoriCounts.length > 0) {
+      otherRows.push(
+        <div key="hf-culori" className="flex items-center min-h-[30px]">
+          <button
+            type="button"
+            onClick={() =>
+              onHeaderFiltersChange({ ...headerFilters, culoriCounts: [] })
+            }
+            title="Elimină filtrul Culori"
+            className={`max-w-full ${chipBtnPad} rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">
+              Culori: {headerFilters.culoriCounts.map((c) => `${c}/4`).join(',')}
+            </span>
+            <X className={xIconCls} />
+          </button>
+        </div>
+      );
+    }
+    if (headerFilters.ppCounts.length > 0) {
+      otherRows.push(
+        <div key="hf-pp" className="flex items-center min-h-[30px]">
+          <button
+            type="button"
+            onClick={() =>
+              onHeaderFiltersChange({ ...headerFilters, ppCounts: [] })
+            }
+            title="Elimină filtrul PP"
+            className={`max-w-full ${chipBtnPad} rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">PP: {headerFilters.ppCounts.join(',')}</span>
+            <X className={xIconCls} />
+          </button>
+        </div>
+      );
+    }
+    if (headerFilters.piCounts.length > 0) {
+      otherRows.push(
+        <div key="hf-pi" className="flex items-center min-h-[30px]">
+          <button
+            type="button"
+            onClick={() =>
+              onHeaderFiltersChange({ ...headerFilters, piCounts: [] })
+            }
+            title="Elimină filtrul PI"
+            className={`max-w-full ${chipBtnPad} rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">PI: {headerFilters.piCounts.join(',')}</span>
+            <X className={xIconCls} />
+          </button>
+        </div>
+      );
+    }
+    if (headerFilters.ipCounts.length > 0) {
+      otherRows.push(
+        <div key="hf-ip" className="flex items-center min-h-[30px]">
+          <button
+            type="button"
+            onClick={() =>
+              onHeaderFiltersChange({ ...headerFilters, ipCounts: [] })
+            }
+            title="Elimină filtrul IP"
+            className={`max-w-full ${chipBtnPad} rounded-lg border border-purple-500/30 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">IP: {headerFilters.ipCounts.join(',')}</span>
+            <X className={xIconCls} />
+          </button>
+        </div>
+      );
+    }
+    if (headerFilters.iiCounts.length > 0) {
+      otherRows.push(
+        <div key="hf-ii" className="flex items-center min-h-[30px]">
+          <button
+            type="button"
+            onClick={() =>
+              onHeaderFiltersChange({ ...headerFilters, iiCounts: [] })
+            }
+            title="Elimină filtrul II"
+            className={`max-w-full ${chipBtnPad} rounded-lg border border-red-500/30 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">II: {headerFilters.iiCounts.join(',')}</span>
+            <X className={xIconCls} />
+          </button>
+        </div>
+      );
+    }
+    if (otherRows.length > 0) groups.push({ key: 'header-quick', rows: otherRows });
+    if (extraBottomItems) {
+      groups.push({ key: 'advanced-extra', rows: [extraBottomItems] });
+    }
+
+    return (
+      <div className="divide-y divide-slate-200/80 dark:divide-[#243450]">
+        {groups.map((grp, idx) => (
+          <div
+            key={grp.key}
+            className={`space-y-1.5 ${
+              idx === 0 ? 'pb-2' : idx === groups.length - 1 ? 'pt-2' : 'py-2'
+            } ${groups.length === 1 ? 'pb-0 pt-0' : ''}`}
+          >
+            {grp.rows}
           </div>
-        )}
-        {headerFilters.halvesLowCounts.length > 0 && (
-          <div className="flex items-center min-h-[30px]">
-            <button
-              type="button"
-              onClick={() =>
-                onHeaderFiltersChange({ ...headerFilters, halvesLowCounts: [] })
-              }
-              title="Elimină filtrul de jumătăți 1–25 / 26–50"
-              className={`max-w-full ${chipBtnPad} rounded-lg border border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">
-                {headerFilters.halvesLowCounts.length === 1
-                  ? `1–25:${headerFilters.halvesLowCounts[0]}·26–50:${5 - headerFilters.halvesLowCounts[0]}`
-                  : `Jum.: ${headerFilters.halvesLowCounts
-                      .map((l) => `${l}/${5 - l}`)
-                      .join(',')}`}
-              </span>
-              <X className={xIconCls} />
-            </button>
-          </div>
-        )}
-        {headerFilters.culoriCounts.length > 0 && (
-          <div className="flex items-center min-h-[30px]">
-            <button
-              type="button"
-              onClick={() =>
-                onHeaderFiltersChange({ ...headerFilters, culoriCounts: [] })
-              }
-              title="Elimină filtrul Culori"
-              className={`max-w-full ${chipBtnPad} rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">
-                Culori: {headerFilters.culoriCounts.map((c) => `${c}/4`).join(',')}
-              </span>
-              <X className={xIconCls} />
-            </button>
-          </div>
-        )}
-        {headerFilters.ppCounts.length > 0 && (
-          <div className="flex items-center min-h-[30px]">
-            <button
-              type="button"
-              onClick={() =>
-                onHeaderFiltersChange({ ...headerFilters, ppCounts: [] })
-              }
-              title="Elimină filtrul PP"
-              className={`max-w-full ${chipBtnPad} rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">PP: {headerFilters.ppCounts.join(',')}</span>
-              <X className={xIconCls} />
-            </button>
-          </div>
-        )}
-        {headerFilters.piCounts.length > 0 && (
-          <div className="flex items-center min-h-[30px]">
-            <button
-              type="button"
-              onClick={() =>
-                onHeaderFiltersChange({ ...headerFilters, piCounts: [] })
-              }
-              title="Elimină filtrul PI"
-              className={`max-w-full ${chipBtnPad} rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">PI: {headerFilters.piCounts.join(',')}</span>
-              <X className={xIconCls} />
-            </button>
-          </div>
-        )}
-        {headerFilters.ipCounts.length > 0 && (
-          <div className="flex items-center min-h-[30px]">
-            <button
-              type="button"
-              onClick={() =>
-                onHeaderFiltersChange({ ...headerFilters, ipCounts: [] })
-              }
-              title="Elimină filtrul IP"
-              className={`max-w-full ${chipBtnPad} rounded-lg border border-purple-500/30 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">IP: {headerFilters.ipCounts.join(',')}</span>
-              <X className={xIconCls} />
-            </button>
-          </div>
-        )}
-        {headerFilters.iiCounts.length > 0 && (
-          <div className="flex items-center min-h-[30px]">
-            <button
-              type="button"
-              onClick={() =>
-                onHeaderFiltersChange({ ...headerFilters, iiCounts: [] })
-              }
-              title="Elimină filtrul II"
-              className={`max-w-full ${chipBtnPad} rounded-lg border border-red-500/30 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
-            >
-              <span className="truncate">II: {headerFilters.iiCounts.join(',')}</span>
-              <X className={xIconCls} />
-            </button>
-          </div>
-        )}
-      </>
+        ))}
+      </div>
     );
   };
 
@@ -1447,22 +1517,28 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             </div>
 
             {!isMobileRulesCollapsed && (
-              <div className="px-2.5 sm:px-3 pb-2.5 pt-1.5 border-t border-slate-100 dark:border-[#22304a]">
-                <div className="max-h-[126px] overflow-y-auto overscroll-contain pr-1 space-y-1.5">
-                  {renderOrderedRuleRows(true)}
-                  {activeEntries.map(([key]) => (
-                    <div key={`mob-${key}`} className="flex items-center min-h-[30px]">
-                      <button
-                        type="button"
-                        onClick={() => onRemoveAdvancedRule(key)}
-                        title="Elimină acest filtru"
-                        className="max-w-full min-h-[29px] px-2 rounded-lg border border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 text-[11.5px] min-[390px]:text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer"
-                      >
-                        <span className="truncate">{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
-                        <X className="w-3 h-3 opacity-75 shrink-0" />
-                      </button>
-                    </div>
-                  ))}
+              <div className="px-2.5 sm:px-3 pb-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+                <div className="max-h-[138px] overflow-y-auto overscroll-contain pr-1">
+                  {renderOrderedRuleRows(
+                    true,
+                    activeEntries.length > 0 ? (
+                      <div className="space-y-1.5">
+                        {activeEntries.map(([key]) => (
+                          <div key={`mob-${key}`} className="flex items-center min-h-[30px]">
+                            <button
+                              type="button"
+                              onClick={() => onRemoveAdvancedRule(key)}
+                              title="Elimină acest filtru"
+                              className="max-w-full min-h-[29px] px-2 rounded-lg border border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 text-[11.5px] min-[390px]:text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer"
+                            >
+                              <span className="truncate">{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
+                              <X className="w-3 h-3 opacity-75 shrink-0" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : undefined
+                  )}
                 </div>
               </div>
             )}
