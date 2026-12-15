@@ -1011,6 +1011,17 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           </button>
         </div>
 
+        {onOpenBacktest && (
+          <button
+            type="button"
+            onClick={onOpenBacktest}
+            className="w-full min-h-[38px] px-3 rounded-xl border border-sky-500/35 bg-sky-50/70 hover:bg-sky-100/80 dark:border-sky-500/40 dark:bg-sky-950/35 dark:hover:bg-sky-950/60 text-sky-800 dark:text-sky-300 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <FlaskConical className="w-4 h-4 shrink-0" />
+            <span>Testează regulile în Backtest</span>
+          </button>
+        )}
+
         {(isImpossible || unfilledCount > 0) && (
           <div
             role="status"
@@ -1143,12 +1154,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </strong>
               {nextTargetDraw ? ` · Simulare ≤ ${cutoffDraw?.date}` : ''}
             </span>
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               {onOpenBacktest && (
                 <button
                   type="button"
                   onClick={onOpenBacktest}
-                  className="text-[12px] font-bold text-sky-700 dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[32px] px-2.5 rounded-xl border border-sky-500/40 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-500/45 dark:bg-sky-950/45 dark:text-sky-300 dark:hover:bg-sky-950/70 text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 >
                   <FlaskConical className="w-3.5 h-3.5 shrink-0" />
                   <span>Backtest</span>
