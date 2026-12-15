@@ -1465,111 +1465,116 @@ export default function App() {
             })}
           </nav>
 
-          <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
-            <PWAInstallButton />
-            <OfflineIndicator />
-            <button
-              type="button"
-              onClick={() => setIsAdvisorOpen(true)}
-              aria-label="Deschide Asistentul & Optimizatorul Local"
-              title="Asistent & Optimizator Local (100% offline)"
-              className="h-[34px] w-[32px] sm:w-auto sm:px-2 md:w-[38px] md:px-0 lg:w-auto lg:px-2.5 md:h-auto md:min-h-[38px] md:py-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Bot className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline md:hidden lg:inline text-slate-800 dark:text-slate-100">
-                Asistent
-              </span>
-            </button>
-            {(() => {
-              const isSimulating =
-                cutoffSlice.cutoffIndex > 0 && cutoffSlice.nextTargetDraw !== null;
-              const canSimulate = allDraws.length >= 2;
-              return (
+          <div className="flex-1 min-w-0 md:flex-initial flex items-center gap-1 sm:gap-1.5 md:gap-2">
+            <div className="flex-1 min-w-0 md:flex-initial overflow-x-auto no-scrollbar touch-scroll-x">
+              <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 w-max ml-auto">
+                <PWAInstallButton />
+                <OfflineIndicator />
                 <button
                   type="button"
-                  disabled={!canSimulate}
-                  onClick={() =>
-                    handleSelectCutoffDate(isSimulating ? 'latest' : allDraws[1].date)
-                  }
-                  aria-pressed={isSimulating}
+                  onClick={() => setIsAdvisorOpen(true)}
+                  aria-label="Deschide Asistentul & Optimizatorul Local"
+                  title="Asistent & Optimizator Local (100% offline)"
+                  className="h-[34px] w-[32px] sm:w-auto sm:px-2 md:w-[38px] md:px-0 lg:w-auto lg:px-2.5 md:h-auto md:min-h-[38px] md:py-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Bot className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline md:hidden lg:inline text-slate-800 dark:text-slate-100">
+                    Asistent
+                  </span>
+                </button>
+                {(() => {
+                  const isSimulating =
+                    cutoffSlice.cutoffIndex > 0 && cutoffSlice.nextTargetDraw !== null;
+                  const canSimulate = allDraws.length >= 2;
+                  return (
+                    <button
+                      type="button"
+                      disabled={!canSimulate}
+                      onClick={() =>
+                        handleSelectCutoffDate(isSimulating ? 'latest' : allDraws[1].date)
+                      }
+                      aria-pressed={isSimulating}
+                      aria-label={
+                        isSimulating
+                          ? 'Dezactivează Simulare istorică și revino la Prezent'
+                          : 'Activează Simulare istorică pe ultima extragere anterioară'
+                      }
+                      title={
+                        isSimulating
+                          ? 'Simulare: ON (istoric restrâns pentru testare)'
+                          : 'Simulare: OFF (Prezent · bază completă)'
+                      }
+                      className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                        isSimulating
+                          ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                          : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                      <span>
+                        <span className="sm:hidden">Sim.</span>
+                        <span className="hidden sm:inline">Simulare</span>{' '}
+                        <span className="inline-block w-[3ch] text-center">
+                          {isSimulating ? 'ON' : 'OFF'}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })()}
+                <button
+                  type="button"
+                  onClick={handleToggleFixMode}
+                  aria-pressed={fixMode}
                   aria-label={
-                    isSimulating
-                      ? 'Dezactivează Simulare istorică și revino la Prezent'
-                      : 'Activează Simulare istorică pe ultima extragere anterioară'
+                    fixMode
+                      ? 'Dezactivează modul Fix pe coloane și revino la Aleator'
+                      : 'Activează modul Fix pe coloane și cifre exacte L4'
                   }
                   title={
-                    isSimulating
-                      ? 'Simulare: ON (istoric restrâns pentru testare)'
-                      : 'Simulare: OFF (Prezent · bază completă)'
+                    fixMode
+                      ? 'Mod Fix: ON (coloane exacte Nr/L1/L2/L3 + L4 exact)'
+                      : 'Mod Fix: OFF (Aleator, indiferent de ordine)'
                   }
-                  className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
-                    isSimulating
+                  className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    fixMode
                       ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
                       : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
                   }`}
                 >
-                  <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  {fixMode ? (
+                    <Pin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  ) : (
+                    <PinOff className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  )}
                   <span>
-                    Simulare{' '}
+                    Fix{' '}
                     <span className="inline-block w-[3ch] text-center">
-                      {isSimulating ? 'ON' : 'OFF'}
+                      {fixMode ? 'ON' : 'OFF'}
                     </span>
                   </span>
                 </button>
-              );
-            })()}
-            <button
-              type="button"
-              onClick={handleToggleFixMode}
-              aria-pressed={fixMode}
-              aria-label={
-                fixMode
-                  ? 'Dezactivează modul Fix pe coloane și revino la Aleator'
-                  : 'Activează modul Fix pe coloane și cifre exacte L4'
-              }
-              title={
-                fixMode
-                  ? 'Mod Fix: ON (coloane exacte Nr/L1/L2/L3 + L4 exact)'
-                  : 'Mod Fix: OFF (Aleator, indiferent de ordine)'
-              }
-              className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                fixMode
-                  ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
-                  : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
-              }`}
-            >
-              {fixMode ? (
-                <Pin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              ) : (
-                <PinOff className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              )}
-              <span>
-                Fix{' '}
-                <span className="inline-block w-[3ch] text-center">
-                  {fixMode ? 'ON' : 'OFF'}
-                </span>
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoomOn((z) => !z)}
-              aria-label={zoomOn ? 'Dezactivează zoom și revino la minim' : 'Activează zoom pe mobil'}
-              title={zoomOn ? 'Zoom: ON (gesturi active)' : 'Zoom: OFF (minim 1×)'}
-              className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                zoomOn
-                  ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
-                  : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
-              }`}
-            >
-              {zoomOn ? (
-                <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              ) : (
-                <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              )}
-              <span className="inline-block w-[3ch] text-center">
-                {zoomOn ? 'ON' : 'OFF'}
-              </span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setZoomOn((z) => !z)}
+                  aria-label={zoomOn ? 'Dezactivează zoom și revino la minim' : 'Activează zoom pe mobil'}
+                  title={zoomOn ? 'Zoom: ON (gesturi active)' : 'Zoom: OFF (minim 1×)'}
+                  className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    zoomOn
+                      ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
+                      : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  {zoomOn ? (
+                    <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  ) : (
+                    <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  )}
+                  <span className="inline-block w-[3ch] text-center">
+                    {zoomOn ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+              </div>
+            </div>
             <button
               type="button"
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
@@ -1598,7 +1603,7 @@ export default function App() {
       />
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 pt-3 sm:py-5 pb-24 md:pb-10">
+      <main className="flex-1 w-full max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 pt-2 sm:py-5 pb-24 md:pb-10">
         {activeTab === 'extrageri' && (
           <ExtrageriTab
             allDraws={scopedDraws}
