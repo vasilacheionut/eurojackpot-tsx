@@ -27,6 +27,7 @@ import {
   analyzeNumber,
   areNumberListsEqual,
   convertFiltersForFixMode,
+  convertSingleFieldForFixMode,
   DEFAULT_HEADER_QUICK_FILTERS,
   DEFAULT_POSITIONAL_FILTERS,
   formatEuroSearchMatchModeLabel,
@@ -131,6 +132,40 @@ interface NumbersSelectorModalProps {
   ) => void;
 }
 
+type SelectorFixPanelKey = keyof PositionalFilters | 'line4';
+
+const POS_PANEL_KEYS: Array<keyof PositionalFilters> = [
+  'main',
+  'euro',
+  'line1',
+  'euroLine1',
+  'line2',
+  'euroLine2',
+  'line3',
+];
+
+function computeInitialPanelFixMap(
+  posFilters: PositionalFilters,
+  counts: Record<keyof PositionalFilters, number>,
+  l4Count: number,
+  l4Exact: boolean,
+  masterFix: boolean
+): Record<SelectorFixPanelKey, boolean> {
+  const norm = normalizePositionalFilters(posFilters);
+  const map = {} as Record<SelectorFixPanelKey, boolean>;
+  for (const field of POS_PANEL_KEYS) {
+    if (norm[field].some((v) => v !== null)) {
+      map[field] = true;
+    } else if (counts[field] > 0) {
+      map[field] = false;
+    } else {
+      map[field] = Boolean(masterFix);
+    }
+  }
+  map.line4 = l4Exact ? true : l4Count > 0 ? false : Boolean(masterFix);
+  return map;
+}
+
 export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   isOpen,
   allDraws,
@@ -192,6 +227,23 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   const [draftPosFilters, setDraftPosFilters] = useState<PositionalFilters>(() =>
     normalizePositionalFilters(initialPosFilters)
   );
+  const [panelFixMap, setPanelFixMap] = useState<Record<SelectorFixPanelKey, boolean>>(() =>
+    computeInitialPanelFixMap(
+      normalizePositionalFilters(initialPosFilters),
+      {
+        main: parsePoolNumbers(initialSearchNumber).length,
+        euro: parseEuroNumbers(initialSearchEuro).length,
+        line1: parseDigitDiffs(initialSearchLine1).length,
+        euroLine1: parseDigitDiffs(initialSearchEuroLine1).length,
+        line2: parseLine2MainDiffs(initialSearchLine2).length,
+        euroLine2: parseLine2EuroDiffs(initialSearchEuroLine2).length,
+        line3: parseDigitDiffs(initialSearchLine3).length,
+      },
+      parseDigitDiffs(initialSearchLine4).length,
+      Boolean(initialLine4Exact),
+      fixMode
+    )
+  );
   const [activePosTarget, setActivePosTarget] = useState<{
     field: keyof PositionalFilters;
     idx: number;
@@ -217,6 +269,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     prevIsOpenRef.current = isOpen;
     if (justOpened) {
       const normInitPos = normalizePositionalFilters(initialPosFilters);
+      const initL4Digits = parseDigitDiffs(initialSearchLine4);
+      const initL4Exact = Boolean(initialLine4Exact) && initL4Digits.length >= 2;
       setDraftNumber(initialSearchNumber);
       setDraftMatchMode(initialSearchMatchMode);
       setDraftEuro(initialSearchEuro);
@@ -232,9 +286,26 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       setDraftLine3MatchMode(initialLine3MatchMode);
       setDraftLine4(initialSearchLine4);
       setDraftLine4MatchMode(initialLine4MatchMode);
-      setDraftLine4Exact(Boolean(initialLine4Exact));
+      setDraftLine4Exact(initL4Exact);
       setDraftPosFilters(normInitPos);
       draftRememberedPosRef.current = normInitPos;
+      setPanelFixMap(
+        computeInitialPanelFixMap(
+          normInitPos,
+          {
+            main: parsePoolNumbers(initialSearchNumber).length,
+            euro: parseEuroNumbers(initialSearchEuro).length,
+            line1: parseDigitDiffs(initialSearchLine1).length,
+            euroLine1: parseDigitDiffs(initialSearchEuroLine1).length,
+            line2: parseLine2MainDiffs(initialSearchLine2).length,
+            euroLine2: parseLine2EuroDiffs(initialSearchEuroLine2).length,
+            line3: parseDigitDiffs(initialSearchLine3).length,
+          },
+          initL4Digits.length,
+          initL4Exact,
+          fixMode
+        )
+      );
       setActivePosTarget(null);
       setDraftHeaderFilters(normalizeHeaderQuickFilters(initialHeaderFilters));
       setShowSavedLists(savedNumberPresets.length > 0);
@@ -245,6 +316,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     }
   }, [
     isOpen,
+    fixMode,
     initialSearchNumber,
     initialSearchMatchMode,
     initialSearchEuro,
@@ -394,7 +466,32 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       ? ((liveMatchCount / baseScopeDraws.length) * 100).toFixed(1)
       : '0.0';
 
+  const clearPosField = (field: keyof PositionalFilters) => {
+    setDraftPosFilters((prev) =>
+      normalizePositionalFilters({
+        ...prev,
+        [field]: Array(prev[field].length).fill(null),
+      })
+    );
+    if (activePosTarget?.field === field) {
+      setActivePosTarget(null);
+    }
+  };
+
+  const clearPosIfNeededOnUnorderedInput = (
+    field: keyof PositionalFilters,
+    nextVal: string
+  ) => {
+    if (nextVal.trim() !== '') {
+      if (draftPosFilters[field].some((v) => v !== null)) {
+        clearPosField(field);
+      }
+      setPanelFixMap((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
+    }
+  };
+
   const handleDraftNumberChange = (nextVal: string) => {
+    clearPosIfNeededOnUnorderedInput('main', nextVal);
     setDraftNumber(nextVal);
     setDraftMatchMode((prev) =>
       adjustMainModeForCount(parsePoolNumbers(nextVal).length, prev)
@@ -402,6 +499,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const handleDraftEuroChange = (nextVal: string) => {
+    clearPosIfNeededOnUnorderedInput('euro', nextVal);
     setDraftEuro(nextVal);
     setDraftEuroMatchMode((prev) =>
       adjustEuroModeForCount(parseEuroNumbers(nextVal).length, prev)
@@ -409,6 +507,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const handleDraftLine1Change = (nextVal: string) => {
+    clearPosIfNeededOnUnorderedInput('line1', nextVal);
     setDraftLine1(nextVal);
     setDraftLine1MatchMode((prev) =>
       adjustMainModeForCount(parseDigitDiffs(nextVal).length, prev)
@@ -416,6 +515,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const handleDraftEuroLine1Change = (nextVal: string) => {
+    clearPosIfNeededOnUnorderedInput('euroLine1', nextVal);
     setDraftEuroLine1(nextVal);
     setDraftEuroLine1MatchMode((prev) =>
       adjustEuroModeForCount(parseDigitDiffs(nextVal).length, prev)
@@ -423,6 +523,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const handleDraftLine2Change = (nextVal: string) => {
+    clearPosIfNeededOnUnorderedInput('line2', nextVal);
     setDraftLine2(nextVal);
     setDraftLine2MatchMode((prev) =>
       adjustLine2MainModeForCount(parseLine2MainDiffs(nextVal).length, prev)
@@ -430,10 +531,12 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const handleDraftEuroLine2Change = (nextVal: string) => {
+    clearPosIfNeededOnUnorderedInput('euroLine2', nextVal);
     setDraftEuroLine2(nextVal);
   };
 
   const handleDraftLine3Change = (nextVal: string) => {
+    clearPosIfNeededOnUnorderedInput('line3', nextVal);
     setDraftLine3(nextVal);
     setDraftLine3MatchMode((prev) =>
       adjustLine2MainModeForCount(parseDigitDiffs(nextVal).length, prev)
@@ -446,22 +549,144 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     setDraftLine4MatchMode((prev) => adjustLine4ModeForCount(nextDigits.length, prev));
     if (nextDigits.length < 2) {
       setDraftLine4Exact(false);
-    } else if (fixMode) {
+    } else if (panelFixMap.line4) {
       setDraftLine4Exact(true);
     }
   };
 
-  const clearPosField = (field: keyof PositionalFilters) => {
-    setDraftPosFilters((prev) =>
-      normalizePositionalFilters({
-        ...prev,
-        [field]: Array(prev[field].length).fill(null),
-      })
+  const resetPositionalPanel = (field: keyof PositionalFilters) => {
+    clearPosField(field);
+    if (field === 'main') handleDraftNumberChange('');
+    else if (field === 'euro') handleDraftEuroChange('');
+    else if (field === 'line1') handleDraftLine1Change('');
+    else if (field === 'euroLine1') handleDraftEuroLine1Change('');
+    else if (field === 'line2') handleDraftLine2Change('');
+    else if (field === 'euroLine2') handleDraftEuroLine2Change('');
+    else if (field === 'line3') handleDraftLine3Change('');
+  };
+
+  const getDraftSnapshotForConversion = () => ({
+    searchNumber: draftNumber,
+    searchMatchMode: draftMatchMode,
+    searchEuro: draftEuro,
+    euroMatchMode: draftEuroMatchMode,
+    searchLine1: draftLine1,
+    line1MatchMode: draftLine1MatchMode,
+    searchEuroLine1: draftEuroLine1,
+    euroLine1MatchMode: draftEuroLine1MatchMode,
+    searchLine2: draftLine2,
+    line2MatchMode: draftLine2MatchMode,
+    searchEuroLine2: draftEuroLine2,
+    searchLine3: draftLine3,
+    line3MatchMode: draftLine3MatchMode,
+    searchLine4: draftLine4,
+    line4MatchMode: draftLine4MatchMode,
+    line4Exact: draftLine4Exact,
+    posFilters: draftPosFilters,
+  });
+
+  const handleTogglePanelFix = (
+    field: keyof PositionalFilters,
+    targetFix: boolean
+  ) => {
+    setPanelFixMap((prev) => ({ ...prev, [field]: targetFix }));
+    const converted = convertSingleFieldForFixMode(
+      getDraftSnapshotForConversion(),
+      field,
+      targetFix,
+      draftRememberedPosRef.current,
+      liveMatchedDraws[0] ?? allDraws[0] ?? null
     );
-    if (activePosTarget?.field === field) {
+    draftRememberedPosRef.current = converted.rememberedPosSlots;
+    setDraftPosFilters(converted.state.posFilters);
+
+    if (field === 'main') {
+      setDraftNumber(converted.state.searchNumber);
+      setDraftMatchMode(converted.state.searchMatchMode);
+    } else if (field === 'euro') {
+      setDraftEuro(converted.state.searchEuro);
+      setDraftEuroMatchMode(converted.state.euroMatchMode);
+    } else if (field === 'line1') {
+      setDraftLine1(converted.state.searchLine1);
+      setDraftLine1MatchMode(converted.state.line1MatchMode);
+    } else if (field === 'euroLine1') {
+      setDraftEuroLine1(converted.state.searchEuroLine1);
+      setDraftEuroLine1MatchMode(converted.state.euroLine1MatchMode);
+    } else if (field === 'line2') {
+      setDraftLine2(converted.state.searchLine2);
+      setDraftLine2MatchMode(converted.state.line2MatchMode);
+    } else if (field === 'euroLine2') {
+      setDraftEuroLine2(converted.state.searchEuroLine2);
+    } else if (field === 'line3') {
+      setDraftLine3(converted.state.searchLine3);
+      setDraftLine3MatchMode(converted.state.line3MatchMode);
+    }
+
+    if (targetFix) {
+      const nextNullIdx = converted.state.posFilters[field].indexOf(null);
+      setActivePosTarget(nextNullIdx !== -1 ? { field, idx: nextNullIdx } : null);
+    } else if (activePosTarget?.field === field) {
       setActivePosTarget(null);
     }
   };
+
+  const handleToggleL4PanelFix = (targetFix: boolean) => {
+    setPanelFixMap((prev) => ({ ...prev, line4: targetFix }));
+    if (!targetFix) {
+      setDraftLine4Exact(false);
+    } else {
+      setDraftLine4Exact(draftLine4Digits.length >= 2);
+    }
+  };
+
+  const renderPanelFixToggle = (
+    isFixOn: boolean,
+    onSelect: (nextFix: boolean) => void,
+    ariaLabel: string,
+    disableFixOnReason?: string
+  ) => (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-100/90 dark:bg-[#182338] shrink-0"
+    >
+      <button
+        type="button"
+        aria-pressed={!isFixOn}
+        onClick={() => {
+          if (isFixOn) onSelect(false);
+        }}
+        title="Fix OFF — aceleași valori în orice poziție / ordine"
+        className={`min-h-[25px] px-2 rounded-md text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+          !isFixOn
+            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+        }`}
+      >
+        Fix OFF
+      </button>
+      <button
+        type="button"
+        aria-pressed={isFixOn}
+        disabled={!isFixOn && Boolean(disableFixOnReason)}
+        onClick={() => {
+          if (!isFixOn && !disableFixOnReason) onSelect(true);
+        }}
+        title={
+          disableFixOnReason && !isFixOn
+            ? disableFixOnReason
+            : 'Fix ON — doar pe pozițiile / valorile exacte'
+        }
+        className={`min-h-[25px] px-2 rounded-md text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
+          isFixOn
+            ? 'bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold shadow-xs'
+            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+        }`}
+      >
+        Fix ON
+      </button>
+    </div>
+  );
 
   const assignPosValue = (field: keyof PositionalFilters, val: number) => {
     const arr = [...draftPosFilters[field]];
@@ -505,7 +730,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   ) => {
     const slots = draftPosFilters[field];
     const hasAny = slots.some((v) => v !== null);
-    const showBar = fixMode || hasAny;
+    const showBar = panelFixMap[field] || hasAny;
     if (!showBar) return null;
     const isTargetField = activePosTarget?.field === field;
     const defaultNextIdx = slots.indexOf(null);
@@ -530,9 +755,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           {slots.map((val, idx) => {
             const isSelectedTarget = isTargetField
               ? activePosTarget.idx === idx
-              : fixMode && !hasAny && idx === 0
-              ? false
-              : isTargetField === false && fixMode && defaultNextIdx === idx;
+              : panelFixMap[field] && defaultNextIdx === idx;
             return (
               <button
                 key={`${field}-pos-${idx}`}
@@ -541,9 +764,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                   if (activePosTarget?.field === field && activePosTarget.idx === idx && val !== null) {
                     const nextArr = [...slots];
                     nextArr[idx] = null;
-                    setDraftPosFilters((prev) =>
-                      normalizePositionalFilters({ ...prev, [field]: nextArr })
-                    );
+                    const normPos = normalizePositionalFilters({ ...draftPosFilters, [field]: nextArr });
+                    setDraftPosFilters(normPos);
+                    draftRememberedPosRef.current = normPos;
                   } else {
                     setActivePosTarget({ field, idx });
                   }
@@ -574,7 +797,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   };
 
   const isFieldPosMode = (field: keyof PositionalFilters) =>
-    fixMode || activePosTarget?.field === field;
+    panelFixMap[field] || activePosTarget?.field === field;
 
   const toggleMainBall = (num: number) => {
     if (isFieldPosMode('main')) {
@@ -915,25 +1138,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 const nextFix = !fixMode;
                 onToggleFixMode();
                 const converted = convertFiltersForFixMode(
-                  {
-                    searchNumber: draftNumber,
-                    searchMatchMode: draftMatchMode,
-                    searchEuro: draftEuro,
-                    euroMatchMode: draftEuroMatchMode,
-                    searchLine1: draftLine1,
-                    line1MatchMode: draftLine1MatchMode,
-                    searchEuroLine1: draftEuroLine1,
-                    euroLine1MatchMode: draftEuroLine1MatchMode,
-                    searchLine2: draftLine2,
-                    line2MatchMode: draftLine2MatchMode,
-                    searchEuroLine2: draftEuroLine2,
-                    searchLine3: draftLine3,
-                    line3MatchMode: draftLine3MatchMode,
-                    searchLine4: draftLine4,
-                    line4MatchMode: draftLine4MatchMode,
-                    line4Exact: draftLine4Exact,
-                    posFilters: draftPosFilters,
-                  },
+                  getDraftSnapshotForConversion(),
                   nextFix,
                   draftRememberedPosRef.current,
                   liveMatchedDraws[0] ?? allDraws[0] ?? null
@@ -954,6 +1159,23 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 setDraftLine3MatchMode(converted.state.line3MatchMode);
                 setDraftLine4Exact(converted.state.line4Exact);
                 setDraftPosFilters(converted.state.posFilters);
+                setPanelFixMap(
+                  computeInitialPanelFixMap(
+                    converted.state.posFilters,
+                    {
+                      main: parsePoolNumbers(converted.state.searchNumber).length,
+                      euro: parseEuroNumbers(converted.state.searchEuro).length,
+                      line1: parseDigitDiffs(converted.state.searchLine1).length,
+                      euroLine1: parseDigitDiffs(converted.state.searchEuroLine1).length,
+                      line2: parseLine2MainDiffs(converted.state.searchLine2).length,
+                      euroLine2: parseLine2EuroDiffs(converted.state.searchEuroLine2).length,
+                      line3: parseDigitDiffs(converted.state.searchLine3).length,
+                    },
+                    parseDigitDiffs(converted.state.searchLine4).length,
+                    converted.state.line4Exact,
+                    nextFix
+                  )
+                );
                 setActivePosTarget(null);
               }}
               aria-pressed={fixMode}
@@ -1216,6 +1438,25 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                   setDraftLine4MatchMode(presetL4Mode);
                                   setDraftLine4Exact(presetL4Exact);
                                   setDraftPosFilters(presetPos);
+                                  draftRememberedPosRef.current = presetPos;
+                                  setPanelFixMap(
+                                    computeInitialPanelFixMap(
+                                      presetPos,
+                                      {
+                                        main: preset.numbers.length,
+                                        euro: presetEuros.length,
+                                        line1: presetL1.length,
+                                        euroLine1: presetEuroL1.length,
+                                        line2: presetL2.length,
+                                        euroLine2: presetEuroL2.length,
+                                        line3: presetL3.length,
+                                      },
+                                      presetL4.length,
+                                      presetL4Exact,
+                                      fixMode
+                                    )
+                                  );
+                                  setActivePosTarget(null);
                                   setDraftHeaderFilters(presetHeader);
                                   flashPresetFeedback(`Încărcat: ${preset.name}`);
                                 }}
@@ -1307,13 +1548,13 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                       ? `L3 Fix (${formatPositionalSlotsLabel(presetPos.line3)})`
                                       : '',
                                     presetL4.length > 0
-                                      ? `L4 (${presetL4.join(', ')})${
-                                          presetL4Exact
-                                            ? ' · Fix exact'
-                                            : presetL4.length >= 2
-                                            ? ` · ${formatSearchMatchModeLabel(presetL4Mode)}`
-                                            : ''
-                                        }`
+                                      ? presetL4Exact
+                                        ? `L4 Fix (${presetL4.join(', ')})`
+                                        : `L4 (${presetL4.join(', ')})${
+                                            presetL4.length >= 2
+                                              ? ` · ${formatSearchMatchModeLabel(presetL4Mode)}`
+                                              : ''
+                                          }`
                                       : '',
                                     presetHeader.piEvenCounts.length > 0
                                       ? `P/I (${presetHeader.piEvenCounts
@@ -1384,24 +1625,32 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 2: Numere principale (1–50) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 Numere principale (1–50){' '}
-                {draftNums.length > 0 && (
+                {(draftNums.length > 0 || draftPosFilters.main.some((v) => v !== null)) && (
                   <span className="font-mono-num text-blue-600 dark:text-sky-400 whitespace-nowrap">
-                    · {draftNums.length} alese
+                    · {draftNums.length + draftPosFilters.main.filter((v) => v !== null).length} alese
                   </span>
                 )}
               </span>
-              {draftNums.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleDraftNumberChange('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Resetează
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {(draftNums.length > 0 || draftPosFilters.main.some((v) => v !== null)) && (
+                  <button
+                    type="button"
+                    onClick={() => resetPositionalPanel('main')}
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Resetează
+                  </button>
+                )}
+                {renderPanelFixToggle(
+                  panelFixMap.main,
+                  (nextFix) => handleTogglePanelFix('main', nextFix),
+                  'Mod potrivire Numere principale',
+                  draftNums.length > 5 ? 'Fix ON necesită max 5 numere principale' : undefined
+                )}
+              </div>
             </div>
 
             <div className="relative">
@@ -1501,24 +1750,32 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 3: Numere Euro (1–12) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 Numere Euro (1–12){' '}
-                {draftEuros.length > 0 && (
+                {(draftEuros.length > 0 || draftPosFilters.euro.some((v) => v !== null)) && (
                   <span className="font-mono-num text-amber-600 dark:text-amber-400 whitespace-nowrap">
-                    · {draftEuros.length} alese
+                    · {draftEuros.length + draftPosFilters.euro.filter((v) => v !== null).length} alese
                   </span>
                 )}
               </span>
-              {draftEuros.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleDraftEuroChange('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Resetează
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {(draftEuros.length > 0 || draftPosFilters.euro.some((v) => v !== null)) && (
+                  <button
+                    type="button"
+                    onClick={() => resetPositionalPanel('euro')}
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Resetează
+                  </button>
+                )}
+                {renderPanelFixToggle(
+                  panelFixMap.euro,
+                  (nextFix) => handleTogglePanelFix('euro', nextFix),
+                  'Mod potrivire Numere Euro',
+                  draftEuros.length > 2 ? 'Fix ON necesită max 2 numere Euro' : undefined
+                )}
+              </div>
             </div>
 
             <div className="relative">
@@ -1620,29 +1877,37 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 4: Distanțe cifre |c1−c2| · Principale (Linia 1, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
                   L1
                 </span>
                 <span className="min-w-0">
                   Distanțe |c1−c2| · Principale (0–9){' '}
-                  {draftLine1Diffs.length > 0 && (
+                  {(draftLine1Diffs.length > 0 || draftPosFilters.line1.some((v) => v !== null)) && (
                     <span className="font-mono-num text-violet-600 dark:text-violet-400 whitespace-nowrap">
-                      · {draftLine1Diffs.length} alese
+                      · {draftLine1Diffs.length + draftPosFilters.line1.filter((v) => v !== null).length} alese
                     </span>
                   )}
                 </span>
               </span>
-              {draftLine1Diffs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleDraftLine1Change('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Resetează
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {(draftLine1Diffs.length > 0 || draftPosFilters.line1.some((v) => v !== null)) && (
+                  <button
+                    type="button"
+                    onClick={() => resetPositionalPanel('line1')}
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Resetează
+                  </button>
+                )}
+                {renderPanelFixToggle(
+                  panelFixMap.line1,
+                  (nextFix) => handleTogglePanelFix('line1', nextFix),
+                  'Mod potrivire Linia 1',
+                  draftLine1Diffs.length > 5 ? 'Fix ON necesită max 5 valori L1' : undefined
+                )}
+              </div>
             </div>
 
             <div className="relative">
@@ -1743,29 +2008,37 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 5: Distanțe cifre |c1−c2| · Euro (Linia 1 Euro, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800">
                   E
                 </span>
                 <span className="min-w-0">
                   Distanțe |c1−c2| · Euro (0–9){' '}
-                  {draftEuroLine1Diffs.length > 0 && (
+                  {(draftEuroLine1Diffs.length > 0 || draftPosFilters.euroLine1.some((v) => v !== null)) && (
                     <span className="font-mono-num text-teal-600 dark:text-teal-400 whitespace-nowrap">
-                      · {draftEuroLine1Diffs.length} alese
+                      · {draftEuroLine1Diffs.length + draftPosFilters.euroLine1.filter((v) => v !== null).length} alese
                     </span>
                   )}
                 </span>
               </span>
-              {draftEuroLine1Diffs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleDraftEuroLine1Change('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Resetează
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {(draftEuroLine1Diffs.length > 0 || draftPosFilters.euroLine1.some((v) => v !== null)) && (
+                  <button
+                    type="button"
+                    onClick={() => resetPositionalPanel('euroLine1')}
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Resetează
+                  </button>
+                )}
+                {renderPanelFixToggle(
+                  panelFixMap.euroLine1,
+                  (nextFix) => handleTogglePanelFix('euroLine1', nextFix),
+                  'Mod potrivire Linia 1 Euro',
+                  draftEuroLine1Diffs.length > 2 ? 'Fix ON necesită max 2 valori E·L1' : undefined
+                )}
+              </div>
             </div>
 
             <div className="relative">
@@ -1866,29 +2139,37 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 6: Distanțe alăturate |nᵢ₊₁−nᵢ| · Principale (Linia 2, 1–49) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
                   L2
                 </span>
                 <span className="min-w-0">
                   Distanțe alăturate |nᵢ₊₁−nᵢ| · Principale (1–49){' '}
-                  {draftLine2Diffs.length > 0 && (
+                  {(draftLine2Diffs.length > 0 || draftPosFilters.line2.some((v) => v !== null)) && (
                     <span className="font-mono-num text-blue-600 dark:text-blue-400 whitespace-nowrap">
-                      · {draftLine2Diffs.length} alese
+                      · {draftLine2Diffs.length + draftPosFilters.line2.filter((v) => v !== null).length} alese
                     </span>
                   )}
                 </span>
               </span>
-              {draftLine2Diffs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleDraftLine2Change('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Resetează
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {(draftLine2Diffs.length > 0 || draftPosFilters.line2.some((v) => v !== null)) && (
+                  <button
+                    type="button"
+                    onClick={() => resetPositionalPanel('line2')}
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Resetează
+                  </button>
+                )}
+                {renderPanelFixToggle(
+                  panelFixMap.line2,
+                  (nextFix) => handleTogglePanelFix('line2', nextFix),
+                  'Mod potrivire Linia 2',
+                  draftLine2Diffs.length > 4 ? 'Fix ON necesită max 4 valori L2' : undefined
+                )}
+              </div>
             </div>
 
             <div className="relative">
@@ -1989,29 +2270,37 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 7: Distanță alăturată Euro |e2−e1| (Linia 2 Euro, 1–11) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800">
                   E
                 </span>
                 <span className="min-w-0">
                   Distanță alăturată Euro |e2−e1| (1–11){' '}
-                  {draftEuroLine2Diffs.length > 0 && (
+                  {(draftEuroLine2Diffs.length > 0 || draftPosFilters.euroLine2.some((v) => v !== null)) && (
                     <span className="font-mono-num text-amber-600 dark:text-amber-400 whitespace-nowrap">
-                      · {draftEuroLine2Diffs.length} alese
+                      · {draftEuroLine2Diffs.length + draftPosFilters.euroLine2.filter((v) => v !== null).length} alese
                     </span>
                   )}
                 </span>
               </span>
-              {draftEuroLine2Diffs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleDraftEuroLine2Change('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Resetează
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {(draftEuroLine2Diffs.length > 0 || draftPosFilters.euroLine2.some((v) => v !== null)) && (
+                  <button
+                    type="button"
+                    onClick={() => resetPositionalPanel('euroLine2')}
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Resetează
+                  </button>
+                )}
+                {renderPanelFixToggle(
+                  panelFixMap.euroLine2,
+                  (nextFix) => handleTogglePanelFix('euroLine2', nextFix),
+                  'Mod potrivire Linia 2 Euro',
+                  draftEuroLine2Diffs.length > 1 ? 'Fix ON necesită max 1 valoare E·L2' : undefined
+                )}
+              </div>
             </div>
 
             <div className="relative">
@@ -2087,29 +2376,37 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 8: Tranziții marginale |c2ᵢ−c1ᵢ₊₁| · Principale (Linia 3, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
                   L3
                 </span>
                 <span className="min-w-0">
                   Tranziții |c2ᵢ−c1ᵢ₊₁| · Principale (0–9){' '}
-                  {draftLine3Diffs.length > 0 && (
+                  {(draftLine3Diffs.length > 0 || draftPosFilters.line3.some((v) => v !== null)) && (
                     <span className="font-mono-num text-orange-600 dark:text-orange-400 whitespace-nowrap">
-                      · {draftLine3Diffs.length} alese
+                      · {draftLine3Diffs.length + draftPosFilters.line3.filter((v) => v !== null).length} alese
                     </span>
                   )}
                 </span>
               </span>
-              {draftLine3Diffs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleDraftLine3Change('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Resetează
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {(draftLine3Diffs.length > 0 || draftPosFilters.line3.some((v) => v !== null)) && (
+                  <button
+                    type="button"
+                    onClick={() => resetPositionalPanel('line3')}
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Resetează
+                  </button>
+                )}
+                {renderPanelFixToggle(
+                  panelFixMap.line3,
+                  (nextFix) => handleTogglePanelFix('line3', nextFix),
+                  'Mod potrivire Linia 3',
+                  draftLine3Diffs.length > 4 ? 'Fix ON necesită max 4 valori L3' : undefined
+                )}
+              </div>
             </div>
 
             <div className="relative">
@@ -2210,7 +2507,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           {/* Group 9: Cifre singulare 0–9 · Principale (Linia 4, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2 text-[13px] sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 flex-1 inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                 <span className="w-5 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">
                   L4
@@ -2224,15 +2521,22 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                   )}
                 </span>
               </span>
-              {draftLine4Digits.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleDraftLine4Change('')}
-                  className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Resetează
-                </button>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {draftLine4Digits.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => handleDraftLine4Change('')}
+                    className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Resetează
+                  </button>
+                )}
+                {renderPanelFixToggle(
+                  panelFixMap.line4,
+                  handleToggleL4PanelFix,
+                  'Mod potrivire Linia 4'
+                )}
+              </div>
             </div>
 
             <div className="relative">
@@ -2292,27 +2596,25 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               })}
             </div>
 
-            {draftLine4Digits.length >= 2 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
-                <button
-                  type="button"
-                  onClick={() => setDraftLine4Exact((v) => !v)}
-                  aria-pressed={draftLine4Exact}
-                  className={`min-h-[32px] px-2.5 rounded-lg border font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    draftLine4Exact
-                      ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
-                      : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
-                  }`}
-                >
-                  {draftLine4Exact ? (
-                    <Pin className="w-3.5 h-3.5 shrink-0" />
-                  ) : (
-                    <PinOff className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                  <span>Exact (fără alte cifre)</span>
-                </button>
-
-                {!draftLine4Exact && draftLine4Digits.length >= 2 && (
+            {panelFixMap.line4 ? (
+              <p className="pt-1 text-[12.5px] font-medium text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                <Pin className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {draftLine4Digits.length >= 2
+                    ? `Fix ON: doar aceste ${draftLine4Digits.length} cifre (fără alte cifre în plus).`
+                    : 'Fix ON activ — alege cel puțin 2 cifre pentru potrivire exactă.'}
+                </span>
+              </p>
+            ) : (
+              draftLine4Digits.length >= 2 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">
+                    Testare{' '}
+                    <strong className="font-mono-num text-slate-800 dark:text-slate-200">
+                      {draftLine4Digits.length}
+                    </strong>{' '}
+                    cifre L4 (pot apărea și altele):
+                  </span>
                   <div className="inline-flex flex-wrap items-center p-0.5 rounded-xl bg-slate-200/70 dark:bg-[#0b1220] border border-slate-200 dark:border-[#26354f]">
                     {line4MatchModeOptions.map((opt) => {
                       const isActive =
@@ -2336,8 +2638,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                       );
                     })}
                   </div>
-                )}
-              </div>
+                </div>
+              )
             )}
           </section>
           {/* Group 10: Paritate (P · I) & Jumătăți (1–25 : 26–50) */}
@@ -2612,6 +2914,24 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               setDraftLine4MatchMode('all');
               setDraftLine4Exact(false);
               setDraftPosFilters(emptyPos);
+              draftRememberedPosRef.current = emptyPos;
+              setPanelFixMap(
+                computeInitialPanelFixMap(
+                  emptyPos,
+                  {
+                    main: 0,
+                    euro: 0,
+                    line1: 0,
+                    euroLine1: 0,
+                    line2: 0,
+                    euroLine2: 0,
+                    line3: 0,
+                  },
+                  0,
+                  false,
+                  fixMode
+                )
+              );
               setActivePosTarget(null);
               setDraftHeaderFilters(DEFAULT_HEADER_QUICK_FILTERS);
               onApply(

@@ -449,14 +449,16 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           )})`;
 
   const line4ChipLabel =
-    searchedLine4.length === 1
+    line4Exact && searchedLine4.length > 0
+      ? `L4 Fix: ${searchedLine4.join(',')}`
+      : searchedLine4.length === 1
       ? `L4: ${searchedLine4[0]}`
       : searchedLine4.length <= 5
-        ? line4Exact || line4MatchMode === 'all' || (searchedLine4.length === 5 && line4MatchMode === 'min5')
+        ? line4MatchMode === 'all' || (searchedLine4.length === 5 && line4MatchMode === 'min5')
           ? `L4: ${searchedLine4.join(',')}`
           : `L4: ${searchedLine4.join(',')} (${formatSearchMatchModeLabel(line4MatchMode)})`
         : `L4: ${searchedLine4.length} cif.${
-            !line4Exact && line4MatchMode !== 'all'
+            line4MatchMode !== 'all'
               ? ` (${formatSearchMatchModeLabel(line4MatchMode)})`
               : ''
           }`;
@@ -574,7 +576,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   if (searchedLine4.length > 0) {
     collapsedActiveParts.push(
       line4Exact
-        ? `L4: ${searchedLine4.join(',')} (Exact)`
+        ? `L4 Fix: ${searchedLine4.join(',')}`
         : searchedLine4.length >= 2
           ? `L4 ${searchedLine4.length} cif. (${formatSearchMatchModeLabel(
               searchedLine4.length === 5 && line4MatchMode === 'min5' ? 'all' : line4MatchMode
@@ -663,9 +665,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     (headerFilters.ipCounts.length > 0 ? 1 : 0) +
     (headerFilters.iiCounts.length > 0 ? 1 : 0);
 
-  const renderAleatoriuExactToggle = (
-    isExact: boolean,
-    onSelect: (nextExact: boolean) => void,
+  const renderFixToggle = (
+    isFixOn: boolean,
+    onSelect: (nextFix: boolean) => void,
     ariaLabel: string
   ) => (
     <div
@@ -675,33 +677,33 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     >
       <button
         type="button"
-        aria-pressed={!isExact}
+        aria-pressed={!isFixOn}
         onClick={() => {
-          if (isExact) onSelect(false);
+          if (isFixOn) onSelect(false);
         }}
-        title="Aceleași valori în orice poziție / ordine"
+        title="Fix OFF — aceleași valori în orice poziție / ordine"
         className={`min-h-[24px] px-1.5 min-[390px]:px-2 rounded-md text-[11px] min-[390px]:text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-          !isExact
+          !isFixOn
             ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
         }`}
       >
-        Aleatoriu
+        Fix OFF
       </button>
       <button
         type="button"
-        aria-pressed={isExact}
+        aria-pressed={isFixOn}
         onClick={() => {
-          if (!isExact) onSelect(true);
+          if (!isFixOn) onSelect(true);
         }}
-        title="Doar pe pozițiile / valorile exacte"
+        title="Fix ON — doar pe pozițiile / valorile exacte"
         className={`min-h-[24px] px-1.5 min-[390px]:px-2 rounded-md text-[11px] min-[390px]:text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-          isExact
+          isFixOn
             ? 'bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold shadow-xs'
             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
         }`}
       >
-        Exact
+        Fix ON
       </button>
     </div>
   );
@@ -731,7 +733,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             <span className="truncate">{`Nr. Fix: ${formatPositionalSlotsLabel(posFilters.main)}`}</span>
             <X className={xIconCls} />
           </button>
-          {renderAleatoriuExactToggle(
+          {renderFixToggle(
             true,
             (exact) => onToggleFieldExact('main', exact),
             'Mod potrivire Numere principale'
@@ -753,7 +755,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           </button>
           {!hasPosMain &&
             searchedNums.length <= 5 &&
-            renderAleatoriuExactToggle(
+            renderFixToggle(
               false,
               (exact) => onToggleFieldExact('main', exact),
               'Mod potrivire Numere principale'
@@ -773,7 +775,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             <span className="truncate">{`Euro Fix: ${formatPositionalSlotsLabel(posFilters.euro)}`}</span>
             <X className={xIconCls} />
           </button>
-          {renderAleatoriuExactToggle(
+          {renderFixToggle(
             true,
             (exact) => onToggleFieldExact('euro', exact),
             'Mod potrivire Numere Euro'
@@ -795,7 +797,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           </button>
           {!hasPosEuro &&
             searchedEuros.length <= 2 &&
-            renderAleatoriuExactToggle(
+            renderFixToggle(
               false,
               (exact) => onToggleFieldExact('euro', exact),
               'Mod potrivire Numere Euro'
@@ -819,7 +821,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             <span className="truncate">{`L1 Fix: ${formatPositionalSlotsLabel(posFilters.line1)}`}</span>
             <X className={xIconCls} />
           </button>
-          {renderAleatoriuExactToggle(
+          {renderFixToggle(
             true,
             (exact) => onToggleFieldExact('line1', exact),
             'Mod potrivire Linia 1'
@@ -841,7 +843,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           </button>
           {!hasPosLine1 &&
             searchedLine1.length <= 5 &&
-            renderAleatoriuExactToggle(
+            renderFixToggle(
               false,
               (exact) => onToggleFieldExact('line1', exact),
               'Mod potrivire Linia 1'
@@ -861,7 +863,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             <span className="truncate">{`L1 Euro Fix: ${formatPositionalSlotsLabel(posFilters.euroLine1)}`}</span>
             <X className={xIconCls} />
           </button>
-          {renderAleatoriuExactToggle(
+          {renderFixToggle(
             true,
             (exact) => onToggleFieldExact('euroLine1', exact),
             'Mod potrivire Linia 1 Euro'
@@ -883,7 +885,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           </button>
           {!hasPosEuroLine1 &&
             searchedEuroLine1.length <= 2 &&
-            renderAleatoriuExactToggle(
+            renderFixToggle(
               false,
               (exact) => onToggleFieldExact('euroLine1', exact),
               'Mod potrivire Linia 1 Euro'
@@ -907,7 +909,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             <span className="truncate">{`L2 Fix: ${formatPositionalSlotsLabel(posFilters.line2)}`}</span>
             <X className={xIconCls} />
           </button>
-          {renderAleatoriuExactToggle(
+          {renderFixToggle(
             true,
             (exact) => onToggleFieldExact('line2', exact),
             'Mod potrivire Linia 2'
@@ -929,7 +931,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           </button>
           {!hasPosLine2 &&
             searchedLine2.length <= 4 &&
-            renderAleatoriuExactToggle(
+            renderFixToggle(
               false,
               (exact) => onToggleFieldExact('line2', exact),
               'Mod potrivire Linia 2'
@@ -939,31 +941,43 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     }
     if (hasPosEuroLine2) {
       l2Rows.push(
-        <div key="pos-el2" className="flex items-center min-h-[30px]">
+        <div key="pos-el2" className="flex items-center justify-between gap-1.5 min-h-[30px]">
           <button
             type="button"
             onClick={() => onClearPositionalField('euroLine2')}
             title="Elimină filtrul pozițional L2 Euro Fix"
-            className={`max-w-full ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
           >
             <span className="truncate">{`L2 Euro Fix: ${formatPositionalSlotsLabel(posFilters.euroLine2)}`}</span>
             <X className={xIconCls} />
           </button>
+          {renderFixToggle(
+            true,
+            (exact) => onToggleFieldExact('euroLine2', exact),
+            'Mod potrivire Linia 2 Euro'
+          )}
         </div>
       );
     }
     if (searchedEuroLine2.length > 0) {
       l2Rows.push(
-        <div key="num-el2" className="flex items-center min-h-[30px]">
+        <div key="num-el2" className="flex items-center justify-between gap-1.5 min-h-[30px]">
           <button
             type="button"
             onClick={() => onEuroLine2Change('')}
             title="Elimină distanțele L2 Euro selectate"
-            className={`max-w-full ${chipBtnPad} rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
           >
             <span className="truncate">{euroLine2ChipLabel}</span>
             <X className={xIconCls} />
           </button>
+          {!hasPosEuroLine2 &&
+            searchedEuroLine2.length <= 1 &&
+            renderFixToggle(
+              false,
+              (exact) => onToggleFieldExact('euroLine2', exact),
+              'Mod potrivire Linia 2 Euro'
+            )}
         </div>
       );
     }
@@ -983,7 +997,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             <span className="truncate">{`L3 Fix: ${formatPositionalSlotsLabel(posFilters.line3)}`}</span>
             <X className={xIconCls} />
           </button>
-          {renderAleatoriuExactToggle(
+          {renderFixToggle(
             true,
             (exact) => onToggleFieldExact('line3', exact),
             'Mod potrivire Linia 3'
@@ -1005,7 +1019,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           </button>
           {!hasPosLine3 &&
             searchedLine3.length <= 4 &&
-            renderAleatoriuExactToggle(
+            renderFixToggle(
               false,
               (exact) => onToggleFieldExact('line3', exact),
               'Mod potrivire Linia 3'
@@ -1024,14 +1038,18 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             <button
               type="button"
               onClick={() => onLine4Change('')}
-              title="Elimină cifrele L4 selectate"
-              className={`min-w-0 ${chipBtnPad} rounded-lg border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+              title={line4Exact ? 'Elimină filtrul L4 Fix' : 'Elimină cifrele L4 selectate'}
+              className={`min-w-0 ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer ${
+                line4Exact
+                  ? 'border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                  : 'border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+              }`}
             >
               <span className="truncate">{line4ChipLabel}</span>
               <X className={xIconCls} />
             </button>
             {searchedLine4.length >= 2 &&
-              renderAleatoriuExactToggle(
+              renderFixToggle(
                 line4Exact,
                 onLine4ExactChange,
                 'Mod potrivire Linia 4'

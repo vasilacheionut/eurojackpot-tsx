@@ -25,10 +25,12 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import type { Draw, Generator2Config } from '../types/eurojackpot';
+import type { Draw, Generator2Config, PositionalFilters } from '../types/eurojackpot';
 import {
   analyzeNumber,
   type ComboExportFormat,
+  convertSingleFieldForFixMode,
+  DEFAULT_POSITIONAL_FILTERS,
   evaluateComboAgainstTarget,
   evaluateLiveSelectionAgainstCombos,
   formatCombosExportText,
@@ -36,6 +38,7 @@ import {
   getCombosMaxHistoricalOverlaps,
   hasActiveHeaderQuickFilters,
   hasActivePositionalFilters,
+  normalizePositionalFilters,
   PARITY_META,
   parseDigitDiffs,
   parseEuroNumbers,
@@ -166,6 +169,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [showLiveDetails, setShowLiveDetails] = useState(false);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
+  const rememberedPosRef = useRef<PositionalFilters>(
+    normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS)
+  );
   const variantsTopRef = useRef<HTMLDivElement | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
@@ -720,61 +726,239 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         <div className="pt-2 border-t border-slate-100 dark:border-[#22304a]">
           {activeChips.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5">
-              {activeChips.map((chip) => (
-                <React.Fragment key={chip.id}>
-                  <button
-                    type="button"
-                    onClick={() => onChangeConfig(chip.clear(config))}
-                    title="Elimină această regulă singulară"
-                    className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <span>{chip.label}</span>
-                    <X className="w-3.5 h-3.5 opacity-75" />
-                  </button>
-                  {chip.id === 'searchLine4' && canInlineToggleLine4Exact && (
+              {activeChips.map((chip) => {
+                let inlineToggleSpec:
+                  | {
+                      isFixOn: boolean;
+                      ariaLabel: string;
+                      onSelect: (nextFix: boolean) => void;
+                    }
+                  | null = null;
+
+                const togglePosField = (
+                  field: keyof PositionalFilters,
+                  nextFix: boolean
+                ) => {
+                  const res = convertSingleFieldForFixMode(
+                    config,
+                    field,
+                    nextFix,
+                    rememberedPosRef.current,
+                    allDraws[0] ?? null
+                  );
+                  rememberedPosRef.current = res.rememberedPosSlots;
+                  onChangeConfig({
+                    ...config,
+                    ...res.state,
+                  });
+                };
+
+                if (chip.id === 'pos_main') {
+                  inlineToggleSpec = {
+                    isFixOn: true,
+                    ariaLabel: 'Mod potrivire Numere principale',
+                    onSelect: (nextFix) => togglePosField('main', nextFix),
+                  };
+                } else if (
+                  chip.id === 'searchNumber' &&
+                  !config.posFilters.main.some((v) => v !== null) &&
+                  parsePoolNumbers(config.searchNumber).length <= 5
+                ) {
+                  inlineToggleSpec = {
+                    isFixOn: false,
+                    ariaLabel: 'Mod potrivire Numere principale',
+                    onSelect: (nextFix) => togglePosField('main', nextFix),
+                  };
+                } else if (chip.id === 'pos_euro') {
+                  inlineToggleSpec = {
+                    isFixOn: true,
+                    ariaLabel: 'Mod potrivire Numere Euro',
+                    onSelect: (nextFix) => togglePosField('euro', nextFix),
+                  };
+                } else if (
+                  chip.id === 'searchEuro' &&
+                  !config.posFilters.euro.some((v) => v !== null) &&
+                  parseEuroNumbers(config.searchEuro).length <= 2
+                ) {
+                  inlineToggleSpec = {
+                    isFixOn: false,
+                    ariaLabel: 'Mod potrivire Numere Euro',
+                    onSelect: (nextFix) => togglePosField('euro', nextFix),
+                  };
+                } else if (chip.id === 'pos_line1') {
+                  inlineToggleSpec = {
+                    isFixOn: true,
+                    ariaLabel: 'Mod potrivire Linia 1',
+                    onSelect: (nextFix) => togglePosField('line1', nextFix),
+                  };
+                } else if (
+                  chip.id === 'searchLine1' &&
+                  !config.posFilters.line1.some((v) => v !== null) &&
+                  parseDigitDiffs(config.searchLine1).length <= 5
+                ) {
+                  inlineToggleSpec = {
+                    isFixOn: false,
+                    ariaLabel: 'Mod potrivire Linia 1',
+                    onSelect: (nextFix) => togglePosField('line1', nextFix),
+                  };
+                } else if (chip.id === 'pos_euroLine1') {
+                  inlineToggleSpec = {
+                    isFixOn: true,
+                    ariaLabel: 'Mod potrivire Linia 1 Euro',
+                    onSelect: (nextFix) => togglePosField('euroLine1', nextFix),
+                  };
+                } else if (
+                  chip.id === 'searchEuroLine1' &&
+                  !config.posFilters.euroLine1.some((v) => v !== null) &&
+                  parseDigitDiffs(config.searchEuroLine1).length <= 2
+                ) {
+                  inlineToggleSpec = {
+                    isFixOn: false,
+                    ariaLabel: 'Mod potrivire Linia 1 Euro',
+                    onSelect: (nextFix) => togglePosField('euroLine1', nextFix),
+                  };
+                } else if (chip.id === 'pos_line2') {
+                  inlineToggleSpec = {
+                    isFixOn: true,
+                    ariaLabel: 'Mod potrivire Linia 2',
+                    onSelect: (nextFix) => togglePosField('line2', nextFix),
+                  };
+                } else if (
+                  chip.id === 'searchLine2' &&
+                  !config.posFilters.line2.some((v) => v !== null) &&
+                  parseLine2MainDiffs(config.searchLine2).length <= 4
+                ) {
+                  inlineToggleSpec = {
+                    isFixOn: false,
+                    ariaLabel: 'Mod potrivire Linia 2',
+                    onSelect: (nextFix) => togglePosField('line2', nextFix),
+                  };
+                } else if (chip.id === 'pos_euroLine2') {
+                  inlineToggleSpec = {
+                    isFixOn: true,
+                    ariaLabel: 'Mod potrivire Linia 2 Euro',
+                    onSelect: (nextFix) => togglePosField('euroLine2', nextFix),
+                  };
+                } else if (
+                  chip.id === 'searchEuroLine2' &&
+                  !config.posFilters.euroLine2.some((v) => v !== null) &&
+                  parseLine2EuroDiffs(config.searchEuroLine2).length <= 1
+                ) {
+                  inlineToggleSpec = {
+                    isFixOn: false,
+                    ariaLabel: 'Mod potrivire Linia 2 Euro',
+                    onSelect: (nextFix) => togglePosField('euroLine2', nextFix),
+                  };
+                } else if (chip.id === 'pos_line3') {
+                  inlineToggleSpec = {
+                    isFixOn: true,
+                    ariaLabel: 'Mod potrivire Linia 3',
+                    onSelect: (nextFix) => togglePosField('line3', nextFix),
+                  };
+                } else if (
+                  chip.id === 'searchLine3' &&
+                  !config.posFilters.line3.some((v) => v !== null) &&
+                  parseDigitDiffs(config.searchLine3).length <= 4
+                ) {
+                  inlineToggleSpec = {
+                    isFixOn: false,
+                    ariaLabel: 'Mod potrivire Linia 3',
+                    onSelect: (nextFix) => togglePosField('line3', nextFix),
+                  };
+                } else if (chip.id === 'searchLine4' && canInlineToggleLine4Exact) {
+                  inlineToggleSpec = {
+                    isFixOn: config.line4Exact,
+                    ariaLabel: 'Mod potrivire Linia 4',
+                    onSelect: (nextFix) =>
+                      onChangeConfig({ ...config, line4Exact: nextFix }),
+                  };
+                }
+
+                const isFixChip =
+                  chip.id.startsWith('pos_') ||
+                  (chip.id === 'searchLine4' && config.line4Exact);
+                const displayLabel =
+                  chip.id === 'searchLine4' && config.line4Exact
+                    ? chip.label.replace(' (Fix exact)', '').replace(/^L4:\s*/, 'L4 Fix: ')
+                    : chip.label;
+
+                if (inlineToggleSpec) {
+                  return (
                     <div
-                      role="group"
-                      aria-label="Mod potrivire Linia 4"
-                      className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-100/90 dark:bg-[#182338] shrink-0"
+                      key={chip.id}
+                      className="w-full flex items-center justify-between gap-1.5"
                     >
                       <button
                         type="button"
-                        aria-pressed={!config.line4Exact}
-                        onClick={() => {
-                          if (config.line4Exact) {
-                            onChangeConfig({ ...config, line4Exact: false });
-                          }
-                        }}
-                        title="Aceleași valori (pot apărea și alte cifre în plus)"
-                        className={`min-h-[26px] px-2 rounded-md text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                          !config.line4Exact
-                            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        onClick={() => onChangeConfig(chip.clear(config))}
+                        title="Elimină această regulă singulară"
+                        className={`min-w-0 min-h-[30px] px-2.5 rounded-lg border text-[12.5px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors truncate cursor-pointer ${
+                          isFixChip
+                            ? 'border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                            : 'border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50'
                         }`}
                       >
-                        Aleatoriu
+                        <span className="truncate">{displayLabel}</span>
+                        <X className="w-3.5 h-3.5 opacity-75 shrink-0" />
                       </button>
-                      <button
-                        type="button"
-                        aria-pressed={config.line4Exact}
-                        onClick={() => {
-                          if (!config.line4Exact) {
-                            onChangeConfig({ ...config, line4Exact: true });
-                          }
-                        }}
-                        title="Doar aceste cifre pe Linia 4, fără alte cifre în plus"
-                        className={`min-h-[26px] px-2 rounded-md text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                          config.line4Exact
-                            ? 'bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold shadow-xs'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                        }`}
+
+                      <div
+                        role="group"
+                        aria-label={inlineToggleSpec.ariaLabel}
+                        className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-100/90 dark:bg-[#182338] shrink-0"
                       >
-                        Exact
-                      </button>
+                        <button
+                          type="button"
+                          aria-pressed={!inlineToggleSpec.isFixOn}
+                          onClick={() => {
+                            if (inlineToggleSpec.isFixOn) {
+                              inlineToggleSpec.onSelect(false);
+                            }
+                          }}
+                          title="Fix OFF — aceleași valori în orice poziție / ordine"
+                          className={`min-h-[24px] px-2 rounded-md text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                            !inlineToggleSpec.isFixOn
+                              ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          Fix OFF
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={inlineToggleSpec.isFixOn}
+                          onClick={() => {
+                            if (!inlineToggleSpec.isFixOn) {
+                              inlineToggleSpec.onSelect(true);
+                            }
+                          }}
+                          title="Fix ON — doar pe pozițiile / valorile exacte"
+                          className={`min-h-[24px] px-2 rounded-md text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                            inlineToggleSpec.isFixOn
+                              ? 'bg-amber-500 text-white dark:bg-amber-500 dark:text-slate-950 font-bold shadow-xs'
+                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          Fix ON
+                        </button>
+                      </div>
                     </div>
-                  )}
-                </React.Fragment>
-              ))}
+                  );
+                }
+
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => onChangeConfig(chip.clear(config))}
+                    title="Elimină această regulă singulară"
+                    className="min-h-[30px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[12.5px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>{displayLabel}</span>
+                    <X className="w-3.5 h-3.5 opacity-75 shrink-0" />
+                  </button>
+                );
+              })}
             </div>
           ) : (
             <p className="text-[13px] text-slate-500 dark:text-slate-400">
