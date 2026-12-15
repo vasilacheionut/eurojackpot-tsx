@@ -8,6 +8,7 @@ interface CutoffSelectorBarProps {
   cutoffDraw: Draw | null;
   nextTargetDraw: Draw | null;
   scopedCount: number;
+  displayedStats?: { shown: number; total: number } | null;
   onSelectCutoffDate: (nextDate: string) => void;
 }
 
@@ -17,6 +18,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
   cutoffDraw,
   nextTargetDraw,
   scopedCount,
+  displayedStats = null,
   onSelectCutoffDate,
 }) => {
   if (allDraws.length === 0) return null;
@@ -39,27 +41,39 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
     onSelectCutoffDate(nextIdx === 0 ? 'latest' : allDraws[nextIdx].date);
   };
 
-  const statusContent = !isSimulating ? (
+  const statusContent = (
     <>
-      Bază completă{' '}
-      <strong className="font-mono-num text-slate-900 dark:text-white">
-        #{totalCount} · {latestDraw?.date}
-      </strong>{' '}
-      — Generare și verificare pentru extragerea viitoare.
+      {!isSimulating ? (
+        <>
+          Bază completă{' '}
+          <strong className="font-mono-num text-slate-900 dark:text-white">
+            #{totalCount} · {latestDraw?.date}
+          </strong>{' '}
+          — Generare și verificare pentru extragerea viitoare.
+        </>
+      ) : (
+        cutoffDraw &&
+        nextTargetDraw && (
+          <>
+            Istoric oprit la{' '}
+            <strong className="font-mono-num">
+              {scopedCount}/{totalCount} ({cutoffDraw.date})
+            </strong>
+            {' · '}Extragerea{' '}
+            <strong className="font-mono-num">{nextTargetDraw.date}</strong>{' '}
+            este scoasă pentru testare.
+          </>
+        )
+      )}
+      {displayedStats && (
+        <span className="lg:hidden">
+          {' · '}
+          <strong className="font-mono-num text-emerald-700 dark:text-emerald-400">
+            Afișate: {displayedStats.shown}/{displayedStats.total}
+          </strong>
+        </span>
+      )}
     </>
-  ) : (
-    cutoffDraw &&
-    nextTargetDraw && (
-      <>
-        Istoric oprit la{' '}
-        <strong className="font-mono-num">
-          {scopedCount}/{totalCount} ({cutoffDraw.date})
-        </strong>
-        {' · '}Extragerea{' '}
-        <strong className="font-mono-num">{nextTargetDraw.date}</strong>{' '}
-        este scoasă pentru testare.
-      </>
-    )
   );
 
   return (
@@ -136,7 +150,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
               <ChevronRight className="w-4 h-4" />
             </button>
 
-            <div className="hidden md:flex flex-1 min-w-0 items-center justify-end text-right">
+            <div className="hidden lg:flex flex-1 min-w-0 items-center justify-end text-right">
               <p
                 className={`text-xs truncate ${
                   isSimulating
@@ -151,8 +165,8 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
         </div>
       </section>
 
-      {/* Mobile non-sticky status line: keeps full message visible at top while freeing sticky screen space on scroll */}
-      <div className="md:hidden w-full max-w-7xl mx-auto px-3 pt-1.5">
+      {/* Mobile & Tablet non-sticky status line: integrates Afișate on Extrageri and saves a dedicated row */}
+      <div className="lg:hidden w-full max-w-7xl mx-auto px-3 pt-1.5">
         <p
           className={`text-[11.5px] leading-snug ${
             isSimulating

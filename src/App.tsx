@@ -1599,6 +1599,11 @@ export default function App() {
         cutoffDraw={cutoffSlice.cutoffDraw}
         nextTargetDraw={cutoffSlice.nextTargetDraw}
         scopedCount={scopedDraws.length}
+        displayedStats={
+          activeTab === 'extrageri'
+            ? { shown: filteredDraws.length, total: scopedDraws.length }
+            : null
+        }
         onSelectCutoffDate={handleSelectCutoffDate}
       />
 
@@ -1718,9 +1723,6 @@ export default function App() {
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
             <MatriceTab
               scopedDraws={scopedDraws}
-              filteredDraws={filteredDraws}
-              selectedYear={selectedYear}
-              hasActiveExtrageriFilters={hasActiveExtrageriFilters}
               cutoffDraw={cutoffSlice.cutoffDraw}
               nextTargetDraw={cutoffSlice.nextTargetDraw}
               totalDrawsCount={allDraws.length}

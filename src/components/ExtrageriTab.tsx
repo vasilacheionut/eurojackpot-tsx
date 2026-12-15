@@ -1064,38 +1064,22 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       </aside>
 
-      {/* Right Column: Mobile Summary + Sticky 3-Button Row + Chips + Draw cards */}
+      {/* Right Column: Sticky Action Row + Chips + Draw cards */}
       <div className="space-y-2.5 sm:space-y-3 min-w-0">
-        {/* Scrollable Mobile Summary Row (Afișate + Reset) */}
-        <div className="lg:hidden flex items-center justify-between gap-2 px-0.5 min-h-[24px]">
-          <span className="text-[12.5px] font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-            Afișate:{' '}
-            <strong className="font-mono-num">
-              {filteredDraws.length}/{allDraws.length}
-            </strong>
-          </span>
-
-          {hasAnyFilterActive && (
-            <button
-              type="button"
-              onClick={onResetFilters}
-              aria-label="Resetează toate filtrele"
-              className="h-[28px] px-2.5 rounded-lg border border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-[11.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3 shrink-0" />
-              <span>Reset</span>
-            </button>
-          )}
-        </div>
-
-        {/* Sticky 3-Button Row (Year, Filtre & Selecție) directly under Istoric */}
+        {/* Sticky Action Row (Year, Filtre, Selecție & Reset) directly under Istoric */}
         <div className="lg:hidden sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940]">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1.5">
+          <div
+            className={`grid items-center gap-1 min-[390px]:gap-1.5 ${
+              hasAnyFilterActive
+                ? 'grid-cols-[minmax(0,1fr)_auto_auto_auto]'
+                : 'grid-cols-[minmax(0,1fr)_auto_auto]'
+            }`}
+          >
             <select
               aria-label="Filtrează după an"
               value={selectedYear}
               onChange={(e) => onYearChange(e.target.value)}
-              className={`h-[38px] w-full min-w-0 rounded-xl border px-2.5 text-[12.5px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors cursor-pointer ${
+              className={`h-[38px] w-full min-w-0 rounded-xl border px-2 min-[390px]:px-2.5 text-[12px] min-[390px]:text-[12.5px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors cursor-pointer ${
                 selectedYear !== 'all'
                   ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                   : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100'
@@ -1112,7 +1096,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             <button
               type="button"
               onClick={onOpenAdvancedModal}
-              className={`h-[38px] px-3 rounded-xl border text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`h-[38px] px-2 min-[390px]:px-3 rounded-xl border text-[12px] min-[390px]:text-[12.5px] font-bold inline-flex items-center justify-center gap-1 min-[390px]:gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 activeAdvCount > 0
                   ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                   : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-800 dark:text-slate-100'
@@ -1130,7 +1114,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             <button
               type="button"
               onClick={onOpenNumbersModal}
-              className={`h-[38px] px-3 rounded-xl border text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`h-[38px] px-2 min-[390px]:px-3 rounded-xl border text-[12px] min-[390px]:text-[12.5px] font-bold inline-flex items-center justify-center gap-1 min-[390px]:gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 hasQuickNumberSelection
                   ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                   : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-800 dark:text-slate-100'
@@ -1144,6 +1128,18 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 </span>
               </span>
             </button>
+
+            {hasAnyFilterActive && (
+              <button
+                type="button"
+                onClick={onResetFilters}
+                aria-label="Resetează toate filtrele"
+                className="h-[38px] px-2 min-[390px]:px-2.5 rounded-xl border border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-[12px] min-[390px]:text-[12.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Reset</span>
+              </button>
+            )}
           </div>
         </div>
 

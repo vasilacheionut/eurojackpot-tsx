@@ -893,7 +893,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               id="numbers-modal-title"
               className="font-display font-bold text-base text-slate-900 dark:text-white truncate"
             >
-              Liste numere salvate &amp; Selecție
+              Selecție numere salvate
             </h2>
             <p className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
               Se potrivesc:{' '}

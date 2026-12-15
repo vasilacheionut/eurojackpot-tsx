@@ -12,9 +12,6 @@ import { DrawCard } from './DrawCard';
 
 interface MatriceTabProps {
   scopedDraws: Draw[];
-  filteredDraws: Draw[];
-  selectedYear: string;
-  hasActiveExtrageriFilters: boolean;
   cutoffDraw?: Draw | null;
   nextTargetDraw?: Draw | null;
   totalDrawsCount?: number;
@@ -35,9 +32,6 @@ type InteractionMode = 'filter' | 'select';
 
 export const MatriceTab: React.FC<MatriceTabProps> = ({
   scopedDraws,
-  filteredDraws,
-  selectedYear,
-  hasActiveExtrageriFilters,
   cutoffDraw = null,
   nextTargetDraw = null,
   totalDrawsCount,
@@ -50,7 +44,6 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   onFilterByDigit,
   onSendDigitsToGenerator,
 }) => {
-  const [useExtrageriFilter, setUseExtrageriFilter] = useState(false);
   const [highlightMode, setHighlightMode] = useState<HighlightMode>('default');
   const [interactionMode, setInteractionMode] = useState<InteractionMode>('filter');
   const [selectedForGen, setSelectedForGen] = useState<number[]>([]);
@@ -62,40 +55,16 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   const [digitInteractionMode, setDigitInteractionMode] = useState<InteractionMode>('filter');
   const [digitModes, setDigitModes] = useState<Record<number, 'required' | 'excluded'>>({});
 
-  const hasFilterDifference =
-    hasActiveExtrageriFilters ||
-    selectedYear !== 'all' ||
-    filteredDraws.length !== scopedDraws.length;
-
-  const activeDraws = useMemo(
-    () => (hasFilterDifference && useExtrageriFilter ? filteredDraws : scopedDraws),
-    [hasFilterDifference, useExtrageriFilter, filteredDraws, scopedDraws]
-  );
+  const activeDraws = scopedDraws;
 
   const scopeLabel = useMemo(() => {
     const isCutoffActive =
       cutoffDraw !== null &&
       typeof totalDrawsCount === 'number' &&
       scopedDraws.length < totalDrawsCount;
-    let base = `Toate (${scopedDraws.length})`;
-    if (hasFilterDifference && useExtrageriFilter) {
-      if (selectedYear !== 'all' && !hasActiveExtrageriFilters) {
-        base = `Anul ${selectedYear} (${filteredDraws.length})`;
-      } else {
-        base = `Filtrat: ${filteredDraws.length} din ${scopedDraws.length}`;
-      }
-    }
+    const base = `Toate (${scopedDraws.length})`;
     return isCutoffActive && cutoffDraw ? `${base} · ≤ ${cutoffDraw.date}` : base;
-  }, [
-    cutoffDraw,
-    totalDrawsCount,
-    scopedDraws.length,
-    hasFilterDifference,
-    useExtrageriFilter,
-    selectedYear,
-    hasActiveExtrageriFilters,
-    filteredDraws.length,
-  ]);
+  }, [cutoffDraw, totalDrawsCount, scopedDraws.length]);
 
   const stats = useMemo(() => {
     const freq = Array<number>(51).fill(0);
@@ -388,49 +357,6 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
   return (
     <div className="space-y-3.5 sm:space-y-5 min-w-0">
-      {/* Data Scope Switcher (shown on mobile & desktop only when Extrageri has an active filter/year) */}
-      {hasFilterDifference && (
-        <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-2.5 sm:px-4 sm:py-3 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <div className="min-w-0">
-            <span className="text-[12.5px] sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200">
-              Sursă statistici Matrice:
-            </span>
-            <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">
-              {useExtrageriFilter
-                ? `Afișez doar selecția filtrată din Extrageri (${filteredDraws.length} din ${scopedDraws.length}).`
-                : `În Extrageri este activ un filtru (${filteredDraws.length}/${scopedDraws.length}); Matricea folosește tot istoricul.`}
-            </p>
-          </div>
-          <div
-            role="group"
-            aria-label="Sursă date Matrice"
-            className="grid grid-cols-2 sm:inline-grid p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d] shrink-0"
-          >
-            <button
-              type="button"
-              onClick={() => setUseExtrageriFilter(false)}
-              className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                !useExtrageriFilter
-                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              Tot istoricul ({scopedDraws.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setUseExtrageriFilter(true)}
-              className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                useExtrageriFilter
-                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              Filtrat din Extrageri ({filteredDraws.length})
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Time-Travel Target Comparison Banner */}
       {nextTargetDraw && (
