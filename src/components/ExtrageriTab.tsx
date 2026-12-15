@@ -1066,78 +1066,86 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
 
       {/* Right Column: Compact Mobile Strip + Draw cards */}
       <div className="space-y-3 sm:space-y-4 min-w-0">
-        {/* Compact Single-Tap Mobile Controls (Toți anii + Count + Direct Filtre & Selecție + Active Chips) */}
-        <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-2.5 py-2 shadow-xs space-y-2">
-          <div className="flex items-center justify-between gap-1.5 min-w-0">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <select
-                aria-label="Filtrează după an"
-                value={selectedYear}
-                onChange={(e) => onYearChange(e.target.value)}
-                className={`h-[36px] max-w-[104px] rounded-xl border px-2 text-[12px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors cursor-pointer ${
-                  selectedYear !== 'all'
-                    ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-900 dark:text-slate-100'
-                }`}
-              >
-                <option value="all">Toți anii</option>
-                {availableYears.map((yr) => (
-                  <option key={yr} value={String(yr)}>
-                    {yr}
-                  </option>
-                ))}
-              </select>
+        {/* Compact Single-Tap Mobile Controls (Summary + Reset | Year, Filtre & Selecție | Active Chips) */}
+        <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 py-2 shadow-xs space-y-2">
+          <div className="flex items-center justify-between gap-2 min-h-[26px]">
+            <span className="text-[12.5px] font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+              Afișate:{' '}
+              <strong className="font-mono-num">
+                {filteredDraws.length}/{allDraws.length}
+              </strong>
+            </span>
 
-              <span
-                aria-label={`Afișate ${filteredDraws.length} din ${allDraws.length}`}
-                className="font-mono-num text-[12px] font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap truncate"
-              >
-                {filteredDraws.length === allDraws.length
-                  ? allDraws.length
-                  : `${filteredDraws.length}/${allDraws.length}`}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
+            {hasAnyFilterActive && (
               <button
                 type="button"
-                onClick={onOpenAdvancedModal}
-                className={`h-[36px] px-2.5 rounded-xl border text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                  activeAdvCount > 0
-                    ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
-                }`}
+                onClick={onResetFilters}
+                aria-label="Resetează toate filtrele"
+                className="h-[28px] px-2.5 rounded-lg border border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-[11.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-                <span>Filtre</span>
-                {activeAdvCount > 0 && (
-                  <span className="font-mono-num tabular-nums text-[10.5px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white leading-none">
-                    {activeAdvCount}
-                  </span>
-                )}
+                <RotateCcw className="w-3 h-3 shrink-0" />
+                <span>Reset</span>
               </button>
-
-              <button
-                type="button"
-                onClick={onOpenNumbersModal}
-                className={`h-[36px] px-2.5 rounded-xl border text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                  hasQuickNumberSelection
-                    ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
-                }`}
-              >
-                <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
-                <span>
-                  Selecție{' '}
-                  <span className="font-mono-num opacity-80">
-                    ({savedNumberPresets.length})
-                  </span>
-                </span>
-              </button>
-            </div>
+            )}
           </div>
 
-          {hasAnyFilterActive && (
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1.5">
+            <select
+              aria-label="Filtrează după an"
+              value={selectedYear}
+              onChange={(e) => onYearChange(e.target.value)}
+              className={`h-[38px] w-full min-w-0 rounded-xl border px-2.5 text-[12.5px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors cursor-pointer ${
+                selectedYear !== 'all'
+                  ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-900 dark:text-slate-100'
+              }`}
+            >
+              <option value="all">Toți anii</option>
+              {availableYears.map((yr) => (
+                <option key={yr} value={String(yr)}>
+                  {yr}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={onOpenAdvancedModal}
+              className={`h-[38px] px-3 rounded-xl border text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                activeAdvCount > 0
+                  ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>Filtre</span>
+              {activeAdvCount > 0 && (
+                <span className="font-mono-num tabular-nums text-[10.5px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white leading-none">
+                  {activeAdvCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenNumbersModal}
+              className={`h-[38px] px-3 rounded-xl border text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                hasQuickNumberSelection
+                  ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
+              }`}
+            >
+              <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                Selecție{' '}
+                <span className="font-mono-num opacity-80">
+                  ({savedNumberPresets.length})
+                </span>
+              </span>
+            </button>
+          </div>
+
+          {(activeAdvCount > 0 || hasQuickNumberSelection) && (
             <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/75 dark:border-[#22304a]">
               {activeEntries.map(([key]) => (
                 <button
@@ -1361,15 +1369,6 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                   <X className="w-3 h-3 opacity-75" />
                 </button>
               )}
-              <button
-                type="button"
-                onClick={onResetFilters}
-                aria-label="Resetează toate filtrele"
-                className="min-h-[30px] px-2 rounded-lg border border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-[12px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ml-auto"
-              >
-                <RotateCcw className="w-3 h-3 shrink-0" />
-                <span>Reset</span>
-              </button>
             </div>
           )}
         </div>

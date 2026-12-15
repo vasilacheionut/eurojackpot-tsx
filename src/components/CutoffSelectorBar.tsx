@@ -112,7 +112,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
                 if (idx === 0) {
                   return (
                     <option key="latest" value="latest">
-                      #{drawNo} · {d.date} · Prezent ({totalCount})
+                      #{drawNo} · {d.date} · Prezent
                     </option>
                   );
                 }
