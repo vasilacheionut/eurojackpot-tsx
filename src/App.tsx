@@ -1409,6 +1409,71 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSendBundleToGenerator = (bundle: {
+    mainNumbers: number[];
+    euroNumbers: number[];
+    requiredDigits: number[];
+    excludedDigits: number[];
+  }) => {
+    const mainSorted = [...bundle.mainNumbers].sort((a, b) => a - b);
+    const euroSorted = [...bundle.euroNumbers].sort((a, b) => a - b);
+    const reqSorted = [...bundle.requiredDigits].sort((a, b) => a - b);
+    const excSet = new Set(bundle.excludedDigits);
+
+    const hasMain = mainSorted.length > 0;
+    const hasEuro = euroSorted.length > 0;
+    const hasDigits = reqSorted.length > 0 || excSet.size > 0;
+
+    if (!hasMain && !hasEuro && !hasDigits) return;
+
+    const nextAdvancedRules: AdvancedFilterRules = {
+      ...generator2Config.advancedRules,
+    };
+
+    if (hasDigits) {
+      for (let d = 0; d <= 9; d++) {
+        const key = `digit${d}` as keyof AdvancedFilterRules;
+        if (excSet.has(d)) {
+          nextAdvancedRules[key] = { op: '=', val: '0' };
+        } else if (
+          nextAdvancedRules[key].op === '=' &&
+          nextAdvancedRules[key].val.trim() === '0'
+        ) {
+          nextAdvancedRules[key] = { ...DEFAULT_ADVANCED_RULES[key] };
+        }
+      }
+    }
+
+    const nextConfig: Generator2Config = normalizeGenerator2Config({
+      ...generator2Config,
+      ...(hasMain
+        ? {
+            searchNumber: mainSorted.join(', '),
+            searchMatchMode: mainSorted.length < 5 ? 'all' : 'min5',
+          }
+        : {}),
+      ...(hasEuro
+        ? {
+            searchEuro: euroSorted.join(', '),
+            euroMatchMode: euroSorted.length < 2 ? 'all' : 'min2',
+          }
+        : {}),
+      ...(hasDigits
+        ? {
+            searchLine4: reqSorted.join(', '),
+            line4MatchMode: 'all',
+            advancedRules: nextAdvancedRules,
+          }
+        : {}),
+    });
+
+    setGenerator2Config(nextConfig);
+    setLockedCombos2({});
+    runGenerator2WithDraws(nextConfig, scopedDraws);
+    setActiveTab('generator');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleImportDraws = (draws: Draw[], fileName: string) => {
     setAllDraws(draws);
     setCutoffDate('latest');
@@ -1758,6 +1823,7 @@ export default function App() {
               onSendEurosToGenerator={handleSendEurosToGenerator}
               onFilterByDigit={handleFilterByDigit}
               onSendDigitsToGenerator={handleSendDigitsToGenerator}
+              onSendBundleToGenerator={handleSendBundleToGenerator}
             />
           </Suspense>
         )}

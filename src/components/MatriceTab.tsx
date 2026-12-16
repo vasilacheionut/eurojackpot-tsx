@@ -1,5 +1,17 @@
-import React, { useMemo, useState } from 'react';
-import { Flame, Clock, Sparkles, Filter, X, Target, Eye, EyeOff } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  Flame,
+  Clock,
+  Sparkles,
+  Filter,
+  X,
+  Target,
+  Eye,
+  EyeOff,
+  ChevronDown,
+  ChevronUp,
+  ArrowUpDown,
+} from 'lucide-react';
 import type { Draw, ParityCategory } from '../types/eurojackpot';
 import {
   analyzeNumber,
@@ -9,6 +21,13 @@ import {
   PARITY_META,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
+
+export interface MatrixGeneratorBundle {
+  mainNumbers: number[];
+  euroNumbers: number[];
+  requiredDigits: number[];
+  excludedDigits: number[];
+}
 
 interface MatriceTabProps {
   scopedDraws: Draw[];
@@ -23,12 +42,15 @@ interface MatriceTabProps {
   onSendEurosToGenerator: (euros: number[]) => void;
   onFilterByDigit: (digit: number) => void;
   onSendDigitsToGenerator: (requiredDigits: number[], excludedDigits: number[]) => void;
+  onSendBundleToGenerator?: (bundle: MatrixGeneratorBundle) => void;
 }
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
+const WINDOW_OPTIONS: Array<'all' | 100 | 50 | 25 | 10> = ['all', 100, 50, 25, 10];
 
 type HighlightMode = 'default' | 'hot' | 'due';
 type InteractionMode = 'filter' | 'select';
+type SortMode = 'order' | 'freq' | 'due';
 
 export const MatriceTab: React.FC<MatriceTabProps> = ({
   scopedDraws,
@@ -43,28 +65,91 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   onSendEurosToGenerator,
   onFilterByDigit,
   onSendDigitsToGenerator,
+  onSendBundleToGenerator,
 }) => {
-  const [highlightMode, setHighlightMode] = useState<HighlightMode>('default');
+  const [windowSize, setWindowSize] = useState<'all' | 100 | 50 | 25 | 10>('all');
   const [interactionMode, setInteractionMode] = useState<InteractionMode>('filter');
+
+  const [highlightMode, setHighlightMode] = useState<HighlightMode>('default');
+  const [mainSortMode, setMainSortMode] = useState<SortMode>('order');
   const [selectedForGen, setSelectedForGen] = useState<number[]>([]);
 
-  const [euroInteractionMode, setEuroInteractionMode] = useState<InteractionMode>('filter');
-  const [selectedEurosForGen, setSelectedEurosForGen] = useState<number[]>([]);
-
   const [digitHighlightMode, setDigitHighlightMode] = useState<HighlightMode>('default');
-  const [digitInteractionMode, setDigitInteractionMode] = useState<InteractionMode>('filter');
+  const [digitSortMode, setDigitSortMode] = useState<SortMode>('order');
   const [digitModes, setDigitModes] = useState<Record<number, 'required' | 'excluded'>>({});
 
-  const activeDraws = scopedDraws;
+  const [euroHighlightMode, setEuroHighlightMode] = useState<HighlightMode>('default');
+  const [euroSortMode, setEuroSortMode] = useState<SortMode>('order');
+  const [selectedEurosForGen, setSelectedEurosForGen] = useState<number[]>([]);
+
+  const [showDistributions, setShowDistributions] = useState(true);
+  const [showParitySection, setShowParitySection] = useState(true);
+
+  const mainSectionRef = useRef<HTMLElement | null>(null);
+  const digitSectionRef = useRef<HTMLElement | null>(null);
+  const euroSectionRef = useRef<HTMLElement | null>(null);
+  const distSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const effectiveWindow =
+    windowSize === 'all' || windowSize >= scopedDraws.length ? 'all' : windowSize;
+
+  const activeDraws = useMemo(
+    () =>
+      effectiveWindow === 'all' ? scopedDraws : scopedDraws.slice(0, effectiveWindow),
+    [scopedDraws, effectiveWindow]
+  );
+
+  const availableWindows = useMemo(
+    () =>
+      WINDOW_OPTIONS.filter(
+        (opt) => opt === 'all' || scopedDraws.length > opt
+      ),
+    [scopedDraws.length]
+  );
 
   const scopeLabel = useMemo(() => {
     const isCutoffActive =
       cutoffDraw !== null &&
       typeof totalDrawsCount === 'number' &&
       scopedDraws.length < totalDrawsCount;
-    const base = `Toate (${scopedDraws.length})`;
+    const base =
+      effectiveWindow === 'all'
+        ? `Toate (${activeDraws.length})`
+        : `Ultimele ${activeDraws.length}`;
     return isCutoffActive && cutoffDraw ? `${base} · ≤ ${cutoffDraw.date}` : base;
-  }, [cutoffDraw, totalDrawsCount, scopedDraws.length]);
+  }, [cutoffDraw, totalDrawsCount, scopedDraws.length, activeDraws.length, effectiveWindow]);
+
+  const dateSpanLabel = useMemo(() => {
+    if (activeDraws.length === 0) return '';
+    const newest = activeDraws[0]?.date;
+    const oldest = activeDraws[activeDraws.length - 1]?.date;
+    if (!newest || !oldest || newest === oldest) return newest ?? '';
+    return `${oldest} → ${newest}`;
+  }, [activeDraws]);
+
+  // Real absence gaps computed on the full scoped history so rolling windows never lose true gap counts
+  const scopedGaps = useMemo(() => {
+    const mainGap = Array<number>(51).fill(Infinity);
+    const euroGap = Array<number>(13).fill(Infinity);
+    const digitGap = Array<number>(10).fill(Infinity);
+
+    scopedDraws.forEach((d, idx) => {
+      d.mainNumbers.forEach((n) => {
+        if (n >= 1 && n <= 50 && mainGap[n] === Infinity) mainGap[n] = idx;
+      });
+      d.euroNumbers.forEach((e) => {
+        if (e >= 1 && e <= 12 && euroGap[e] === Infinity) euroGap[e] = idx;
+      });
+      const { digitCounts } = getSingularDigitCounts(d.mainNumbers);
+      for (let dig = 0; dig <= 9; dig++) {
+        if ((digitCounts[dig] ?? 0) > 0 && digitGap[dig] === Infinity) {
+          digitGap[dig] = idx;
+        }
+      }
+    });
+
+    return { mainGap, euroGap, digitGap };
+  }, [scopedDraws]);
 
   const stats = useMemo(() => {
     const freq = Array<number>(51).fill(0);
@@ -156,7 +241,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     const totalMainBalls = Math.max(1, activeDraws.length * 5);
     const totalLine2Steps = Math.max(1, activeDraws.length * 4);
 
-    // Top 10 hot and top 10 overdue numbers
+    // Top 10 hot and top 10 overdue main numbers
     const all50 = Array.from({ length: 50 }, (_, i) => i + 1);
     const top10Hot = new Set(
       [...all50].sort((a, b) => freq[b] - freq[a] || a - b).slice(0, 10)
@@ -173,10 +258,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
     const hottestNum = [...all50].sort((a, b) => freq[b] - freq[a] || a - b)[0];
     const mostDueNum = [...all50].sort((a, b) => {
-      const ga = lastSeen[a] === Infinity ? 99999 : lastSeen[a];
-      const gb = lastSeen[b] === Infinity ? 99999 : lastSeen[b];
+      const ga =
+        scopedGaps.mainGap[a] === Infinity ? 99999 : scopedGaps.mainGap[a];
+      const gb =
+        scopedGaps.mainGap[b] === Infinity ? 99999 : scopedGaps.mainGap[b];
       return gb - ga || a - b;
     })[0];
+    const maxMainFreq = Math.max(1, ...freq);
 
     const parityGroups: Record<ParityCategory, number[]> = {
       PP: [],
@@ -208,10 +296,36 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     );
     const hottestDigit = [...all10Digits].sort((a, b) => digitFreq[b] - digitFreq[a] || a - b)[0];
     const mostDueDigit = [...all10Digits].sort((a, b) => {
-      const ga = digitLastSeen[a] === Infinity ? 99999 : digitLastSeen[a];
-      const gb = digitLastSeen[b] === Infinity ? 99999 : digitLastSeen[b];
+      const ga =
+        scopedGaps.digitGap[a] === Infinity ? 99999 : scopedGaps.digitGap[a];
+      const gb =
+        scopedGaps.digitGap[b] === Infinity ? 99999 : scopedGaps.digitGap[b];
       return gb - ga || a - b;
     })[0];
+    const maxDigitFreq = Math.max(1, ...digitFreq);
+
+    const all12Euros = Array.from({ length: 12 }, (_, i) => i + 1);
+    const top3HotEuros = new Set(
+      [...all12Euros].sort((a, b) => euroFreq[b] - euroFreq[a] || a - b).slice(0, 3)
+    );
+    const top3DueEuros = new Set(
+      [...all12Euros]
+        .sort((a, b) => {
+          const ga = euroLastSeen[a] === Infinity ? 99999 : euroLastSeen[a];
+          const gb = euroLastSeen[b] === Infinity ? 99999 : euroLastSeen[b];
+          return gb - ga || a - b;
+        })
+        .slice(0, 3)
+    );
+    const hottestEuro = [...all12Euros].sort((a, b) => euroFreq[b] - euroFreq[a] || a - b)[0];
+    const mostDueEuro = [...all12Euros].sort((a, b) => {
+      const ga =
+        scopedGaps.euroGap[a] === Infinity ? 99999 : scopedGaps.euroGap[a];
+      const gb =
+        scopedGaps.euroGap[b] === Infinity ? 99999 : scopedGaps.euroGap[b];
+      return gb - ga || a - b;
+    })[0];
+    const maxEuroFreq = Math.max(1, ...euroFreq);
 
     return {
       freq,
@@ -230,6 +344,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       top10Due,
       hottestNum,
       mostDueNum,
+      maxMainFreq,
       parityGroups,
       digitBuckets,
       digitFreq,
@@ -241,8 +356,65 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       top3DueDigits,
       hottestDigit,
       mostDueDigit,
+      maxDigitFreq,
+      top3HotEuros,
+      top3DueEuros,
+      hottestEuro,
+      mostDueEuro,
+      maxEuroFreq,
     };
-  }, [activeDraws]);
+  }, [activeDraws, scopedGaps]);
+
+  const orderedMainNumbers = useMemo(() => {
+    const arr = Array.from({ length: 50 }, (_, idx) => idx + 1);
+    if (mainSortMode === 'freq') {
+      return arr.sort((a, b) => stats.freq[b] - stats.freq[a] || a - b);
+    }
+    if (mainSortMode === 'due') {
+      return arr.sort((a, b) => {
+        const ga =
+          scopedGaps.mainGap[a] === Infinity ? 99999 : scopedGaps.mainGap[a];
+        const gb =
+          scopedGaps.mainGap[b] === Infinity ? 99999 : scopedGaps.mainGap[b];
+        return gb - ga || a - b;
+      });
+    }
+    return arr;
+  }, [mainSortMode, stats.freq, scopedGaps.mainGap]);
+
+  const orderedDigits = useMemo(() => {
+    const arr = Array.from({ length: 10 }, (_, d) => d);
+    if (digitSortMode === 'freq') {
+      return arr.sort((a, b) => stats.digitFreq[b] - stats.digitFreq[a] || a - b);
+    }
+    if (digitSortMode === 'due') {
+      return arr.sort((a, b) => {
+        const ga =
+          scopedGaps.digitGap[a] === Infinity ? 99999 : scopedGaps.digitGap[a];
+        const gb =
+          scopedGaps.digitGap[b] === Infinity ? 99999 : scopedGaps.digitGap[b];
+        return gb - ga || a - b;
+      });
+    }
+    return arr;
+  }, [digitSortMode, stats.digitFreq, scopedGaps.digitGap]);
+
+  const orderedEuros = useMemo(() => {
+    const arr = Array.from({ length: 12 }, (_, idx) => idx + 1);
+    if (euroSortMode === 'freq') {
+      return arr.sort((a, b) => stats.euroFreq[b] - stats.euroFreq[a] || a - b);
+    }
+    if (euroSortMode === 'due') {
+      return arr.sort((a, b) => {
+        const ga =
+          scopedGaps.euroGap[a] === Infinity ? 99999 : scopedGaps.euroGap[a];
+        const gb =
+          scopedGaps.euroGap[b] === Infinity ? 99999 : scopedGaps.euroGap[b];
+        return gb - ga || a - b;
+      });
+    }
+    return arr;
+  }, [euroSortMode, stats.euroFreq, scopedGaps.euroGap]);
 
   const handleNumberClick = (num: number) => {
     if (interactionMode === 'filter') {
@@ -257,7 +429,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   };
 
   const handleEuroNumberClick = (num: number) => {
-    if (euroInteractionMode === 'filter') {
+    if (interactionMode === 'filter') {
       onFilterByEuroNumber(num);
       return;
     }
@@ -269,7 +441,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   };
 
   const handleDigitClick = (digit: number) => {
-    if (digitInteractionMode === 'filter') {
+    if (interactionMode === 'filter') {
       onFilterByDigit(digit);
       return;
     }
@@ -301,6 +473,54 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     [digitModes]
   );
 
+  const totalBasketCount =
+    selectedForGen.length +
+    selectedEurosForGen.length +
+    requiredDigitsList.length +
+    excludedDigitsList.length;
+
+  const clearAllSelections = () => {
+    setSelectedForGen([]);
+    setSelectedEurosForGen([]);
+    setDigitModes({});
+  };
+
+  const sendCombinedToGenerator = () => {
+    if (totalBasketCount === 0) return;
+    if (onSendBundleToGenerator) {
+      onSendBundleToGenerator({
+        mainNumbers: selectedForGen,
+        euroNumbers: selectedEurosForGen,
+        requiredDigits: requiredDigitsList,
+        excludedDigits: excludedDigitsList,
+      });
+      return;
+    }
+    if (selectedForGen.length > 0) {
+      onSendToGenerator(selectedForGen);
+    } else if (selectedEurosForGen.length > 0) {
+      onSendEurosToGenerator(selectedEurosForGen);
+    } else {
+      onSendDigitsToGenerator(requiredDigitsList, excludedDigitsList);
+    }
+  };
+
+  const jumpToSection = (target: 'main' | 'digits' | 'euro' | 'dist') => {
+    if (target === 'dist') {
+      setShowDistributions(true);
+      setShowParitySection(true);
+    }
+    const el =
+      target === 'main'
+        ? mainSectionRef.current
+        : target === 'digits'
+        ? digitSectionRef.current
+        : target === 'euro'
+        ? euroSectionRef.current
+        : distSectionRef.current;
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const totalDraws = Math.max(1, activeDraws.length);
   const optimalColorsPct =
     activeDraws.length > 0
@@ -317,16 +537,21 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       : '0.0';
 
   const latestMainSet = useMemo(
-    () => new Set(activeDraws[0]?.mainNumbers ?? []),
-    [activeDraws]
+    () => new Set(scopedDraws[0]?.mainNumbers ?? []),
+    [scopedDraws]
+  );
+
+  const latestEuroSet = useMemo(
+    () => new Set(scopedDraws[0]?.euroNumbers ?? []),
+    [scopedDraws]
   );
 
   const latestDigitCounts = useMemo(
     () =>
-      activeDraws[0]
-        ? getSingularDigitCounts(activeDraws[0].mainNumbers).digitCounts
+      scopedDraws[0]
+        ? getSingularDigitCounts(scopedDraws[0].mainNumbers).digitCounts
         : Array<number>(10).fill(0),
-    [activeDraws]
+    [scopedDraws]
   );
 
   const targetSummary = useMemo(
@@ -355,9 +580,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     [revealTarget, nextTargetDraw]
   );
 
-  return (
-    <div className="space-y-3.5 sm:space-y-5 min-w-0">
+  const showFloatingBasket = interactionMode === 'select' && totalBasketCount > 0;
 
+  return (
+    <div
+      className={`space-y-3.5 sm:space-y-5 min-w-0 ${
+        showFloatingBasket ? 'pb-24 md:pb-20' : ''
+      }`}
+    >
       {/* Time-Travel Target Comparison Banner */}
       {nextTargetDraw && (
         <div className="rounded-2xl bg-amber-50/85 dark:bg-amber-950/25 border border-amber-400/50 dark:border-amber-500/40 px-4 py-3 space-y-3 shadow-xs">
@@ -371,13 +601,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 </span>
               </div>
               <p className="text-xs text-amber-800/90 dark:text-amber-200/80 mt-0.5">
-                Statisticile de mai jos sunt calculate strict până la{' '}
+                Statisticile sunt calculate strict până la{' '}
                 <strong className="font-mono-num">{cutoffDraw?.date}</strong> (
                 <span className="font-mono-num">
                   {scopedDraws.length}/{totalDrawsCount ?? scopedDraws.length}
                 </span>
-                ). Dezvăluie ținta pentru a vedea pe grile câte numere din{' '}
-                <span className="font-mono-num">{nextTargetDraw.date}</span> erau în Top Fierbinți sau Top Absente.
+                ). Dezvăluie ținta pentru a verifica pe grile câte numere din{' '}
+                <span className="font-mono-num">{nextTargetDraw.date}</span> erau în Top Fierbinți sau Top Absente
+                {effectiveWindow !== 'all' ? ` (ultimele ${activeDraws.length})` : ''}.
               </p>
             </div>
 
@@ -407,7 +638,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   <span className="block text-xs text-slate-500 dark:text-slate-400">
                     Principale în Top 10 Fierbinți
                   </span>
-                  <strong className="font-mono-num text-amber-700 dark:text-amber-300">
+                  <strong className="font-mono-num text-orange-600 dark:text-orange-300">
                     {targetSummary.hotMainHits.length}/5
                     {targetSummary.hotMainHits.length > 0
                       ? ` (${targetSummary.hotMainHits.join(', ')})`
@@ -449,8 +680,98 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         </div>
       )}
 
+      {/* Global Matrice Command Bar: Rolling Window + Quick Section Jump + Unified Interaction Mode */}
+      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-3.5 sm:p-4 shadow-xs space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          {/* Rolling Window Selector */}
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+              Fereastră:
+            </span>
+            <div className="inline-flex flex-wrap items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d] gap-0.5">
+              {availableWindows.map((opt) => {
+                const isActive = effectiveWindow === opt;
+                return (
+                  <button
+                    key={String(opt)}
+                    type="button"
+                    onClick={() => setWindowSize(opt)}
+                    className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold font-mono-num transition-colors whitespace-nowrap cursor-pointer ${
+                      isActive
+                        ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt === 'all' ? `Toate (${scopedDraws.length})` : `Ult. ${opt}`}
+                  </button>
+                );
+              })}
+            </div>
+            {dateSpanLabel && (
+              <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
+                {dateSpanLabel}
+              </span>
+            )}
+          </div>
+
+          {/* Unified Mode Toggle + Quick Section Jump */}
+          <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2">
+            <nav
+              aria-label="Navigare rapidă secțiuni Matrice"
+              className="flex items-center gap-1 overflow-x-auto no-scrollbar text-xs font-semibold"
+            >
+              {[
+                { id: 'main' as const, label: '1–50' },
+                { id: 'digits' as const, label: 'Cifre L4' },
+                { id: 'euro' as const, label: 'Euro 1–12' },
+                { id: 'dist' as const, label: 'Distribuții' },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => jumpToSection(item.id)}
+                  className="min-h-[34px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-200/80 dark:border-[#26354f] text-slate-700 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/60 hover:text-sky-700 dark:hover:text-sky-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+
+            <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d] shrink-0">
+              <button
+                type="button"
+                onClick={() => setInteractionMode('filter')}
+                className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                  interactionMode === 'filter'
+                    ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Filter className="w-3.5 h-3.5 shrink-0" />
+                <span>Filtrează</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setInteractionMode('select')}
+                className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                  interactionMode === 'select'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Pt. Generator{totalBasketCount > 0 ? ` (${totalBasketCount})` : ''}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Main 50-Number Matrix */}
-      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
+      <section
+        ref={mainSectionRef}
+        className="scroll-mt-28 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
+      >
         {/* Header + Key Takeaways */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
@@ -477,7 +798,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               </span>
             </div>
             <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              Frecvența (<span className="font-mono-num font-semibold">×</span>) și absența (<span className="font-mono-num font-semibold">−N</span> extrageri de la ultima apariție).
+              Frecvența (<span className="font-mono-num font-semibold">×</span>) și absența reală (<span className="font-mono-num font-semibold">−N</span> extrageri de la ultima apariție).
             </p>
           </div>
 
@@ -485,7 +806,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
               <span className="text-slate-500 dark:text-slate-400">
                 Lider:{' '}
-                <strong className="font-mono-num text-amber-600 dark:text-amber-400">
+                <strong className="font-mono-num text-orange-600 dark:text-orange-400">
                   #{stats.hottestNum} ({stats.freq[stats.hottestNum]}×)
                 </strong>
               </span>
@@ -493,9 +814,11 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 Cel mai absent:{' '}
                 <strong className="font-mono-num text-sky-600 dark:text-sky-400">
                   #{stats.mostDueNum} (
-                  {stats.lastSeen[stats.mostDueNum] === Infinity
+                  {scopedGaps.mainGap[stats.mostDueNum] === Infinity
                     ? '0×'
-                    : `−${stats.lastSeen[stats.mostDueNum]}`}
+                    : scopedGaps.mainGap[stats.mostDueNum] === 0
+                    ? 'Acum'
+                    : `−${scopedGaps.mainGap[stats.mostDueNum]}`}
                   )
                 </strong>
               </span>
@@ -509,33 +832,30 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           )}
         </div>
 
-        {/* Controls Strip: Click Mode + Highlight Mode */}
+        {/* Controls Strip: Sort + Highlight */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-          <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d]">
-            <button
-              type="button"
-              onClick={() => setInteractionMode('filter')}
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
-                interactionMode === 'filter'
-                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Filter className="w-4 h-4 shrink-0" />
-              <span className="truncate">Filtrează</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setInteractionMode('select')}
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
-                interactionMode === 'select'
-                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Sparkles className="w-4 h-4 shrink-0" />
-              <span className="truncate">Pt. Generator</span>
-            </button>
+          <div className="flex items-center gap-1.5 w-full sm:w-auto">
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0 hidden sm:block" />
+            <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d]">
+              {[
+                { id: 'order' as const, label: '1–50' },
+                { id: 'freq' as const, label: 'Dese' },
+                { id: 'due' as const, label: 'Absente' },
+              ].map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setMainSortMode(s.id)}
+                  className={`min-h-[34px] px-2.5 sm:px-3 rounded-lg text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
+                    mainSortMode === s.id
+                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-2">
@@ -546,7 +866,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               }
               className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 highlightMode === 'hot'
-                  ? 'border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-500/60'
+                  ? 'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/45 dark:text-orange-300 dark:border-orange-500/60'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
               }`}
             >
@@ -575,10 +895,10 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
             <div className="text-[13px] text-slate-600 dark:text-slate-300">
               {selectedForGen.length === 0 ? (
-                <span>Apasă numerele de mai jos pentru a le trimite în Generator (1–4 fixe sau 5+ bază).</span>
+                <span>Apasă numerele 1–50 pentru a le adăuga în coșul pentru Generator (1–4 fixe sau 5+ bază).</span>
               ) : (
                 <span>
-                  Selectate (<strong className="font-mono-num">{selectedForGen.length}</strong>):{' '}
+                  Principale alese (<strong className="font-mono-num">{selectedForGen.length}</strong>):{' '}
                   <strong className="font-mono-num text-slate-900 dark:text-white">
                     {selectedForGen.join(', ')}
                   </strong>
@@ -590,20 +910,20 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedForGen([])}
-                  className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[36px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
-                  <span>Golește</span>
+                  <span>Golește nr.</span>
                 </button>
               )}
               <button
                 type="button"
-                disabled={selectedForGen.length === 0}
-                onClick={() => onSendToGenerator(selectedForGen)}
-                className="min-h-[38px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                disabled={totalBasketCount === 0}
+                onClick={sendCombinedToGenerator}
+                className="min-h-[36px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 shrink-0" />
-                <span>Trimite în Generator ({selectedForGen.length})</span>
+                <span>Trimite în Generator ({totalBasketCount})</span>
               </button>
             </div>
           </div>
@@ -611,10 +931,12 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
         {/* 50-Number Grid */}
         <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 sm:gap-2">
-          {Array.from({ length: 50 }, (_, idx) => idx + 1).map((n) => {
+          {orderedMainNumbers.map((n) => {
             const { category } = analyzeNumber(n);
             const count = stats.freq[n];
-            const gap = stats.lastSeen[n];
+            const heatPct = Math.round((count / stats.maxMainFreq) * 100);
+            const realGap = scopedGaps.mainGap[n];
+            const windowGap = stats.lastSeen[n];
             const isSelected =
               interactionMode === 'select' && selectedForGen.includes(n);
             const isTargetHit = targetMainSet.has(n);
@@ -627,7 +949,17 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             const isLatest = latestMainSet.has(n);
 
             const gapText =
-              gap === Infinity ? '—' : gap === 0 ? 'Acum' : `−${gap}`;
+              realGap === Infinity ? '—' : realGap === 0 ? 'Acum' : `−${realGap}`;
+
+            const heatBarClass = isSelected
+              ? 'bg-blue-500'
+              : isHot
+              ? 'bg-orange-500'
+              : isDue
+              ? 'bg-sky-500'
+              : isLatest
+              ? 'bg-emerald-500'
+              : 'bg-slate-400/75 dark:bg-slate-500/80';
 
             return (
               <button
@@ -635,18 +967,22 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 type="button"
                 aria-pressed={interactionMode === 'select' ? isSelected : undefined}
                 onClick={() => handleNumberClick(n)}
-                title={`Numărul ${n} (${category}) · ${count} apariții · ${
-                  gap === 0
+                title={`Numărul ${n} (${category}) · ${count} apariții în ${activeDraws.length} extrageri · ${
+                  realGap === 0
                     ? 'apărut în ultima extragere'
-                    : gap === Infinity
-                    ? 'neextras în selecție'
-                    : `absent de ${gap} extrageri`
+                    : realGap === Infinity
+                    ? 'neextras'
+                    : `absent de ${realGap} extrageri`
+                }${
+                  windowGap === Infinity && effectiveWindow !== 'all'
+                    ? ` (0 în ultimele ${activeDraws.length})`
+                    : ''
                 }${isTargetHit ? ` · extras în ținta ${nextTargetDraw?.date}` : ''}`}
                 className={`relative rounded-xl border p-1.5 sm:p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   isSelected
                     ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 ring-2 ring-blue-500/40'
                     : isHot
-                    ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-400 dark:border-amber-600/70'
+                    ? 'bg-orange-50/85 dark:bg-orange-950/30 border-orange-400 dark:border-orange-500/70'
                     : isDue
                     ? 'bg-sky-50/80 dark:bg-sky-950/30 border-sky-400 dark:border-sky-600/70'
                     : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#26354f] hover:-translate-y-0.5'
@@ -675,6 +1011,15 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 >
                   {gapText}
                 </span>
+                <div
+                  aria-hidden="true"
+                  className="w-full h-[3px] rounded-full bg-slate-200/80 dark:bg-[#26354f] overflow-hidden mt-0.5"
+                >
+                  <div
+                    className={`h-full rounded-full ${heatBarClass}`}
+                    style={{ width: `${heatPct}%` }}
+                  />
+                </div>
               </button>
             );
           })}
@@ -682,7 +1027,10 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       </section>
 
       {/* Singular Digits 0-9 Matrix (Line 4) */}
-      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
+      <section
+        ref={digitSectionRef}
+        className="scroll-mt-28 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
+      >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -702,7 +1050,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
               <span className="text-slate-500 dark:text-slate-400">
                 Lider:{' '}
-                <strong className="font-mono-num text-amber-600 dark:text-amber-400">
+                <strong className="font-mono-num text-orange-600 dark:text-orange-400">
                   Cifra {stats.hottestDigit} ({stats.digitFreq[stats.hottestDigit]}×)
                 </strong>
               </span>
@@ -710,11 +1058,11 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 Cea mai absentă:{' '}
                 <strong className="font-mono-num text-sky-600 dark:text-sky-400">
                   Cifra {stats.mostDueDigit} (
-                  {stats.digitLastSeen[stats.mostDueDigit] === Infinity
+                  {scopedGaps.digitGap[stats.mostDueDigit] === Infinity
                     ? '0×'
-                    : stats.digitLastSeen[stats.mostDueDigit] === 0
+                    : scopedGaps.digitGap[stats.mostDueDigit] === 0
                     ? 'Acum'
-                    : `−${stats.digitLastSeen[stats.mostDueDigit]}`}
+                    : `−${scopedGaps.digitGap[stats.mostDueDigit]}`}
                   )
                 </strong>
               </span>
@@ -730,31 +1078,28 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
         {/* Controls Strip */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-          <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d]">
-            <button
-              type="button"
-              onClick={() => setDigitInteractionMode('filter')}
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
-                digitInteractionMode === 'filter'
-                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Filter className="w-4 h-4 shrink-0" />
-              <span className="truncate">Filtrează</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setDigitInteractionMode('select')}
-              className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
-                digitInteractionMode === 'select'
-                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Sparkles className="w-4 h-4 shrink-0" />
-              <span className="truncate">Pt. Generator</span>
-            </button>
+          <div className="flex items-center gap-1.5 w-full sm:w-auto">
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0 hidden sm:block" />
+            <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d]">
+              {[
+                { id: 'order' as const, label: '0–9' },
+                { id: 'freq' as const, label: 'Dese' },
+                { id: 'due' as const, label: 'Absente' },
+              ].map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setDigitSortMode(s.id)}
+                  className={`min-h-[34px] px-2.5 sm:px-3 rounded-lg text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
+                    digitSortMode === s.id
+                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-2">
@@ -765,7 +1110,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               }
               className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 digitHighlightMode === 'hot'
-                  ? 'border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-500/60'
+                  ? 'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/45 dark:text-orange-300 dark:border-orange-500/60'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
               }`}
             >
@@ -790,7 +1135,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         </div>
 
         {/* Selection Bar when in Generator Select Mode */}
-        {digitInteractionMode === 'select' && (
+        {interactionMode === 'select' && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
             <div className="text-[13px] text-slate-600 dark:text-slate-300">
               {requiredDigitsList.length === 0 && excludedDigitsList.length === 0 ? (
@@ -818,43 +1163,31 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {(requiredDigitsList.length > 0 || excludedDigitsList.length > 0) && (
-                <button
-                  type="button"
-                  onClick={() => setDigitModes({})}
-                  className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                  <span>Golește</span>
-                </button>
-              )}
+            {(requiredDigitsList.length > 0 || excludedDigitsList.length > 0) && (
               <button
                 type="button"
-                disabled={requiredDigitsList.length === 0 && excludedDigitsList.length === 0}
-                onClick={() => onSendDigitsToGenerator(requiredDigitsList, excludedDigitsList)}
-                className="min-h-[38px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                onClick={() => setDigitModes({})}
+                className="min-h-[34px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 self-start sm:self-auto cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 shrink-0" />
-                <span>
-                  Trimite în Generator ({requiredDigitsList.length + excludedDigitsList.length})
-                </span>
+                <X className="w-4 h-4" />
+                <span>Golește cifre</span>
               </button>
-            </div>
+            )}
           </div>
         )}
 
         {/* 10-Digit Grid */}
         <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 sm:gap-2">
-          {Array.from({ length: 10 }, (_, d) => d).map((dig) => {
+          {orderedDigits.map((dig) => {
             const count = stats.digitFreq[dig];
+            const heatPct = Math.round((count / stats.maxDigitFreq) * 100);
             const presenceDraws = stats.digitDrawPresence[dig];
             const presencePct =
               activeDraws.length > 0
                 ? Math.round((presenceDraws / totalDraws) * 100)
                 : 0;
-            const gap = stats.digitLastSeen[dig];
-            const mode = digitInteractionMode === 'select' ? digitModes[dig] : undefined;
+            const realGap = scopedGaps.digitGap[dig];
+            const mode = interactionMode === 'select' ? digitModes[dig] : undefined;
             const isRequired = mode === 'required';
             const isExcluded = mode === 'excluded';
             const isTargetHit = targetDigitCounts[dig] > 0;
@@ -866,20 +1199,32 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 (digitHighlightMode === 'due' && !stats.top3DueDigits.has(dig)));
             const isLatest = latestDigitCounts[dig] > 0;
             const gapText =
-              gap === Infinity ? '—' : gap === 0 ? 'Acum' : `−${gap}`;
+              realGap === Infinity ? '—' : realGap === 0 ? 'Acum' : `−${realGap}`;
+
+            const heatBarClass = isRequired
+              ? 'bg-emerald-500'
+              : isExcluded
+              ? 'bg-red-500'
+              : isHot
+              ? 'bg-orange-500'
+              : isDue
+              ? 'bg-sky-500'
+              : isLatest
+              ? 'bg-emerald-500'
+              : 'bg-slate-400/75 dark:bg-slate-500/80';
 
             return (
               <button
                 key={dig}
                 type="button"
-                aria-pressed={digitInteractionMode === 'select' ? Boolean(mode) : undefined}
+                aria-pressed={interactionMode === 'select' ? Boolean(mode) : undefined}
                 onClick={() => handleDigitClick(dig)}
                 title={`Cifra ${dig} · ${count} apariții în ${presenceDraws} extrageri (${presencePct}%) · ${
-                  gap === 0
+                  realGap === 0
                     ? 'prezentă în ultima extragere'
-                    : gap === Infinity
-                    ? 'absentă în selecție'
-                    : `absentă de ${gap} extrageri`
+                    : realGap === Infinity
+                    ? 'absentă'
+                    : `absentă de ${realGap} extrageri`
                 }${isTargetHit ? ` · prezentă în ținta ${nextTargetDraw?.date}` : ''}`}
                 className={`relative rounded-xl border p-1.5 sm:p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   isRequired
@@ -887,7 +1232,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     : isExcluded
                     ? 'bg-red-50 dark:bg-red-950/60 border-red-500 ring-2 ring-red-500/35'
                     : isHot
-                    ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-400 dark:border-amber-600/70'
+                    ? 'bg-orange-50/85 dark:bg-orange-950/30 border-orange-400 dark:border-orange-500/70'
                     : isDue
                     ? 'bg-sky-50/80 dark:bg-sky-950/30 border-sky-400 dark:border-sky-600/70'
                     : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#26354f] hover:-translate-y-0.5'
@@ -927,6 +1272,15 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 >
                   {gapText}
                 </span>
+                <div
+                  aria-hidden="true"
+                  className="w-full h-[3px] rounded-full bg-slate-200/80 dark:bg-[#26354f] overflow-hidden mt-0.5"
+                >
+                  <div
+                    className={`h-full rounded-full ${heatBarClass}`}
+                    style={{ width: `${heatPct}%` }}
+                  />
+                </div>
               </button>
             );
           })}
@@ -961,10 +1315,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       </section>
 
       {/* Euro 1-12 Panel + Structural Distributions */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 items-start">
         {/* Euro 1-12 Matrix */}
-        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <section
+          ref={euroSectionRef}
+          className="scroll-mt-28 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3.5"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
             <div>
               <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                 Matrice Euro (1–12)
@@ -974,112 +1331,169 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               </p>
             </div>
             {activeDraws.length > 0 && (
-              <span className="text-[13px] font-mono-num font-semibold text-emerald-600 dark:text-emerald-400">
-                1P·1I: {((stats.euroSplit.p1i1 / totalDraws) * 100).toFixed(1)}%
-              </span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+                <span className="text-slate-500 dark:text-slate-400">
+                  Lider:{' '}
+                  <strong className="font-mono-num text-orange-600 dark:text-orange-400">
+                    E{stats.hottestEuro} ({stats.euroFreq[stats.hottestEuro]}×)
+                  </strong>
+                </span>
+                <span className="text-slate-500 dark:text-slate-400">
+                  Absent:{' '}
+                  <strong className="font-mono-num text-sky-600 dark:text-sky-400">
+                    E{stats.mostDueEuro} (
+                    {scopedGaps.euroGap[stats.mostDueEuro] === Infinity
+                      ? '0×'
+                      : scopedGaps.euroGap[stats.mostDueEuro] === 0
+                      ? 'Acum'
+                      : `−${scopedGaps.euroGap[stats.mostDueEuro]}`}
+                    )
+                  </strong>
+                </span>
+              </div>
             )}
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-            <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d]">
+            <div className="flex items-center gap-1.5 w-full sm:w-auto">
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0 hidden sm:block" />
+              <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d]">
+                {[
+                  { id: 'order' as const, label: '1–12' },
+                  { id: 'freq' as const, label: 'Dese' },
+                  { id: 'due' as const, label: 'Absente' },
+                ].map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setEuroSortMode(s.id)}
+                    className={`min-h-[34px] px-2.5 rounded-lg text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
+                      euroSortMode === s.id
+                        ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-2">
               <button
                 type="button"
-                onClick={() => setEuroInteractionMode('filter')}
-                className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
-                  euroInteractionMode === 'filter'
-                    ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                onClick={() =>
+                  setEuroHighlightMode((m) => (m === 'hot' ? 'default' : 'hot'))
+                }
+                className={`min-h-[34px] px-2.5 rounded-xl border text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+                  euroHighlightMode === 'hot'
+                    ? 'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/45 dark:text-orange-300 dark:border-orange-500/60'
+                    : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
                 }`}
               >
-                <Filter className="w-4 h-4 shrink-0" />
-                <span className="truncate">Filtrează</span>
+                <Flame className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Top 3 Fierbinți</span>
               </button>
               <button
                 type="button"
-                onClick={() => setEuroInteractionMode('select')}
-                className={`min-h-[36px] px-2.5 sm:px-3 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
-                  euroInteractionMode === 'select'
-                    ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                onClick={() =>
+                  setEuroHighlightMode((m) => (m === 'due' ? 'default' : 'due'))
+                }
+                className={`min-h-[34px] px-2.5 rounded-xl border text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+                  euroHighlightMode === 'due'
+                    ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                    : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451]'
                 }`}
               >
-                <Sparkles className="w-4 h-4 shrink-0" />
-                <span className="truncate">Pt. Generator</span>
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Top 3 Absente</span>
               </button>
             </div>
           </div>
 
-          {euroInteractionMode === 'select' && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+          {interactionMode === 'select' && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#22304a]">
               <div className="text-[13px] text-slate-600 dark:text-slate-300">
                 {selectedEurosForGen.length === 0 ? (
                   <span>Apasă numere Euro pentru Generator (1 fix sau 2+ bază).</span>
                 ) : (
                   <span>
-                    Selectate Euro (<strong className="font-mono-num">{selectedEurosForGen.length}</strong>):{' '}
+                    Euro alese (<strong className="font-mono-num">{selectedEurosForGen.length}</strong>):{' '}
                     <strong className="font-mono-num text-slate-900 dark:text-white">
                       {selectedEurosForGen.join(', ')}
                     </strong>
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {selectedEurosForGen.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEurosForGen([])}
-                    className="min-h-[36px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                    <span>Golește</span>
-                  </button>
-                )}
+              {selectedEurosForGen.length > 0 && (
                 <button
                   type="button"
-                  disabled={selectedEurosForGen.length === 0}
-                  onClick={() => onSendEurosToGenerator(selectedEurosForGen)}
-                  className="min-h-[36px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                  onClick={() => setSelectedEurosForGen([])}
+                  className="min-h-[34px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 self-start sm:self-auto cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4 shrink-0" />
-                  <span>Trimite Euro ({selectedEurosForGen.length})</span>
+                  <X className="w-4 h-4" />
+                  <span>Golește Euro</span>
                 </button>
-              </div>
+              )}
             </div>
           )}
 
           <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 sm:gap-2">
-            {Array.from({ length: 12 }, (_, idx) => idx + 1).map((e) => {
+            {orderedEuros.map((e) => {
               const { category } = analyzeNumber(e);
               const count = stats.euroFreq[e];
-              const gap = stats.euroLastSeen[e];
+              const heatPct = Math.round((count / stats.maxEuroFreq) * 100);
+              const realGap = scopedGaps.euroGap[e];
               const isSelected =
-                euroInteractionMode === 'select' && selectedEurosForGen.includes(e);
+                interactionMode === 'select' && selectedEurosForGen.includes(e);
               const isTargetEuro = targetEuroSet.has(e);
+              const isHot = euroHighlightMode === 'hot' && stats.top3HotEuros.has(e);
+              const isDue = euroHighlightMode === 'due' && stats.top3DueEuros.has(e);
+              const isDimmed =
+                !isTargetEuro &&
+                ((euroHighlightMode === 'hot' && !stats.top3HotEuros.has(e)) ||
+                  (euroHighlightMode === 'due' && !stats.top3DueEuros.has(e)));
+              const isLatest = latestEuroSet.has(e);
               const gapText =
-                gap === Infinity ? '—' : gap === 0 ? 'Acum' : `−${gap}`;
+                realGap === Infinity ? '—' : realGap === 0 ? 'Acum' : `−${realGap}`;
+
+              const heatBarClass = isSelected
+                ? 'bg-blue-500'
+                : isHot
+                ? 'bg-orange-500'
+                : isDue
+                ? 'bg-sky-500'
+                : isLatest
+                ? 'bg-emerald-500'
+                : 'bg-slate-400/75 dark:bg-slate-500/80';
+
               return (
                 <button
                   key={e}
                   type="button"
-                  aria-pressed={euroInteractionMode === 'select' ? isSelected : undefined}
+                  aria-pressed={interactionMode === 'select' ? isSelected : undefined}
                   onClick={() => handleEuroNumberClick(e)}
                   title={`Euro ${e} (${category}) · ${count} apariții · ${
-                    gap === 0
+                    realGap === 0
                       ? 'apărut în ultima extragere'
-                      : gap === Infinity
-                      ? 'neextras în selecție'
-                      : `absent de ${gap} extrageri`
+                      : realGap === Infinity
+                      ? 'neextras'
+                      : `absent de ${realGap} extrageri`
                   }${isTargetEuro ? ` · extras în ținta ${nextTargetDraw?.date}` : ''}`}
                   className={`relative rounded-xl border p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     isSelected
                       ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 ring-2 ring-blue-500/40'
+                      : isHot
+                      ? 'bg-orange-50/85 dark:bg-orange-950/30 border-orange-400 dark:border-orange-500/70'
+                      : isDue
+                      ? 'bg-sky-50/80 dark:bg-sky-950/30 border-sky-400 dark:border-sky-600/70'
                       : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#26354f] hover:-translate-y-0.5'
-                  } ${isTargetEuro && !isSelected ? 'ring-2 ring-amber-500 dark:ring-amber-400' : ''}`}
+                  } ${isTargetEuro && !isSelected ? 'ring-2 ring-emerald-500 dark:ring-emerald-400' : ''} ${isDimmed ? 'opacity-40' : ''}`}
                 >
                   {isTargetEuro && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400"
+                      className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400"
                     />
                   )}
                   <span
@@ -1092,13 +1506,22 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   </span>
                   <span
                     className={`font-mono-num text-xs ${
-                      gap === 0
+                      isLatest
                         ? 'font-bold text-emerald-600 dark:text-emerald-400'
-                        : 'text-slate-400'
+                        : 'text-slate-400 dark:text-slate-400'
                     }`}
                   >
                     {gapText}
                   </span>
+                  <div
+                    aria-hidden="true"
+                    className="w-full h-[3px] rounded-full bg-slate-200/80 dark:bg-[#26354f] overflow-hidden mt-0.5"
+                  >
+                    <div
+                      className={`h-full rounded-full ${heatBarClass}`}
+                      style={{ width: `${heatPct}%` }}
+                    />
+                  </div>
                 </button>
               );
             })}
@@ -1135,258 +1558,354 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         </section>
 
         {/* Empirical Distributions: Culori X/4 & Line 2 / Line 3 */}
-        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
-          <div>
-            <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-              Distribuția Tiparelor în Istoric
-            </h2>
-            <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400">
-              Cum se împart extragerile reale pe Culori (X/4) și distanțele Linia 2 &amp; Linia 3.
-            </p>
-          </div>
+        <div ref={distSectionRef} className="scroll-mt-28">
+          <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+                  Distribuția Tiparelor în Istoric
+                </h2>
+                <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400">
+                  Cum se împart extragerile reale pe Culori (X/4) și distanțele Linia 2 &amp; Linia 3.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-expanded={showDistributions}
+                onClick={() => setShowDistributions((v) => !v)}
+                className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <span>{showDistributions ? 'Restrânge' : 'Arată'}</span>
+                {showDistributions ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
 
-          {/* Culori X/4 bars */}
-          <div className="space-y-2">
-            <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Culori distincte pe extragere (X/4)
-            </span>
-            {[3, 4, 2, 1].map((c) => {
-              const cnt = stats.culoriCounts[c] ?? 0;
-              const pct =
-                activeDraws.length > 0 ? (cnt / totalDraws) * 100 : 0;
-              const barColor =
-                c === 4
-                  ? 'bg-red-500'
-                  : c === 3
-                  ? 'bg-sky-500'
-                  : c === 2
-                  ? 'bg-amber-400'
-                  : 'bg-slate-400';
-              return (
-                <div
-                  key={c}
-                  className="grid grid-cols-[5rem_1fr_5.75rem] items-center gap-2.5 text-[13px]"
-                >
-                  <span className="font-mono-num font-semibold text-slate-700 dark:text-slate-200">
-                    Culori {c}/4
+            {showDistributions && (
+              <>
+                {/* Culori X/4 bars */}
+                <div className="space-y-2">
+                  <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Culori distincte pe extragere (X/4)
                   </span>
-                  <div className="h-2 rounded-full bg-slate-100 dark:bg-[#1b273d] overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${barColor}`}
-                      style={{ width: `${Math.min(100, pct)}%` }}
-                    />
-                  </div>
-                  <span className="font-mono-num text-right text-slate-600 dark:text-slate-300">
-                    {cnt} ({pct.toFixed(1)}%)
-                  </span>
+                  {[3, 4, 2, 1].map((c) => {
+                    const cnt = stats.culoriCounts[c] ?? 0;
+                    const pct =
+                      activeDraws.length > 0 ? (cnt / totalDraws) * 100 : 0;
+                    const barColor =
+                      c === 4
+                        ? 'bg-red-500'
+                        : c === 3
+                        ? 'bg-sky-500'
+                        : c === 2
+                        ? 'bg-amber-400'
+                        : 'bg-slate-400';
+                    return (
+                      <div
+                        key={c}
+                        className="grid grid-cols-[5rem_1fr_5.75rem] items-center gap-2.5 text-[13px]"
+                      >
+                        <span className="font-mono-num font-semibold text-slate-700 dark:text-slate-200">
+                          Culori {c}/4
+                        </span>
+                        <div className="h-2 rounded-full bg-slate-100 dark:bg-[#1b273d] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${barColor}`}
+                            style={{ width: `${Math.min(100, pct)}%` }}
+                          />
+                        </div>
+                        <span className="font-mono-num text-right text-slate-600 dark:text-slate-300">
+                          {cnt} ({pct.toFixed(1)}%)
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </div>
 
-          {/* Line 2 & Line 3 empirical intervals */}
-          <div className="pt-3 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Linia 2 · Pași alăturați
-              </span>
-              {[
-                { label: '1–5', val: stats.line2Buckets.b1_5 },
-                { label: '6–10', val: stats.line2Buckets.b6_10 },
-                { label: '11–15', val: stats.line2Buckets.b11_15 },
-                { label: '16–25', val: stats.line2Buckets.b16_25 },
-                { label: '26+', val: stats.line2Buckets.b26p },
-              ].map((item) => {
-                const pct =
-                  activeDraws.length > 0
-                    ? ((item.val / stats.totalLine2Steps) * 100).toFixed(1)
-                    : '0.0';
-                return (
-                  <div
-                    key={item.label}
-                    className="flex items-center justify-between text-[13px] font-mono-num"
-                  >
-                    <span className="text-slate-600 dark:text-slate-300">
-                      Pas {item.label}
+                {/* Line 2 & Line 3 empirical intervals with progress bars */}
+                <div className="pt-3 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Linia 2 · Pași alăturați
                     </span>
-                    <span className="font-semibold text-slate-900 dark:text-slate-100">
-                      {pct}%
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="space-y-1.5">
-              <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Linia 3 · Tranziții |c2 − c1|
-              </span>
-              {[
-                { label: '0–2 (Mici)', val: stats.line3Buckets.b0_2 },
-                { label: '3–5 (Medii)', val: stats.line3Buckets.b3_5 },
-                { label: '6–9 (Mari)', val: stats.line3Buckets.b6_9 },
-              ].map((item) => {
-                const pct =
-                  activeDraws.length > 0
-                    ? ((item.val / stats.totalLine2Steps) * 100).toFixed(1)
-                    : '0.0';
-                return (
-                  <div
-                    key={item.label}
-                    className="flex items-center justify-between text-[13px] font-mono-num"
-                  >
-                    <span className="text-slate-600 dark:text-slate-300">
-                      {item.label}
-                    </span>
-                    <span className="font-semibold text-slate-900 dark:text-slate-100">
-                      {pct}%
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* Parity Legend & Digit Distance Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-              Clase Paritate Cifre (PP / PI / IP / II)
-            </h2>
-            <span className="text-[13px] text-slate-500 dark:text-slate-400">
-              Pondere reală în extrageri
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {CATEGORIES.map((cat) => {
-              const meta = PARITY_META[cat];
-              const nums = stats.parityGroups[cat];
-              const drawnCount = stats.parityDrawTotals[cat];
-              const drawnPct =
-                activeDraws.length > 0
-                  ? ((drawnCount / stats.totalMainBalls) * 100).toFixed(1)
-                  : '0.0';
-              return (
-                <div
-                  key={cat}
-                  className="rounded-xl bg-slate-50 dark:bg-[#1b273d] p-3 space-y-2.5"
-                >
-                  <div className="flex items-center justify-between text-[13px] font-bold">
-                    <span className="inline-flex items-center gap-1.5 text-slate-900 dark:text-slate-100">
-                      <span
-                        className={`w-2.5 h-2.5 rounded-xs ${meta.dotBgClass}`}
-                        aria-hidden="true"
-                      />
-                      <span>{cat}</span>
-                      <span className="font-normal text-slate-500 dark:text-slate-400">
-                        · {meta.colorName}
-                      </span>
-                    </span>
-                    <span className="font-mono-num text-slate-600 dark:text-slate-300">
-                      {drawnPct}% ({nums.length} nr.)
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {nums.map((n) => {
-                      const isSelected =
-                        interactionMode === 'select' &&
-                        selectedForGen.includes(n);
-                      const isTargetHit = targetMainSet.has(n);
+                    {[
+                      { label: '1–5', val: stats.line2Buckets.b1_5 },
+                      { label: '6–10', val: stats.line2Buckets.b6_10 },
+                      { label: '11–15', val: stats.line2Buckets.b11_15 },
+                      { label: '16–25', val: stats.line2Buckets.b16_25 },
+                      { label: '26+', val: stats.line2Buckets.b26p },
+                    ].map((item) => {
+                      const pctNum =
+                        activeDraws.length > 0
+                          ? (item.val / stats.totalLine2Steps) * 100
+                          : 0;
                       return (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() => handleNumberClick(n)}
-                          title={`${n} · ${stats.freq[n]} apariții`}
-                          className={`w-8 h-8 rounded-full inline-flex items-center justify-center font-mono-num text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
-                            meta.bgClass
-                          } ${
-                            isSelected
-                              ? 'ring-2 ring-amber-400'
-                              : isTargetHit
-                              ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
-                              : ''
-                          }`}
+                        <div
+                          key={item.label}
+                          className="grid grid-cols-[4.5rem_1fr_3.25rem] items-center gap-2 text-[13px] font-mono-num"
                         >
-                          {n}
-                        </button>
+                          <span className="text-slate-600 dark:text-slate-300">
+                            Pas {item.label}
+                          </span>
+                          <div className="h-2 rounded-full bg-slate-100 dark:bg-[#1b273d] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-indigo-500/80 dark:bg-indigo-400/80"
+                              style={{ width: `${Math.min(100, pctNum)}%` }}
+                            />
+                          </div>
+                          <span className="font-semibold text-right text-slate-900 dark:text-slate-100">
+                            {pctNum.toFixed(1)}%
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Linia 3 · Tranziții |c2 − c1|
+                    </span>
+                    {[
+                      { label: '0–2 (Mici)', val: stats.line3Buckets.b0_2 },
+                      { label: '3–5 (Medii)', val: stats.line3Buckets.b3_5 },
+                      { label: '6–9 (Mari)', val: stats.line3Buckets.b6_9 },
+                    ].map((item) => {
+                      const pctNum =
+                        activeDraws.length > 0
+                          ? (item.val / stats.totalLine2Steps) * 100
+                          : 0;
+                      return (
+                        <div
+                          key={item.label}
+                          className="grid grid-cols-[5.75rem_1fr_3.25rem] items-center gap-2 text-[13px] font-mono-num"
+                        >
+                          <span className="text-slate-600 dark:text-slate-300 truncate">
+                            {item.label}
+                          </span>
+                          <div className="h-2 rounded-full bg-slate-100 dark:bg-[#1b273d] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-emerald-500/80 dark:bg-emerald-400/80"
+                              style={{ width: `${Math.min(100, pctNum)}%` }}
+                            />
+                          </div>
+                          <span className="font-semibold text-right text-slate-900 dark:text-slate-100">
+                            {pctNum.toFixed(1)}%
+                          </span>
+                        </div>
                       );
                     })}
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-              Linia 1 · Distanța |c1 − c2| (0–9)
-            </h2>
-            <span className="text-[13px] font-mono-num text-slate-500 dark:text-slate-400">
-              Pondere reală
-            </span>
-          </div>
-
-          <div className="space-y-2">
-            {stats.digitBuckets.map((items, dist) => {
-              const distCount = stats.line1Freq[dist];
-              const distPct =
-                activeDraws.length > 0
-                  ? ((distCount / stats.totalMainBalls) * 100).toFixed(1)
-                  : '0.0';
-              return (
-                <div
-                  key={dist}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="min-w-[1.5rem] font-mono-num font-bold text-sm text-sky-600 dark:text-sky-400">
-                      {dist}:
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {items.map(({ n, category }) => {
-                        const isSelected =
-                          interactionMode === 'select' &&
-                          selectedForGen.includes(n);
-                        const isTargetHit = targetMainSet.has(n);
-                        return (
-                          <button
-                            key={n}
-                            type="button"
-                            onClick={() => handleNumberClick(n)}
-                            title={`${n} · ${stats.freq[n]} apariții`}
-                            className={`w-8 h-8 rounded-full inline-flex items-center justify-center font-mono-num text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
-                              PARITY_META[category].bgClass
-                            } ${
-                              isSelected
-                                ? 'ring-2 ring-amber-400'
-                                : isTargetHit
-                                ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
-                                : ''
-                            }`}
-                          >
-                            {n}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <span className="font-mono-num text-[13px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-                    {distPct}%
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+              </>
+            )}
+          </section>
+        </div>
       </div>
+
+      {/* Parity Legend & Digit Distance Grid */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Structură pe Paritate Cifre &amp; Linia 1
+          </span>
+          <button
+            type="button"
+            aria-expanded={showParitySection}
+            onClick={() => setShowParitySection((v) => !v)}
+            className="min-h-[32px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-white dark:bg-[#131c2e] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
+          >
+            <span>{showParitySection ? 'Restrânge' : 'Arată'}</span>
+            {showParitySection ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
+
+        {showParitySection && (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 items-start">
+            <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+                  Clase Paritate Cifre (PP / PI / IP / II)
+                </h2>
+                <span className="text-[13px] text-slate-500 dark:text-slate-400">
+                  Pondere reală în extrageri
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {CATEGORIES.map((cat) => {
+                  const meta = PARITY_META[cat];
+                  const nums = stats.parityGroups[cat];
+                  const drawnCount = stats.parityDrawTotals[cat];
+                  const drawnPct =
+                    activeDraws.length > 0
+                      ? ((drawnCount / stats.totalMainBalls) * 100).toFixed(1)
+                      : '0.0';
+                  return (
+                    <div
+                      key={cat}
+                      className="rounded-xl bg-slate-50 dark:bg-[#1b273d] p-3 space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between text-[13px] font-bold">
+                        <span className="inline-flex items-center gap-1.5 text-slate-900 dark:text-slate-100">
+                          <span
+                            className={`w-2.5 h-2.5 rounded-xs ${meta.dotBgClass}`}
+                            aria-hidden="true"
+                          />
+                          <span>{cat}</span>
+                          <span className="font-normal text-slate-500 dark:text-slate-400">
+                            · {meta.colorName}
+                          </span>
+                        </span>
+                        <span className="font-mono-num text-slate-600 dark:text-slate-300">
+                          {drawnPct}% ({nums.length} nr.)
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {nums.map((n) => {
+                          const isSelected =
+                            interactionMode === 'select' &&
+                            selectedForGen.includes(n);
+                          const isTargetHit = targetMainSet.has(n);
+                          return (
+                            <button
+                              key={n}
+                              type="button"
+                              onClick={() => handleNumberClick(n)}
+                              title={`${n} · ${stats.freq[n]} apariții`}
+                              className={`w-8 h-8 rounded-full inline-flex items-center justify-center font-mono-num text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
+                                meta.bgClass
+                              } ${
+                                isSelected
+                                  ? 'ring-2 ring-blue-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-[#1b273d]'
+                                  : isTargetHit
+                                  ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
+                                  : ''
+                              }`}
+                            >
+                              {n}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+                  Linia 1 · Distanța |c1 − c2| (0–9)
+                </h2>
+                <span className="text-[13px] font-mono-num text-slate-500 dark:text-slate-400">
+                  Pondere reală
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {stats.digitBuckets.map((items, dist) => {
+                  const distCount = stats.line1Freq[dist];
+                  const distPct =
+                    activeDraws.length > 0
+                      ? ((distCount / stats.totalMainBalls) * 100).toFixed(1)
+                      : '0.0';
+                  return (
+                    <div
+                      key={dist}
+                      className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="min-w-[1.5rem] font-mono-num font-bold text-sm text-sky-600 dark:text-sky-400">
+                          {dist}:
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {items.map(({ n, category }) => {
+                            const isSelected =
+                              interactionMode === 'select' &&
+                              selectedForGen.includes(n);
+                            const isTargetHit = targetMainSet.has(n);
+                            return (
+                              <button
+                                key={n}
+                                type="button"
+                                onClick={() => handleNumberClick(n)}
+                                title={`${n} · ${stats.freq[n]} apariții`}
+                                className={`w-8 h-8 rounded-full inline-flex items-center justify-center font-mono-num text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
+                                  PARITY_META[category].bgClass
+                                } ${
+                                  isSelected
+                                    ? 'ring-2 ring-blue-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-[#1b273d]'
+                                    : isTargetHit
+                                    ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
+                                    : ''
+                                }`}
+                              >
+                                {n}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <span className="font-mono-num text-[13px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                        {distPct}%
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        )}
+      </div>
+
+      {/* Floating Combined Generator Basket Bar */}
+      {showFloatingBasket && (
+        <div className="fixed bottom-[70px] md:bottom-5 left-3 right-3 md:left-auto md:right-6 md:min-w-[420px] md:max-w-xl z-30 rounded-2xl bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur-md border border-blue-500/45 dark:border-blue-400/40 shadow-lg px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+          <div className="min-w-0 text-xs font-mono-num text-slate-700 dark:text-slate-200 truncate">
+            {[
+              selectedForGen.length > 0 ? `Nr: ${selectedForGen.join(',')}` : null,
+              selectedEurosForGen.length > 0
+                ? `Euro: ${selectedEurosForGen.join(',')}`
+                : null,
+              requiredDigitsList.length > 0
+                ? `L4+: ${requiredDigitsList.join(',')}`
+                : null,
+              excludedDigitsList.length > 0
+                ? `L4×: ${excludedDigitsList.join(',')}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={clearAllSelections}
+              title="Golește toată selecția"
+              className="min-h-[36px] px-2.5 rounded-xl border border-slate-200 dark:border-[#26354f] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1b273d] cursor-pointer"
+            >
+              Golește
+            </button>
+            <button
+              type="button"
+              onClick={sendCombinedToGenerator}
+              className="min-h-[36px] px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>Generator ({totalBasketCount})</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
