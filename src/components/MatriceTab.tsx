@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Flame,
   Clock,
@@ -84,11 +84,44 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
   const [showDistributions, setShowDistributions] = useState(true);
   const [showParitySection, setShowParitySection] = useState(true);
+  const [activeSection, setActiveSection] = useState<'main' | 'digits' | 'euro' | 'dist' | 'line1'>('main');
+  const [isStickyElevated, setIsStickyElevated] = useState(false);
 
   const mainSectionRef = useRef<HTMLElement | null>(null);
   const digitSectionRef = useRef<HTMLElement | null>(null);
   const euroSectionRef = useRef<HTMLElement | null>(null);
   const distSectionRef = useRef<HTMLDivElement | null>(null);
+  const line1SectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const updateScrollState = () => {
+      setIsStickyElevated(window.scrollY > 120);
+      const anchorOffset = window.innerWidth >= 768 ? 190 : 165;
+      const candidates: Array<{
+        id: 'main' | 'digits' | 'euro' | 'dist' | 'line1';
+        el: HTMLElement | null;
+      }> = [
+        { id: 'main', el: mainSectionRef.current },
+        { id: 'digits', el: digitSectionRef.current },
+        { id: 'euro', el: euroSectionRef.current },
+        { id: 'dist', el: distSectionRef.current },
+        { id: 'line1', el: line1SectionRef.current },
+      ];
+      let current: 'main' | 'digits' | 'euro' | 'dist' | 'line1' = 'main';
+      for (const item of candidates) {
+        if (!item.el) continue;
+        const rect = item.el.getBoundingClientRect();
+        if (rect.top <= anchorOffset) {
+          current = item.id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    return () => window.removeEventListener('scroll', updateScrollState);
+  }, [showDistributions, showParitySection]);
 
   const effectiveWindow =
     windowSize === 'all' || windowSize >= scopedDraws.length ? 'all' : windowSize;
@@ -505,20 +538,32 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     }
   };
 
-  const jumpToSection = (target: 'main' | 'digits' | 'euro' | 'dist') => {
+  const jumpToSection = (target: 'main' | 'digits' | 'euro' | 'dist' | 'line1') => {
+    setActiveSection(target);
     if (target === 'dist') {
       setShowDistributions(true);
+    }
+    if (target === 'line1') {
       setShowParitySection(true);
     }
-    const el =
-      target === 'main'
-        ? mainSectionRef.current
-        : target === 'digits'
-        ? digitSectionRef.current
-        : target === 'euro'
-        ? euroSectionRef.current
-        : distSectionRef.current;
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const scrollNow = () => {
+      const el =
+        target === 'main'
+          ? mainSectionRef.current
+          : target === 'digits'
+          ? digitSectionRef.current
+          : target === 'euro'
+          ? euroSectionRef.current
+          : target === 'line1'
+          ? line1SectionRef.current
+          : distSectionRef.current;
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    if ((target === 'line1' && !showParitySection) || (target === 'dist' && !showDistributions)) {
+      requestAnimationFrame(() => requestAnimationFrame(scrollNow));
+    } else {
+      scrollNow();
+    }
   };
 
   const totalDraws = Math.max(1, activeDraws.length);
@@ -658,7 +703,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 </div>
                 <div className="rounded-xl bg-white/80 dark:bg-[#131c2e]/85 border border-amber-400/30 px-3 py-2">
                   <span className="block text-xs text-slate-500 dark:text-slate-400">
-                    Cifre L4 în Top 3 Fierbinți / Absente
+                    Cifre L4 din țintă găsite în Top 3
                   </span>
                   <strong className="font-mono-num text-emerald-700 dark:text-emerald-300">
                     {targetSummary.hotDigitHits.length} Fierb.
@@ -670,6 +715,10 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                       ? ` (${targetSummary.dueDigitHits.join(', ')})`
                       : ''}
                   </strong>
+                  <span className="block text-[11px] font-mono-num text-slate-500 dark:text-slate-400 mt-0.5">
+                    Top 3 Fierb.: {targetSummary.top3HotDigits.join(', ')} · Top 3 Abs.:{' '}
+                    {targetSummary.top3DueDigits.join(', ')}
+                  </span>
                 </div>
               </div>
               <div className="max-w-[440px]">
@@ -681,14 +730,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       )}
 
       {/* Global Matrice Command Bar: Rolling Window + Quick Section Jump + Unified Interaction Mode */}
-      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-3.5 sm:p-4 shadow-xs space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          {/* Rolling Window Selector */}
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-3 sm:p-4 shadow-xs space-y-2.5">
+        {/* Row 1: Rolling Window + Date Span */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
               Fereastră:
             </span>
-            <div className="inline-flex flex-wrap items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d] gap-0.5">
+            <div className="flex-1 sm:flex-initial flex sm:inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1b273d] gap-0.5 min-w-0">
               {availableWindows.map((opt) => {
                 const isActive = effectiveWindow === opt;
                 return (
@@ -696,81 +745,114 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     key={String(opt)}
                     type="button"
                     onClick={() => setWindowSize(opt)}
-                    className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold font-mono-num transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`flex-1 sm:flex-none min-h-[32px] px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold font-mono-num inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
                       isActive
                         ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    {opt === 'all' ? `Toate (${scopedDraws.length})` : `Ult. ${opt}`}
+                    {opt === 'all' ? (
+                      <>
+                        <span className="sm:hidden">Toate</span>
+                        <span className="hidden sm:inline">Toate ({scopedDraws.length})</span>
+                      </>
+                    ) : (
+                      `${opt}`
+                    )}
                   </button>
                 );
               })}
             </div>
-            {dateSpanLabel && (
-              <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
-                {dateSpanLabel}
-              </span>
-            )}
           </div>
-
-          {/* Unified Mode Toggle + Quick Section Jump */}
-          <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2">
-            <nav
-              aria-label="Navigare rapidă secțiuni Matrice"
-              className="flex items-center gap-1 overflow-x-auto no-scrollbar text-xs font-semibold"
-            >
-              {[
-                { id: 'main' as const, label: '1–50' },
-                { id: 'digits' as const, label: 'Cifre L4' },
-                { id: 'euro' as const, label: 'Euro 1–12' },
-                { id: 'dist' as const, label: 'Distribuții' },
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => jumpToSection(item.id)}
-                  className="min-h-[34px] px-2.5 rounded-lg bg-slate-50 dark:bg-[#1b273d] border border-slate-200/80 dark:border-[#26354f] text-slate-700 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/60 hover:text-sky-700 dark:hover:text-sky-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {item.label}
-                </button>
-              ))}
-            </nav>
-
-            <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#1b273d] shrink-0">
-              <button
-                type="button"
-                onClick={() => setInteractionMode('filter')}
-                className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                  interactionMode === 'filter'
-                    ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Filter className="w-3.5 h-3.5 shrink-0" />
-                <span>Filtrează</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setInteractionMode('select')}
-                className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-                  interactionMode === 'select'
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span>Pt. Generator{totalBasketCount > 0 ? ` (${totalBasketCount})` : ''}</span>
-              </button>
+          {dateSpanLabel && (
+            <div className="flex items-center justify-between sm:justify-end gap-2 text-[11px] sm:text-xs font-mono-num text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
+              <span className="sm:hidden font-semibold text-slate-600 dark:text-slate-300">
+                {activeDraws.length}/{scopedDraws.length} extrageri
+              </span>
+              <span>{dateSpanLabel}</span>
             </div>
+          )}
+        </div>
+
+        {/* Row 2: Unified Interaction Mode */}
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+            Acțiune click:
+          </span>
+
+          <div className="grid grid-cols-2 sm:inline-flex flex-1 sm:flex-initial sm:w-auto items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1b273d] shrink-0">
+            <button
+              type="button"
+              onClick={() => setInteractionMode('filter')}
+              className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+                interactionMode === 'filter'
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5 shrink-0" />
+              <span>Filtrează</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setInteractionMode('select')}
+              className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+                interactionMode === 'select'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>Pt. Generator{totalBasketCount > 0 ? ` (${totalBasketCount})` : ''}</span>
+            </button>
           </div>
         </div>
       </section>
 
+      {/* Sticky Quick Section Navigation Strip */}
+      <div
+        className={`sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940] transition-shadow duration-[160ms] ease-out ${
+          isStickyElevated
+            ? 'shadow-[0_8px_20px_-6px_rgba(15,23,42,0.12)] dark:shadow-[0_8px_20px_-6px_rgba(2,6,23,0.65)]'
+            : ''
+        }`}
+      >
+        <nav
+          aria-label="Navigare rapidă secțiuni Matrice"
+          className="flex items-center gap-1.5 text-xs font-semibold"
+        >
+          {[
+            { id: 'main' as const, label: '1–50', mobileLabel: '1–50' },
+            { id: 'digits' as const, label: 'Cifre L4', mobileLabel: 'L4' },
+            { id: 'euro' as const, label: 'Euro 1–12', mobileLabel: 'Euro' },
+            { id: 'dist' as const, label: 'Tipare', mobileLabel: 'Tipare' },
+            { id: 'line1' as const, label: 'Linia 1 (L1)', mobileLabel: 'L1' },
+          ].map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={isActive ? 'location' : undefined}
+                onClick={() => jumpToSection(item.id)}
+                className={`flex-1 sm:flex-none min-h-[32px] px-2 sm:px-3 rounded-lg border inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
+                  isActive
+                    ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-500/70 shadow-xs'
+                    : 'bg-white dark:bg-[#131c2e] border-slate-200/80 dark:border-[#26354f] text-slate-700 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/60 hover:text-sky-700 dark:hover:text-sky-300'
+                }`}
+              >
+                <span className="sm:hidden">{item.mobileLabel}</span>
+                <span className="hidden sm:inline">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
       {/* Main 50-Number Matrix */}
       <section
         ref={mainSectionRef}
-        className="scroll-mt-28 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
+        className="scroll-mt-[146px] md:scroll-mt-[172px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
       >
         {/* Header + Key Takeaways */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -959,7 +1041,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               ? 'bg-sky-500'
               : isLatest
               ? 'bg-emerald-500'
-              : 'bg-slate-400/75 dark:bg-slate-500/80';
+              : 'bg-slate-500/80 dark:bg-slate-300/60';
 
             return (
               <button
@@ -1013,7 +1095,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 </span>
                 <div
                   aria-hidden="true"
-                  className="w-full h-[3px] rounded-full bg-slate-200/80 dark:bg-[#26354f] overflow-hidden mt-0.5"
+                  className="w-full h-1 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden mt-0.5"
                 >
                   <div
                     className={`h-full rounded-full ${heatBarClass}`}
@@ -1029,7 +1111,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       {/* Singular Digits 0-9 Matrix (Line 4) */}
       <section
         ref={digitSectionRef}
-        className="scroll-mt-28 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
+        className="scroll-mt-[146px] md:scroll-mt-[172px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
@@ -1211,7 +1293,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               ? 'bg-sky-500'
               : isLatest
               ? 'bg-emerald-500'
-              : 'bg-slate-400/75 dark:bg-slate-500/80';
+              : 'bg-slate-500/80 dark:bg-slate-300/60';
 
             return (
               <button
@@ -1274,7 +1356,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 </span>
                 <div
                   aria-hidden="true"
-                  className="w-full h-[3px] rounded-full bg-slate-200/80 dark:bg-[#26354f] overflow-hidden mt-0.5"
+                  className="w-full h-1 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden mt-0.5"
                 >
                   <div
                     className={`h-full rounded-full ${heatBarClass}`}
@@ -1289,7 +1371,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         {/* Distinct Digits Distribution Strip */}
         {activeDraws.length > 0 && (
           <div className="pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-1.5">
-            <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="block text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400">
               Cifre distincte 0–9 pe extragere
             </span>
             <div className="grid grid-cols-5 gap-2 text-center text-[13px]">
@@ -1319,7 +1401,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         {/* Euro 1-12 Matrix */}
         <section
           ref={euroSectionRef}
-          className="scroll-mt-28 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3.5"
+          className="scroll-mt-[146px] md:scroll-mt-[172px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3.5"
         >
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
             <div>
@@ -1465,7 +1547,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 ? 'bg-sky-500'
                 : isLatest
                 ? 'bg-emerald-500'
-                : 'bg-slate-400/75 dark:bg-slate-500/80';
+                : 'bg-slate-500/80 dark:bg-slate-300/60';
 
               return (
                 <button
@@ -1515,7 +1597,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   </span>
                   <div
                     aria-hidden="true"
-                    className="w-full h-[3px] rounded-full bg-slate-200/80 dark:bg-[#26354f] overflow-hidden mt-0.5"
+                    className="w-full h-1 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden mt-0.5"
                   >
                     <div
                       className={`h-full rounded-full ${heatBarClass}`}
@@ -1558,7 +1640,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         </section>
 
         {/* Empirical Distributions: Culori X/4 & Line 2 / Line 3 */}
-        <div ref={distSectionRef} className="scroll-mt-28">
+        <div ref={distSectionRef} className="scroll-mt-[146px] md:scroll-mt-[172px]">
           <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -1588,7 +1670,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               <>
                 {/* Culori X/4 bars */}
                 <div className="space-y-2">
-                  <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <span className="block text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400">
                     Culori distincte pe extragere (X/4)
                   </span>
                   {[3, 4, 2, 1].map((c) => {
@@ -1628,7 +1710,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 {/* Line 2 & Line 3 empirical intervals with progress bars */}
                 <div className="pt-3 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <span className="block text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400">
                       Linia 2 · Pași alăturați
                     </span>
                     {[
@@ -1665,7 +1747,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   </div>
 
                   <div className="space-y-2">
-                    <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <span className="block text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400">
                       Linia 3 · Tranziții |c2 − c1|
                     </span>
                     {[
@@ -1708,7 +1790,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       {/* Parity Legend & Digit Distance Grid */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span className="text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400">
             Structură pe Paritate Cifre &amp; Linia 1
           </span>
           <button
@@ -1729,16 +1811,16 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         {showParitySection && (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 items-start">
             <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
-              <div className="flex items-baseline justify-between gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2">
                 <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                   Clase Paritate Cifre (PP / PI / IP / II)
                 </h2>
-                <span className="text-[13px] text-slate-500 dark:text-slate-400">
+                <span className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
                   Pondere reală în extrageri
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                 {CATEGORIES.map((cat) => {
                   const meta = PARITY_META[cat];
                   const nums = stats.parityGroups[cat];
@@ -1750,7 +1832,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   return (
                     <div
                       key={cat}
-                      className="rounded-xl bg-slate-50 dark:bg-[#1b273d] p-3 space-y-2.5"
+                      className="rounded-xl bg-slate-50 dark:bg-[#1b273d] p-2.5 sm:p-3 space-y-2"
                     >
                       <div className="flex items-center justify-between text-[13px] font-bold">
                         <span className="inline-flex items-center gap-1.5 text-slate-900 dark:text-slate-100">
@@ -1764,11 +1846,11 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                           </span>
                         </span>
                         <span className="font-mono-num text-slate-600 dark:text-slate-300">
-                          {drawnPct}% ({nums.length} nr.)
+                          {drawnPct}% ({nums.length})
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-1 sm:gap-1.5">
                         {nums.map((n) => {
                           const isSelected =
                             interactionMode === 'select' &&
@@ -1780,7 +1862,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                               type="button"
                               onClick={() => handleNumberClick(n)}
                               title={`${n} · ${stats.freq[n]} apariții`}
-                              className={`w-8 h-8 rounded-full inline-flex items-center justify-center font-mono-num text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
+                              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] sm:text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
                                 meta.bgClass
                               } ${
                                 isSelected
@@ -1801,12 +1883,15 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               </div>
             </section>
 
-            <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
-              <div className="flex items-baseline justify-between gap-2">
+            <section
+              ref={line1SectionRef}
+              className="scroll-mt-[146px] md:scroll-mt-[172px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2">
                 <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                   Linia 1 · Distanța |c1 − c2| (0–9)
                 </h2>
-                <span className="text-[13px] font-mono-num text-slate-500 dark:text-slate-400">
+                <span className="text-xs sm:text-[13px] font-mono-num text-slate-500 dark:text-slate-400">
                   Pondere reală
                 </span>
               </div>
@@ -1814,50 +1899,61 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               <div className="space-y-2">
                 {stats.digitBuckets.map((items, dist) => {
                   const distCount = stats.line1Freq[dist];
-                  const distPct =
+                  const distPctNum =
                     activeDraws.length > 0
-                      ? ((distCount / stats.totalMainBalls) * 100).toFixed(1)
-                      : '0.0';
+                      ? (distCount / stats.totalMainBalls) * 100
+                      : 0;
                   return (
                     <div
                       key={dist}
-                      className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2"
+                      className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-2.5 sm:px-3 py-2 space-y-1.5"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="min-w-[1.5rem] font-mono-num font-bold text-sm text-sky-600 dark:text-sky-400">
-                          {dist}:
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {items.map(({ n, category }) => {
-                            const isSelected =
-                              interactionMode === 'select' &&
-                              selectedForGen.includes(n);
-                            const isTargetHit = targetMainSet.has(n);
-                            return (
-                              <button
-                                key={n}
-                                type="button"
-                                onClick={() => handleNumberClick(n)}
-                                title={`${n} · ${stats.freq[n]} apariții`}
-                                className={`w-8 h-8 rounded-full inline-flex items-center justify-center font-mono-num text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
-                                  PARITY_META[category].bgClass
-                                } ${
-                                  isSelected
-                                    ? 'ring-2 ring-blue-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-[#1b273d]'
-                                    : isTargetHit
-                                    ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
-                                    : ''
-                                }`}
-                              >
-                                {n}
-                              </button>
-                            );
-                          })}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                          <span className="min-w-[1.25rem] font-mono-num font-bold text-sm text-sky-600 dark:text-sky-400 shrink-0">
+                            {dist}:
+                          </span>
+                          <div className="flex flex-wrap gap-1 sm:gap-1.5">
+                            {items.map(({ n, category }) => {
+                              const isSelected =
+                                interactionMode === 'select' &&
+                                selectedForGen.includes(n);
+                              const isTargetHit = targetMainSet.has(n);
+                              return (
+                                <button
+                                  key={n}
+                                  type="button"
+                                  onClick={() => handleNumberClick(n)}
+                                  title={`${n} · ${stats.freq[n]} apariții`}
+                                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] sm:text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
+                                    PARITY_META[category].bgClass
+                                  } ${
+                                    isSelected
+                                      ? 'ring-2 ring-blue-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-[#1b273d]'
+                                      : isTargetHit
+                                      ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
+                                      : ''
+                                  }`}
+                                >
+                                  {n}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
+                        <span className="font-mono-num text-xs sm:text-[13px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                          {distPctNum.toFixed(1)}%
+                        </span>
                       </div>
-                      <span className="font-mono-num text-[13px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-                        {distPct}%
-                      </span>
+                      <div
+                        aria-hidden="true"
+                        className="w-full h-1 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden"
+                      >
+                        <div
+                          className="h-full rounded-full bg-sky-500/80 dark:bg-sky-400/75"
+                          style={{ width: `${Math.min(100, distPctNum * 4)}%` }}
+                        />
+                      </div>
                     </div>
                   );
                 })}
