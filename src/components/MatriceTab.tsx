@@ -95,8 +95,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
   useEffect(() => {
     const updateScrollState = () => {
-      setIsStickyElevated(window.scrollY > 120);
-      const anchorOffset = window.innerWidth >= 768 ? 190 : 165;
+      setIsStickyElevated(window.scrollY > 110);
+      const anchorOffset =
+        window.innerWidth >= 1024
+          ? 190
+          : window.innerWidth >= 768
+          ? 215
+          : 192;
       const candidates: Array<{
         id: 'main' | 'digits' | 'euro' | 'dist' | 'line1';
         el: HTMLElement | null;
@@ -729,15 +734,63 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         </div>
       )}
 
-      {/* Global Matrice Command Bar: Rolling Window + Quick Section Jump + Unified Interaction Mode */}
-      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-3 sm:p-4 shadow-xs space-y-2.5">
-        {/* Row 1: Rolling Window + Date Span */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
-          <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
-              Fereastră:
+      {/* Top Summary + Unified Interaction Mode (non-sticky) */}
+      <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 py-2 sm:px-4 sm:py-2.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex items-center justify-between sm:justify-start gap-2 text-xs font-mono-num text-slate-500 dark:text-slate-400">
+          <strong className="font-semibold text-slate-700 dark:text-slate-200">
+            {activeDraws.length}/{scopedDraws.length} extrageri
+          </strong>
+          {dateSpanLabel && (
+            <>
+              <span aria-hidden="true" className="hidden sm:inline">·</span>
+              <span>{dateSpanLabel}</span>
+            </>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1b273d] shrink-0">
+          <button
+            type="button"
+            onClick={() => setInteractionMode('filter')}
+            className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+              interactionMode === 'filter'
+                ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Filter className="w-3.5 h-3.5 shrink-0" />
+            <span>Filtrează</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setInteractionMode('select')}
+            className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+              interactionMode === 'select'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span>Pt. Generator{totalBasketCount > 0 ? ` (${totalBasketCount})` : ''}</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Sticky Rolling Window + Quick Section Navigation Strip */}
+      <div
+        className={`sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940] transition-shadow duration-[160ms] ease-out ${
+          isStickyElevated
+            ? 'shadow-[0_8px_20px_-6px_rgba(15,23,42,0.12)] dark:shadow-[0_8px_20px_-6px_rgba(2,6,23,0.65)]'
+            : ''
+        }`}
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1.5 lg:gap-3">
+          {/* Row 1: Rolling Window (Extrageri) */}
+          <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto">
+            <span className="w-[54px] lg:w-auto text-[11px] font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap shrink-0">
+              Extrageri:
             </span>
-            <div className="flex-1 sm:flex-initial flex sm:inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1b273d] gap-0.5 min-w-0">
+            <div className="flex-1 lg:flex-initial flex items-center p-0.5 rounded-xl bg-white/85 dark:bg-[#131c2e] border border-slate-200/80 dark:border-[#26354f] gap-0.5 min-w-0">
               {availableWindows.map((opt) => {
                 const isActive = effectiveWindow === opt;
                 return (
@@ -745,10 +798,15 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     key={String(opt)}
                     type="button"
                     onClick={() => setWindowSize(opt)}
-                    className={`flex-1 sm:flex-none min-h-[32px] px-1.5 sm:px-2.5 rounded-lg text-xs font-semibold font-mono-num inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
+                    title={
+                      opt === 'all'
+                        ? `Analizează toate cele ${scopedDraws.length} extrageri`
+                        : `Analizează ultimele ${opt} extrageri`
+                    }
+                    className={`flex-1 lg:flex-none min-h-[28px] px-1 sm:px-2.5 rounded-lg text-xs font-semibold font-mono-num inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
                       isActive
-                        ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {opt === 'all' ? (
@@ -764,95 +822,51 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               })}
             </div>
           </div>
-          {dateSpanLabel && (
-            <div className="flex items-center justify-between sm:justify-end gap-2 text-[11px] sm:text-xs font-mono-num text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
-              <span className="sm:hidden font-semibold text-slate-600 dark:text-slate-300">
-                {activeDraws.length}/{scopedDraws.length} extrageri
-              </span>
-              <span>{dateSpanLabel}</span>
-            </div>
-          )}
-        </div>
 
-        {/* Row 2: Unified Interaction Mode */}
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-            Acțiune click:
-          </span>
-
-          <div className="grid grid-cols-2 sm:inline-flex flex-1 sm:flex-initial sm:w-auto items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1b273d] shrink-0">
-            <button
-              type="button"
-              onClick={() => setInteractionMode('filter')}
-              className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
-                interactionMode === 'filter'
-                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
+          {/* Row 2: Quick Section Jump (Secțiuni) */}
+          <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto">
+            <span className="w-[54px] lg:w-auto text-[11px] font-bold text-sky-700 dark:text-sky-400 whitespace-nowrap shrink-0">
+              Secțiuni:
+            </span>
+            <nav
+              aria-label="Navigare rapidă secțiuni Matrice"
+              className="flex-1 lg:flex-initial flex items-center gap-1 text-xs font-semibold min-w-0"
             >
-              <Filter className="w-3.5 h-3.5 shrink-0" />
-              <span>Filtrează</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setInteractionMode('select')}
-              className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
-                interactionMode === 'select'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>Pt. Generator{totalBasketCount > 0 ? ` (${totalBasketCount})` : ''}</span>
-            </button>
+              {[
+                { id: 'main' as const, label: '1–50', mobileLabel: '1–50' },
+                { id: 'digits' as const, label: 'Cifre L4', mobileLabel: 'L4' },
+                { id: 'euro' as const, label: 'Euro 1–12', mobileLabel: 'Euro' },
+                { id: 'dist' as const, label: 'Tipare', mobileLabel: 'Tipare' },
+                { id: 'line1' as const, label: 'Linia 1 (L1)', mobileLabel: 'L1' },
+              ].map((item) => {
+                const isActive = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={isActive ? 'location' : undefined}
+                    onClick={() => jumpToSection(item.id)}
+                    title={`Mergi la secțiunea ${item.label}`}
+                    className={`flex-1 lg:flex-none min-h-[30px] px-1.5 sm:px-2.5 rounded-lg border inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
+                      isActive
+                        ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-500/70 shadow-xs'
+                        : 'bg-white dark:bg-[#131c2e] border-slate-200/80 dark:border-[#26354f] text-slate-700 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/60 hover:text-sky-700 dark:hover:text-sky-300'
+                    }`}
+                  >
+                    <span className="sm:hidden">{item.mobileLabel}</span>
+                    <span className="hidden sm:inline">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
         </div>
-      </section>
-
-      {/* Sticky Quick Section Navigation Strip */}
-      <div
-        className={`sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940] transition-shadow duration-[160ms] ease-out ${
-          isStickyElevated
-            ? 'shadow-[0_8px_20px_-6px_rgba(15,23,42,0.12)] dark:shadow-[0_8px_20px_-6px_rgba(2,6,23,0.65)]'
-            : ''
-        }`}
-      >
-        <nav
-          aria-label="Navigare rapidă secțiuni Matrice"
-          className="flex items-center gap-1.5 text-xs font-semibold"
-        >
-          {[
-            { id: 'main' as const, label: '1–50', mobileLabel: '1–50' },
-            { id: 'digits' as const, label: 'Cifre L4', mobileLabel: 'L4' },
-            { id: 'euro' as const, label: 'Euro 1–12', mobileLabel: 'Euro' },
-            { id: 'dist' as const, label: 'Tipare', mobileLabel: 'Tipare' },
-            { id: 'line1' as const, label: 'Linia 1 (L1)', mobileLabel: 'L1' },
-          ].map((item) => {
-            const isActive = activeSection === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-current={isActive ? 'location' : undefined}
-                onClick={() => jumpToSection(item.id)}
-                className={`flex-1 sm:flex-none min-h-[32px] px-2 sm:px-3 rounded-lg border inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-500/70 shadow-xs'
-                    : 'bg-white dark:bg-[#131c2e] border-slate-200/80 dark:border-[#26354f] text-slate-700 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/60 hover:text-sky-700 dark:hover:text-sky-300'
-                }`}
-              >
-                <span className="sm:hidden">{item.mobileLabel}</span>
-                <span className="hidden sm:inline">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
       </div>
 
       {/* Main 50-Number Matrix */}
       <section
         ref={mainSectionRef}
-        className="scroll-mt-[146px] md:scroll-mt-[172px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
+        className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
       >
         {/* Header + Key Takeaways */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -1111,7 +1125,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       {/* Singular Digits 0-9 Matrix (Line 4) */}
       <section
         ref={digitSectionRef}
-        className="scroll-mt-[146px] md:scroll-mt-[172px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
+        className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
@@ -1401,7 +1415,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         {/* Euro 1-12 Matrix */}
         <section
           ref={euroSectionRef}
-          className="scroll-mt-[146px] md:scroll-mt-[172px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3.5"
+          className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3.5"
         >
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
             <div>
@@ -1640,7 +1654,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         </section>
 
         {/* Empirical Distributions: Culori X/4 & Line 2 / Line 3 */}
-        <div ref={distSectionRef} className="scroll-mt-[146px] md:scroll-mt-[172px]">
+        <div ref={distSectionRef} className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px]">
           <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -1885,7 +1899,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
             <section
               ref={line1SectionRef}
-              className="scroll-mt-[146px] md:scroll-mt-[172px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3"
+              className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3"
             >
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2">
                 <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
