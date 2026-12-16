@@ -169,6 +169,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [showLiveDetails, setShowLiveDetails] = useState(false);
+  const [showBatchDetails, setShowBatchDetails] = useState(false);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
   const rememberedPosRef = useRef<PositionalFilters>(
@@ -1251,196 +1252,311 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
       {/* Right Column: Compact Mobile Action Bar + Batch Coverage + Generated Variant Cards */}
       <div className="space-y-3 sm:space-y-4 min-w-0">
-        {/* Compact Mobile Top Bar (shows Generate + FILTRE + Reset + Copy in 1 strip) */}
-        <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 py-2.5 shadow-xs space-y-1.5">
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={
-                !isHuntingTarget &&
-                autoStopOnTarget &&
-                Boolean(nextTargetDraw) &&
-                targetCompatibility?.reachableTargets.length === 0
-              }
-              onClick={onGenerate}
-              className={`min-h-[42px] flex-1 min-w-0 px-3 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
-                isHuntingTarget
-                  ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white'
-              }`}
-            >
-              {isHuntingTarget ? (
-                <>
-                  <Square className="w-3.5 h-3.5 fill-current shrink-0" />
-                  <span className="truncate">Oprește</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 shrink-0" />
-                  <span className="truncate">
-                    {autoStopOnTarget && nextTargetDraw
-                      ? 'Caută țintă'
-                      : config.generateMode === 'all'
-                        ? 'Generează toate'
-                        : lockedCount > 0
-                          ? `Regen. (${config.count - lockedCount})`
-                          : 'Generează'}
-                  </span>
-                </>
-              )}
-            </button>
-
-            {isModified && (
+        {/* Compact Mobile Unified Action + Tipar & Acoperire Lot Card */}
+        <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs overflow-hidden">
+          <div className="px-3 py-2.5 space-y-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={handleResetAllRules}
-                aria-label="Resetează filtrele Generator"
-                className="min-h-[42px] px-2.5 rounded-xl border border-amber-500/45 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                <span>Reset</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setIsMobileFiltersOpen(true)}
-              className={`min-h-[42px] px-3 rounded-xl border text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                totalActiveFilterCount > 0
-                  ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
-              }`}
-            >
-              <SlidersHorizontal className="w-4 h-4 shrink-0" />
-              <span>FILTRE</span>
-              {totalActiveFilterCount > 0 && (
-                <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white">
-                  {totalActiveFilterCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCopy}
-              disabled={generatedCombos.length === 0}
-              aria-label="Copiază variantele"
-              title="Copiază variantele"
-              className="min-h-[42px] min-w-[42px] rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center disabled:opacity-40 shrink-0 cursor-pointer"
-            >
-              {copied ? (
-                <Check className="w-4 h-4 text-emerald-500" />
-              ) : (
-                <Copy className="w-4 h-4" />
-              )}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 text-[12px] text-slate-500 dark:text-slate-400">
-            <span className="truncate font-mono-num">
-              Tipar:{' '}
-              <strong
-                className={
-                  isImpossible || historicalMatches === 0
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-emerald-700 dark:text-emerald-400'
+                disabled={
+                  !isHuntingTarget &&
+                  autoStopOnTarget &&
+                  Boolean(nextTargetDraw) &&
+                  targetCompatibility?.reachableTargets.length === 0
                 }
+                onClick={onGenerate}
+                className={`min-h-[42px] flex-1 min-w-0 px-3 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                  isHuntingTarget
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                }`}
               >
-                {allDraws.length > 0
-                  ? `${historicalMatches}/${allDraws.length} (${historicalPercent}%)`
-                  : '—'}
-              </strong>
-              {nextTargetDraw ? ` · Simulare ≤ ${cutoffDraw?.date}` : ''}
-            </span>
-            <div className="flex items-center gap-2 shrink-0">
-              {onOpenBacktest && (
+                {isHuntingTarget ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 fill-current shrink-0" />
+                    <span className="truncate">Oprește</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 shrink-0" />
+                    <span className="truncate">
+                      {autoStopOnTarget && nextTargetDraw
+                        ? 'Caută țintă'
+                        : config.generateMode === 'all'
+                          ? 'Generează toate'
+                          : lockedCount > 0
+                            ? `Regen. (${config.count - lockedCount})`
+                            : 'Generează'}
+                    </span>
+                  </>
+                )}
+              </button>
+
+              {isModified && (
                 <button
                   type="button"
-                  onClick={onOpenBacktest}
-                  className="min-h-[32px] px-2.5 rounded-xl border border-sky-500/40 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-500/45 dark:bg-sky-950/45 dark:text-sky-300 dark:hover:bg-sky-950/70 text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  onClick={handleResetAllRules}
+                  aria-label="Resetează filtrele Generator"
+                  className="min-h-[42px] px-2.5 rounded-xl border border-amber-500/45 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
                 >
-                  <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-                  <span>Backtest</span>
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                  <span>Reset</span>
                 </button>
               )}
-              <span className="font-mono-num shrink-0">
-                {generatedCombos.length} var.
-              </span>
+
+              <button
+                type="button"
+                onClick={() => setIsMobileFiltersOpen(true)}
+                className={`min-h-[42px] px-3 rounded-xl border text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                  totalActiveFilterCount > 0
+                    ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                <span>FILTRE</span>
+                {totalActiveFilterCount > 0 && (
+                  <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white">
+                    {totalActiveFilterCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopy}
+                disabled={generatedCombos.length === 0}
+                aria-label="Copiază variantele"
+                title="Copiază variantele"
+                className="min-h-[42px] min-w-[42px] rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center disabled:opacity-40 shrink-0 cursor-pointer"
+              >
+                {copied ? (
+                  <Check className="w-4 h-4 text-emerald-500" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+              </button>
             </div>
+
+            {(isImpossible || unfilledCount > 0) && (
+              <p className="text-[12px] font-medium text-amber-700 dark:text-amber-300 leading-snug">
+                {isImpossible
+                  ? 'Combinație imposibilă (0 variante). Deschide FILTRE sau apasă Reset.'
+                  : `S-au putut construi ${generatedCombos.length} din ${config.count} variante.`}
+              </p>
+            )}
           </div>
 
-          {(isImpossible || unfilledCount > 0) && (
-            <p className="text-[12px] font-medium text-amber-700 dark:text-amber-300 leading-snug">
-              {isImpossible
-                ? 'Combinație imposibilă (0 variante). Deschide FILTRE sau apasă Reset.'
-                : `S-au putut construi ${generatedCombos.length} din ${config.count} variante.`}
-            </p>
+          <div className="px-3 py-2 border-t border-slate-100 dark:border-[#22304a] flex items-center justify-between gap-2">
+            <span className="text-[13px] font-bold text-slate-900 dark:text-white truncate">
+              Tipar &amp; Acoperire lot
+            </span>
+            <button
+              type="button"
+              aria-expanded={showBatchDetails}
+              onClick={() => setShowBatchDetails((v) => !v)}
+              className="min-h-[28px] px-2.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>{showBatchDetails ? 'Ascunde detalii' : 'Detalii'}</span>
+              {showBatchDetails ? (
+                <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+              )}
+            </button>
+          </div>
+
+          {showBatchDetails && (
+            <div className="px-3 pb-3 pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-[12px] text-slate-500 dark:text-slate-400">
+                <span className="truncate font-mono-num">
+                  Tipar:{' '}
+                  <strong
+                    className={
+                      isImpossible || historicalMatches === 0
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-emerald-700 dark:text-emerald-400'
+                    }
+                  >
+                    {allDraws.length > 0
+                      ? `${historicalMatches}/${allDraws.length} (${historicalPercent}%)`
+                      : '—'}
+                  </strong>
+                  {nextTargetDraw ? ` · Simulare ≤ ${cutoffDraw?.date}` : ''}
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  {onOpenBacktest && (
+                    <button
+                      type="button"
+                      onClick={onOpenBacktest}
+                      className="min-h-[30px] px-2.5 rounded-xl border border-sky-500/40 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-500/45 dark:bg-sky-950/45 dark:text-sky-300 dark:hover:bg-sky-950/70 text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    >
+                      <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+                      <span>Backtest</span>
+                    </button>
+                  )}
+                  <span className="font-mono-num shrink-0">
+                    {generatedCombos.length} var.
+                  </span>
+                </div>
+              </div>
+
+              {generatedCombos.length > 0 && (
+                <div className="pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Acoperire lot:{' '}
+                      <strong className="font-mono-num text-slate-900 dark:text-white">
+                        {batchSummary.uniqueMainCount}/50
+                      </strong>{' '}
+                      nr. ·{' '}
+                      <strong className="font-mono-num text-slate-900 dark:text-white">
+                        {batchSummary.uniqueEuroCount}/12
+                      </strong>{' '}
+                      Euro
+                    </span>
+                    {allDraws.length > 0 && (
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Max potrivire istoric:{' '}
+                        <strong className="font-mono-num text-emerald-600 dark:text-emerald-400">
+                          {batchSummary.maxHistOverlap}/5
+                        </strong>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div
+                      role="group"
+                      aria-label="Format copiere și export"
+                      className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setExportFormat('detailed')}
+                        className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          exportFormat === 'detailed'
+                            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        Detaliat
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setExportFormat('simple')}
+                        className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          exportFormat === 'simple'
+                            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        Doar nr.
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleExportTxt}
+                      className="min-h-[34px] px-3 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Export .txt</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
         </div>
 
+        {/* Desktop Batch Coverage & Export Panel */}
         {generatedCombos.length > 0 && (
-          <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
-              <span className="text-slate-500 dark:text-slate-400">
-                Acoperire lot:{' '}
-                <strong className="font-mono-num text-slate-900 dark:text-white">
-                  {batchSummary.uniqueMainCount}/50
-                </strong>{' '}
-                nr. ·{' '}
-                <strong className="font-mono-num text-slate-900 dark:text-white">
-                  {batchSummary.uniqueEuroCount}/12
-                </strong>{' '}
-                Euro
+          <div className="hidden lg:block rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs overflow-hidden">
+            <div className="px-4 py-2.5 flex items-center justify-between gap-2">
+              <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                Acoperire lot &amp; Export
               </span>
-              {allDraws.length > 0 && (
-                <span className="text-slate-500 dark:text-slate-400">
-                  Max potrivire istoric:{' '}
-                  <strong className="font-mono-num text-emerald-600 dark:text-emerald-400">
-                    {batchSummary.maxHistOverlap}/5
-                  </strong>
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
-              <div
-                role="group"
-                aria-label="Format copiere și export"
-                className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338]"
-              >
-                <button
-                  type="button"
-                  onClick={() => setExportFormat('detailed')}
-                  className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                    exportFormat === 'detailed'
-                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  Detaliat
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExportFormat('simple')}
-                  className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                    exportFormat === 'simple'
-                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  Doar nr.
-                </button>
-              </div>
-
               <button
                 type="button"
-                onClick={handleExportTxt}
-                className="min-h-[34px] px-3 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                aria-expanded={showBatchDetails}
+                onClick={() => setShowBatchDetails((v) => !v)}
+                className="min-h-[28px] px-2.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Download className="w-4 h-4" />
-                <span>Export .txt</span>
+                <span>{showBatchDetails ? 'Ascunde detalii' : 'Detalii'}</span>
+                {showBatchDetails ? (
+                  <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                )}
               </button>
             </div>
+
+            {showBatchDetails && (
+              <div className="px-4 pb-3 pt-2.5 border-t border-slate-100 dark:border-[#22304a] flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    Acoperire lot:{' '}
+                    <strong className="font-mono-num text-slate-900 dark:text-white">
+                      {batchSummary.uniqueMainCount}/50
+                    </strong>{' '}
+                    nr. ·{' '}
+                    <strong className="font-mono-num text-slate-900 dark:text-white">
+                      {batchSummary.uniqueEuroCount}/12
+                    </strong>{' '}
+                    Euro
+                  </span>
+                  {allDraws.length > 0 && (
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Max potrivire istoric:{' '}
+                      <strong className="font-mono-num text-emerald-600 dark:text-emerald-400">
+                        {batchSummary.maxHistOverlap}/5
+                      </strong>
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
+                  <div
+                    role="group"
+                    aria-label="Format copiere și export"
+                    className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExportFormat('detailed')}
+                      className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                        exportFormat === 'detailed'
+                          ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      Detaliat
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setExportFormat('simple')}
+                      className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                        exportFormat === 'simple'
+                          ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      Doar nr.
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleExportTxt}
+                    className="min-h-[34px] px-3 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Export .txt</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1621,10 +1737,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </div>
 
             {isLiveCheckOpen && (
-              <div className="px-4 pb-4 pt-3 border-t border-slate-100 dark:border-[#22304a] space-y-4">
+              <div className="px-3 sm:px-4 pb-4 pt-3 border-t border-slate-100 dark:border-[#22304a] space-y-4">
                 {/* Selected 5+2 visual strip + Quick input */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-1.5" aria-label="Numere live selectate">
+                  <div className="flex flex-nowrap items-center justify-between sm:justify-start gap-1 min-[390px]:gap-1.5" aria-label="Numere live selectate">
                     {Array.from({ length: 5 }, (_, idx) => {
                       const n = liveMain[idx];
                       if (n !== undefined) {
@@ -1635,7 +1751,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                             type="button"
                             onClick={() => handleToggleLiveMain(n)}
                             title={`Elimină numărul ${n} (${category})`}
-                            className={`w-9 h-9 rounded-full font-mono-num tabular-nums text-sm font-bold inline-flex items-center justify-center ring-2 ring-blue-500/50 transition-transform hover:scale-105 cursor-pointer ${PARITY_META[category].bgClass}`}
+                            className={`w-[32px] h-[32px] min-[375px]:w-[34px] min-[375px]:h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full font-mono-num tabular-nums text-xs min-[375px]:text-[13px] sm:text-sm font-bold inline-flex items-center justify-center ring-2 ring-blue-500/50 transition-transform hover:scale-105 cursor-pointer ${PARITY_META[category].bgClass}`}
                           >
                             {n}
                           </button>
@@ -1645,13 +1761,13 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         <span
                           key={`live-slot-m-${idx}`}
                           aria-hidden="true"
-                          className="w-9 h-9 rounded-full border border-dashed border-slate-300 dark:border-[#334666] text-slate-400 dark:text-slate-500 font-mono-num text-xs inline-flex items-center justify-center"
+                          className="w-[32px] h-[32px] min-[375px]:w-[34px] min-[375px]:h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full border border-dashed border-slate-300 dark:border-[#334666] text-slate-400 dark:text-slate-500 font-mono-num text-[11px] sm:text-xs inline-flex items-center justify-center"
                         >
                           {idx + 1}
                         </span>
                       );
                     })}
-                    <span className="px-1 font-bold text-slate-400 dark:text-slate-500 select-none">
+                    <span className="px-0.5 text-xs sm:text-sm font-bold text-slate-400 dark:text-slate-500 select-none shrink-0">
                       +
                     </span>
                     {Array.from({ length: 2 }, (_, idx) => {
@@ -1664,7 +1780,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                             type="button"
                             onClick={() => handleToggleLiveEuro(e)}
                             title={`Elimină Euro ${e} (${category})`}
-                            className={`w-9 h-9 rounded-full font-mono-num tabular-nums text-sm font-bold inline-flex items-center justify-center ring-2 ring-amber-500/70 transition-transform hover:scale-105 cursor-pointer ${PARITY_META[category].bgClass}`}
+                            className={`w-[32px] h-[32px] min-[375px]:w-[34px] min-[375px]:h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full font-mono-num tabular-nums text-xs min-[375px]:text-[13px] sm:text-sm font-bold inline-flex items-center justify-center ring-2 ring-amber-500/70 transition-transform hover:scale-105 cursor-pointer ${PARITY_META[category].bgClass}`}
                           >
                             {e}
                           </button>
@@ -1674,7 +1790,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         <span
                           key={`live-slot-e-${idx}`}
                           aria-hidden="true"
-                          className="w-9 h-9 rounded-full border border-dashed border-amber-400/50 text-amber-500/70 font-mono-num text-xs inline-flex items-center justify-center"
+                          className="w-[32px] h-[32px] min-[375px]:w-[34px] min-[375px]:h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full border border-dashed border-amber-400/50 text-amber-500/70 font-mono-num text-[11px] sm:text-xs inline-flex items-center justify-center"
                         >
                           E{idx + 1}
                         </span>
