@@ -1421,13 +1421,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
       <div className="space-y-2.5 sm:space-y-3 min-w-0">
         {/* Sticky Action Row (Year, Filtre, Selecție & Reset) directly under Istoric */}
         <div className="lg:hidden sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940]">
-          <div
-            className={`grid items-center gap-1 min-[390px]:gap-1.5 ${
-              hasAnyFilterActive
-                ? 'grid-cols-[minmax(0,1fr)_auto_auto_auto]'
-                : 'grid-cols-[minmax(0,1fr)_auto_auto]'
-            }`}
-          >
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-1 min-[390px]:gap-1.5">
             <select
               aria-label="Filtrează după an"
               value={selectedYear}
@@ -1482,17 +1476,25 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               </span>
             </button>
 
-            {hasAnyFilterActive && (
-              <button
-                type="button"
-                onClick={onResetFilters}
-                aria-label="Resetează toate filtrele"
-                className="h-[38px] px-2 min-[390px]:px-2.5 rounded-xl border border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-[12px] min-[390px]:text-[12.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                <span>Reset</span>
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={!hasAnyFilterActive}
+              onClick={onResetFilters}
+              aria-label="Resetează toate filtrele"
+              title={
+                hasAnyFilterActive
+                  ? 'Resetează numerele căutate, anul și filtrele active'
+                  : 'Nu există filtre active de resetat'
+              }
+              className={`h-[38px] px-2 min-[390px]:px-2.5 rounded-xl border text-[12px] min-[390px]:text-[12.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-45 disabled:pointer-events-none ${
+                hasAnyFilterActive
+                  ? 'border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>Reset</span>
+            </button>
           </div>
         </div>
 
