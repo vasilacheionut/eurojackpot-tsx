@@ -1065,7 +1065,7 @@ export default function App() {
     [lockedCombos2, generatedCombos2, generator2Config, scopedDraws, runGenerator2WithDraws]
   );
 
-  const hasActiveExtrageriFilters = useMemo(
+  const hasExtrageriSelectorFilters = useMemo(
     () =>
       searchNumber.trim() !== '' ||
       searchEuro.trim() !== '' ||
@@ -1076,8 +1076,7 @@ export default function App() {
       searchLine3.trim() !== '' ||
       searchLine4.trim() !== '' ||
       hasActivePositionalFilters(posFilters) ||
-      hasActiveHeaderQuickFilters(headerFilters) ||
-      getActiveRuleEntries(advancedRules).length > 0,
+      hasActiveHeaderQuickFilters(headerFilters),
     [
       searchNumber,
       searchEuro,
@@ -1089,8 +1088,28 @@ export default function App() {
       searchLine4,
       posFilters,
       headerFilters,
-      advancedRules,
     ]
+  );
+
+  const hasGen2SelectorFilters = useMemo(
+    () =>
+      generator2Config.searchNumber.trim() !== '' ||
+      generator2Config.searchEuro.trim() !== '' ||
+      generator2Config.searchLine1.trim() !== '' ||
+      generator2Config.searchEuroLine1.trim() !== '' ||
+      generator2Config.searchLine2.trim() !== '' ||
+      generator2Config.searchEuroLine2.trim() !== '' ||
+      generator2Config.searchLine3.trim() !== '' ||
+      generator2Config.searchLine4.trim() !== '' ||
+      hasActivePositionalFilters(generator2Config.posFilters) ||
+      hasActiveHeaderQuickFilters(generator2Config.headerFilters),
+    [generator2Config]
+  );
+
+  const hasActiveExtrageriFilters = useMemo(
+    () =>
+      hasExtrageriSelectorFilters || getActiveRuleEntries(advancedRules).length > 0,
+    [hasExtrageriSelectorFilters, advancedRules]
   );
 
   const handleImportExtrageriToGen2 = useCallback(() => {
@@ -1944,182 +1963,224 @@ export default function App() {
         </Suspense>
       )}
 
-      {numbersModalTarget !== null && (
-        <Suspense fallback={null}>
-          <NumbersSelectorModal
-            isOpen={numbersModalTarget !== null}
-            allDraws={scopedDraws}
-            selectedYear={numbersModalTarget === 'generator' ? 'all' : selectedYear}
-            fixMode={fixMode}
-            onToggleFixMode={handleToggleFixMode}
-            advancedRules={
-              numbersModalTarget === 'generator'
-                ? generator2Config.advancedRules
-                : advancedRules
-            }
-            initialSearchNumber={
-              numbersModalTarget === 'generator'
-                ? generator2Config.searchNumber
-                : searchNumber
-            }
-            initialSearchMatchMode={
-              numbersModalTarget === 'generator'
-                ? generator2Config.searchMatchMode
-                : searchMatchMode
-            }
-            initialSearchEuro={
-              numbersModalTarget === 'generator'
-                ? generator2Config.searchEuro
-                : searchEuro
-            }
-            initialEuroMatchMode={
-              numbersModalTarget === 'generator'
-                ? generator2Config.euroMatchMode
-                : euroMatchMode
-            }
-            initialSearchLine1={
-              numbersModalTarget === 'generator'
-                ? generator2Config.searchLine1
-                : searchLine1
-            }
-            initialLine1MatchMode={
-              numbersModalTarget === 'generator'
-                ? generator2Config.line1MatchMode
-                : line1MatchMode
-            }
-            initialSearchEuroLine1={
-              numbersModalTarget === 'generator'
-                ? generator2Config.searchEuroLine1
-                : searchEuroLine1
-            }
-            initialEuroLine1MatchMode={
-              numbersModalTarget === 'generator'
-                ? generator2Config.euroLine1MatchMode
-                : euroLine1MatchMode
-            }
-            initialSearchLine2={
-              numbersModalTarget === 'generator'
-                ? generator2Config.searchLine2
-                : searchLine2
-            }
-            initialLine2MatchMode={
-              numbersModalTarget === 'generator'
-                ? generator2Config.line2MatchMode
-                : line2MatchMode
-            }
-            initialSearchEuroLine2={
-              numbersModalTarget === 'generator'
-                ? generator2Config.searchEuroLine2
-                : searchEuroLine2
-            }
-            initialSearchLine3={
-              numbersModalTarget === 'generator'
-                ? generator2Config.searchLine3
-                : searchLine3
-            }
-            initialLine3MatchMode={
-              numbersModalTarget === 'generator'
-                ? generator2Config.line3MatchMode
-                : line3MatchMode
-            }
-            initialSearchLine4={
-              numbersModalTarget === 'generator'
-                ? generator2Config.searchLine4
-                : searchLine4
-            }
-            initialLine4MatchMode={
-              numbersModalTarget === 'generator'
-                ? generator2Config.line4MatchMode
-                : line4MatchMode
-            }
-            initialLine4Exact={
-              numbersModalTarget === 'generator'
-                ? generator2Config.line4Exact
-                : line4Exact
-            }
-            initialPosFilters={
-              numbersModalTarget === 'generator'
-                ? generator2Config.posFilters
-                : posFilters
-            }
-            initialHeaderFilters={
-              numbersModalTarget === 'generator'
-                ? generator2Config.headerFilters
-                : headerFilters
-            }
-            savedNumberPresets={savedNumberPresets}
-            onSaveNumberPreset={handleSaveNumberPreset}
-            onDeleteNumberPreset={handleDeleteNumberPreset}
-            onRenameNumberPreset={handleRenameNumberPreset}
-            onClose={() => setNumbersModalTarget(null)}
-            onApply={(
-              nextNum,
-              nextNumMode,
-              nextEuro,
-              nextEuroMode,
-              nextL1,
-              nextL1Mode,
-              nextEuroL1,
-              nextEuroL1Mode,
-              nextL2,
-              nextL2Mode,
-              nextEuroL2,
-              nextL3,
-              nextL3Mode,
-              nextL4,
-              nextL4Mode,
-              nextHeader,
-              nextPosFilters,
-              nextL4Exact
-            ) => {
-              if (numbersModalTarget === 'generator') {
-                handleChangeGenerator2Config({
-                  ...generator2Config,
-                  searchNumber: nextNum,
-                  searchMatchMode: nextNumMode,
-                  searchEuro: nextEuro,
-                  euroMatchMode: nextEuroMode,
-                  searchLine1: nextL1,
-                  line1MatchMode: nextL1Mode,
-                  searchEuroLine1: nextEuroL1,
-                  euroLine1MatchMode: nextEuroL1Mode,
-                  searchLine2: nextL2,
-                  line2MatchMode: nextL2Mode,
-                  searchEuroLine2: nextEuroL2,
-                  searchLine3: nextL3,
-                  line3MatchMode: nextL3Mode,
-                  searchLine4: nextL4,
-                  line4MatchMode: nextL4Mode,
-                  line4Exact: nextL4Exact,
-                  posFilters: normalizePositionalFilters(nextPosFilters),
-                  headerFilters: nextHeader,
-                });
-              } else {
-                handleApplyNumbersSelection(
-                  nextNum,
-                  nextNumMode,
-                  nextEuro,
-                  nextEuroMode,
-                  nextL1,
-                  nextL1Mode,
-                  nextEuroL1,
-                  nextEuroL1Mode,
-                  nextL2,
-                  nextL2Mode,
-                  nextEuroL2,
-                  nextL3,
-                  nextL3Mode,
-                  nextL4,
-                  nextL4Mode,
-                  nextHeader,
-                  nextPosFilters,
-                  nextL4Exact
-                );
+      {numbersModalTarget !== null && (() => {
+        const isGeneratorNumbersModal = numbersModalTarget === 'generator';
+        const seedFromExtrageri =
+          isGeneratorNumbersModal && !hasGen2SelectorFilters && hasExtrageriSelectorFilters;
+        const extrageriAdvCount = getActiveRuleEntries(advancedRules).length;
+        const hasExtraExtrageriAdv =
+          extrageriAdvCount > 0 &&
+          JSON.stringify(normalizeAdvancedRules(advancedRules)) !==
+            JSON.stringify(normalizeAdvancedRules(generator2Config.advancedRules));
+
+        return (
+          <Suspense fallback={null}>
+            <NumbersSelectorModal
+              isOpen={numbersModalTarget !== null}
+              allDraws={scopedDraws}
+              selectedYear={isGeneratorNumbersModal ? 'all' : selectedYear}
+              fixMode={fixMode}
+              onToggleFixMode={handleToggleFixMode}
+              advancedRules={
+                isGeneratorNumbersModal ? generator2Config.advancedRules : advancedRules
               }
-            }}
-          />
-        </Suspense>
-      )}
+              initialSearchNumber={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.searchNumber
+                  : searchNumber
+              }
+              initialSearchMatchMode={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.searchMatchMode
+                  : searchMatchMode
+              }
+              initialSearchEuro={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.searchEuro
+                  : searchEuro
+              }
+              initialEuroMatchMode={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.euroMatchMode
+                  : euroMatchMode
+              }
+              initialSearchLine1={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.searchLine1
+                  : searchLine1
+              }
+              initialLine1MatchMode={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.line1MatchMode
+                  : line1MatchMode
+              }
+              initialSearchEuroLine1={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.searchEuroLine1
+                  : searchEuroLine1
+              }
+              initialEuroLine1MatchMode={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.euroLine1MatchMode
+                  : euroLine1MatchMode
+              }
+              initialSearchLine2={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.searchLine2
+                  : searchLine2
+              }
+              initialLine2MatchMode={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.line2MatchMode
+                  : line2MatchMode
+              }
+              initialSearchEuroLine2={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.searchEuroLine2
+                  : searchEuroLine2
+              }
+              initialSearchLine3={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.searchLine3
+                  : searchLine3
+              }
+              initialLine3MatchMode={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.line3MatchMode
+                  : line3MatchMode
+              }
+              initialSearchLine4={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.searchLine4
+                  : searchLine4
+              }
+              initialLine4MatchMode={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.line4MatchMode
+                  : line4MatchMode
+              }
+              initialLine4Exact={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.line4Exact
+                  : line4Exact
+              }
+              initialPosFilters={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.posFilters
+                  : posFilters
+              }
+              initialHeaderFilters={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? generator2Config.headerFilters
+                  : headerFilters
+              }
+              extrageriSync={
+                isGeneratorNumbersModal && hasActiveExtrageriFilters
+                  ? {
+                      searchNumber,
+                      searchMatchMode,
+                      searchEuro,
+                      euroMatchMode,
+                      searchLine1,
+                      line1MatchMode,
+                      searchEuroLine1,
+                      euroLine1MatchMode,
+                      searchLine2,
+                      line2MatchMode,
+                      searchEuroLine2,
+                      searchLine3,
+                      line3MatchMode,
+                      searchLine4,
+                      line4MatchMode,
+                      line4Exact,
+                      posFilters,
+                      headerFilters,
+                      isPrepopulated: seedFromExtrageri,
+                      hasExtraAdvancedRules: hasExtraExtrageriAdv,
+                      onSyncAdvancedRulesFromExtrageri: hasExtraExtrageriAdv
+                        ? () =>
+                            handleChangeGenerator2Config({
+                              ...generator2Config,
+                              advancedRules: normalizeAdvancedRules(advancedRules),
+                            })
+                        : undefined,
+                    }
+                  : null
+              }
+              savedNumberPresets={savedNumberPresets}
+              onSaveNumberPreset={handleSaveNumberPreset}
+              onDeleteNumberPreset={handleDeleteNumberPreset}
+              onRenameNumberPreset={handleRenameNumberPreset}
+              onClose={() => setNumbersModalTarget(null)}
+              onApply={(
+                nextNum,
+                nextNumMode,
+                nextEuro,
+                nextEuroMode,
+                nextL1,
+                nextL1Mode,
+                nextEuroL1,
+                nextEuroL1Mode,
+                nextL2,
+                nextL2Mode,
+                nextEuroL2,
+                nextL3,
+                nextL3Mode,
+                nextL4,
+                nextL4Mode,
+                nextHeader,
+                nextPosFilters,
+                nextL4Exact
+              ) => {
+                if (isGeneratorNumbersModal) {
+                  handleChangeGenerator2Config({
+                    ...generator2Config,
+                    searchNumber: nextNum,
+                    searchMatchMode: nextNumMode,
+                    searchEuro: nextEuro,
+                    euroMatchMode: nextEuroMode,
+                    searchLine1: nextL1,
+                    line1MatchMode: nextL1Mode,
+                    searchEuroLine1: nextEuroL1,
+                    euroLine1MatchMode: nextEuroL1Mode,
+                    searchLine2: nextL2,
+                    line2MatchMode: nextL2Mode,
+                    searchEuroLine2: nextEuroL2,
+                    searchLine3: nextL3,
+                    line3MatchMode: nextL3Mode,
+                    searchLine4: nextL4,
+                    line4MatchMode: nextL4Mode,
+                    line4Exact: nextL4Exact,
+                    posFilters: normalizePositionalFilters(nextPosFilters),
+                    headerFilters: nextHeader,
+                  });
+                } else {
+                  handleApplyNumbersSelection(
+                    nextNum,
+                    nextNumMode,
+                    nextEuro,
+                    nextEuroMode,
+                    nextL1,
+                    nextL1Mode,
+                    nextEuroL1,
+                    nextEuroL1Mode,
+                    nextL2,
+                    nextL2Mode,
+                    nextEuroL2,
+                    nextL3,
+                    nextL3Mode,
+                    nextL4,
+                    nextL4Mode,
+                    nextHeader,
+                    nextPosFilters,
+                    nextL4Exact
+                  );
+                }
+              }}
+            />
+          </Suspense>
+        );
+      })()}
       {isAdvisorOpen && (
         <Suspense fallback={null}>
           <LocalAdvisorModal
