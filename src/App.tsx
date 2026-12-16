@@ -1459,9 +1459,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#eef2f7] text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
+    <div className="min-h-screen overflow-x-clip flex flex-col bg-[#eef2f7] text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 h-[48px] md:h-16 bg-white/95 dark:bg-[#0b1220]/90 border-b border-slate-200/80 dark:border-slate-800/70 backdrop-blur-md">
+      <header className="sticky top-0 z-30 h-[48px] md:h-16 overflow-x-clip bg-white/95 dark:bg-[#0b1220]/90 border-b border-slate-200/80 dark:border-slate-800/70 backdrop-blur-md">
         <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto h-full px-2 sm:px-6 flex items-center justify-between gap-1.5 sm:gap-3 md:gap-4 lg:gap-8">
           <button
             type="button"
@@ -1535,9 +1535,9 @@ export default function App() {
                           ? 'Simulare: ON (istoric restrâns pentru testare)'
                           : 'Simulare: OFF (Prezent · bază completă)'
                       }
-                      className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                      className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                         isSimulating
-                          ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                          ? 'border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-400/85 dark:bg-amber-950/55 dark:text-amber-300 dark:hover:bg-amber-950/75'
                           : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
                       }`}
                     >
@@ -1566,9 +1566,9 @@ export default function App() {
                       ? 'Mod Fix: ON (coloane exacte Nr/L1/L2/L3 + L4 exact)'
                       : 'Mod Fix: OFF (Aleator, indiferent de ordine)'
                   }
-                  className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
                     fixMode
-                      ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                      ? 'border-indigo-500 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/80 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-950/80'
                       : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
                   }`}
                 >
@@ -1589,7 +1589,7 @@ export default function App() {
                   onClick={() => setZoomOn((z) => !z)}
                   aria-label={zoomOn ? 'Dezactivează zoom și revino la minim' : 'Activează zoom pe mobil'}
                   title={zoomOn ? 'Zoom: ON (gesturi active)' : 'Zoom: OFF (minim 1×)'}
-                  className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
                     zoomOn
                       ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
                       : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
@@ -1639,7 +1639,7 @@ export default function App() {
       />
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 pt-2 sm:py-5 pb-24 md:pb-10">
+      <main className="flex-1 w-full overflow-x-clip max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 pt-2 sm:py-5 pb-24 md:pb-10">
         {activeTab === 'extrageri' && (
           <ExtrageriTab
             allDraws={scopedDraws}

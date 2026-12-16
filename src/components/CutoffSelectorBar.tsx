@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import type { Draw } from '../types/eurojackpot';
 
 interface CutoffSelectorBarProps {
@@ -26,6 +26,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
   const isSimulating = cutoffIndex > 0 && nextTargetDraw !== null;
   const totalCount = allDraws.length;
   const latestDraw = allDraws[0];
+  const cutoffDrawNo = totalCount - cutoffIndex;
   const currentValue =
     cutoffIndex <= 0 ? 'latest' : (allDraws[cutoffIndex]?.date ?? 'latest');
 
@@ -49,26 +50,39 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
           <strong className="font-mono-num text-slate-900 dark:text-white">
             #{totalCount} · {latestDraw?.date}
           </strong>{' '}
+          <strong className="font-mono-num text-emerald-700 dark:text-emerald-400">
+            ({scopedCount}/{totalCount})
+          </strong>{' '}
           — Generare și verificare pentru extragerea viitoare.
         </>
       ) : (
         cutoffDraw &&
         nextTargetDraw && (
           <>
-            Istoric oprit la{' '}
-            <strong className="font-mono-num">
-              {scopedCount}/{totalCount} ({cutoffDraw.date})
+            Simulare{' '}
+            <strong className="font-mono-num text-amber-950 dark:text-amber-100">
+              #{cutoffDrawNo} · {cutoffDraw.date}
+            </strong>{' '}
+            <strong className="font-mono-num text-amber-700 dark:text-amber-300">
+              ({scopedCount}/{totalCount})
             </strong>
-            {' · '}Extragerea{' '}
-            <strong className="font-mono-num">{nextTargetDraw.date}</strong>{' '}
-            este scoasă pentru testare.
+            {' · '}Țintă:{' '}
+            <strong className="font-mono-num text-amber-950 dark:text-amber-100">
+              {nextTargetDraw.date}
+            </strong>
           </>
         )
       )}
       {displayedStats && (
         <span className="lg:hidden">
           {' · '}
-          <strong className="font-mono-num text-emerald-700 dark:text-emerald-400">
+          <strong
+            className={`font-mono-num ${
+              isSimulating
+                ? 'text-amber-700 dark:text-amber-300'
+                : 'text-emerald-700 dark:text-emerald-400'
+            }`}
+          >
             Afișate: {displayedStats.shown}/{displayedStats.total}
           </strong>
         </span>
@@ -80,16 +94,16 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
     <>
       <section
         aria-label="Selector istoric extrageri (Left / Right)"
-        className={`sticky top-[48px] md:top-16 z-20 border-b border-slate-200/80 dark:border-[#22314a] backdrop-blur-md transition-colors ${
+        className={`sticky top-[48px] md:top-16 z-20 overflow-x-clip border-b backdrop-blur-md transition-[background-color,border-color,color] duration-[160ms] ease-out ${
           isSimulating
-            ? 'bg-amber-50/95 dark:bg-[#1f180e]/95'
-            : 'bg-white/95 dark:bg-[#0e1729]/95'
+            ? 'bg-amber-50/95 dark:bg-[#1f180e]/95 border-amber-500/40 dark:border-amber-500/35'
+            : 'bg-white/95 dark:bg-[#0e1729]/95 border-slate-200/80 dark:border-[#22314a]'
         }`}
       >
         <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto px-2 sm:px-6 h-[45px] md:h-[51px] flex items-center">
           <div className="w-full flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <span
-              className={`hidden md:inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 ${
+              className={`hidden md:inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors duration-[160ms] ease-out ${
                 isSimulating
                   ? 'text-amber-800 dark:text-amber-300'
                   : 'text-slate-600 dark:text-slate-300'
@@ -105,7 +119,11 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
               onClick={handleStepOlder}
               title="Coboară cu o extragere spre trecut (mai veche)"
               aria-label="Extragerea anterioară (mai veche)"
-              className="h-[34px] w-[34px] md:h-[36px] md:w-[36px] rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white/90 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className={`h-[34px] w-[34px] md:h-[36px] md:w-[36px] rounded-xl border inline-flex items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
+                isSimulating
+                  ? 'border-amber-500/60 dark:border-amber-400/50 bg-amber-50/90 dark:bg-[#241b0d] hover:bg-amber-100/90 dark:hover:bg-[#2f2311] text-amber-800 dark:text-amber-300 focus-visible:ring-amber-500'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-white/90 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 focus-visible:ring-sky-500'
+              }`}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -115,10 +133,10 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
               aria-label="Alege extragerea maximă inclusă în istoric"
               value={currentValue}
               onChange={(e) => onSelectCutoffDate(e.target.value)}
-              className={`flex-1 min-w-0 md:max-w-[430px] h-[34px] md:h-[36px] rounded-xl border border-slate-300 dark:border-[#2a3b58] px-2 sm:px-2.5 text-[11.5px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 truncate transition-colors ${
+              className={`flex-1 min-w-0 md:max-w-[430px] h-[34px] md:h-[36px] rounded-xl border px-2 sm:px-2.5 text-[11.5px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-semibold focus-visible:outline-none focus-visible:ring-2 truncate transition-[background-color,border-color,color] duration-[160ms] ease-out ${
                 isSimulating
-                  ? 'bg-white/95 dark:bg-[#171f2e] text-amber-950 dark:text-amber-100'
-                  : 'bg-slate-50/90 dark:bg-[#1b273d] text-slate-900 dark:text-slate-100'
+                  ? 'border-amber-500/75 dark:border-amber-400/65 ring-1 ring-amber-400/25 bg-amber-50/75 dark:bg-[#231a0d] text-amber-950 dark:text-amber-100 focus-visible:ring-amber-500'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50/90 dark:bg-[#1b273d] text-slate-900 dark:text-slate-100 focus-visible:ring-sky-500'
               }`}
             >
               {allDraws.map((d, idx) => {
@@ -145,38 +163,51 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
               onClick={handleStepNewer}
               title="Urcă cu o extragere spre prezent (mai nouă)"
               aria-label="Extragerea următoare (spre prezent)"
-              className="h-[34px] w-[34px] md:h-[36px] md:w-[36px] rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white/90 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className={`h-[34px] w-[34px] md:h-[36px] md:w-[36px] rounded-xl border inline-flex items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
+                isSimulating
+                  ? 'border-amber-500/60 dark:border-amber-400/50 bg-amber-50/90 dark:bg-[#241b0d] hover:bg-amber-100/90 dark:hover:bg-[#2f2311] text-amber-800 dark:text-amber-300 focus-visible:ring-amber-500'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-white/90 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 focus-visible:ring-sky-500'
+              }`}
             >
               <ChevronRight className="w-4 h-4" />
             </button>
 
             <div className="hidden lg:flex flex-1 min-w-0 items-center justify-end text-right">
-              <p
-                className={`text-xs truncate ${
-                  isSimulating
-                    ? 'font-medium text-amber-700 dark:text-amber-300'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                {statusContent}
-              </p>
+              {isSimulating ? (
+                <div
+                  role="status"
+                  className="inline-flex items-center gap-1.5 max-w-full rounded-lg border border-amber-500/45 dark:border-amber-400/40 bg-amber-100/80 dark:bg-amber-950/50 px-2.5 py-1 text-xs text-amber-900 dark:text-amber-200 transition-[background-color,border-color,color] duration-[160ms] ease-out"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <p className="truncate font-medium">{statusContent}</p>
+                </div>
+              ) : (
+                <p className="text-xs truncate text-slate-600 dark:text-slate-300 transition-colors duration-[160ms] ease-out">
+                  {statusContent}
+                </p>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Mobile & Tablet non-sticky status line: integrates Afișate on Extrageri and saves a dedicated row */}
+      {/* Mobile & Tablet non-sticky status line / compact simulation banner */}
       <div className="lg:hidden w-full max-w-7xl mx-auto px-3 pt-1.5">
-        <p
-          className={`text-[11.5px] leading-snug ${
-            isSimulating
-              ? 'font-medium text-amber-700 dark:text-amber-300'
-              : 'text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          {statusContent}
-        </p>
+        {isSimulating ? (
+          <div
+            role="status"
+            className="rounded-xl border border-amber-500/45 dark:border-amber-400/40 bg-amber-50/95 dark:bg-amber-950/40 px-2.5 py-1.5 flex items-start gap-2 text-[11.5px] leading-snug text-amber-900 dark:text-amber-200 transition-[background-color,border-color,color] duration-[160ms] ease-out"
+          >
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+            <p className="font-medium min-w-0">{statusContent}</p>
+          </div>
+        ) : (
+          <p className="text-[11.5px] leading-snug text-slate-600 dark:text-slate-400 transition-colors duration-[160ms] ease-out">
+            {statusContent}
+          </p>
+        )}
       </div>
     </>
   );
 };
+

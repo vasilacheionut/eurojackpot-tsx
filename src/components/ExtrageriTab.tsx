@@ -682,9 +682,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           ? 'Fix ON (poziții / valori exacte) — apasă pentru Fix OFF'
           : 'Fix OFF (orice poziție / ordine) — apasă pentru Fix ON'
       }
-      className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11.5px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+      className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11.5px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
         isFixOn
-          ? 'border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/70'
+          ? 'border-indigo-500 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/80 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-950/80'
           : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
       }`}
     >
@@ -722,7 +722,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             type="button"
             onClick={() => onClearPositionalField('main')}
             title="Elimină filtrul pozițional Nr. Fix"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/55 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-[background-color,border-color,color] duration-[160ms] ease-out`}
           >
             <span className="truncate">{`Nr. Fix: ${formatPositionalSlotsLabel(posFilters.main)}`}</span>
             <X className={xIconCls} />
@@ -764,7 +764,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             type="button"
             onClick={() => onClearPositionalField('euro')}
             title="Elimină filtrul pozițional Euro Fix"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/55 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-[background-color,border-color,color] duration-[160ms] ease-out`}
           >
             <span className="truncate">{`Euro Fix: ${formatPositionalSlotsLabel(posFilters.euro)}`}</span>
             <X className={xIconCls} />
@@ -810,7 +810,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             type="button"
             onClick={() => onClearPositionalField('line1')}
             title="Elimină filtrul pozițional L1 Fix"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/55 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-[background-color,border-color,color] duration-[160ms] ease-out`}
           >
             <span className="truncate">{`L1 Fix: ${formatPositionalSlotsLabel(posFilters.line1)}`}</span>
             <X className={xIconCls} />
@@ -852,7 +852,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             type="button"
             onClick={() => onClearPositionalField('euroLine1')}
             title="Elimină filtrul pozițional L1 Euro Fix"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/55 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-[background-color,border-color,color] duration-[160ms] ease-out`}
           >
             <span className="truncate">{`L1 Euro Fix: ${formatPositionalSlotsLabel(posFilters.euroLine1)}`}</span>
             <X className={xIconCls} />
@@ -898,7 +898,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             type="button"
             onClick={() => onClearPositionalField('line2')}
             title="Elimină filtrul pozițional L2 Fix"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/55 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-[background-color,border-color,color] duration-[160ms] ease-out`}
           >
             <span className="truncate">{`L2 Fix: ${formatPositionalSlotsLabel(posFilters.line2)}`}</span>
             <X className={xIconCls} />
@@ -940,7 +940,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             type="button"
             onClick={() => onClearPositionalField('euroLine2')}
             title="Elimină filtrul pozițional L2 Euro Fix"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/55 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-[background-color,border-color,color] duration-[160ms] ease-out`}
           >
             <span className="truncate">{`L2 Euro Fix: ${formatPositionalSlotsLabel(posFilters.euroLine2)}`}</span>
             <X className={xIconCls} />
@@ -986,7 +986,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             type="button"
             onClick={() => onClearPositionalField('line3')}
             title="Elimină filtrul pozițional L3 Fix"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/55 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-[background-color,border-color,color] duration-[160ms] ease-out`}
           >
             <span className="truncate">{`L3 Fix: ${formatPositionalSlotsLabel(posFilters.line3)}`}</span>
             <X className={xIconCls} />
@@ -1033,9 +1033,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               type="button"
               onClick={() => onLine4Change('')}
               title={line4Exact ? 'Elimină filtrul L4 Fix' : 'Elimină cifrele L4 selectate'}
-              className={`min-w-0 ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer ${
+              className={`min-w-0 ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-[background-color,border-color,color] duration-[160ms] ease-out ${
                 line4Exact
-                  ? 'border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                  ? 'border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/55'
                   : 'border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
               }`}
             >

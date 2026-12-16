@@ -687,9 +687,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             ? 'Fix ON (poziții / valori exacte) — apasă pentru Fix OFF'
             : 'Fix OFF (orice poziție / ordine) — apasă pentru Fix ON'
         }
-        className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11.5px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
+        className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11.5px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
           isFixOn
-            ? 'border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/70'
+            ? 'border-indigo-500 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/80 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-950/80'
             : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
         }`}
       >
@@ -755,9 +755,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     const isTargetField = activePosTarget?.field === field;
     const defaultNextIdx = slots.indexOf(null);
     return (
-      <div className="rounded-xl border border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/25 px-2.5 py-2 space-y-1.5">
+      <div className="rounded-xl border border-indigo-500/35 dark:border-indigo-400/35 bg-indigo-50/75 dark:bg-indigo-950/30 px-2.5 py-2 space-y-1.5 transition-[background-color,border-color] duration-[160ms] ease-out">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="inline-flex items-center gap-1 font-semibold text-amber-800 dark:text-amber-300">
+          <span className="inline-flex items-center gap-1 font-semibold text-indigo-800 dark:text-indigo-200">
             <Pin className="w-3.5 h-3.5 shrink-0" />
             <span>Fix pe coloane ({label}):</span>
           </span>
@@ -765,7 +765,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             <button
               type="button"
               onClick={() => clearPosField(field)}
-              className="font-semibold text-amber-700 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-100 cursor-pointer"
+              className="font-semibold text-indigo-700 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-100 cursor-pointer"
             >
               Golește Fix
             </button>
@@ -796,14 +796,14 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                     ? `Poz ${idx + 1} = ${val} (apasă pentru a selecta sau goli)`
                     : `Selectează Poz ${idx + 1} apoi alege din grilă`
                 }
-                className={`min-h-[30px] px-2 rounded-lg border font-mono-num text-xs font-bold inline-flex items-center gap-1 transition-all cursor-pointer ${
+                className={`min-h-[30px] px-2 rounded-lg border font-mono-num text-xs font-bold inline-flex items-center gap-1 transition-[background-color,border-color,color] duration-[160ms] ease-out cursor-pointer ${
                   val !== null
-                    ? `bg-amber-500/20 border-amber-500 text-amber-900 dark:text-amber-200 ${
+                    ? `bg-indigo-500/20 border-indigo-500 text-indigo-900 dark:border-indigo-400/80 dark:text-indigo-200 ${
                         isSelectedTarget ? `ring-2 ${accentRing}` : ''
                       }`
                     : isSelectedTarget
-                    ? `bg-white dark:bg-[#0f172a] border-amber-500 ring-2 ${accentRing} text-amber-700 dark:text-amber-300`
-                    : 'bg-white/80 dark:bg-[#0f172a] border-slate-300 dark:border-[#2a3b58] text-slate-500 dark:text-slate-400 hover:border-amber-400'
+                    ? `bg-white dark:bg-[#0f172a] border-indigo-500 dark:border-indigo-400 ring-2 ${accentRing} text-indigo-700 dark:text-indigo-200`
+                    : 'bg-white/80 dark:bg-[#0f172a] border-slate-300 dark:border-[#2a3b58] text-slate-500 dark:text-slate-400 hover:border-indigo-400'
                 }`}
               >
                 <span className="opacity-70">P{idx + 1}:</span>
@@ -1317,9 +1317,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                   ? 'Mod Fix: ON (selectare strictă pe coloane + L4 exact)'
                   : 'Mod Fix: OFF (Aleator, indiferent de ordine)'
               }
-              className={`h-[36px] px-2.5 rounded-xl border text-xs font-mono-num font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`h-[36px] px-2.5 rounded-xl border text-xs font-mono-num font-bold inline-flex items-center gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
                 fixMode
-                  ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                  ? 'border-indigo-500 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/80 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-950/80'
                   : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
               }`}
             >
@@ -1837,7 +1837,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
-            {renderPosSlotsBar('main', 'Poz 1–5', 'ring-amber-400')}
+            {renderPosSlotsBar('main', 'Poz 1–5', 'ring-indigo-400')}
 
             <div className="grid grid-cols-5 min-[380px]:grid-cols-10 gap-1.5">
               {Array.from({ length: 50 }, (_, idx) => idx + 1).map((num) => {
@@ -1964,7 +1964,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
-            {renderPosSlotsBar('euro', 'Euro 1–2', 'ring-amber-400')}
+            {renderPosSlotsBar('euro', 'Euro 1–2', 'ring-indigo-400')}
 
             <div className="grid grid-cols-6 gap-1.5">
               {Array.from({ length: 12 }, (_, idx) => idx + 1).map((num) => {
@@ -2096,7 +2096,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
-            {renderPosSlotsBar('line1', 'L1 · Poz 1–5', 'ring-amber-400')}
+            {renderPosSlotsBar('line1', 'L1 · Poz 1–5', 'ring-indigo-400')}
 
             <div className="grid grid-cols-10 gap-1">
               {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((diff) => {
@@ -2227,7 +2227,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
-            {renderPosSlotsBar('euroLine1', 'E·L1 · Poz 1–2', 'ring-amber-400')}
+            {renderPosSlotsBar('euroLine1', 'E·L1 · Poz 1–2', 'ring-indigo-400')}
 
             <div className="grid grid-cols-10 gap-1">
               {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((diff) => {
@@ -2358,7 +2358,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
-            {renderPosSlotsBar('line2', 'L2 · Poz 1–4', 'ring-amber-400')}
+            {renderPosSlotsBar('line2', 'L2 · Poz 1–4', 'ring-indigo-400')}
 
             <div className="grid grid-cols-5 min-[380px]:grid-cols-10 gap-1.5">
               {Array.from({ length: 49 }, (_, idx) => idx + 1).map((diff) => {
@@ -2489,7 +2489,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
-            {renderPosSlotsBar('euroLine2', 'E·L2 · Poz 1', 'ring-amber-400')}
+            {renderPosSlotsBar('euroLine2', 'E·L2 · Poz 1', 'ring-indigo-400')}
 
             <div className="grid grid-cols-6 gap-1.5">
               {Array.from({ length: 11 }, (_, idx) => idx + 1).map((diff) => {
@@ -2595,7 +2595,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )}
             </div>
 
-            {renderPosSlotsBar('line3', 'L3 · Poz 1–4', 'ring-amber-400')}
+            {renderPosSlotsBar('line3', 'L3 · Poz 1–4', 'ring-indigo-400')}
 
             <div className="grid grid-cols-10 gap-1">
               {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((diff) => {
@@ -2755,7 +2755,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             </div>
 
             {panelFixMap.line4 ? (
-              <p className="pt-1 text-[12.5px] font-medium text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+              <p className="pt-1 text-[12.5px] font-medium text-indigo-800 dark:text-indigo-200 flex items-center gap-1.5">
                 <Pin className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {draftLine4Digits.length >= 2

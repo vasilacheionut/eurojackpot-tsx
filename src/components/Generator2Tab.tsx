@@ -896,9 +896,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         type="button"
                         onClick={() => onChangeConfig(chip.clear(config))}
                         title="Elimină această regulă singulară"
-                        className={`min-w-0 min-h-[30px] px-2.5 rounded-lg border text-[12.5px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors truncate cursor-pointer ${
+                        className={`min-w-0 min-h-[30px] px-2.5 rounded-lg border text-[12.5px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out truncate cursor-pointer ${
                           isFixChip
-                            ? 'border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                            ? 'border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/55'
                             : 'border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50'
                         }`}
                       >
@@ -916,9 +916,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                             ? 'Fix ON (poziții / valori exacte) — apasă pentru Fix OFF'
                             : 'Fix OFF (orice poziție / ordine) — apasă pentru Fix ON'
                         }
-                        className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11.5px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11.5px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
                           toggleSpec.isFixOn
-                            ? 'border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/70'
+                            ? 'border-indigo-500 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/80 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-950/80'
                             : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
                         }`}
                       >
