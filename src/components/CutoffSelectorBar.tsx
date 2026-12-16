@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertTriangle, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import type { Draw } from '../types/eurojackpot';
 
@@ -21,6 +21,17 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
   displayedStats = null,
   onSelectCutoffDate,
 }) => {
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onWindowScroll = () => {
+      setIsScrolled(window.scrollY > 6);
+    };
+    onWindowScroll();
+    window.addEventListener('scroll', onWindowScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onWindowScroll);
+  }, []);
+
   if (allDraws.length === 0) return null;
 
   const isSimulating = cutoffIndex > 0 && nextTargetDraw !== null;
@@ -42,62 +53,48 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
     onSelectCutoffDate(nextIdx === 0 ? 'latest' : allDraws[nextIdx].date);
   };
 
-  const statusContent = (
+  const mainStatusText = !isSimulating ? (
     <>
-      {!isSimulating ? (
-        <>
-          Bază completă{' '}
-          <strong className="font-mono-num text-slate-900 dark:text-white">
-            #{totalCount} · {latestDraw?.date}
-          </strong>{' '}
-          <strong className="font-mono-num text-emerald-700 dark:text-emerald-400">
-            ({scopedCount}/{totalCount})
-          </strong>{' '}
-          — Generare și verificare pentru extragerea viitoare.
-        </>
-      ) : (
-        cutoffDraw &&
-        nextTargetDraw && (
-          <>
-            Simulare{' '}
-            <strong className="font-mono-num text-amber-950 dark:text-amber-100">
-              #{cutoffDrawNo} · {cutoffDraw.date}
-            </strong>{' '}
-            <strong className="font-mono-num text-amber-700 dark:text-amber-300">
-              ({scopedCount}/{totalCount})
-            </strong>
-            {' · '}Țintă:{' '}
-            <strong className="font-mono-num text-amber-950 dark:text-amber-100">
-              {nextTargetDraw.date}
-            </strong>
-          </>
-        )
-      )}
-      {displayedStats && (
-        <span className="lg:hidden">
-          {' · '}
-          <strong
-            className={`font-mono-num ${
-              isSimulating
-                ? 'text-amber-700 dark:text-amber-300'
-                : 'text-emerald-700 dark:text-emerald-400'
-            }`}
-          >
-            Afișate: {displayedStats.shown}/{displayedStats.total}
-          </strong>
-        </span>
-      )}
+      Bază completă{' '}
+      <strong className="font-mono-num text-slate-900 dark:text-white">
+        #{totalCount} · {latestDraw?.date}
+      </strong>{' '}
+      <strong className="font-mono-num text-emerald-700 dark:text-emerald-400">
+        ({scopedCount}/{totalCount})
+      </strong>{' '}
+      — Extragere viitoare
     </>
+  ) : (
+    cutoffDraw &&
+    nextTargetDraw && (
+      <>
+        Simulare{' '}
+        <strong className="font-mono-num text-amber-950 dark:text-amber-100">
+          #{cutoffDrawNo} · {cutoffDraw.date}
+        </strong>{' '}
+        <strong className="font-mono-num text-amber-700 dark:text-amber-300">
+          ({scopedCount}/{totalCount})
+        </strong>
+        {' · '}Țintă:{' '}
+        <strong className="font-mono-num text-amber-950 dark:text-amber-100">
+          {nextTargetDraw.date}
+        </strong>
+      </>
+    )
   );
 
   return (
     <>
       <section
         aria-label="Selector istoric extrageri (Left / Right)"
-        className={`sticky top-[48px] md:top-16 z-20 overflow-x-clip border-b backdrop-blur-md transition-[background-color,border-color,color] duration-[160ms] ease-out ${
+        className={`sticky top-[48px] md:top-16 z-20 w-full overflow-x-clip border-b backdrop-blur-md transition-[background-color,border-color,color,box-shadow] duration-[160ms] ease-out ${
           isSimulating
             ? 'bg-amber-50/95 dark:bg-[#1f180e]/95 border-amber-500/40 dark:border-amber-500/35'
             : 'bg-white/95 dark:bg-[#0e1729]/95 border-slate-200/80 dark:border-[#22314a]'
+        } ${
+          isScrolled
+            ? 'lg:shadow-[0_8px_20px_-6px_rgba(15,23,42,0.12)] lg:dark:shadow-[0_8px_20px_-6px_rgba(2,6,23,0.65)]'
+            : ''
         }`}
       >
         <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto px-2 sm:px-6 h-[45px] md:h-[51px] flex items-center">
@@ -179,11 +176,11 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
                   className="inline-flex items-center gap-1.5 max-w-full rounded-lg border border-amber-500/45 dark:border-amber-400/40 bg-amber-100/80 dark:bg-amber-950/50 px-2.5 py-1 text-xs text-amber-900 dark:text-amber-200 transition-[background-color,border-color,color] duration-[160ms] ease-out"
                 >
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                  <p className="truncate font-medium">{statusContent}</p>
+                  <p className="truncate font-medium">{mainStatusText}</p>
                 </div>
               ) : (
                 <p className="text-xs truncate text-slate-600 dark:text-slate-300 transition-colors duration-[160ms] ease-out">
-                  {statusContent}
+                  {mainStatusText}
                 </p>
               )}
             </div>
@@ -196,15 +193,27 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
         {isSimulating ? (
           <div
             role="status"
-            className="rounded-xl border border-amber-500/45 dark:border-amber-400/40 bg-amber-50/95 dark:bg-amber-950/40 px-2.5 py-1.5 flex items-start gap-2 text-[11.5px] leading-snug text-amber-900 dark:text-amber-200 transition-[background-color,border-color,color] duration-[160ms] ease-out"
+            className="rounded-xl border border-amber-500/45 dark:border-amber-400/40 bg-amber-50/95 dark:bg-amber-950/40 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] min-[390px]:text-[11.5px] leading-snug text-amber-900 dark:text-amber-200 transition-[background-color,border-color,color] duration-[160ms] ease-out"
           >
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-            <p className="font-medium min-w-0">{statusContent}</p>
+            <div className="flex items-start gap-1.5 min-w-0">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+              <p className="font-medium min-w-0">{mainStatusText}</p>
+            </div>
+            {displayedStats && (
+              <span className="shrink-0 font-mono-num font-bold px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-300 whitespace-nowrap">
+                {displayedStats.shown}/{displayedStats.total}
+              </span>
+            )}
           </div>
         ) : (
-          <p className="text-[11.5px] leading-snug text-slate-600 dark:text-slate-400 transition-colors duration-[160ms] ease-out">
-            {statusContent}
-          </p>
+          <div className="flex items-center justify-between gap-2 text-[11px] min-[390px]:text-[11.5px] leading-snug text-slate-600 dark:text-slate-400 transition-colors duration-[160ms] ease-out">
+            <p className="min-w-0 truncate">{mainStatusText}</p>
+            {displayedStats && (
+              <strong className="shrink-0 font-mono-num text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                Afișate: {displayedStats.shown}/{displayedStats.total}
+              </strong>
+            )}
+          </div>
         )}
       </div>
     </>

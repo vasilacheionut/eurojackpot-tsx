@@ -141,6 +141,25 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(true);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [isMobileRulesCollapsed, setIsMobileRulesCollapsed] = useState(true);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleWindowScroll = () => {
+      setIsScrolled(window.scrollY > 6);
+    };
+    handleWindowScroll();
+    window.addEventListener('scroll', handleWindowScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleWindowScroll);
+  }, []);
+
+  const drawNumberByDate = useMemo(() => {
+    const map = new Map<string, number>();
+    const total = allDraws.length;
+    allDraws.forEach((d, idx) => {
+      map.set(d.date, total - idx);
+    });
+    return map;
+  }, [allDraws]);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
@@ -682,16 +701,16 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           ? 'Fix ON (poziții / valori exacte) — apasă pentru Fix OFF'
           : 'Fix OFF (orice poziție / ordine) — apasă pentru Fix ON'
       }
-      className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11.5px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
+      className={`h-6 px-2 rounded-md border text-[10px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
         isFixOn
           ? 'border-indigo-500 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/80 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-950/80'
-          : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+          : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-600 dark:text-slate-300'
       }`}
     >
       {isFixOn ? (
-        <Pin className="w-3.5 h-3.5 shrink-0" />
+        <Pin className="w-3 h-3 shrink-0" />
       ) : (
-        <PinOff className="w-3.5 h-3.5 shrink-0" />
+        <PinOff className="w-3 h-3 shrink-0" />
       )}
       <span>
         Fix{' '}
@@ -707,9 +726,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     extraBottomRows?: React.ReactNode[]
   ) => {
     const chipBtnPad = isMobileLayout
-      ? 'min-h-[29px] px-2 text-[11.5px] min-[390px]:text-[12px]'
+      ? 'min-h-[28px] px-2 text-[11.5px] min-[390px]:text-[12px]'
       : 'min-h-[30px] px-2.5 text-[12.5px]';
     const xIconCls = isMobileLayout ? 'w-3 h-3 opacity-75 shrink-0' : 'w-3.5 h-3.5 opacity-75 shrink-0';
+    const neutralChipCls =
+      'border-slate-300/80 bg-slate-100/90 text-slate-700 hover:bg-slate-200/80 dark:border-[#2a3b58] dark:bg-[#1a253a] dark:text-slate-300 dark:hover:bg-[#243451]';
 
     const groups: Array<{ key: string; rows: React.ReactNode[] }> = [];
 
@@ -737,12 +758,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     }
     if (searchedNums.length > 0) {
       mainEuroRows.push(
-        <div key="num-main" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+        <div key="num-main" className="flex items-center justify-between gap-1.5 min-h-[28px] opacity-75 transition-opacity">
           <button
             type="button"
             onClick={() => onNumberChange('')}
             title="Elimină numerele principale selectate"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border ${neutralChipCls} font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-colors`}
           >
             <span className="truncate">{mainSelectionChipLabel}</span>
             <X className={xIconCls} />
@@ -779,12 +800,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     }
     if (searchedEuros.length > 0) {
       mainEuroRows.push(
-        <div key="num-euro" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+        <div key="num-euro" className="flex items-center justify-between gap-1.5 min-h-[28px] opacity-75 transition-opacity">
           <button
             type="button"
             onClick={() => onEuroChange('')}
             title="Elimină numerele Euro selectate"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border ${neutralChipCls} font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-colors`}
           >
             <span className="truncate">{euroSelectionChipLabel}</span>
             <X className={xIconCls} />
@@ -825,12 +846,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     }
     if (searchedLine1.length > 0) {
       l1Rows.push(
-        <div key="num-l1" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+        <div key="num-l1" className="flex items-center justify-between gap-1.5 min-h-[28px] opacity-75 transition-opacity">
           <button
             type="button"
             onClick={() => onLine1Change('')}
             title="Elimină distanțele L1 principale selectate"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border ${neutralChipCls} font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-colors`}
           >
             <span className="truncate">{line1ChipLabel}</span>
             <X className={xIconCls} />
@@ -867,12 +888,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     }
     if (searchedEuroLine1.length > 0) {
       l1Rows.push(
-        <div key="num-el1" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+        <div key="num-el1" className="flex items-center justify-between gap-1.5 min-h-[28px] opacity-75 transition-opacity">
           <button
             type="button"
             onClick={() => onEuroLine1Change('')}
             title="Elimină distanțele L1 Euro selectate"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border ${neutralChipCls} font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-colors`}
           >
             <span className="truncate">{euroLine1ChipLabel}</span>
             <X className={xIconCls} />
@@ -913,12 +934,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     }
     if (searchedLine2.length > 0) {
       l2Rows.push(
-        <div key="num-l2" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+        <div key="num-l2" className="flex items-center justify-between gap-1.5 min-h-[28px] opacity-75 transition-opacity">
           <button
             type="button"
             onClick={() => onLine2Change('')}
             title="Elimină distanțele L2 principale selectate"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border ${neutralChipCls} font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-colors`}
           >
             <span className="truncate">{line2ChipLabel}</span>
             <X className={xIconCls} />
@@ -955,12 +976,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     }
     if (searchedEuroLine2.length > 0) {
       l2Rows.push(
-        <div key="num-el2" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+        <div key="num-el2" className="flex items-center justify-between gap-1.5 min-h-[28px] opacity-75 transition-opacity">
           <button
             type="button"
             onClick={() => onEuroLine2Change('')}
             title="Elimină distanțele L2 Euro selectate"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border ${neutralChipCls} font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-colors`}
           >
             <span className="truncate">{euroLine2ChipLabel}</span>
             <X className={xIconCls} />
@@ -1001,12 +1022,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     }
     if (searchedLine3.length > 0) {
       l3Rows.push(
-        <div key="num-l3" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+        <div key="num-l3" className="flex items-center justify-between gap-1.5 min-h-[28px] opacity-75 transition-opacity">
           <button
             type="button"
             onClick={() => onLine3Change('')}
             title="Elimină tranzițiile L3 selectate"
-            className={`min-w-0 ${chipBtnPad} rounded-lg border border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+            className={`min-w-0 ${chipBtnPad} rounded-lg border ${neutralChipCls} font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-colors`}
           >
             <span className="truncate">{line3ChipLabel}</span>
             <X className={xIconCls} />
@@ -1028,7 +1049,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
       groups.push({
         key: 'line4',
         rows: [
-          <div key="num-l4" className="flex items-center justify-between gap-1.5 min-h-[30px]">
+          <div
+            key="num-l4"
+            className={`flex items-center justify-between gap-1.5 min-h-[28px] ${
+              !line4Exact ? 'opacity-75 transition-opacity' : ''
+            }`}
+          >
             <button
               type="button"
               onClick={() => onLine4Change('')}
@@ -1036,7 +1062,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               className={`min-w-0 ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-[background-color,border-color,color] duration-[160ms] ease-out ${
                 line4Exact
                   ? 'border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/55'
-                  : 'border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                  : neutralChipCls
               }`}
             >
               <span className="truncate">{line4ChipLabel}</span>
@@ -1261,7 +1287,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 }
                 className={`min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                   hasAnyFilterActive
-                    ? 'border-amber-500/50 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
+                    ? 'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65'
                     : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
                 }`}
               >
@@ -1297,9 +1323,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           <div
             role="alertdialog"
             aria-label="Confirmare resetare filtre"
-            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/25 text-[13px] sm:text-sm"
+            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-rose-500/25 text-[13px] sm:text-sm"
           >
-            <span className="font-medium text-amber-800 dark:text-amber-200">
+            <span className="font-medium text-rose-800 dark:text-rose-200">
               Resetezi anul, numerele și filtrele active?
             </span>
             <div className="flex items-center gap-1.5 ml-auto shrink-0">
@@ -1316,7 +1342,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                   setConfirmResetOpen(false);
                   onResetFilters();
                 }}
-                className="min-h-[32px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[32px] px-3 rounded-lg bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400 text-white font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Da, resetează
               </button>
@@ -1418,9 +1444,18 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
       </aside>
 
       {/* Right Column: Sticky Action Row + Chips + Draw cards */}
-      <div className="space-y-2.5 sm:space-y-3 min-w-0">
+      <div
+        onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 6 || window.scrollY > 6)}
+        className="space-y-2.5 min-w-0"
+      >
         {/* Sticky Action Row (Year, Filtre, Selecție & Reset) directly under Istoric */}
-        <div className="lg:hidden sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940]">
+        <div
+          className={`lg:hidden sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940] transition-shadow duration-[160ms] ease-out ${
+            isScrolled
+              ? 'shadow-[0_8px_20px_-6px_rgba(15,23,42,0.14)] dark:shadow-[0_8px_20px_-6px_rgba(2,6,23,0.65)]'
+              : ''
+          }`}
+        >
           <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-1 min-[390px]:gap-1.5">
             <select
               aria-label="Filtrează după an"
@@ -1488,7 +1523,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               }
               className={`h-[38px] px-2 min-[390px]:px-2.5 rounded-xl border text-[12px] min-[390px]:text-[12.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-45 disabled:pointer-events-none ${
                 hasAnyFilterActive
-                  ? 'border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300'
+                  ? 'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65'
                   : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -1538,7 +1573,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
 
             {!isMobileRulesCollapsed && (
               <div className="px-2.5 sm:px-3 pb-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-                <div className="max-h-[146px] overflow-y-auto overscroll-contain pr-1">
+                <div className="max-h-[122px] overflow-y-auto overscroll-contain pr-1 thin-scrollbar">
                   {renderOrderedRuleRows(
                     true,
                     activeEntries.length > 0
@@ -1565,7 +1600,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
 
       {/* Loading skeleton */}
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-2.5">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
@@ -1591,11 +1626,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-2.5">
             {visibleDraws.map((draw) => (
               <DrawCard
                 key={draw.date}
                 draw={draw}
+                drawNumber={drawNumberByDate.get(draw.date)}
                 highlightedNumbers={searchedNums}
                 highlightedEuroNumbers={searchedEuros}
                 highlightedLine1Diffs={searchedLine1}

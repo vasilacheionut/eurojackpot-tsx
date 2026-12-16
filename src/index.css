@@ -15,10 +15,6 @@
     background-color: #0b1220;
   }
 
-  html {
-    scrollbar-gutter: stable;
-  }
-
   html,
   body {
     font-family: var(--font-sans);
@@ -37,20 +33,35 @@
 
 /* Integrated app scrollbar (matches Light & Dark UI and prevents layout shift) */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-:root::-webkit-scrollbar-track {
-  background: #eef2f7;
+:root::-webkit-scrollbar-track,
+:root.dark::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-:root.dark::-webkit-scrollbar-track {
-  background: #0b1220;
+.thin-scrollbar {
+  scrollbar-width: thin;
+}
+
+.thin-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  border-width: 0;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb {

@@ -9,6 +9,7 @@ import type { ParityCategory } from '../types/eurojackpot';
 
 interface DrawCardProps {
   draw: Draw;
+  drawNumber?: number;
   highlightedNumber?: number | null;
   highlightedNumbers?: number[];
   highlightedEuroNumbers?: number[];
@@ -47,6 +48,7 @@ const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
 
 export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   draw,
+  drawNumber,
   highlightedNumber = null,
   highlightedNumbers,
   highlightedEuroNumbers,
@@ -332,17 +334,24 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
 
   return (
     <article className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-2.5 py-3.5 sm:p-4 shadow-sm dark:shadow-xs transition-colors overflow-hidden">
-      {/* Line 1: Date · P/I · Interval halves (single consistent row) */}
-      <div className="flex items-center justify-between gap-1 min-[350px]:gap-2 py-0.5 whitespace-nowrap">
-        <span className="font-display font-bold text-sm min-[350px]:text-[15px] sm:text-base text-slate-900 dark:text-slate-100 tabular-nums shrink-0">
-          {draw.date}
-        </span>
+      {/* Line 1: Date · #draw · P/I · Interval halves (single consistent row) */}
+      <div className="flex items-center justify-between gap-1 min-[390px]:gap-1.5 sm:gap-2 py-0.5 whitespace-nowrap">
+        <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 min-w-0 shrink-0">
+          <span className="font-display font-bold text-[12.5px] min-[390px]:text-[14px] sm:text-base text-slate-900 dark:text-slate-100 tabular-nums">
+            {draw.date}
+          </span>
+          {drawNumber !== undefined && (
+            <span className="font-mono-num text-[9.5px] min-[390px]:text-[10.5px] font-semibold px-1 min-[390px]:px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-[#1a253a] dark:text-slate-400 dark:border-[#26354f] leading-none">
+              #{drawNumber}
+            </span>
+          )}
+        </div>
 
         {(() => {
           const isPIHighlighted = highlightedPIEvenCounts?.includes(m.p) ?? false;
-          const piCls = `font-mono-num text-xs min-[350px]:text-[13px] font-semibold shrink-0 select-none transition-all ${
+          const piCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[13px] font-semibold shrink-0 select-none transition-all ${
             onSelectPIEvenCount || isPIHighlighted
-              ? `px-1.5 py-0.5 rounded-md border ${
+              ? `px-1 min-[390px]:px-1.5 py-0.5 rounded-md border ${
                   isPIHighlighted
                     ? 'bg-sky-600 text-white border-sky-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-sky-600 dark:text-white dark:border-sky-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
                     : 'bg-slate-100/90 text-slate-700 border-slate-200/90 hover:border-sky-400 dark:bg-[#1a253a]/80 dark:text-slate-200 dark:border-[#26354f] dark:hover:border-sky-500/60'
@@ -370,9 +379,9 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         {(() => {
           const isHalvesHighlighted =
             highlightedHalvesLowCounts?.includes(m.lowCount) ?? false;
-          const halvesCls = `font-mono-num text-xs min-[350px]:text-[13px] shrink-0 select-none transition-all ${
+          const halvesCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[13px] shrink-0 select-none transition-all ${
             onSelectHalvesLowCount || isHalvesHighlighted
-              ? `px-1.5 py-0.5 rounded-md border ${
+              ? `px-1 min-[390px]:px-1.5 py-0.5 rounded-md border ${
                   isHalvesHighlighted
                     ? 'bg-indigo-600 text-white border-indigo-600 font-semibold ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-indigo-600 dark:text-white dark:border-indigo-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
                     : 'bg-slate-100/90 text-slate-700 border-slate-200/90 font-medium hover:border-indigo-400 dark:bg-[#1a253a]/80 dark:text-slate-300 dark:border-[#26354f] dark:hover:border-indigo-500/60'

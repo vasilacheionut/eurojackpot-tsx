@@ -96,7 +96,7 @@ export const MobileFilterSheet: React.FC<MobileFilterSheetProps> = ({
               <button
                 type="button"
                 onClick={onReset}
-                className="min-h-[36px] px-2.5 rounded-xl border border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                className="min-h-[36px] px-2.5 rounded-xl border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 <span>Reset</span>
