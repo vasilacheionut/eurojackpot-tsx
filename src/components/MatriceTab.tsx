@@ -84,13 +84,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
   const [showDistributions, setShowDistributions] = useState(true);
   const [showParitySection, setShowParitySection] = useState(true);
-  const [activeSection, setActiveSection] = useState<'main' | 'digits' | 'euro' | 'dist' | 'line1'>('main');
+  const [activeSection, setActiveSection] = useState<'main' | 'digits' | 'euro' | 'dist' | 'parity' | 'line1'>('main');
   const [isStickyElevated, setIsStickyElevated] = useState(false);
 
   const mainSectionRef = useRef<HTMLElement | null>(null);
   const digitSectionRef = useRef<HTMLElement | null>(null);
   const euroSectionRef = useRef<HTMLElement | null>(null);
   const distSectionRef = useRef<HTMLDivElement | null>(null);
+  const paritySectionRef = useRef<HTMLElement | null>(null);
   const line1SectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -103,16 +104,17 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           ? 215
           : 192;
       const candidates: Array<{
-        id: 'main' | 'digits' | 'euro' | 'dist' | 'line1';
+        id: 'main' | 'digits' | 'euro' | 'dist' | 'parity' | 'line1';
         el: HTMLElement | null;
       }> = [
         { id: 'main', el: mainSectionRef.current },
         { id: 'digits', el: digitSectionRef.current },
         { id: 'euro', el: euroSectionRef.current },
         { id: 'dist', el: distSectionRef.current },
+        { id: 'parity', el: paritySectionRef.current },
         { id: 'line1', el: line1SectionRef.current },
       ];
-      let current: 'main' | 'digits' | 'euro' | 'dist' | 'line1' = 'main';
+      let current: 'main' | 'digits' | 'euro' | 'dist' | 'parity' | 'line1' = 'main';
       for (const item of candidates) {
         if (!item.el) continue;
         const rect = item.el.getBoundingClientRect();
@@ -543,12 +545,12 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     }
   };
 
-  const jumpToSection = (target: 'main' | 'digits' | 'euro' | 'dist' | 'line1') => {
+  const jumpToSection = (target: 'main' | 'digits' | 'euro' | 'dist' | 'parity' | 'line1') => {
     setActiveSection(target);
     if (target === 'dist') {
       setShowDistributions(true);
     }
-    if (target === 'line1') {
+    if (target === 'parity' || target === 'line1') {
       setShowParitySection(true);
     }
     const scrollNow = () => {
@@ -559,12 +561,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           ? digitSectionRef.current
           : target === 'euro'
           ? euroSectionRef.current
+          : target === 'parity'
+          ? paritySectionRef.current
           : target === 'line1'
           ? line1SectionRef.current
           : distSectionRef.current;
       el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
-    if ((target === 'line1' && !showParitySection) || (target === 'dist' && !showDistributions)) {
+    if (((target === 'parity' || target === 'line1') && !showParitySection) || (target === 'dist' && !showDistributions)) {
       requestAnimationFrame(() => requestAnimationFrame(scrollNow));
     } else {
       scrollNow();
@@ -830,13 +834,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             </span>
             <nav
               aria-label="Navigare rapidă secțiuni Matrice"
-              className="flex-1 lg:flex-initial flex items-center gap-1 text-xs font-semibold min-w-0"
+              className="flex-1 lg:flex-initial flex items-center gap-1 text-[11px] sm:text-xs font-semibold min-w-0"
             >
               {[
                 { id: 'main' as const, label: '1–50', mobileLabel: '1–50' },
                 { id: 'digits' as const, label: 'Cifre L4', mobileLabel: 'L4' },
                 { id: 'euro' as const, label: 'Euro 1–12', mobileLabel: 'Euro' },
                 { id: 'dist' as const, label: 'Tipare', mobileLabel: 'Tipare' },
+                { id: 'parity' as const, label: 'Paritate', mobileLabel: 'Paritate' },
                 { id: 'line1' as const, label: 'Linia 1 (L1)', mobileLabel: 'L1' },
               ].map((item) => {
                 const isActive = activeSection === item.id;
@@ -847,7 +852,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     aria-current={isActive ? 'location' : undefined}
                     onClick={() => jumpToSection(item.id)}
                     title={`Mergi la secțiunea ${item.label}`}
-                    className={`flex-1 lg:flex-none min-h-[30px] px-1.5 sm:px-2.5 rounded-lg border inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`flex-1 lg:flex-none min-h-[30px] px-1 sm:px-2.5 rounded-lg border inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
                       isActive
                         ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-500/70 shadow-xs'
                         : 'bg-white dark:bg-[#131c2e] border-slate-200/80 dark:border-[#26354f] text-slate-700 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/60 hover:text-sky-700 dark:hover:text-sky-300'
@@ -1824,7 +1829,10 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
         {showParitySection && (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 items-start">
-            <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
+            <section
+              ref={paritySectionRef}
+              className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3"
+            >
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2">
                 <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                   Clase Paritate Cifre (PP / PI / IP / II)

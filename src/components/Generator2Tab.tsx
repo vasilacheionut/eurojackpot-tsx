@@ -164,6 +164,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   onOpenBacktest,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [copiedCardIdx, setCopiedCardIdx] = useState<number | null>(null);
   const [exportFormat, setExportFormat] = useState<ComboExportFormat>('detailed');
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
@@ -172,6 +173,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [showBatchDetails, setShowBatchDetails] = useState(false);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
+  const copyCardTimerRef = useRef<number | null>(null);
   const rememberedPosRef = useRef<PositionalFilters>(
     normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS)
   );
@@ -182,7 +184,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     setCurrentPage(nextPage);
     if (variantsTopRef.current) {
       const rect = variantsTopRef.current.getBoundingClientRect();
-      if (rect.top < 110) {
+      if (rect.top < 110 || rect.top > window.innerHeight * 0.6) {
         variantsTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
@@ -455,10 +457,30 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const handleCopyOne = async (idx: number, combo: Draw) => {
+    try {
+      const text = formatCombosExportText([combo], exportFormat);
+      await navigator.clipboard.writeText(text);
+      if (copyCardTimerRef.current !== null) {
+        window.clearTimeout(copyCardTimerRef.current);
+      }
+      setCopiedCardIdx(idx);
+      copyCardTimerRef.current = window.setTimeout(() => {
+        setCopiedCardIdx(null);
+        copyCardTimerRef.current = null;
+      }, 1600);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
   useEffect(() => {
     return () => {
       if (importTimerRef.current !== null) {
         window.clearTimeout(importTimerRef.current);
+      }
+      if (copyCardTimerRef.current !== null) {
+        window.clearTimeout(copyCardTimerRef.current);
       }
     };
   }, []);
@@ -557,7 +579,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               importFeedback === 'imported'
                 ? 'border-emerald-500/50 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
                 : importFeedback === 'empty'
-                  ? 'border-amber-500/50 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300'
+                  ? 'border-rose-500/45 bg-rose-50 text-rose-800 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200'
                   : hasActiveExtrageriFilters
                     ? 'border-sky-500/50 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-500/50 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/60'
                     : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200'
@@ -600,7 +622,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         {importFeedback === 'empty' && (
           <p
             role="status"
-            className="text-[12.5px] font-medium text-amber-700 dark:text-amber-300"
+            className="text-[12.5px] font-medium text-rose-700 dark:text-rose-300"
           >
             Nu există filtre active în tab-ul Extrageri. Alege cel puțin un filtru acolo ca să îl poți prelua aici.
           </p>
@@ -1040,7 +1062,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             <span
               className={`tabular-nums font-bold whitespace-nowrap ${
                 isImpossible || historicalMatches === 0
-                  ? 'text-amber-600 dark:text-amber-400'
+                  ? 'text-rose-600 dark:text-rose-400'
                   : 'text-emerald-700 dark:text-emerald-400'
               }`}
             >
@@ -1063,7 +1085,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               }
               className={`min-h-[34px] px-2.5 py-1.5 rounded-xl border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                 isModified
-                  ? 'border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
+                  ? 'border-rose-500/40 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-400/40 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/60'
                   : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
               }`}
             >
@@ -1097,9 +1119,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           <div
             role="alertdialog"
             aria-label="Confirmare resetare reguli Generator"
-            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-500/25 text-[13px]"
+            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-rose-500/25 text-[13px]"
           >
-            <span className="font-medium text-amber-800 dark:text-amber-200">
+            <span className="font-medium text-rose-800 dark:text-rose-200">
               Eliberezi toate regulile (Oricare)?
             </span>
             <div className="flex items-center gap-1.5 ml-auto shrink-0">
@@ -1121,7 +1143,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     maxAllVariants: config.maxAllVariants ?? 1000,
                   });
                 }}
-                className="min-h-[34px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[34px] px-3 rounded-lg bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400 text-white dark:text-slate-950 font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Da, resetează
               </button>
@@ -1160,7 +1182,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             onClick={onGenerate}
             className={`min-h-[44px] flex-1 px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
               isHuntingTarget
-                ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                ? 'bg-rose-600 hover:bg-rose-700 text-white'
                 : 'bg-blue-600 hover:bg-blue-700 text-white'
             }`}
           >
@@ -1224,7 +1246,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         {(isImpossible || unfilledCount > 0) && (
           <div
             role="status"
-            className="rounded-xl border border-amber-500/35 bg-amber-50 dark:bg-amber-950/35 px-3 py-2 text-[13px] text-amber-800 dark:text-amber-200 flex items-start gap-2"
+            className="rounded-xl border border-rose-500/35 bg-rose-50 dark:bg-rose-950/35 px-3 py-2 text-[13px] text-rose-800 dark:text-rose-200 flex items-start gap-2"
           >
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
@@ -1252,9 +1274,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
       {/* Right Column: Compact Mobile Action Bar + Batch Coverage + Generated Variant Cards */}
       <div className="space-y-3 sm:space-y-4 min-w-0">
-        {/* Compact Mobile Unified Action + Tipar & Acoperire Lot Card */}
-        <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs overflow-hidden">
-          <div className="px-3 py-2.5 space-y-2">
+        {/* Sticky Mobile Action Bar + Quick Variant Count Selector */}
+        <div className="lg:hidden sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940]">
+          <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs px-2.5 py-2 space-y-1.5">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -1265,9 +1287,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   targetCompatibility?.reachableTargets.length === 0
                 }
                 onClick={onGenerate}
-                className={`min-h-[42px] flex-1 min-w-0 px-3 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                className={`min-h-[40px] flex-1 min-w-0 px-3 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                   isHuntingTarget
-                    ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                    ? 'bg-rose-600 hover:bg-rose-700 text-white'
                     : 'bg-blue-600 hover:bg-blue-700 text-white'
                 }`}
               >
@@ -1292,22 +1314,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 )}
               </button>
 
-              {isModified && (
-                <button
-                  type="button"
-                  onClick={handleResetAllRules}
-                  aria-label="Resetează filtrele Generator"
-                  className="min-h-[42px] px-2.5 rounded-xl border border-amber-500/45 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                  <span>Reset</span>
-                </button>
-              )}
-
               <button
                 type="button"
                 onClick={() => setIsMobileFiltersOpen(true)}
-                className={`min-h-[42px] px-3 rounded-xl border text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[40px] px-3 rounded-xl border text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   totalActiveFilterCount > 0
                     ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                     : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
@@ -1316,7 +1326,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 <SlidersHorizontal className="w-4 h-4 shrink-0" />
                 <span>FILTRE</span>
                 {totalActiveFilterCount > 0 && (
-                  <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white">
+                  <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-blue-600 text-white">
                     {totalActiveFilterCount}
                   </span>
                 )}
@@ -1326,9 +1336,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 type="button"
                 onClick={handleCopy}
                 disabled={generatedCombos.length === 0}
-                aria-label="Copiază variantele"
-                title="Copiază variantele"
-                className="min-h-[42px] min-w-[42px] rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center disabled:opacity-40 shrink-0 cursor-pointer"
+                aria-label="Copiază toate variantele"
+                title="Copiază toate variantele"
+                className="min-h-[40px] min-w-[40px] rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center disabled:opacity-40 shrink-0 cursor-pointer"
               >
                 {copied ? (
                   <Check className="w-4 h-4 text-emerald-500" />
@@ -1338,26 +1348,121 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </button>
             </div>
 
-            {(isImpossible || unfilledCount > 0) && (
-              <p className="text-[12px] font-medium text-amber-700 dark:text-amber-300 leading-snug">
-                {isImpossible
-                  ? 'Combinație imposibilă (0 variante). Deschide FILTRE sau apasă Reset.'
-                  : `S-au putut construi ${generatedCombos.length} din ${config.count} variante.`}
-              </p>
-            )}
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 shrink-0">
+                Var:
+              </span>
+              <div
+                role="group"
+                aria-label="Număr rapid de variante"
+                className="flex-1 flex items-center p-0.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338]"
+              >
+                {[1, 3, 5, 10, 15, 20].map((qty) => {
+                  const isActive =
+                    config.generateMode !== 'all' && config.count === qty;
+                  return (
+                    <button
+                      key={qty}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() =>
+                        onChangeConfig({
+                          ...config,
+                          generateMode: 'batch',
+                          count: qty,
+                        })
+                      }
+                      className={`flex-1 min-h-[28px] px-1 rounded-lg font-mono-num text-[11.5px] font-bold transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {qty}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  aria-pressed={config.generateMode === 'all'}
+                  onClick={() =>
+                    onChangeConfig({
+                      ...config,
+                      generateMode: 'all',
+                      maxAllVariants: config.maxAllVariants ?? 1000,
+                    })
+                  }
+                  className={`min-h-[28px] px-2 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    config.generateMode === 'all'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  Toate
+                </button>
+              </div>
+            </div>
           </div>
+        </div>
 
-          <div className="px-3 py-2 border-t border-slate-100 dark:border-[#22304a] flex items-center justify-between gap-2">
-            <span className="text-[13px] font-bold text-slate-900 dark:text-white truncate">
-              Tipar &amp; Acoperire lot
+        {(isImpossible || unfilledCount > 0) && (
+          <div
+            role="status"
+            className="lg:hidden rounded-xl border border-rose-500/35 bg-rose-50 dark:bg-rose-950/35 px-3 py-2 text-[12.5px] font-medium text-rose-800 dark:text-rose-200 flex items-start gap-2"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              {isImpossible
+                ? 'Combinație imposibilă (0 variante). Deschide FILTRE și apasă Reset sau elimină o regulă.'
+                : `S-au putut construi ${generatedCombos.length} din ${config.count} variante.`}
             </span>
+          </div>
+        )}
+
+        {/* Mobile Batch Tipar & Acoperire Lot Card (summary always visible; actions in Detalii) */}
+        <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs overflow-hidden">
+          <div className="px-3 py-2.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <span className="block text-[13px] font-bold text-slate-900 dark:text-white truncate">
+                Tipar &amp; Acoperire lot
+              </span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-mono-num text-slate-500 dark:text-slate-400 mt-0.5">
+                <span>
+                  Tipar:{' '}
+                  <strong
+                    className={
+                      isImpossible || historicalMatches === 0
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-emerald-700 dark:text-emerald-400'
+                    }
+                  >
+                    {allDraws.length > 0
+                      ? `${historicalMatches}/${allDraws.length} (${historicalPercent}%)`
+                      : '—'}
+                  </strong>
+                </span>
+                {generatedCombos.length > 0 && (
+                  <span>
+                    · <strong className="text-slate-800 dark:text-slate-200">{generatedCombos.length} var.</strong> ·{' '}
+                    <strong className="text-slate-800 dark:text-slate-200">
+                      {batchSummary.uniqueMainCount}/50
+                    </strong>{' '}
+                    nr. ·{' '}
+                    <strong className="text-slate-800 dark:text-slate-200">
+                      {batchSummary.uniqueEuroCount}/12
+                    </strong>{' '}
+                    E
+                  </span>
+                )}
+              </div>
+            </div>
             <button
               type="button"
               aria-expanded={showBatchDetails}
               onClick={() => setShowBatchDetails((v) => !v)}
               className="min-h-[28px] px-2.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span>{showBatchDetails ? 'Ascunde detalii' : 'Detalii'}</span>
+              <span>{showBatchDetails ? 'Ascunde' : 'Detalii'}</span>
               {showBatchDetails ? (
                 <ChevronUp className="w-3.5 h-3.5 shrink-0" />
               ) : (
@@ -1368,155 +1473,37 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
           {showBatchDetails && (
             <div className="px-3 pb-3 pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-2.5">
-              <div className="flex items-center justify-between gap-2 text-[12px] text-slate-500 dark:text-slate-400">
-                <span className="truncate font-mono-num">
-                  Tipar:{' '}
-                  <strong
-                    className={
-                      isImpossible || historicalMatches === 0
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-emerald-700 dark:text-emerald-400'
-                    }
-                  >
-                    {allDraws.length > 0
-                      ? `${historicalMatches}/${allDraws.length} (${historicalPercent}%)`
-                      : '—'}
-                  </strong>
-                  {nextTargetDraw ? ` · Simulare ≤ ${cutoffDraw?.date}` : ''}
-                </span>
-                <div className="flex items-center gap-2 shrink-0">
+              {(allDraws.length > 0 || onOpenBacktest) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+                  {generatedCombos.length > 0 && allDraws.length > 0 && (
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Max potrivire istoric:{' '}
+                      <strong
+                        className={`font-mono-num ${
+                          batchSummary.maxHistOverlap >= 4
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-emerald-600 dark:text-emerald-400'
+                        }`}
+                      >
+                        {batchSummary.maxHistOverlap}/5
+                      </strong>
+                    </span>
+                  )}
                   {onOpenBacktest && (
                     <button
                       type="button"
                       onClick={onOpenBacktest}
-                      className="min-h-[30px] px-2.5 rounded-xl border border-sky-500/40 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-500/45 dark:bg-sky-950/45 dark:text-sky-300 dark:hover:bg-sky-950/70 text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                      className="min-h-[30px] px-2.5 rounded-xl border border-sky-500/40 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-500/45 dark:bg-sky-950/45 dark:text-sky-300 dark:hover:bg-sky-950/70 text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ml-auto cursor-pointer transition-colors"
                     >
                       <FlaskConical className="w-3.5 h-3.5 shrink-0" />
                       <span>Backtest</span>
                     </button>
                   )}
-                  <span className="font-mono-num shrink-0">
-                    {generatedCombos.length} var.
-                  </span>
-                </div>
-              </div>
-
-              {generatedCombos.length > 0 && (
-                <div className="pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-2.5">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
-                    <span className="text-slate-500 dark:text-slate-400">
-                      Acoperire lot:{' '}
-                      <strong className="font-mono-num text-slate-900 dark:text-white">
-                        {batchSummary.uniqueMainCount}/50
-                      </strong>{' '}
-                      nr. ·{' '}
-                      <strong className="font-mono-num text-slate-900 dark:text-white">
-                        {batchSummary.uniqueEuroCount}/12
-                      </strong>{' '}
-                      Euro
-                    </span>
-                    {allDraws.length > 0 && (
-                      <span className="text-slate-500 dark:text-slate-400">
-                        Max potrivire istoric:{' '}
-                        <strong className="font-mono-num text-emerald-600 dark:text-emerald-400">
-                          {batchSummary.maxHistOverlap}/5
-                        </strong>
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div
-                      role="group"
-                      aria-label="Format copiere și export"
-                      className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338]"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setExportFormat('detailed')}
-                        className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                          exportFormat === 'detailed'
-                            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                        }`}
-                      >
-                        Detaliat
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setExportFormat('simple')}
-                        className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                          exportFormat === 'simple'
-                            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                        }`}
-                      >
-                        Doar nr.
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleExportTxt}
-                      className="min-h-[34px] px-3 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Export .txt</span>
-                    </button>
-                  </div>
                 </div>
               )}
-            </div>
-          )}
-        </div>
 
-        {/* Desktop Batch Coverage & Export Panel */}
-        {generatedCombos.length > 0 && (
-          <div className="hidden lg:block rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs overflow-hidden">
-            <div className="px-4 py-2.5 flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                Acoperire lot &amp; Export
-              </span>
-              <button
-                type="button"
-                aria-expanded={showBatchDetails}
-                onClick={() => setShowBatchDetails((v) => !v)}
-                className="min-h-[28px] px-2.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span>{showBatchDetails ? 'Ascunde detalii' : 'Detalii'}</span>
-                {showBatchDetails ? (
-                  <ChevronUp className="w-3.5 h-3.5 shrink-0" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                )}
-              </button>
-            </div>
-
-            {showBatchDetails && (
-              <div className="px-4 pb-3 pt-2.5 border-t border-slate-100 dark:border-[#22304a] flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    Acoperire lot:{' '}
-                    <strong className="font-mono-num text-slate-900 dark:text-white">
-                      {batchSummary.uniqueMainCount}/50
-                    </strong>{' '}
-                    nr. ·{' '}
-                    <strong className="font-mono-num text-slate-900 dark:text-white">
-                      {batchSummary.uniqueEuroCount}/12
-                    </strong>{' '}
-                    Euro
-                  </span>
-                  {allDraws.length > 0 && (
-                    <span className="text-slate-500 dark:text-slate-400">
-                      Max potrivire istoric:{' '}
-                      <strong className="font-mono-num text-emerald-600 dark:text-emerald-400">
-                        {batchSummary.maxHistOverlap}/5
-                      </strong>
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
+              {generatedCombos.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-[#22304a]">
                   <div
                     role="group"
                     aria-label="Format copiere și export"
@@ -1555,8 +1542,81 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     <span>Export .txt</span>
                   </button>
                 </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Batch Coverage & Export Panel (always visible, zero extra click) */}
+        {generatedCombos.length > 0 && (
+          <div className="hidden lg:flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs px-4 py-2.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+              <span className="text-slate-500 dark:text-slate-400">
+                Acoperire lot:{' '}
+                <strong className="font-mono-num text-slate-900 dark:text-white">
+                  {batchSummary.uniqueMainCount}/50
+                </strong>{' '}
+                nr. ·{' '}
+                <strong className="font-mono-num text-slate-900 dark:text-white">
+                  {batchSummary.uniqueEuroCount}/12
+                </strong>{' '}
+                Euro
+              </span>
+              {allDraws.length > 0 && (
+                <span className="text-slate-500 dark:text-slate-400">
+                  Max potrivire istoric:{' '}
+                  <strong
+                    className={`font-mono-num ${
+                      batchSummary.maxHistOverlap >= 4
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-emerald-600 dark:text-emerald-400'
+                    }`}
+                  >
+                    {batchSummary.maxHistOverlap}/5
+                  </strong>
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
+              <div
+                role="group"
+                aria-label="Format copiere și export"
+                className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338]"
+              >
+                <button
+                  type="button"
+                  onClick={() => setExportFormat('detailed')}
+                  className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    exportFormat === 'detailed'
+                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  Detaliat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExportFormat('simple')}
+                  className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    exportFormat === 'simple'
+                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  Doar nr.
+                </button>
               </div>
-            )}
+
+              <button
+                type="button"
+                onClick={handleExportTxt}
+                className="min-h-[34px] px-3 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Export .txt</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -1649,9 +1709,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
               {hasLiveSelection && generatedCombos.length > 0 && liveEvalResult && (
                 <>
-                  {showLiveDetails && (
-                    <div className="space-y-0.5 pt-1 text-[13px]">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-slate-700 dark:text-slate-200">
+                  <div className="space-y-0.5 pt-0.5 text-[12.5px] sm:text-[13px]">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-slate-700 dark:text-slate-200">
+                      <span className="font-mono-num tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
+                        {liveMain.length}/5 nr. · {liveEuro.length}/2 Euro
+                      </span>
+                      <div className="flex flex-wrap items-center gap-x-2.5">
                         <span>
                           Cel mai bun:{' '}
                           <strong
@@ -1667,8 +1730,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                               : ''}
                           </strong>{' '}
                           <span className="text-xs text-slate-500 dark:text-slate-400">
-                            ({liveEvalResult.bestCount}{' '}
-                            {liveEvalResult.bestCount === 1 ? 'variantă' : 'variante'})
+                            ({liveEvalResult.bestCount} var.)
                           </span>
                         </span>
                         {liveEvalResult.isCompleteDraw && (
@@ -1681,17 +1743,17 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           </span>
                         )}
                       </div>
-
-                      {liveEvalResult.isCompleteDraw && liveEvalResult.tierBreakdown.length > 0 && (
-                        <p className="text-xs font-mono-num tabular-nums text-slate-500 dark:text-slate-400">
-                          Categorii:{' '}
-                          {liveEvalResult.tierBreakdown
-                            .map((tb) => `${tb.pattern} (${tb.count})`)
-                            .join(' · ')}
-                        </p>
-                      )}
                     </div>
-                  )}
+
+                    {showLiveDetails && liveEvalResult.isCompleteDraw && liveEvalResult.tierBreakdown.length > 0 && (
+                      <p className="text-xs font-mono-num tabular-nums text-slate-500 dark:text-slate-400">
+                        Categorii:{' '}
+                        {liveEvalResult.tierBreakdown
+                          .map((tb) => `${tb.pattern} (${tb.count})`)
+                          .join(' · ')}
+                      </p>
+                    )}
+                  </div>
 
                   <div
                     role="group"
@@ -1984,7 +2046,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     }}
                     className={`min-h-[36px] px-3 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                       isHuntingTarget
-                        ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                        ? 'bg-rose-600 hover:bg-rose-700 text-white'
                         : 'border border-amber-500/60 bg-amber-600 hover:bg-amber-700 text-white'
                     }`}
                   >
@@ -2126,47 +2188,59 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </button>
           </div>
         ) : (
-          <div ref={variantsTopRef} className="space-y-4 scroll-mt-[98px] md:scroll-mt-[120px]">
+          <div ref={variantsTopRef} className="space-y-4 scroll-mt-[190px] md:scroll-mt-[210px] lg:scroll-mt-[128px]">
             {totalPages > 1 && (
-              <div className="sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940] lg:mx-0 lg:p-0 lg:bg-transparent lg:dark:bg-transparent lg:backdrop-blur-none lg:border-0">
-                <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 sm:px-3.5 py-2 shadow-xs flex items-center justify-between gap-2">
-                  <div className="min-w-0 flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
-                      Pagina{' '}
-                      <strong className="font-mono-num text-slate-900 dark:text-white">
-                        {safePage}
-                      </strong>{' '}
-                      din{' '}
-                      <strong className="font-mono-num text-slate-900 dark:text-white">
-                        {totalPages}
-                      </strong>
-                    </span>
-                    <span className="hidden sm:inline text-xs font-mono-num text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                      ({pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, displayItems.length)} /{' '}
-                      {displayItems.length.toLocaleString('ro-RO')})
-                    </span>
-                  </div>
+              <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 sm:px-3.5 py-2 shadow-xs flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
+                    Pag.{' '}
+                    <strong className="font-mono-num text-slate-900 dark:text-white">
+                      {safePage}
+                    </strong>
+                    /
+                    <strong className="font-mono-num text-slate-900 dark:text-white">
+                      {totalPages}
+                    </strong>
+                  </span>
+                  <span className="text-xs font-mono-num text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                    ({pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, displayItems.length)} /{' '}
+                    {displayItems.length.toLocaleString('ro-RO')})
+                  </span>
+                </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      disabled={safePage <= 1}
-                      onClick={() => handleChangePage(Math.max(1, safePage - 1))}
-                      className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                  {totalPages > 2 && (
+                    <select
+                      aria-label="Sari la pagina"
+                      value={safePage}
+                      onChange={(e) => handleChangePage(Number(e.target.value))}
+                      className="min-h-[34px] rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] px-2 text-xs font-mono-num font-semibold text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
                     >
-                      <ChevronLeft className="w-4 h-4" />
-                      <span>Înapoi</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={safePage >= totalPages}
-                      onClick={() => handleChangePage(Math.min(totalPages, safePage + 1))}
-                      className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                    >
-                      <span>Înainte</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                        <option key={`top-pg-${p}`} value={p}>
+                          Pag. {p}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => handleChangePage(Math.max(1, safePage - 1))}
+                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span className="hidden min-[390px]:inline">Înapoi</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => handleChangePage(Math.min(totalPages, safePage + 1))}
+                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <span className="hidden min-[390px]:inline">Înainte</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             )}
@@ -2176,6 +2250,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 const idx = item.originalIdx;
                 const combo = item.combo;
                 const isLocked = Boolean(lockedIndices[idx]);
+                const isCardCopied = copiedCardIdx === idx;
                 const histOverlap = perCardOverlaps[idx] ?? 0;
                 const liveEval = item.liveEval;
                 const targetEval =
@@ -2201,24 +2276,24 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                             : undefined
                       }
                     />
-                    <div className="px-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[13px]">
+                    <div className="px-1.5 flex flex-wrap items-center justify-between gap-1 text-[12.5px] sm:text-[13px]">
                       <button
                         type="button"
                         onClick={() => onToggleLock(idx)}
-                        className={`min-h-[34px] px-2 rounded-lg inline-flex items-center gap-1 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[32px] px-2 rounded-lg inline-flex items-center gap-1 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isLocked
-                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                            ? 'border border-indigo-500/35 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
                             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                         }`}
                       >
                         {isLocked ? (
                           <>
-                            <Lock className="w-4 h-4" />
+                            <Lock className="w-3.5 h-3.5" />
                             <span>Păstrată</span>
                           </>
                         ) : (
                           <>
-                            <Unlock className="w-4 h-4" />
+                            <Unlock className="w-3.5 h-3.5" />
                             <span>Păstrează</span>
                           </>
                         )}
@@ -2260,7 +2335,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                             title="Cea mai mare suprapunere pe numerele principale față de o singură extragere din istoric"
                             className={`font-mono-num text-xs font-semibold whitespace-nowrap ${
                               histOverlap >= 4
-                                ? 'text-amber-600 dark:text-amber-400'
+                                ? 'text-rose-600 dark:text-rose-400'
                                 : histOverlap === 3
                                   ? 'text-sky-600 dark:text-sky-400'
                                   : 'text-emerald-600 dark:text-emerald-400'
@@ -2271,20 +2346,92 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         )
                       )}
 
-                      <button
-                        type="button"
-                        disabled={isLocked}
-                        onClick={() => onRegenerateOne(idx)}
-                        className="min-h-[34px] px-2 rounded-lg inline-flex items-center gap-1 font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        <RefreshCw className="w-4 h-4" />
-                        <span>Regenerează</span>
-                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyOne(idx, combo)}
+                          aria-label="Copiază varianta"
+                          title="Copiază această variantă"
+                          className={`min-h-[32px] px-2 rounded-lg border inline-flex items-center gap-1 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                            isCardCopied
+                              ? 'border-emerald-500/40 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                              : 'border-slate-200/80 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          {isCardCopied ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span className="hidden min-[440px]:inline text-xs">
+                            {isCardCopied ? 'Copiat' : 'Copiază'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isLocked}
+                          onClick={() => onRegenerateOne(idx)}
+                          className="min-h-[32px] px-2 rounded-lg inline-flex items-center gap-1 font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>Regenerează</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
               })}
             </div>
+
+            {totalPages > 1 && visibleItems.length >= 6 && (
+              <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 sm:px-3.5 py-2 shadow-xs flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
+                  Pag.{' '}
+                  <strong className="font-mono-num text-slate-900 dark:text-white">
+                    {safePage}
+                  </strong>
+                  /
+                  <strong className="font-mono-num text-slate-900 dark:text-white">
+                    {totalPages}
+                  </strong>
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                  {totalPages > 2 && (
+                    <select
+                      aria-label="Sari la pagina (jos)"
+                      value={safePage}
+                      onChange={(e) => handleChangePage(Number(e.target.value))}
+                      className="min-h-[34px] rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] px-2 text-xs font-mono-num font-semibold text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
+                    >
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                        <option key={`bot-pg-${p}`} value={p}>
+                          Pag. {p}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => handleChangePage(Math.max(1, safePage - 1))}
+                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span className="hidden min-[390px]:inline">Înapoi</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => handleChangePage(Math.min(totalPages, safePage + 1))}
+                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <span className="hidden min-[390px]:inline">Înainte</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
