@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bot,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Database,
   FlaskConical,
   Grid3X3,
@@ -51,12 +53,21 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
   const [exampleMode, setExampleMode] = useState<'latest' | 'classic'>('latest');
   const [activeSection, setActiveSection] = useState<string>(GUIDE_SECTIONS[0].id);
   const [isPinned, setIsPinned] = useState(false);
+  const [isDraggingNav, setIsDraggingNav] = useState(false);
   const [navFade, setNavFade] = useState({ left: false, right: false });
 
   const stickyNavRef = useRef<HTMLDivElement | null>(null);
   const navListRef = useRef<HTMLElement | null>(null);
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const lockSpyUntilRef = useRef<number>(0);
+  const dragStateRef = useRef({
+    active: false,
+    pointerId: -1,
+    startX: 0,
+    startScrollLeft: 0,
+    didDrag: false,
+    captured: false,
+  });
 
   const activeDraw = exampleMode === 'latest' ? latestDraw : classicDraw;
   const m = getDrawMetrics(activeDraw);
@@ -112,6 +123,31 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
 
   useEffect(() => {
     const nav = navListRef.current;
+    if (!nav) return;
+
+    const onWheel = (e: WheelEvent) => {
+      if (nav.scrollWidth <= nav.clientWidth + 2) return;
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const canLeft = nav.scrollLeft > 1;
+      const canRight = Math.ceil(nav.scrollLeft + nav.clientWidth) < nav.scrollWidth - 1;
+      if ((e.deltaY > 0 && canRight) || (e.deltaY < 0 && canLeft)) {
+        e.preventDefault();
+        nav.scrollLeft += e.deltaY;
+        updateNavFade();
+      }
+    };
+
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateNavFade) : null;
+    ro?.observe(nav);
+    nav.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      ro?.disconnect();
+      nav.removeEventListener('wheel', onWheel);
+    };
+  }, [updateNavFade]);
+
+  useEffect(() => {
+    const nav = navListRef.current;
     const btn = btnRefs.current[activeSection];
     if (!nav || !btn || nav.scrollWidth <= nav.clientWidth + 2) return;
     const navRect = nav.getBoundingClientRect();
@@ -119,6 +155,66 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
     const targetLeft = nav.scrollLeft + (btnRect.left - navRect.left) - nav.clientWidth / 2 + btnRect.width / 2;
     nav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
   }, [activeSection]);
+
+  const scrollNavBy = (dir: -1 | 1) => {
+    const nav = navListRef.current;
+    if (!nav) return;
+    const step = Math.max(140, Math.round(nav.clientWidth * 0.68));
+    nav.scrollBy({ left: dir * step, behavior: 'smooth' });
+  };
+
+  const handleNavPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    dragStateRef.current.didDrag = false;
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const nav = navListRef.current;
+    if (!nav || nav.scrollWidth <= nav.clientWidth + 2) return;
+    dragStateRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startScrollLeft: nav.scrollLeft,
+      didDrag: false,
+      captured: false,
+    };
+  };
+
+  const handleNavPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const st = dragStateRef.current;
+    const nav = navListRef.current;
+    if (!st.active || !nav) return;
+    const dx = e.clientX - st.startX;
+    if (!st.didDrag && Math.abs(dx) > 5) {
+      st.didDrag = true;
+      setIsDraggingNav(true);
+      if (!st.captured) {
+        try {
+          nav.setPointerCapture(st.pointerId);
+          st.captured = true;
+        } catch {
+          // Ignore if pointer capture is unavailable
+        }
+      }
+    }
+    if (st.didDrag) {
+      nav.scrollLeft = st.startScrollLeft - dx;
+      updateNavFade();
+    }
+  };
+
+  const endNavDrag = () => {
+    const st = dragStateRef.current;
+    const nav = navListRef.current;
+    if (st.captured && nav) {
+      try {
+        nav.releasePointerCapture(st.pointerId);
+      } catch {
+        // Ignore if already released
+      }
+    }
+    st.active = false;
+    st.captured = false;
+    setIsDraggingNav(false);
+  };
 
   const jumpTo = (id: string) => {
     const el = document.getElementById(id);
@@ -239,16 +335,36 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         >
           <div className="relative">
             {navFade.left && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none lg:hidden absolute inset-y-0 left-0 w-6 z-10 bg-gradient-to-r from-white dark:from-[#131c2e] to-transparent"
-              />
+              <div className="lg:hidden absolute inset-y-0 left-0 z-10 flex items-center pr-3 bg-gradient-to-r from-white via-white/95 dark:from-[#131c2e] dark:via-[#131c2e]/95 to-transparent">
+                <button
+                  type="button"
+                  onClick={() => scrollNavBy(-1)}
+                  aria-label="Derulează cuprinsul la stânga"
+                  className="h-7 w-7 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100/95 dark:bg-[#1b273d]/95 hover:bg-slate-200 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center shadow-xs cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              </div>
             )}
             <nav
               ref={navListRef}
               aria-label="Cuprins ghid Despre"
               onScroll={updateNavFade}
-              className="flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar touch-scroll-x"
+              onPointerDown={handleNavPointerDown}
+              onPointerMove={handleNavPointerMove}
+              onPointerUp={endNavDrag}
+              onPointerCancel={endNavDrag}
+              onLostPointerCapture={endNavDrag}
+              onClickCapture={(e) => {
+                if (dragStateRef.current.didDrag) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  dragStateRef.current.didDrag = false;
+                }
+              }}
+              className={`flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar touch-scroll-x overscroll-x-contain select-none ${
+                isDraggingNav ? 'cursor-grabbing' : 'cursor-grab lg:cursor-default'
+              }`}
             >
               {GUIDE_SECTIONS.map((sec) => {
                 const isActive = activeSection === sec.id;
@@ -261,7 +377,9 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
                     type="button"
                     aria-current={isActive ? 'location' : undefined}
                     onClick={() => jumpTo(sec.id)}
-                    className={`h-[30px] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center transition-colors cursor-pointer ${
+                    className={`h-[30px] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center transition-colors ${
+                      isDraggingNav ? 'cursor-grabbing' : 'cursor-pointer'
+                    } ${
                       isActive
                         ? 'bg-blue-600 border-blue-600 text-white dark:bg-sky-500/20 dark:border-sky-400/60 dark:text-sky-200 shadow-2xs'
                         : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#182338] hover:border-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 text-slate-600 dark:text-slate-300'
@@ -273,10 +391,16 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
               })}
             </nav>
             {navFade.right && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none lg:hidden absolute inset-y-0 right-0 w-7 z-10 bg-gradient-to-l from-white dark:from-[#131c2e] to-transparent"
-              />
+              <div className="lg:hidden absolute inset-y-0 right-0 z-10 flex items-center pl-3 bg-gradient-to-l from-white via-white/95 dark:from-[#131c2e] dark:via-[#131c2e]/95 to-transparent">
+                <button
+                  type="button"
+                  onClick={() => scrollNavBy(1)}
+                  aria-label="Derulează cuprinsul la dreapta"
+                  className="h-7 w-7 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100/95 dark:bg-[#1b273d]/95 hover:bg-slate-200 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center shadow-xs cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             )}
           </div>
         </div>
