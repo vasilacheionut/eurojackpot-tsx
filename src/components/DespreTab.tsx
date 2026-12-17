@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bot,
   CalendarDays,
@@ -49,14 +49,86 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
   );
 
   const [exampleMode, setExampleMode] = useState<'latest' | 'classic'>('latest');
+  const [activeSection, setActiveSection] = useState<string>(GUIDE_SECTIONS[0].id);
+  const [isPinned, setIsPinned] = useState(false);
+  const [navFade, setNavFade] = useState({ left: false, right: false });
+
+  const stickyNavRef = useRef<HTMLDivElement | null>(null);
+  const navListRef = useRef<HTMLElement | null>(null);
+  const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const lockSpyUntilRef = useRef<number>(0);
+
   const activeDraw = exampleMode === 'latest' ? latestDraw : classicDraw;
   const m = getDrawMetrics(activeDraw);
 
+  const updateNavFade = useCallback(() => {
+    const el = navListRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = Math.ceil(el.scrollLeft + el.clientWidth) < el.scrollWidth - 4;
+    setNavFade((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+  }, []);
+
+  useEffect(() => {
+    let rafId = 0;
+    const syncScrollState = () => {
+      rafId = 0;
+      const headerBottom = window.innerWidth >= 768 ? 116 : 94;
+      const navRect = stickyNavRef.current?.getBoundingClientRect();
+      const navHeight = navRect?.height ?? 48;
+      const pinned = navRect ? navRect.top <= headerBottom + 1 : false;
+      setIsPinned((prev) => (prev === pinned ? prev : pinned));
+
+      if (Date.now() < lockSpyUntilRef.current) return;
+
+      const threshold = headerBottom + navHeight + 28;
+      let current = GUIDE_SECTIONS[0].id;
+      for (const sec of GUIDE_SECTIONS) {
+        const el = document.getElementById(sec.id);
+        if (el && el.getBoundingClientRect().top <= threshold) {
+          current = sec.id;
+        }
+      }
+      setActiveSection((prev) => (prev === current ? prev : current));
+    };
+
+    const onScrollOrResize = () => {
+      updateNavFade();
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(syncScrollState);
+      }
+    };
+
+    updateNavFade();
+    syncScrollState();
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, [updateNavFade]);
+
+  useEffect(() => {
+    const nav = navListRef.current;
+    const btn = btnRefs.current[activeSection];
+    if (!nav || !btn || nav.scrollWidth <= nav.clientWidth + 2) return;
+    const navRect = nav.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+    const targetLeft = nav.scrollLeft + (btnRect.left - navRect.left) - nav.clientWidth / 2 + btnRect.width / 2;
+    nav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+  }, [activeSection]);
+
   const jumpTo = (id: string) => {
     const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    if (!el) return;
+    lockSpyUntilRef.current = Date.now() + 650;
+    setActiveSection(id);
+    const headerBottom = window.innerWidth >= 768 ? 116 : 94;
+    const navHeight = stickyNavRef.current?.getBoundingClientRect().height ?? 48;
+    const targetTop = el.getBoundingClientRect().top + window.scrollY - (headerBottom + navHeight + 4);
+    window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
   };
 
   return (
@@ -143,39 +215,74 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
 
       {/* Right column: synchronized step-by-step guide */}
       <section className="min-w-0 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-6 shadow-xs divide-y divide-slate-100 dark:divide-[#22304a]">
-        <div className="pb-4 space-y-3">
-          <div className="space-y-1">
-            <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
-              Ghid complet — Metoda și funcțiile aplicației
-            </h2>
-            <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400">
-              Exemplele numerice din pașii 1–6 sunt calculate în timp real pentru cardul{' '}
-              <span className="font-mono-num font-semibold text-slate-700 dark:text-slate-200">
-                {activeDraw.date}
-              </span>
-              .
-            </p>
-          </div>
+        <div className="pb-3 space-y-1">
+          <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
+            Ghid complet — Metoda și funcțiile aplicației
+          </h2>
+          <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400">
+            Exemplele numerice din pașii 1–6 sunt calculate în timp real pentru cardul{' '}
+            <span className="font-mono-num font-semibold text-slate-700 dark:text-slate-200">
+              {activeDraw.date}
+            </span>
+            .
+          </p>
+        </div>
 
-          <nav
-            aria-label="Cuprins ghid Despre"
-            className="flex flex-wrap gap-1.5"
-          >
-            {GUIDE_SECTIONS.map((sec) => (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => jumpTo(sec.id)}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#182338] hover:border-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
-              >
-                {sec.label}
-              </button>
-            ))}
-          </nav>
+        {/* Sticky compact section navigation (single-row swipe on mobile, wrapped on desktop) */}
+        <div
+          ref={stickyNavRef}
+          className={`sticky top-[94px] md:top-[116px] z-[15] -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 bg-white/95 dark:bg-[#131c2e]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-[#22304a] transition-shadow duration-150 ${
+            isPinned
+              ? 'shadow-[0_8px_18px_-8px_rgba(15,23,42,0.18)] dark:shadow-[0_8px_18px_-8px_rgba(2,6,23,0.75)]'
+              : ''
+          }`}
+        >
+          <div className="relative">
+            {navFade.left && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none lg:hidden absolute inset-y-0 left-0 w-6 z-10 bg-gradient-to-r from-white dark:from-[#131c2e] to-transparent"
+              />
+            )}
+            <nav
+              ref={navListRef}
+              aria-label="Cuprins ghid Despre"
+              onScroll={updateNavFade}
+              className="flex flex-nowrap lg:flex-wrap items-center gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar touch-scroll-x"
+            >
+              {GUIDE_SECTIONS.map((sec) => {
+                const isActive = activeSection === sec.id;
+                return (
+                  <button
+                    key={sec.id}
+                    ref={(node) => {
+                      btnRefs.current[sec.id] = node;
+                    }}
+                    type="button"
+                    aria-current={isActive ? 'location' : undefined}
+                    onClick={() => jumpTo(sec.id)}
+                    className={`h-[30px] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-blue-600 border-blue-600 text-white dark:bg-sky-500/20 dark:border-sky-400/60 dark:text-sky-200 shadow-2xs'
+                        : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#182338] hover:border-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {sec.label}
+                  </button>
+                );
+              })}
+            </nav>
+            {navFade.right && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none lg:hidden absolute inset-y-0 right-0 w-7 z-10 bg-gradient-to-l from-white dark:from-[#131c2e] to-transparent"
+              />
+            )}
+          </div>
         </div>
 
         {/* Step 1: Card Header */}
-        <div id="despre-card" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+        <div id="despre-card" className="py-4 space-y-2 scroll-mt-[146px] md:scroll-mt-[168px] lg:scroll-mt-[204px] 2xl:scroll-mt-[168px]">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
             1. Antetul cardului — Echilibrul și diversitatea cromatică
           </h3>
@@ -342,7 +449,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         </div>
 
         {/* Step 7: Global Header, Sim & Fix */}
-        <div id="despre-bara" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+        <div id="despre-bara" className="py-4 space-y-2 scroll-mt-[146px] md:scroll-mt-[168px] lg:scroll-mt-[204px] 2xl:scroll-mt-[168px]">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
             <SlidersHorizontal className="w-4 h-4 text-sky-500 shrink-0" />
             <span>7. Bara de sus, Simulare în timp (Sim.) și modul Fix ON / OFF</span>
@@ -361,7 +468,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         </div>
 
         {/* Step 8: Extrageri */}
-        <div id="despre-extrageri" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+        <div id="despre-extrageri" className="py-4 space-y-2 scroll-mt-[146px] md:scroll-mt-[168px] lg:scroll-mt-[204px] 2xl:scroll-mt-[168px]">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
             <CalendarDays className="w-4 h-4 text-emerald-500 shrink-0" />
             <span>8. Extrageri, Filtre Avansate &amp; Liste Salvate</span>
@@ -380,7 +487,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         </div>
 
         {/* Step 9: Matrice & Pattern Distributions */}
-        <div id="despre-matrice" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+        <div id="despre-matrice" className="py-4 space-y-2 scroll-mt-[146px] md:scroll-mt-[168px] lg:scroll-mt-[204px] 2xl:scroll-mt-[168px]">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
             <Grid3X3 className="w-4 h-4 text-sky-500 shrink-0" />
             <span>9. Matrice &amp; Distribuția Tiparelor în Istoric</span>
@@ -399,7 +506,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         </div>
 
         {/* Step 10: Generator, Pagination, Live Check & Auto-Stop */}
-        <div id="despre-generator" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+        <div id="despre-generator" className="py-4 space-y-2 scroll-mt-[146px] md:scroll-mt-[168px] lg:scroll-mt-[204px] 2xl:scroll-mt-[168px]">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-blue-500 shrink-0" />
             <span>10. Generator exact, Paginare, Verificare Live &amp; Auto-Stop</span>
@@ -424,7 +531,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         </div>
 
         {/* Step 11: Backtest */}
-        <div id="despre-backtest" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+        <div id="despre-backtest" className="py-4 space-y-2 scroll-mt-[146px] md:scroll-mt-[168px] lg:scroll-mt-[204px] 2xl:scroll-mt-[168px]">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
             <FlaskConical className="w-4 h-4 text-indigo-500 shrink-0" />
             <span>11. Backtest pe Istoric (Simulare Premii Cat. 1–12)</span>
@@ -446,7 +553,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         </div>
 
         {/* Step 12: Local Advisor */}
-        <div id="despre-advisor" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+        <div id="despre-advisor" className="py-4 space-y-2 scroll-mt-[146px] md:scroll-mt-[168px] lg:scroll-mt-[204px] 2xl:scroll-mt-[168px]">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
             <Bot className="w-4 h-4 text-sky-500 shrink-0" />
             <span>12. Optimizator Local (100% în browser)</span>
@@ -468,7 +575,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         </div>
 
         {/* Step 13: JSON, PWA & Disclaimer */}
-        <div id="despre-json" className="pt-4 space-y-3 scroll-mt-[120px] md:scroll-mt-[136px]">
+        <div id="despre-json" className="pt-4 space-y-3 scroll-mt-[146px] md:scroll-mt-[168px] lg:scroll-mt-[204px] 2xl:scroll-mt-[168px]">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
             <Database className="w-4 h-4 text-amber-500 shrink-0" />
             <span>13. JSON, PWA Offline &amp; Notă statistică</span>
