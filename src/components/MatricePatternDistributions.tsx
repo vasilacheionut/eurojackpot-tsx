@@ -319,7 +319,7 @@ const HorizontalBarRow: React.FC<HorizontalBarRowProps> = ({
         )}
         <span className="truncate inline-flex items-center gap-1.5">{label}</span>
       </span>
-      <div className="flex-1 h-2 rounded-full bg-slate-200/80 dark:bg-[#0f172a] overflow-hidden min-w-[36px]">
+      <div className="flex-1 h-2 rounded-full bg-slate-200/80 dark:bg-[#0f172a] overflow-hidden min-w-[28px]">
         <div
           className={`h-full rounded-full transition-[width] duration-200 ${barClass} ${
             count > 0 ? 'min-w-[2px]' : ''
@@ -328,7 +328,7 @@ const HorizontalBarRow: React.FC<HorizontalBarRowProps> = ({
         />
       </div>
       <span
-        className={`w-[5.5rem] shrink-0 font-mono-num text-right whitespace-nowrap ${
+        className={`w-[4.85rem] sm:w-[5.5rem] shrink-0 font-mono-num text-[11px] sm:text-[13px] text-right whitespace-nowrap ${
           isLeader
             ? 'font-bold text-slate-900 dark:text-white'
             : count === 0
@@ -542,7 +542,7 @@ export const MatricePatternDistributions: React.FC<
                       count={cnt}
                       denominator={totalDraws}
                       barClass="bg-indigo-500"
-                      labelWidthClass="w-[8rem] text-[11px] sm:text-xs"
+                      labelWidthClass="w-[7.25rem] sm:w-[8rem] text-[10.5px] sm:text-xs"
                       isLeader={cnt === maxHalves && cnt > 0}
                       isTarget={targetMetrics?.m.lowCount === low}
                       title={`1–25: ${low}, 26–50: ${high}: ${cnt} din ${totalDraws} extrageri (${((cnt / totalDraws) * 100).toFixed(1)}%)`}
@@ -554,7 +554,7 @@ export const MatricePatternDistributions: React.FC<
           </div>
 
           {/* 2. Antet rândul 2: [Culori X/4] · [1PP] [2PI] [1IP] [1II] */}
-          <div className="rounded-xl bg-slate-50/90 dark:bg-[#1b273d]/75 border border-slate-200/75 dark:border-[#26354f] p-3.5 space-y-4">
+          <div className="rounded-xl bg-slate-50/90 dark:bg-[#1b273d]/75 border border-slate-200/75 dark:border-[#26354f] p-2.5 sm:p-3.5 space-y-4">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
               {/* Left: Culori X/4 */}
               <div className="lg:col-span-5 flex flex-col justify-between gap-2.5">
@@ -603,103 +603,107 @@ export const MatricePatternDistributions: React.FC<
               </div>
 
               {/* Right: PP / PI / IP / II (0–5 per draw) */}
-              <div className="lg:col-span-7 space-y-2">
-                <div className="flex items-baseline justify-between gap-2 pb-1 border-b border-slate-200/70 dark:border-[#26354f]">
+              <div className="lg:col-span-7 space-y-2 min-w-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 pb-1 border-b border-slate-200/70 dark:border-[#26354f]">
                   <h3 className="text-xs font-bold tracking-wide text-slate-700 dark:text-slate-200">
                     Clase PP / PI / IP / II pe extragere (0×–5×)
                   </h3>
-                  <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+                  <span className="text-[10.5px] sm:text-[11px] font-mono-num text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
                     % din extrageri
                   </span>
                 </div>
 
-                <div className="grid grid-cols-[3.25rem_repeat(6,minmax(0,1fr))] gap-1 sm:gap-1.5 items-center text-center">
-                  <div className="text-left text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Clasă
-                  </div>
-                  {COUNT_COLS.map((k) => (
-                    <div
-                      key={k}
-                      className="text-[11px] font-mono-num font-bold text-slate-500 dark:text-slate-400"
-                    >
-                      {k}×
+                <div className="overflow-x-auto no-scrollbar touch-scroll-x">
+                  <div className="grid min-w-[264px] grid-cols-[2.35rem_repeat(6,minmax(0,1fr))] min-[400px]:grid-cols-[2.75rem_repeat(6,minmax(0,1fr))] sm:grid-cols-[3.25rem_repeat(6,minmax(0,1fr))] gap-[3px] min-[400px]:gap-1 sm:gap-1.5 items-center text-center">
+                    <div className="text-left text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      Clasă
                     </div>
-                  ))}
+                    {COUNT_COLS.map((k) => (
+                      <div
+                        key={k}
+                        className="text-[10px] sm:text-[11px] font-mono-num font-bold text-slate-500 dark:text-slate-400"
+                      >
+                        {k}×
+                      </div>
+                    ))}
 
-                  {CATEGORIES.map((cat) => {
-                    const meta = PARITY_META[cat];
-                    const rowCounts = dist.categoryCountsPerDraw[cat];
-                    const rowMax = Math.max(1, ...rowCounts);
-                    const targetCatCount = targetMetrics
-                      ? cat === 'PP'
-                        ? targetMetrics.m.pp
-                        : cat === 'PI'
-                        ? targetMetrics.m.pi
-                        : cat === 'IP'
-                        ? targetMetrics.m.ip
-                        : targetMetrics.m.ii
-                      : null;
+                    {CATEGORIES.map((cat) => {
+                      const meta = PARITY_META[cat];
+                      const rowCounts = dist.categoryCountsPerDraw[cat];
+                      const rowMax = Math.max(1, ...rowCounts);
+                      const targetCatCount = targetMetrics
+                        ? cat === 'PP'
+                          ? targetMetrics.m.pp
+                          : cat === 'PI'
+                          ? targetMetrics.m.pi
+                          : cat === 'IP'
+                          ? targetMetrics.m.ip
+                          : targetMetrics.m.ii
+                        : null;
 
-                    return (
-                      <React.Fragment key={cat}>
-                        <div className="flex items-center gap-1.5 text-left font-mono-num text-xs font-bold text-slate-800 dark:text-slate-100">
-                          <span
-                            className={`w-2.5 h-2.5 rounded-[2px] shrink-0 ${meta.dotBgClass}`}
-                            aria-hidden="true"
-                          />
-                          <span>{cat}</span>
-                        </div>
-                        {COUNT_COLS.map((k) => {
-                          const cnt = rowCounts[k];
-                          const pct = (cnt / totalDraws) * 100;
-                          const isLeader = cnt === rowMax && cnt > 0;
-                          const isTarget = targetCatCount === k;
-                          const fillPct = (cnt / rowMax) * 100;
-                          return (
-                            <div
-                              key={`${cat}-${k}`}
-                              title={`${k}${cat} (${meta.label}): ${cnt} din ${totalDraws} extrageri (${pct.toFixed(1)}%)`}
-                              className={`rounded-lg px-1 py-1.5 font-mono-num border transition-colors ${
-                                isTarget
-                                  ? 'border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500/40'
-                                  : isLeader
-                                  ? 'bg-white dark:bg-[#131c2e] border-slate-300 dark:border-slate-500 shadow-2xs'
-                                  : cnt > 0
-                                  ? 'bg-white/60 dark:bg-[#131c2e]/55 border-slate-200/70 dark:border-[#24324c]'
-                                  : 'bg-slate-100/60 dark:bg-[#131c2e]/25 border-transparent opacity-55'
-                              }`}
-                            >
+                      return (
+                        <React.Fragment key={cat}>
+                          <div className="flex items-center gap-1 sm:gap-1.5 text-left font-mono-num text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-100">
+                            <span
+                              className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-[2px] shrink-0 ${meta.dotBgClass}`}
+                              aria-hidden="true"
+                            />
+                            <span>{cat}</span>
+                          </div>
+                          {COUNT_COLS.map((k) => {
+                            const cnt = rowCounts[k];
+                            const pct = (cnt / totalDraws) * 100;
+                            const isLeader = cnt === rowMax && cnt > 0;
+                            const isTarget = targetCatCount === k;
+                            const fillPct = (cnt / rowMax) * 100;
+                            return (
                               <div
-                                className={`text-[11px] sm:text-xs leading-tight ${
-                                  isLeader
-                                    ? 'font-bold text-slate-900 dark:text-white'
+                                key={`${cat}-${k}`}
+                                title={`${k}${cat} (${meta.label}): ${cnt} din ${totalDraws} extrageri (${pct.toFixed(1)}%)`}
+                                className={`min-w-0 rounded-md sm:rounded-lg px-0.5 sm:px-1 py-1 sm:py-1.5 font-mono-num border transition-colors ${
+                                  isTarget
+                                    ? 'border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500/40'
+                                    : isLeader
+                                    ? 'bg-white dark:bg-[#131c2e] border-slate-300 dark:border-slate-500 shadow-2xs'
                                     : cnt > 0
-                                    ? 'font-semibold text-slate-700 dark:text-slate-200'
-                                    : 'text-slate-400 dark:text-slate-500'
+                                    ? 'bg-white/60 dark:bg-[#131c2e]/55 border-slate-200/70 dark:border-[#24324c]'
+                                    : 'bg-slate-100/60 dark:bg-[#131c2e]/25 border-transparent opacity-55'
                                 }`}
                               >
-                                {pct.toFixed(1)}%
-                              </div>
-                              <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
-                                {cnt}
-                              </div>
-                              <div
-                                aria-hidden="true"
-                                className="w-full h-1 rounded-full bg-slate-200/80 dark:bg-[#0b1220] overflow-hidden mt-1"
-                              >
                                 <div
-                                  className={`h-full rounded-full ${meta.dotBgClass} ${
-                                    isLeader ? 'opacity-100' : 'opacity-65'
+                                  className={`text-[9px] min-[360px]:text-[9.5px] min-[400px]:text-[10.5px] sm:text-xs tracking-[-0.03em] sm:tracking-normal whitespace-nowrap leading-tight ${
+                                    isLeader
+                                      ? 'font-bold text-slate-900 dark:text-white'
+                                      : cnt > 0
+                                      ? 'font-semibold text-slate-700 dark:text-slate-200'
+                                      : 'text-slate-400 dark:text-slate-500'
                                   }`}
-                                  style={{ width: `${Math.min(100, fillPct)}%` }}
-                                />
+                                >
+                                  {pct.toFixed(1)}%
+                                </div>
+                                <div className="text-[9px] min-[400px]:text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
+                                  {cnt}
+                                </div>
+                                <div className="px-0.5 mt-1">
+                                  <div
+                                    aria-hidden="true"
+                                    className="w-full h-1 rounded-full bg-slate-200/80 dark:bg-[#0b1220] overflow-hidden"
+                                  >
+                                    <div
+                                      className={`h-full rounded-full ${meta.dotBgClass} ${
+                                        isLeader ? 'opacity-100' : 'opacity-65'
+                                      }`}
+                                      style={{ width: `${Math.min(100, fillPct)}%` }}
+                                    />
+                                  </div>
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
-                      </React.Fragment>
-                    );
-                  })}
+                            );
+                          })}
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
@@ -745,13 +749,13 @@ export const MatricePatternDistributions: React.FC<
                     <div
                       key={tuple.key}
                       title={`${textDesc}: ${tuple.count} din ${totalDraws} extrageri (${pct.toFixed(1)}%)`}
-                      className={`flex items-center gap-2 rounded-md px-1 py-0.5 -mx-1 ${
+                      className={`flex items-center gap-1.5 sm:gap-2 rounded-md px-1 py-0.5 -mx-1 ${
                         isTarget
                           ? 'bg-emerald-500/12 ring-1 ring-emerald-500/50 dark:bg-emerald-500/15'
                           : ''
                       }`}
                     >
-                      <div className="flex items-center gap-1 w-[10.5rem] sm:w-[11.25rem] shrink-0 font-mono-num text-[11px] font-semibold">
+                      <div className="flex items-center gap-[3px] sm:gap-1 w-[9.25rem] sm:w-[11.25rem] shrink-0 font-mono-num text-[10px] sm:text-[11px] font-semibold">
                         {isTarget && (
                           <span
                             aria-hidden="true"
@@ -761,7 +765,7 @@ export const MatricePatternDistributions: React.FC<
                         {activeCats.map((cat) => (
                           <span
                             key={cat}
-                            className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200/80 dark:border-[#26354f] text-slate-700 dark:text-slate-200 leading-none"
+                            className="inline-flex items-center gap-0.5 px-[3px] sm:px-1 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200/80 dark:border-[#26354f] text-slate-700 dark:text-slate-200 leading-none"
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-[1px] shrink-0 ${PARITY_META[cat].dotBgClass}`}
@@ -774,14 +778,14 @@ export const MatricePatternDistributions: React.FC<
                           </span>
                         ))}
                       </div>
-                      <div className="flex-1 h-2 rounded-full bg-slate-200/80 dark:bg-[#0f172a] overflow-hidden min-w-[28px]">
+                      <div className="flex-1 h-2 rounded-full bg-slate-200/80 dark:bg-[#0f172a] overflow-hidden min-w-[20px]">
                         <div
                           className="h-full rounded-full bg-blue-500/80 dark:bg-sky-400/80"
                           style={{ width: `${Math.min(100, barPct)}%` }}
                         />
                       </div>
                       <span
-                        className={`w-[5.25rem] shrink-0 font-mono-num text-xs text-right whitespace-nowrap ${
+                        className={`w-[4.75rem] sm:w-[5.25rem] shrink-0 font-mono-num text-[11px] sm:text-xs text-right whitespace-nowrap ${
                           isLeader
                             ? 'font-bold text-slate-900 dark:text-white'
                             : 'text-slate-600 dark:text-slate-300'
