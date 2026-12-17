@@ -1,73 +1,88 @@
 # Lotto 5/50 Eurojackpot
 
-**Lotto 5/50 Eurojackpot** este o aplicație web progresivă (**PWA**) cu suport **offline-first**, construită în React, TypeScript și Tailwind CSS, dedicată analizei statistice a istoricului extragerilor Eurojackpot (`2012–2026`), filtrării multi-criteriu (inclusiv pe poziții fixe de coloane `Fix ON / OFF`), vizualizării prin matrice de paritate pe cifre și generării combinatorice exacte calibrate pe date istorice.
+**Lotto 5/50 Eurojackpot** este o aplicație web progresivă (**PWA**) cu suport **offline-first**, construită cu **React 19**, **TypeScript 7**, **Vite 8** și **Tailwind CSS v4**, dedicată analizei statistice a istoricului complet Eurojackpot (**1.013 extrageri**, `23.03.2012 – 15.12.2026`), filtrării multi-criteriu (inclusiv pe poziții fixe de coloane `Fix ON / OFF`), vizualizării prin matrice de paritate pe cifre și distribuții de tipare 1:1 cu cardul, generării combinatorice exacte (CSP), backtest-ului *walk-forward* și unui optimizator statistic care rulează 100% local în browser.
 
 ---
 
 ## Funcționalități principale
 
-### 1. Simulare în Timp („Istoric până la”), Extrageri, Mod Fix ON / OFF & Filtre Avansate
-- **Selector global `Istoric până la` / `Simulare în timp`**: permite alegerea oricărei extrageri din istoric (de la `#1 · 23.03.2012` până la prezent, cu pas înapoi/înainte `◀ / ▶` și buton rapid `Prezent`). Restricționează global **Extrageri**, **Matrice**, **Generator**, **Backtest**, modalele de selecție/filtre și **Despre** strict la extragerile de până la data selectată, ascunzând extragerile viitoare (de ex. oprirea la `08.12.2026` ascunde extragerea `11.12.2026`).
-- Consultarea completă a istoricului extragerilor (`draws.json`) sortat cronologic descrescător, cu panou de control **pliat implicit la pornire/reîncărcare** (afișând un rezumat pe o linie când există filtre active), grupat (**An** / **Filtre** / **Liste numere salvate**), cu buton de **pliere/extindere (`▲ / ▼`)** și **Reset** protejat prin confirmare inline (`Nu / Da, resetează`).
-- **Comutator global `Fix ON / OFF`** în antet (sincronizat și în fereastra de selecție):
+### 1. Bară Globală, Simulare în Timp (`Sim. ON / OFF`) & Mod `Fix ON / OFF`
+- **`Sim. ON / OFF` („Istoric până la”)**: afișează/ascunde selectorul cronologic global (`◀ / ▶`, listă completă de la `#1 · 23.03.2012` până la prezent și buton rapid `Prezent`). Când te oprești la o dată din trecut, toate secțiunile (**Extrageri**, **Generator**, **Matrice**, **Backtest**, **Optimizator local**, modalele de selecție/filtre și **Despre**) lucrează strict pe extragerile de până la data selectată, ascunzând complet extragerile viitoare (fără *look-ahead bias*).
+- **Comutator global `Fix ON / OFF`** în antet (sincronizat și în fereastra de selecție și pe cipurile active din Generator):
   - **`Fix OFF` (Aleator)**: caută și potrivește numerele sau diferențele în orice poziție/ordine (`All / ≥5 / ≥4 / ≥3 / ≥2 / ≥1`).
-  - **`Fix ON` (Pozițional pe coloane)**: blochează exact pe coloana apăsată de pe card (`Poz 1–5` pe bilele principale și `L1`, `Poz 1–2` pe Euro și `Euro L1`, `Poz 1–4` pe `L2` și `L3`, `Euro L2`), iar pe **Linia 4** permite activarea modului **`Fix exact`** (doar cifrele selectate, fără cifre suplimentare în cele 5 numere principale).
+  - **`Fix ON` (Pozițional pe coloane)**: blochează exact pe coloana selectată (`Poz 1–5` pe bilele principale și `L1`, `Poz 1–2` pe Euro și `Euro L1`, `Poz 1–4` pe `L2` și `L3`, `Euro L2`), iar pe **Linia 4** permite activarea modului **`Fix exact`** (doar cifrele selectate, fără cifre suplimentare în cele 5 numere principale).
   - La comutarea bidirecțională `Fix ON ↔ Fix OFF`, selecțiile active se convertesc automat și își păstrează coloanele memorate.
-- Interacțiune directă cu cardul de extragere: click pe bilele principale (`1–50`), bilele Euro (`1–12`), diferențele **`L1` (`|c1 − c2|`)**, **`L2` (`|nᵢ₊₁ − nᵢ|`)**, **`L3`** (tranziția între ultima cifră a unui număr și prima cifră reală a următorului, fără `0` în față la `1–9`, de ex. `1 → 4` = `|1 − 4| = 3`; formatul `01–09` cu `0` în față rămâne valabil pentru culorile `PP/PI/IP/II` și `L1`), cifrele **`L4` (`0–9`)** sau badge-urile din antet (`P/I`, `1–25 / 26–50`, `Culori`, `PP/PI/IP/II`).
-- **Liste numere salvate** (fereastră pe tot ecranul cu previzualizare live `Se potrivesc: X din Y`, moduri `Fix ON / OFF`, șablon vizual complet pe `1–50`, `1–12`, `L1–L4`, sloturi poziționale `Poz 1–5` / `Poz 1–4`, badge-uri rapide de antet) și **Liste filtre salvate** (în **Filtre Avansate**): salvare cu nume implicit `[Data și Ora]` sau nume personalizat, încărcare instant, redenumire și ștergere cu persistență în `localStorage`.
-- Modal de **Filtre Avansate** cu previzualizare în timp real și operatori (`=`, `<=`, `>=`):
-  - **Paritate & Jumătăți**: `Pare (P)` / `Impare (I)` și `1–25` / `26–50`;
+- **Navigare adaptivă**:
+  - **Desktop (`md+`)**: 6 tab-uri în antet — `Extrageri`, `Generator`, `Matrice`, `Backtest`, `Despre`, `JSON`.
+  - **Mobil (`< md`)**: bară fixă în zona de jos (5 tab-uri: `Extrageri`, `Generator`, `Matrice`, `Despre`, `JSON`), iar `Backtest` este accesibil direct din Generator.
+  - **Antet compact**: buton **Acasă**, **Optimizator local** (pictograma robot), `Sim. ON / OFF`, `Fix ON / OFF`, `Zoom ON / OFF` (revine automat la scara `1.0` pe `OFF`), **Instalare PWA**, indicator **Offline** și temă **Luminos / Întunecat**.
+
+### 2. Extrageri, Filtre Avansate & Liste Salvate
+- Consultarea completă a istoricului (`public/draws.json`) sortat cronologic descrescător, cu **bară mobilă fixă** sub antet (selector de an, filtre, reset) și panou desktop pliabil (cu rezumat pe o linie când există filtre active și `Reset` protejat prin confirmare inline).
+- **Interacțiune directă cu cardul (`DrawCard`)**: click pe bilele principale (`1–50`), bilele Euro (`1–12`), **`L1` (`|c1 − c2|` cu `01–09`)**, **`L2` (`|nᵢ₊₁ − nᵢ|`)**, **`L3`** (tranziția între ultima cifră a unui număr și prima cifră reală a următorului, **fără `0` în față pentru `1–9`**, de ex. `1 → 4` = `|1 − 4| = 3`; formatul `01–09` rămâne valabil doar pentru `PP/PI/IP/II` și `L1`), **`L4` (`0–9`, fără `0` în față, strict pe cele 5 principale)** sau badge-urile din antet (`P/I`, `1–25 / 26–50`, `Culori`, `PP/PI/IP/II`).
+- **Liste & Selecție (`NumbersSelectorModal`)**: fereastră pe tot ecranul cu previzualizare live `Se potrivesc: X din Y`, grilă `1–50`, `Euro 1–12`, `L1–L4`, sloturi poziționale `Fix ON / OFF`, badge-uri rapide de antet și **Liste numere salvate** (salvare, încărcare instant, redenumire, ștergere în `localStorage`).
+- **32 de Filtre Avansate (`AdvancedFiltersModal`)** cu previzualizare în timp real, operatori (`=`, `<=`, `>=`) și **Liste filtre salvate**:
+  - **Paritate & Jumătăți**: `Pare (P)` / `Impare (I)`, `1–25` / `26–50`, `Euro Pare (0–2)`;
   - **Culori & Clase 2D**: acoperire `Culori (1–4)` și clasele `PP`, `PI`, `IP`, `II`;
-  - **Poziția bilelor**: limite pe fiecare bilă sortată (`Bila 1–5`, `Euro 1–2`) și `Euro Pare (0–2)`;
-  - **Liniile de distanțe (`Linia 1–3`)**: `L1`, `L2` și `L3` în mod `Măcar 1` sau `Toate`;
-  - **Linia 4 · Cifre 0–9**: număr de cifre distincte (`1–10`), `Conține cifra` și limite individuale pe repetările fiecărei cifre `0–9` (`0–10` apariții, strict pe cele 5 numere principale).
+  - **Poziția bilelor**: limite pe fiecare bilă sortată (`Bila 1–5`, `Euro 1–2`);
+  - **Liniile de distanțe (`L1–L3`)**: în mod `Măcar 1` sau `Toate`;
+  - **Linia 4 · Cifre 0–9**: cifre distincte (`1–10`), `Conține cifra` și limite individuale pe repetările fiecărei cifre `0–9` (`digit0–digit9`, strict pe cele 5 numere principale).
 
-### 2. Generator Combinatoric Exact, Comparare Țintă & Backtest
-- Pornește curat cu toate regulile libere (**`Oricare`**) și afișează în timp real rata **`Tipar istoric`** (câte extrageri din istoricul selectat până la data activă respectă regulile curente).
-- Folosește exact aceleași ferestre **`Filtre`** și **`Liste & Selecție`** ca tab-ul **Extrageri** — permițând atât reguli singulare (`Nr.`, `Euro`, `L1–L4`, `Fix ON` pe coloane, `P/I`, `Culori`, clase `PP/PI/IP/II`, cifre `0–9`), cât și combinații multi-strat complexe.
-- **Sincronizare bidirecțională cu Extrageri**:
-  - **`Preia din Extrageri`**: importă instant toate filtrele, selecțiile poziționale și regulile avansate active din **Extrageri**.
-  - **`Trimite în Extrageri`**: transferă regulile curente din **Generator** direct în **Extrageri** pentru inspectarea vizuală a extragerilor istorice potrivite.
-- **Preseturi rapide** (`Echilibrat (2–3P · Culori 3–4)`, `Fără ultima + 4/4 culori`, `Pas ≥ 4 + 2–3P`), comutare inline **`L4 Exact`** direct pe cipul activ, opțiuni **`Fără ultima extragere`** și **`Diversitate maximă`**, plus excluderea automată a combinațiilor identice din istoricul vizibil până la data de simulare.
-- **Comparare cu extragerea următoare reală (`Arată & Compară`)**: când istoricul este oprit la o dată din trecut, Generatorul permite dezvăluirea extragerii următoare ascunse (fără scurgere de informație la generare), evidențiază numerele principale și Euro nimerite direct pe cardurile generate și calculează categoria de câștig (`Cat. 1–12`).
-- Solver combinatoric strict prin backtracking (nu relaxează constrângerile; raportează clar combinațiile matematic imposibile), indicator **`Max istoric: X/5`** pe fiecare variantă generată, blocare/regenerare individuală (**Păstrează** / **Regenerează**), acoperire lot (`X/50` nr. · `Y/12` Euro) și copiere / export `.txt` în format **`Detaliat`** sau **`Doar nr.`** (gata de bilet).
-- **Backtest pe Istoric (Simulare Premii)**:
-  - **Simulare cronologică walk-forward fără acces la viitor**: pornește de la cea mai veche extragere din fereastra aleasă (`50`, `100`, `250` sau `Tot istoricul` vizibil până la data activă din *Istoric până la*) și avansează pas cu pas spre prezent; la fiecare pas `t`, sistemul cunoaște doar extragerile anterioare (`t−1` și mai vechi) pentru blocarea duplicatelor și regula `Fără ultima extragere`, fără a folosi extragerile viitoare.
-  - **Configurare flexibilă (`1`, `3`, `5`, `10` sau `20 variante / extragere`)**: construiește variante noi strict conform regulilor active (fără relaxare; eventualele sloturi imposibile sunt raportate separat) — motiv pentru care rezultatele variază realist de la o simulare la alta.
-  - **Indicatori și categorii oficiale (`Cat. 1–12`)**: afișează `Bilete simulate`, `Bilete premiate` și `rată premiu` (vs. media aleatorie de ~`2.8%`), `Extrageri prinse` vs. `Tipar potrivit` (câte extrageri reale au îndeplinit integral regulile curente), distribuția pe toate cele `12` categorii și `Cele mai bune potriviri simulate`.
-  - Testarea pe **numere fixe** măsoară frecvența acelor numere în trecut, pe când testarea pe **reguli structurale** (`P/I`, `Culori`, `L1–L4`) evaluează eficiența strategiei pe termen lung; Backtest-ul se resetează automat la orice modificare de reguli sau dată limită.
-  - **Validare vs. bilete pentru viitor**: Backtest-ul verifică doar filtrul pe extrageri trecute (variantele din `Cele mai bune potriviri simulate` sunt exemple istorice vechi, nu bilete de jucat); pentru extragerea viitoare, setează selectorul global pe **Prezent** și folosește butonul **`Generează`** din panoul principal al Generatorului.
+### 3. Generator Combinatoric Exact, Paginare, Verificare Live & Auto-Stop
+- Pornește curat cu toate regulile libere (**`Oricare`**) și afișează în timp real rata **`Tipar istoric`** (`X/Y`, `%`, evidențiată verde când există potriviri sau roșu la `0` / configurație imposibilă).
+- **Bară fixă & paginare (`Pag.`)**:
+  - Pe mobil, un singur panou fix reunește butonul principal (`Generează` / `Generează toate` / `Caută țintă`), **`FILTRE`**, copierea rapidă, selectorul rapid **`Var: 1 · 3 · 5 · 10 · 15 · 20 · Toate`** și — atunci când există peste `20` de variante (`PAGE_SIZE = 20`) — o **bară compactă `Pag.` pe un singur rând** cu selector de pagină și butoane `◀ / ▶`.
+  - Pe desktop, bara `Pag.` rămâne fixă sus, aliniată cu coloana stângă de filtre.
+- **Panoul / sertarul `FILTRE` (`MobileFilterSheet` pe mobil, coloană stângă pe desktop)**:
+  1. **Reguli active** afișate primele (când există cel puțin o regulă), cu ștergere dintr-o atingere și comutator inline `Fix ON / OFF` / `L4 Exact`;
+  2. Două carduri principale **Reguli & Filtre** și **Liste & Selecție** (cu contor activ);
+  3. **Cantitate variante** segmentată (`1 · 3 · 5 · 10 · 15 · 20 · Toate`) + comutator inline **`Max 1.000 / Max 2.000`** pentru modul *Toate posibile*;
+  4. **Preseturi rapide** (`Echilibrat (2–3P · Culori 3–4)`, `Fără ultima + 4/4 culori`, `Pas ≥ 4 + 2–3P`) pe toată lățimea cu descrieri + buton rapid **Optimizator local**;
+  5. **Opțiuni generare** cu comutatoare pe toată lățimea (**Fără ultima extragere** cu data ultimei trageri, **Diversitate maximă**);
+  6. **Sincronizare Extrageri** (`Preia din Extrageri` / `Trimite în Extrageri`).
+- **Solver combinatoric strict CSP (`generator2Solver.ts`)**: backtracking + *Arc Consistency* fără relaxare silențioasă (raportează clar combinațiile matematic imposibile), plus **enumerare completă** (`enumerateAllCombinationsV2`) pentru modul `Toate posibile`. Exclude automat combinațiile identice din istoricul vizibil, afișează **`Max istoric: X/5`**, oferă **Păstrează / Regenerează / Copiază** individual, acoperire lot (`X/50` · `Y/12`) și export `.txt` (`Detaliat` / `Doar nr.`).
+- **Verificare extragere în direct**: permite selectarea sau lipirea numerelor extrase live (`5 + 2`), evidențiază bilele nimerite pe toate variantele generate și filtrează după *Toate*, *Cele mai bune* sau *Câștigătoare*.
+- **Simulare în trecut (`Arată & Compară` & `Oprește automat la țintă`)**: dezvăluie extragerea următoare ascunsă cu categoria exactă (`Cat. 1–12`) și permite oprirea automată a căutării la atingerea unei ținte (`5+2`, `5+1`, `5+0`, `4+2`, `4+1`, `4+0`), cu raport prealabil de compatibilitate a regulilor.
 
-### 3. Matrice 50 Numere, Euro (1–12) & Cifre 0–9
-- Hartă completă `1–50`, `Euro 1–12` și **Matrice Cifre 0–9 (Linia 4)** calculată implicit pe **tot istoricul disponibil până la data selectată în `Istoric până la`** (cu comutator explicit **Tot istoricul / Filtrat Extrageri** atunci când în Extrageri există un filtru activ, fără etichete înșelătoare), afișând frecvența aparițiilor (`×`), absența curentă (`-N` extrageri de la ultima apariție) și evidențiere **Top 10 Fierbinți** / **Top 10 Absente**.
-- **Comparare cu extragerea următoare (`Arată & Compară`)**: când istoricul este oprit în trecut (de ex. `#1000`), poți dezvălui următoarea extragere (`#1001`) direct în Matrice pentru a vedea pe grilele `1–50`, `0–9` și `Euro 1–12` numerele extrase și câte dintre ele s-au aflat în **Top 10 Fierbinți**, **Top 10 Absente** și **Top 3 Cifre**.
-- Două moduri de interacțiune:
-  - **Filtrează**: deschide istoricul filtrat pentru numărul principal, numărul Euro sau cifra selectată;
-  - **Pt. Generator**: selecție multiplă și trimitere directă în **Generator** (inclusiv cifre obligatorii/excluse din `Linia 4`).
-- Distribuție empirică pentru acoperirea culorilor (`1/4`–`4/4`), cifrele distincte și prezența pe `Linia 1–3`.
+### 4. Backtest pe Istoric (Tab dedicat `BacktestTab`)
+- **Simulare cronologică *walk-forward* fără acces la viitor**: rulează pe `50`, `100`, `250` sau `Tot istoricul` vizibil până la data activă din *Istoric până la*. La fiecare pas `t`, folosește strict doar extragerile anterioare (`t−1` și mai vechi).
+- **Configurare (`1`, `3`, `5`, `10` sau `20` variante / extragere)**: construiește variante strict conform regulilor active și evaluează toate cele **12 categorii oficiale Eurojackpot (`Cat. 1–12`)**.
+- Afișează `Bilete simulate`, `Bilete premiate` și rata de premiu (vs. media aleatorie de ~`2.8%`), `Extrageri prinse`, `Tipar potrivit` și `Cele mai bune potriviri simulate`. Se resetează automat la orice modificare de reguli sau dată limită.
 
-### 4. Despre & Explicație Interactivă a Metodei
-- Ghid pas cu pas sincronizat în timp real cu ultima extragere vizibilă până la data aleasă (sau cu exemplul clasic `12.12.2025`), explicând antetul cardului, paritatea 2D (`PP`, `PI`, `IP`, `II` cu `01–09`), straturile de distanțe (`L1` cu `01–09`, `L2`, `L3` fără `0` în față pentru `1–9`), spectrul cifrelor (`Linia 4`), simularea în timp și fluxul complet de lucru între tab-uri.
+### 5. Optimizator Local (`LocalAdvisorModal` + `localAdvisor.ts`)
+- Rulează **100% local și offline** (fără apeluri externe), strict pe istoricul vizibil până la data activă:
+  - **Strategii & Diagnostic**: analizează configurația curentă din Generator, detectează blocajele și propune strategii testabile cu mini-backtest rapid și aplicare dintr-un click.
+  - **Coduri Fix**: generează coduri poziționale scurte pe **4 niveluri de risc** (`Lejer`, `Hibrid`, `Mediu`, `Sniper`), compară codul utilizatorului cu cel generat și poate **relaxa automat** un coș cu `0%` potriviri păstrând ancorele principale.
+  - **Întreabă Asistentul**: răspunsuri deterministe în română cu acțiuni directe de aplicare a configurației recomandate.
 
-### 5. JSON & Administrare Bază de Date
-- Adăugare manuală a unei extrageri noi cu previzualizare instant a cardului și inserare cronologică automată.
-- Statistici de integritate a bazei de date (număr total de extrageri, ultima dată, dimensiune, detecție duplicate).
-- Import `.json` local cu validare completă a schemei, export `JSON`, export `CSV (Excel)`, copiere în clipboard, previzualizare JSON și reîncărcare forțată din `/draws.json`.
+### 6. Matrice & Distribuția Tiparelor în Istoric
+- **Bară fixă aliniată** cu două benzi segmentate identice ca dimensiune și aliniere:
+  - **Extrageri**: `Toate / 100 / 50 / 25 / 10`;
+  - **Secțiuni**: `1–50`, `L4`, `Euro`, `Tipare`, `Paritate`, `L1`.
+- Comutator explicit **Tot istoricul / Filtrat Extrageri** când există filtre active în Extrageri.
+- Grile **`1–50`**, **`Cifre 0–9 (Linia 4)`** și **`Euro 1–12`** cu frecvență (`×`), absență reală (`-N`), evidențiere **Top 10 Fierbinți** / **Top 10 Absente**, **Arată & Compară** (când ești în trecut, incluzând potrivirile în Top 10 / Top 3 Cifre) și modurile **Filtrează** / **Pt. Generator**.
+- **`Distribuția Tiparelor în Istoric` (`MatricePatternDistributions.tsx`)** — ordonată 1:1 cu cardul de extragere:
+  1. `Paritate (P · I)` și `Jumătăți (1–25 · 26–50)`;
+  2. `Culori distincte (X/4)`, matricea **`Clase PP / PI / IP / II pe extragere (0×–5×)`** (`% din extrageri`, fiecare rând însumând `100%`) și combinațiile exacte;
+  3. Sumar bile `5 + 2`;
+  4. `Linia 1` (principale & Euro);
+  5. `Linia 2` (principale & Euro);
+  6. `Linia 3`;
+  7. `Linia 4` (cifre distincte și distribuția `0–9`).
 
-### 6. PWA & Experiență Mobilă
-- Instalabilă ca aplicație nativă pe desktop și mobil (`vite-plugin-pwa` + Workbox caching).
-- Antet compact cu buton **Acasă**, **Instalare PWA**, indicator **Offline**, comutator **`Fix ON / OFF`**, buton **`Zoom ON / OFF`** (revine automat la scara minimă `1.0` pe `OFF`) și temă **Luminos / Întunecat**.
-- Persistență offline în `localStorage` pentru extrageri, filtre, configurarea Generatorului și listele salvate partajate.
+### 7. Despre, JSON & PWA
+- **Despre (`DespreTab.tsx`)**: ghid complet în 13 secțiuni cu cuprins rapid, legendă vizuală a cardului, statistici live ale intervalului activ și exemplu interactiv sincronizat (`Ultima` / `Clasic 12.12.2025`).
+- **JSON (`JsonTab.tsx`)**: adăugare manuală cu previzualizare card și inserare cronologică automată, statistici integritate și detecție duplicate, import `.json` validat, export `JSON` și `CSV (Excel)`, copiere, previzualizare și reîncărcare din `/draws.json`.
+- **PWA (`vite-plugin-pwa` 2 + Workbox)**: instalabilă pe mobil și desktop, precaching complet pentru asset-uri și `draws.json`, caching `CacheFirst` pentru fonturile Google și persistență offline în `localStorage`.
 
 ---
 
-## Automatizare Date (GitHub Actions + Python)
+## Automatizare Date & Deploy (GitHub Actions + Python)
 
-Proiectul include un pipeline automatizat pentru colectarea și validarea extragerilor oficiale Eurojackpot:
-
-- **`scraper.py`** — folosește Playwright (Chromium headless) pentru a prelua extragerile de pe `eurojackpot.com` și actualizează `public/draws.json` și `public/years-dates.json`.
-- **`validate_draws.py`** — verifică integritatea fișierului `public/draws.json` (formatul datelor `ZZ.LL.AAAA`, sortare descrescătoare, lipsa duplicatelor, intervalele `1–50` și `1–12`, consistența anului și lipsa datelor blocate/repetate).
-- **`.github/workflows/eurojackpot.yml`** — rulează automat în fiecare **marți și vineri** (plus pornire manuală `workflow_dispatch` cu parametru opțional `years`), execută `scraper.py` + `validate_draws.py` și face commit/push automat dacă apar extrageri noi.
+- **`scraper.py`** — Playwright (Chromium headless) pentru extragerea incrementală de pe `eurojackpot.com` și actualizarea `public/draws.json` + `public/years-dates.json`.
+- **`validate_draws.py`** — verifică integritatea `public/draws.json` (format `ZZ.LL.AAAA`, sortare descrescătoare, lipsa duplicatelor, intervale `1–50` / `1–12`, consistența anului).
+- **`.github/workflows/eurojackpot.yml`** — rulează automat **marți și vineri** (`18 21,22 * * 2,5` UTC) plus pornire manuală `workflow_dispatch` (cu input opțional `years`), validează și face commit/push automat dacă apar extrageri noi.
+- **`.github/workflows/deploy.yml`** — publică automat aplicația pe **GitHub Pages** la push pe `main`/`master`, manual (`workflow_dispatch`) sau automat după finalizarea workflow-ului `Update Eurojackpot Draws` (`workflow_run`), configurând dinamic `VITE_BASE_PATH`.
 
 ---
 
@@ -75,32 +90,72 @@ Proiectul include un pipeline automatizat pentru colectarea și validarea extrag
 
 ```text
 ├── .github/workflows/
-│   └── eurojackpot.yml        # Pipeline GitHub Actions (Marți & Vineri)
+│   ├── deploy.yml                           # Build & Deploy automat pe GitHub Pages
+│   └── eurojackpot.yml                      # Pipeline scraping & validare (Marți & Vineri)
 ├── public/
-│   ├── draws.json             # Baza de date cu extrageri Eurojackpot
-│   ├── years-dates.json       # Index ani și date disponibile
-│   └── pwa-*.png              # Iconițe PWA
+│   ├── draws.json                           # Baza de date (1.013 extrageri, 23.03.2012–15.12.2026)
+│   ├── years-dates.json                     # Index ani și date disponibile
+│   ├── apple-touch-icon.png                 # Iconiță iOS
+│   └── pwa-*.png                            # Iconițe PWA (192, 512, maskable)
 ├── src/
-│   ├── components/            # Tab-uri UI (Extrageri, Generator, Matrice, Despre, JSON) și modale
-│   ├── hooks/                 # State și logică de filtrare (useExtrageriFilters)
-│   ├── types/                 # Tipuri TypeScript
-│   ├── utils/                 # Matematică, solver combinatoric exact și stocare preseturi
-│   └── App.tsx                # State global, persistență, mod Fix și navigare
+│   ├── components/
+│   │   ├── AdvancedFiltersModal.tsx         # Cele 32 de filtre avansate + liste filtre salvate
+│   │   ├── BacktestPanel.tsx                # Panou rezultate & categorii Cat. 1–12
+│   │   ├── BacktestTab.tsx                  # Tab dedicat Backtest walk-forward
+│   │   ├── CutoffSelectorBar.tsx            # Bara globală „Istoric până la” (Sim. ON/OFF)
+│   │   ├── DespreTab.tsx                    # Ghid interactiv complet (13 secțiuni)
+│   │   ├── DrawCard.tsx                     # Card interactiv 2D (5+2, L1–L4)
+│   │   ├── ExtrageriTab.tsx                 # Istoric filtrabil + bară mobilă fixă
+│   │   ├── Generator2Tab.tsx                # Generator CSP, paginare fixă, verificare live, auto-stop
+│   │   ├── JsonTab.tsx                      # Administrare JSON/CSV & adăugare manuală
+│   │   ├── LocalAdvisorModal.tsx            # Interfață Optimizator Local (3 sub-tab-uri)
+│   │   ├── MatricePatternDistributions.tsx  # Distribuția Tiparelor în Istoric (1:1 cu cardul)
+│   │   ├── MatriceTab.tsx                   # Grile 1–50, L4, Euro 1–12 + benzi segmentate fixe
+│   │   ├── MobileFilterSheet.tsx            # Sertar mobil reutilizabil pentru filtre (90dvh)
+│   │   ├── NumbersSelectorModal.tsx         # Selector vizual full-screen + liste salvate
+│   │   ├── OfflineIndicator.tsx             # Indicator stare offline
+│   │   └── PWAInstallButton.tsx             # Buton instalare nativă PWA
+│   ├── hooks/
+│   │   ├── useExtrageriFilters.ts           # Stare filtre, persistență și conversie Fix ON/OFF
+│   │   ├── useOnlineStatus.ts               # Detecție conectivitate
+│   │   └── usePWAInstall.ts                 # Gestionare beforeinstallprompt / appinstalled
+│   ├── types/
+│   │   └── eurojackpot.ts                   # Tipuri TypeScript (Draw, metrics, filtre, backtest)
+│   ├── utils/
+│   │   ├── eurojackpotMath.ts               # Nucleu matematic 2D (LUT, WeakMap), matchere, live eval
+│   │   ├── generator2Solver.ts              # Solver CSP, enumerare Toate, backtest, auto-stop
+│   │   ├── localAdvisor.ts                  # Motor statistic local (strategii, coduri Fix, chat)
+│   │   └── presetStorage.ts                 # Persistență sigură în localStorage
+│   ├── App.tsx                              # State global, navigare desktop/mobil, lazy loading
+│   ├── index.css                            # Tailwind CSS v4, fonturi, @custom-variant dark
+│   └── main.tsx                             # Intrare React + registerSW PWA
 ├── tests/
-│   └── eurojackpotMath.test.ts  # Teste automate pentru reguli, Fix ON/OFF, Linia 4 și generator
-├── scraper.py                 # Scraper Playwright pentru eurojackpot.com
-├── validate_draws.py          # Script de validare integritate draws.json
-├── vite.config.ts             # Configurare Vite + VitePWA
-└── package.json
+│   └── eurojackpotMath.test.ts              # Suită de teste automate (42 teste cu node:test)
+├── .env.example                             # Variabile opționale (VITE_BASE_PATH, GEMINI_API_KEY)
+├── metadata.json                            # Metadate aplicație
+├── scraper.py                               # Scraper Playwright pentru eurojackpot.com
+├── validate_draws.py                        # Validator integritate public/draws.json
+├── vite.config.ts                           # Configurare Vite 8 + VitePWA + server port 3000
+├── tsconfig.json
+├── package.json
+├── STUDIAZA.md                              # Teorie, arhitectură și întrebări de studiu
+├── CONSTRUIESTE.md                          # Ghid pas cu pas de la 0 (Partea 1)
+├── CONSTRUIESTE_PARTEA_2.md                 # Extensii avansate & Backtest (Partea 2)
+└── CONSTRUIESTE_PARTEA_3.md                 # Modale, Mobil, Tipare, Advisor & PWA (Partea 3)
 ```
+
+*(Baza de cod numără **32 de fișiere** sursă, configurare, Python și teste — **27.945 de linii de cod**.)*
 
 ---
 
 ## Dezvoltare locală
 
 ### Cerințe
-- Node.js 20+ și npm
-- Python 3.11+ (opțional, pentru rularea scripturilor de scraping/validare)
+- **Node.js 20+** (recomandat `22+`) și `npm`
+- **Python 3.11+** (opțional, pentru scripturile de scraping și validare)
+
+### Configurare opțională
+Copiază `.env.example` în `.env` dacă ai nevoie de un `VITE_BASE_PATH` personalizat (implicit `/`).
 
 ### Pornire aplicație web
 
@@ -109,14 +164,14 @@ npm install
 npm run dev
 ```
 
-Aplicația va fi disponibilă la `http://localhost:3000`.
+Aplicația pornește pe `http://localhost:3000` (`0.0.0.0:3000`).
 
 ### Verificare, teste automate și build producție
 
 ```bash
-npm test
-npm run lint
-npm run build
+npm run lint   # Verificare tipuri TypeScript (tsc --noEmit)
+npm test       # Suită teste unitare (tsx --test tests/*.test.ts)
+npm run build  # Build producție + Service Worker PWA în dist/
 ```
 
 ### Validare și actualizare extrageri (Python)

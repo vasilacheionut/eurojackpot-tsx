@@ -1,12 +1,14 @@
-# CONSTRUIESTE_PARTEA_3.md — Finalizarea proiectului (Scraper Playwright, Modale, PWA, Code Splitting & Despre)
+# CONSTRUIESTE_PARTEA_3.md — Finalizarea proiectului (Scraper Playwright, Modale, Mobil UX, Tipare, Optimizator Local, PWA & Despre)
 
-Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape ai absolut toate straturile aplicației reale:
+Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**32 de fișiere / 27.945 de linii de cod**, **1.013 extrageri** din `23.03.2012 – 15.12.2026`):
 
 1. **Etapa 18:** Scraper-ul real cu **Python + Playwright** (`scraper.py`)
 2. **Etapa 19:** Ferestrele modale (`AdvancedFiltersModal.tsx` și `NumbersSelectorModal.tsx`)
-3. **Etapa 20:** **PWA Offline + Instalare nativă** (`useOnlineStatus.ts`, `usePWAInstall.ts`, `OfflineIndicator.tsx`, `PWAInstallButton.tsx`, `main.tsx`) și **Code Splitting** cu `React.lazy`
-4. **Etapa 21:** Ghidul live interactiv **`DespreTab.tsx`** (sincronizat în timp real cu `DrawCard`)
-5. **Etapa 22:** Verificarea finală și lansarea pe **GitHub Pages**
+3. **Etapa 20:** **Experiență Mobilă, Sertar Filtre & Tab Dedicat Backtest** (`MobileFilterSheet.tsx`, paginare mobilă fixă `Pag.`, `BacktestTab.tsx`)
+4. **Etapa 21:** **Distribuția Tiparelor 1:1** (`MatricePatternDistributions.tsx`) și **Optimizatorul Local** (`localAdvisor.ts`)
+5. **Etapa 22:** **PWA Offline + Instalare nativă** (`useOnlineStatus.ts`, `usePWAInstall.ts`, `OfflineIndicator.tsx`, `PWAInstallButton.tsx`, `main.tsx`) și **Code Splitting** cu `React.lazy`
+6. **Etapa 23:** Ghidul live interactiv **`DespreTab.tsx`** (sincronizat în timp real cu `DrawCard`)
+7. **Etapa 24:** Verificarea finală, harta completă a proiectului și lansarea pe **GitHub Pages**
 
 ---
 
@@ -277,8 +279,8 @@ Testare manuală (opțional, când vrei date noi):
 ```bash
 pip install playwright
 playwright install chromium
-python scraper.py --years 2026
-python validate_draws.py
+python3 scraper.py --years 2026
+python3 validate_draws.py
 ```
 
 ---
@@ -287,6 +289,8 @@ python validate_draws.py
 
 ### 19.1. `src/components/AdvancedFiltersModal.tsx`
 Modal pentru regulile structurale (`culori`, `p`, `i`, `low`, `high`, `bila1`, `bila5`, `distinctDigits`) cu operator (`>=`, `<=`, `=`):
+
+> **Notă (repository-ul complet):** în proiectul real (`src/components/AdvancedFiltersModal.tsx`, **1.002 linii**), același tipar de modal gestionează toate cele **32 de reguli avansate** (`culori`, `p`, `i`, `low`, `high`, `euroP`, `pp`, `pi`, `ip`, `ii`, `bila1..5`, `euro1..2`, `l1`, `l2`, `l3`, `distinctDigits`, `containsDigit`, `digit0..9`), cu previzualizare live a numărului de extrageri potrivite, secțiuni grupate și preseturi rapide.
 
 ```tsx
 import React, { useEffect, useState } from 'react';
@@ -426,6 +430,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
 ### 19.2. `src/components/NumbersSelectorModal.tsx`
 Modal vizual pentru grila `1–50` (cu culori `PP/PI/IP/II`), selecție `L4 (0–9)` + `Exact` și salvare liste în `localStorage`:
+
+> **Notă (repository-ul complet):** versiunea din producție (`src/components/NumbersSelectorModal.tsx`, **3.154 linii**) adaugă și grila **Euro 1–12**, sloturile poziționale **`Fix ON/OFF`** pentru toate liniile (`main`, `euro`, `line1`, `line2`, `line3`, `euroLine1`, `euroLine2`), filtrele rapide din antet (`HeaderQuickFilters`), filtrele de **excludere** și manager complet de liste salvate pentru **Extrageri** și **Generator**.
 
 ```tsx
 import React, { useEffect, useState } from 'react';
@@ -659,9 +665,646 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
 ---
 
-## Etapa 20 — PWA Offline, Instalare și Code Splitting (`React.lazy`)
+## Etapa 20 — Experiență Mobilă, Sertar Filtre & Tab Dedicat Backtest
 
-### 20.1. Hook-urile `src/hooks/useOnlineStatus.ts` și `src/hooks/usePWAInstall.ts`
+Pe telefoane și tablete înguste (`< lg`), filtrele dense din bara laterală sunt mutate într-un **bottom sheet** reutilizabil, paginarea devine compactă și andocată în bara fixă de acțiune, iar navigarea folosește o bară inferioară cu **5 tab-uri** (în timp ce desktop-ul expune **6 tab-uri**, incluzând `Backtest`).
+
+### 20.1. `src/components/MobileFilterSheet.tsx`
+Aceasta este exact componenta de producție (**150 linii**), folosită atât de `ExtrageriTab`, cât și de `Generator2Tab`. Suportă `subtitleClassName` (de ex. emerald/rose pentru numărul de potriviri istorice), `primaryActionIcon` (de ex. `Sparkles`), `max-h-[90dvh]`, scrollbar subțire (`thin-scrollbar`), închidere pe `Escape` și spațiere `env(safe-area-inset-bottom)` pentru barele iOS/Android:
+
+```tsx
+import React, { useEffect } from 'react';
+import { RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+
+interface MobileFilterSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  subtitleClassName?: string;
+  activeCount?: number;
+  canReset?: boolean;
+  onReset?: () => void;
+  primaryActionLabel?: string;
+  primaryActionIcon?: React.ReactNode;
+  onPrimaryAction?: () => void;
+  children: React.ReactNode;
+}
+
+export const MobileFilterSheet: React.FC<MobileFilterSheetProps> = ({
+  isOpen,
+  onClose,
+  title,
+  subtitle,
+  subtitleClassName,
+  activeCount = 0,
+  canReset = false,
+  onReset,
+  primaryActionLabel = 'Vezi rezultate',
+  primaryActionIcon,
+  onPrimaryAction,
+  children,
+}) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[45] lg:hidden flex flex-col justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      {/* Backdrop */}
+      <button
+        type="button"
+        aria-label="Închide panoul de filtre"
+        onClick={onClose}
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs cursor-pointer"
+      />
+
+      {/* Slide-up Bottom Sheet */}
+      <div className="relative z-10 w-full max-h-[90dvh] rounded-t-3xl bg-white dark:bg-[#131c2e] border-t border-slate-200 dark:border-[#26354f] shadow-2xl flex flex-col overflow-hidden">
+        {/* Drag Handle */}
+        <div className="flex justify-center pt-2 pb-1 shrink-0">
+          <span
+            aria-hidden="true"
+            className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600"
+          />
+        </div>
+
+        {/* Sheet Header */}
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 pb-2.5 pt-0.5 border-b border-slate-200/80 dark:border-[#22304a]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 shrink-0 text-blue-600 dark:text-sky-400" />
+              <h2 className="font-display font-bold text-[15px] sm:text-base text-slate-900 dark:text-white truncate">
+                {title}
+              </h2>
+              {activeCount > 0 && (
+                <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300">
+                  {activeCount}
+                </span>
+              )}
+            </div>
+            {subtitle && (
+              <p
+                className={`text-xs mt-0.5 truncate ${
+                  subtitleClassName ?? 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {subtitle}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {canReset && onReset && (
+              <button
+                type="button"
+                onClick={onReset}
+                className="min-h-[36px] px-2.5 rounded-xl border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Reset</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Închide"
+              className="min-h-[40px] min-w-[40px] rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable Filter Controls */}
+        <div className="flex-1 overflow-y-auto thin-scrollbar px-4 py-3 space-y-3.5 overscroll-contain">
+          {children}
+        </div>
+
+        {/* Fixed Bottom Action */}
+        <div className="shrink-0 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-200/80 dark:border-[#22304a] bg-slate-50/95 dark:bg-[#0f172a]/95 backdrop-blur-xs">
+          <button
+            type="button"
+            onClick={() => {
+              if (onPrimaryAction) {
+                onPrimaryAction();
+              } else {
+                onClose();
+              }
+            }}
+            className="w-full min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+          >
+            {primaryActionIcon}
+            <span>{primaryActionLabel}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+```
+
+### 20.2. Bara mobilă fixă cu paginare pe un singur rând (`Pag.`) & navigare adaptivă
+În `Generator2Tab.tsx` (**2.723 linii**), când modul **`Toate posibile`** (`Max 1.000` / `Max 2.000`) generează mai mult de o pagină (`PAGE_SIZE = 20`), banda compactă `Pag.` este **andocată direct în cardul sticky de pe mobil**, astfel încât nu ocupă un al doilea bloc sticky peste rezultate. Pe desktop (`lg:`), bara de sus rămâne `hidden lg:flex lg:sticky lg:top-[128px]`:
+
+```tsx
+import React from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+interface CompactPaginationStripProps {
+  page: number;
+  totalPages: number;
+  totalItems: number;
+  pageSize?: number;
+  onChangePage: (nextPage: number) => void;
+}
+
+export const CompactPaginationStrip: React.FC<CompactPaginationStripProps> = ({
+  page,
+  totalPages,
+  totalItems,
+  pageSize = 20,
+  onChangePage,
+}) => {
+  if (totalPages <= 1) return null;
+  const start = (page - 1) * pageSize + 1;
+  const end = Math.min(page * pageSize, totalItems);
+
+  return (
+    <div className="flex flex-nowrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80 dark:border-[#22304a] text-xs">
+      <span className="font-mono-num tabular-nums text-slate-500 dark:text-slate-400 truncate">
+        Pag. <strong className="text-slate-900 dark:text-white">{page}</strong>/{totalPages} · {start}–{end}/{totalItems.toLocaleString('ro-RO')}
+      </span>
+      <div className="inline-flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => onChangePage(page - 1)}
+          aria-label="Pagina anterioară"
+          className="h-8 w-8 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] disabled:opacity-40 inline-flex items-center justify-center cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          disabled={page >= totalPages}
+          onClick={() => onChangePage(page + 1)}
+          aria-label="Pagina următoare"
+          className="h-8 w-8 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] disabled:opacity-40 inline-flex items-center justify-center cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+};
+```
+
+> **Convenții de UX din aplicația reală (`App.tsx`, `MatriceTab.tsx`, `Generator2Tab.tsx`):**
+> * **Navigare adaptivă:** pe desktop apar **6 tab-uri** (`Extrageri`, `Generator`, `Matrice`, `Backtest`, `Despre`, `JSON`); pe mobil bara inferioară fixă afișează **5 tab-uri** (fără `Backtest`, care se deschide direct din `Generator`).
+> * **Controale globale în antet:** **`Sim. ON/OFF`** (comută bara de simulare istorică / cutoff fără `look-ahead`), **`Fix ON/OFF`** (activează regulile poziționale stricte pe sloturi) și **`Zoom ON/OFF`** (compactează vizual cardurile pe ecrane mici).
+> * **Aliniere segmentată în `MatriceTab.tsx`:** rândurile `Extrageri:` (`Toate / 100 / 50 / 25 / 10`) și `Secțiuni:` (`1–50 / L4 / Euro / Tipare / Paritate / L1`) împart aceeași înălțime și pistă segmentată (`h-[30px]`, `grid-cols-6 lg:flex`).
+> * **Sertarul `FILTRE` din `Generator2Tab.tsx`:** chip-uri active sus → 2 carduri (`Reguli & Filtre`, `Liste & Selecție`) → selector segmentat `1 3 5 10 15 20 Toate` + comutator `Max 1.000 / Max 2.000` → preseturi rapide → comutatoare `Fără ultima extragere` și `Diversitate maximă` → sincronizare cu `Extrageri` → blocul de simulare cu **`Oprește automat la țintă`** (`5+2` până la `4+0`).
+
+### 20.3. `src/components/BacktestTab.tsx`
+În aplicația completă, **`TabId`** include `'backtest'` (`'extrageri' | 'generator' | 'matrice' | 'backtest' | 'despre' | 'json'`). Componenta `BacktestTab` oferă un tab dedicat pe desktop (și un ecran dedicat accesibil din `Generator` pe mobil) în jurul `BacktestPanel`:
+
+```tsx
+import React from 'react';
+import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import type { BacktestResult } from '../types/eurojackpot';
+import { BacktestPanel } from './BacktestPanel';
+
+interface BacktestTabProps {
+  cutoffBar?: React.ReactNode;
+  activeRulesSummary?: string;
+  allDrawsLength: number;
+  btWindow: number;
+  btTicketsPerDraw: number;
+  isBacktesting: boolean;
+  backtestResult: BacktestResult | null;
+  onWindowChange: (next: number) => void;
+  onTicketsPerDrawChange: (next: number) => void;
+  onRunBacktest: () => void;
+  onOpenGenerator?: () => void;
+}
+
+export const BacktestTab: React.FC<BacktestTabProps> = ({
+  cutoffBar,
+  activeRulesSummary,
+  allDrawsLength,
+  btWindow,
+  btTicketsPerDraw,
+  isBacktesting,
+  backtestResult,
+  onWindowChange,
+  onTicketsPerDrawChange,
+  onRunBacktest,
+  onOpenGenerator,
+}) => {
+  return (
+    <div className="space-y-4">
+      {cutoffBar}
+
+      <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            <ShieldCheck className="w-4 h-4" />
+            <span>Validare Walk-Forward · Fără Look-Ahead</span>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            La fiecare pas, solver-ul vede strict extragerile anterioare și generează bilete
+            evaluate apoi pe extragerea imediat următoare (Cat. 1–12).
+          </p>
+          {activeRulesSummary && (
+            <p className="text-xs font-mono-num text-sky-600 dark:text-sky-300">
+              Reguli active: {activeRulesSummary}
+            </p>
+          )}
+        </div>
+
+        {onOpenGenerator && (
+          <button
+            type="button"
+            onClick={onOpenGenerator}
+            className="shrink-0 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#233350] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Înapoi la Generator</span>
+          </button>
+        )}
+      </div>
+
+      <BacktestPanel
+        allDrawsLength={allDrawsLength}
+        btWindow={btWindow}
+        btTicketsPerDraw={btTicketsPerDraw}
+        isBacktesting={isBacktesting}
+        backtestResult={backtestResult}
+        onWindowChange={onWindowChange}
+        onTicketsPerDrawChange={onTicketsPerDrawChange}
+        onRunBacktest={onRunBacktest}
+      />
+    </div>
+  );
+};
+```
+
+*(În repo-ul complet, `src/components/BacktestTab.tsx` — **301 linii** — afișează și rezumatul detaliat al filtrelor active din `Generator2Tab` și exportul rapid al rezultatelor.)*
+
+---
+
+## Etapa 21 — Distribuția Tiparelor 1:1 & Optimizatorul Local
+
+### 21.1. `src/components/MatricePatternDistributions.tsx`
+În tab-ul **Matrice**, secțiunea **Tipare** oglindește **rând cu rând** structura unui card `DrawCard`: `P · I`, `1–25 : 26–50`, `Culori (X/4)`, matricea **`Clase PP / PI / IP / II pe extragere (0×–5×)`** (unde procentele reprezintă **% din extrageri** în care o clasă apare de `0..5` ori — fiecare rând însumează `100%`), plus rezumatele pentru `L1`, `L2`, `L3` și `L4`:
+
+```tsx
+import React, { useMemo } from 'react';
+import type { Draw, ParityCategory } from '../types/eurojackpot';
+import { getDrawMetrics, PARITY_META } from '../utils/eurojackpotMath';
+
+interface Bucket {
+  label: string;
+  count: number;
+  pct: number;
+}
+
+export interface PatternDistributionSummary {
+  total: number;
+  parity: Bucket[];
+  halfSplit: Bucket[];
+  colors: Bucket[];
+  classCounts: Record<ParityCategory, number[]>;
+  distinctL4: Bucket[];
+  avgL1: number;
+  avgL2: number;
+  avgL3: number;
+}
+
+function toBuckets(map: Map<string, number>, total: number, order?: string[]): Bucket[] {
+  const keys = order ?? Array.from(map.keys()).sort((a, b) => (map.get(b) ?? 0) - (map.get(a) ?? 0));
+  return keys.map((label) => {
+    const count = map.get(label) ?? 0;
+    return { label, count, pct: total > 0 ? (count / total) * 100 : 0 };
+  });
+}
+
+export function computePatternDistributions(draws: Draw[]): PatternDistributionSummary {
+  const parityMap = new Map<string, number>();
+  const halfMap = new Map<string, number>();
+  const colorMap = new Map<string, number>();
+  const l4Map = new Map<string, number>();
+  const classCounts: Record<ParityCategory, number[]> = {
+    PP: [0, 0, 0, 0, 0, 0],
+    PI: [0, 0, 0, 0, 0, 0],
+    IP: [0, 0, 0, 0, 0, 0],
+    II: [0, 0, 0, 0, 0, 0],
+  };
+
+  let sumL1 = 0;
+  let sumL2 = 0;
+  let sumL3 = 0;
+
+  for (const draw of draws) {
+    const m = getDrawMetrics(draw);
+    const pKey = `${m.p}P · ${m.i}I`;
+    const hKey = `${m.lowCount} mici · ${m.highCount} mari`;
+    const cKey = `${m.culori}/4`;
+    const dKey = `${m.distinctDigits} cifre`;
+
+    parityMap.set(pKey, (parityMap.get(pKey) ?? 0) + 1);
+    halfMap.set(hKey, (halfMap.get(hKey) ?? 0) + 1);
+    colorMap.set(cKey, (colorMap.get(cKey) ?? 0) + 1);
+    l4Map.set(dKey, (l4Map.get(dKey) ?? 0) + 1);
+
+    classCounts.PP[m.pp] += 1;
+    classCounts.PI[m.pi] += 1;
+    classCounts.IP[m.ip] += 1;
+    classCounts.II[m.ii] += 1;
+
+    sumL1 += m.line1.reduce((acc, v) => acc + v, 0);
+    sumL2 += m.line2.reduce((acc, v) => acc + v, 0);
+    sumL3 += m.line3.reduce((acc, v) => acc + v, 0);
+  }
+
+  const total = draws.length;
+  return {
+    total,
+    parity: toBuckets(parityMap, total, ['0P · 5I', '1P · 4I', '2P · 3I', '3P · 2I', '4P · 1I', '5P · 0I']),
+    halfSplit: toBuckets(halfMap, total, [
+      '0 mici · 5 mari',
+      '1 mici · 4 mari',
+      '2 mici · 3 mari',
+      '3 mici · 2 mari',
+      '4 mici · 1 mari',
+      '5 mici · 0 mari',
+    ]),
+    colors: toBuckets(colorMap, total, ['1/4', '2/4', '3/4', '4/4']),
+    classCounts,
+    distinctL4: toBuckets(l4Map, total).slice(0, 6),
+    avgL1: total > 0 ? sumL1 / (total * 5) : 0,
+    avgL2: total > 0 ? sumL2 / (total * 4) : 0,
+    avgL3: total > 0 ? sumL3 / (total * 4) : 0,
+  };
+}
+
+const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
+
+const BucketList: React.FC<{ title: string; items: Bucket[] }> = ({ title, items }) => (
+  <div className="rounded-xl border border-slate-200/90 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#0f172a]/60 p-3 space-y-2">
+    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+      {title}
+    </h4>
+    <div className="space-y-1.5">
+      {items.map((item) => (
+        <div key={item.label} className="space-y-0.5 text-xs">
+          <div className="flex justify-between font-mono-num tabular-nums">
+            <span>{item.label}</span>
+            <span className="text-slate-500 dark:text-slate-400">
+              {item.count} ({item.pct.toFixed(1)}%)
+            </span>
+          </div>
+          <div className="h-1.5 rounded-full bg-slate-200 dark:bg-[#1e2d47] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-blue-500 dark:bg-sky-400"
+              style={{ width: `${Math.min(100, item.pct)}%` }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+export const MatricePatternDistributions: React.FC<{ draws: Draw[] }> = ({ draws }) => {
+  const summary = useMemo(() => computePatternDistributions(draws), [draws]);
+
+  if (summary.total === 0) return null;
+
+  return (
+    <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-display font-bold text-base sm:text-lg">
+          Distribuția Tiparelor în Istoric
+        </h3>
+        <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
+          {summary.total.toLocaleString('ro-RO')} extrageri analizate
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+        <BucketList title="Par / Impar (P · I)" items={summary.parity} />
+        <BucketList title="1–25 : 26–50" items={summary.halfSplit} />
+        <BucketList title="Culori distincte (X/4)" items={summary.colors} />
+        <BucketList title="Cifre distincte L4" items={summary.distinctL4} />
+      </div>
+
+      {/* Matrice Clase PP / PI / IP / II (0×–5×) */}
+      <div className="rounded-xl border border-slate-200/90 dark:border-[#26354f] p-3 overflow-x-auto">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            Clase PP / PI / IP / II pe extragere (0×–5×)
+          </h4>
+          <span className="text-[11px] text-slate-400">% din extrageri</span>
+        </div>
+        <table className="w-full text-xs font-mono-num tabular-nums">
+          <thead>
+            <tr className="text-slate-400 border-b border-slate-200 dark:border-[#22304a]">
+              <th className="text-left py-1.5 pr-2">Clasă</th>
+              {[0, 1, 2, 3, 4, 5].map((k) => (
+                <th key={k} className="text-right py-1.5 px-1.5">
+                  {k}×
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {CATEGORIES.map((cat) => (
+              <tr key={cat} className="border-b last:border-b-0 border-slate-100 dark:border-[#1c2840]">
+                <td className="py-1.5 pr-2">
+                  <span className={`inline-block px-2 py-0.5 rounded-md font-bold ${PARITY_META[cat].bgClass}`}>
+                    {cat}
+                  </span>
+                </td>
+                {summary.classCounts[cat].map((count, k) => (
+                  <td key={k} className="text-right py-1.5 px-1.5">
+                    {((count / summary.total) * 100).toFixed(1)}%
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Medii rapide L1 / L2 / L3 */}
+      <div className="grid grid-cols-3 gap-2.5 text-center font-mono-num text-xs">
+        <div className="rounded-xl bg-violet-500/10 border border-violet-500/25 py-2.5">
+          <div className="text-[11px] text-violet-400">Medie L1</div>
+          <div className="font-bold text-sm">{summary.avgL1.toFixed(2)}</div>
+        </div>
+        <div className="rounded-xl bg-sky-500/10 border border-sky-500/25 py-2.5">
+          <div className="text-[11px] text-sky-400">Medie L2</div>
+          <div className="font-bold text-sm">{summary.avgL2.toFixed(2)}</div>
+        </div>
+        <div className="rounded-xl bg-orange-500/10 border border-orange-500/25 py-2.5">
+          <div className="text-[11px] text-orange-400">Medie L3</div>
+          <div className="font-bold text-sm">{summary.avgL3.toFixed(2)}</div>
+        </div>
+      </div>
+    </section>
+  );
+};
+```
+
+> **Notă (repository-ul complet):** versiunea din producție (`src/components/MatricePatternDistributions.tsx`, **1.455 linii**) include toate blocurile unui `DrawCard` în exact aceeași ordine vizuală — inclusiv rezumatele **Euro (2/12)**, **Euro L1/L2**, tuplurile exacte de **pași L2**, **tranziții L3**, **frecvențe cifre L4 (`0–9`)** și butoane de comutare compactă pe mobil.
+
+### 21.2. `src/utils/localAdvisor.ts` — Optimizatorul Local (100% offline, fără AI extern)
+Optimizatorul rulează **exclusiv în browser**, pe fereastra activă `scopedDraws` (fără chei API și fără `look-ahead`). Iată nucleul compilabil pentru diagnostic și analiză:
+
+```ts
+import type { Draw, GeneratorConfig } from '../types/eurojackpot';
+import { getDrawMetrics } from './eurojackpotMath';
+
+export interface HistorySnapshot {
+  total: number;
+  pctColors3Plus: number;
+  topParity: string;
+  topParityPct: number;
+  topHalfSplit: string;
+  hottestDigitsL4: number[];
+}
+
+export interface ConfigDiagnosis {
+  matchingDraws: number;
+  totalDraws: number;
+  coveragePct: number;
+  severity: 'ok' | 'tight' | 'zero';
+  warnings: string[];
+}
+
+export function analyzeScopedHistory(draws: Draw[]): HistorySnapshot {
+  const total = draws.length;
+  if (total === 0) {
+    return {
+      total: 0,
+      pctColors3Plus: 0,
+      topParity: '—',
+      topParityPct: 0,
+      topHalfSplit: '—',
+      hottestDigitsL4: [],
+    };
+  }
+
+  let colors3Plus = 0;
+  const parityFreq = new Map<string, number>();
+  const halfFreq = new Map<string, number>();
+  const digitFreq = new Array<number>(10).fill(0);
+
+  for (const draw of draws) {
+    const m = getDrawMetrics(draw);
+    if (m.culori >= 3) colors3Plus += 1;
+    const pKey = `${m.p}P · ${m.i}I`;
+    const hKey = `${m.lowCount}:${m.highCount}`;
+    parityFreq.set(pKey, (parityFreq.get(pKey) ?? 0) + 1);
+    halfFreq.set(hKey, (halfFreq.get(hKey) ?? 0) + 1);
+    for (let d = 0; d < 10; d += 1) {
+      if (m.digitCounts[d] > 0) digitFreq[d] += 1;
+    }
+  }
+
+  const [topParity, topParityCount] = Array.from(parityFreq.entries()).sort((a, b) => b[1] - a[1])[0];
+  const [topHalfSplit] = Array.from(halfFreq.entries()).sort((a, b) => b[1] - a[1])[0];
+  const hottestDigitsL4 = digitFreq
+    .map((count, digit) => ({ digit, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5)
+    .map((x) => x.digit);
+
+  return {
+    total,
+    pctColors3Plus: (colors3Plus / total) * 100,
+    topParity,
+    topParityPct: (topParityCount / total) * 100,
+    topHalfSplit,
+    hottestDigitsL4,
+  };
+}
+
+export function diagnoseGeneratorConfig(draws: Draw[], config: GeneratorConfig): ConfigDiagnosis {
+  const totalDraws = draws.length;
+  const latestSet = new Set(draws[0]?.mainNumbers ?? []);
+  const warnings: string[] = [];
+
+  if (config.line4Exact && config.requiredDigitsL4.length > 0 && config.requiredDigitsL4.length < 3) {
+    warnings.push('L4 Exact cu mai puțin de 3 cifre este extrem de restrictiv.');
+  }
+  const fixedCount = config.fixedMain.filter((v) => v !== null).length;
+  if (fixedCount >= 4) {
+    warnings.push(`Ai fixat ${fixedCount}/5 bile principale — spațiul de combinare este foarte mic.`);
+  }
+
+  let matchingDraws = 0;
+  for (const draw of draws) {
+    const m = getDrawMetrics(draw);
+    if (m.culori < config.culoriMin) continue;
+    if (config.excludeLatest && draw !== draws[0] && draw.mainNumbers.some((n) => latestSet.has(n))) {
+      continue;
+    }
+    const fixedOk = config.fixedMain.every((val, idx) => val === null || draw.mainNumbers[idx] === val);
+    if (!fixedOk) continue;
+    const l3Ok = config.fixedLine3.every((val, idx) => val === null || m.line3[idx] === val);
+    if (!l3Ok) continue;
+    if (config.requiredDigitsL4.length > 0) {
+      const hasAll = config.requiredDigitsL4.every((d) => m.digitCounts[d] > 0);
+      if (!hasAll) continue;
+      if (config.line4Exact && m.distinctDigits !== config.requiredDigitsL4.length) continue;
+    }
+    matchingDraws += 1;
+  }
+
+  const coveragePct = totalDraws > 0 ? (matchingDraws / totalDraws) * 100 : 0;
+  const severity = matchingDraws === 0 ? 'zero' : coveragePct < 2 ? 'tight' : 'ok';
+  if (severity === 'zero') {
+    warnings.push('Nicio extragere istorică nu respectă simultan regulile curente (0%).');
+  }
+
+  return { matchingDraws, totalDraws, coveragePct, severity, warnings };
+}
+```
+
+> **Notă (repository-ul complet):** `src/utils/localAdvisor.ts` (**1.533 linii**) și interfața sa `src/components/LocalAdvisorModal.tsx` (**872 linii**) oferă **3 sub-tab-uri** complete:
+> 1. **`Strategii & Diagnostic`** — profiluri presetate (cu aplicare 1-click în `Generator`) și scor de acoperire istorică;
+> 2. **`Coduri Fix`** — propuneri de sloturi fixe pe **4 niveluri de risc** (`lejer`, `hibrid`, `mediu`, `sniper`) + **auto-relaxare** când combinația dă `0%`;
+> 3. **`Întreabă Asistentul`** — motor local de întrebări/răspunsuri determinist pe statisticile ferestrei active (fără server, fără model extern).
+
+---
+
+## Etapa 22 — PWA Offline, Instalare și Code Splitting (`React.lazy`)
+
+### 22.1. Hook-urile `src/hooks/useOnlineStatus.ts` și `src/hooks/usePWAInstall.ts`
 ```ts
 // src/hooks/useOnlineStatus.ts
 import { useEffect, useState } from 'react';
@@ -736,7 +1379,7 @@ export function usePWAInstall() {
 }
 ```
 
-### 20.2. `src/components/OfflineIndicator.tsx` și `src/components/PWAInstallButton.tsx`
+### 22.2. `src/components/OfflineIndicator.tsx` și `src/components/PWAInstallButton.tsx`
 ```tsx
 // src/components/OfflineIndicator.tsx
 import React from 'react';
@@ -780,7 +1423,7 @@ export const PWAInstallButton: React.FC = () => {
 };
 ```
 
-### 20.3. Înregistrare Service Worker în `src/main.tsx`
+### 22.3. Înregistrare Service Worker în `src/main.tsx`
 ```tsx
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -798,8 +1441,8 @@ createRoot(document.getElementById('root')!).render(
 ```
 *(Dacă TypeScript cere tipurile PWA în `tsconfig.app.json`, adaugă `"vite-plugin-pwa/client"` în `"types"`.)*
 
-### 20.4. Code Splitting (`React.lazy`) în `src/App.tsx`
-În locul importurilor statice pentru tab-urile secundare și modale, folosești:
+### 22.4. Code Splitting (`React.lazy`) în `src/App.tsx`
+În locul importurilor statice pentru tab-urile secundare și ferestrele modale grele, folosești:
 ```tsx
 import React, { Suspense } from 'react';
 
@@ -809,20 +1452,32 @@ const MatriceTab = React.lazy(() =>
 const GeneratorTab = React.lazy(() =>
   import('./components/GeneratorTab').then((m) => ({ default: m.GeneratorTab }))
 );
+const BacktestTab = React.lazy(() =>
+  import('./components/BacktestTab').then((m) => ({ default: m.BacktestTab }))
+);
 const DespreTab = React.lazy(() =>
   import('./components/DespreTab').then((m) => ({ default: m.DespreTab }))
 );
 const JsonTab = React.lazy(() =>
   import('./components/JsonTab').then((m) => ({ default: m.JsonTab }))
 );
+const AdvancedFiltersModal = React.lazy(() =>
+  import('./components/AdvancedFiltersModal').then((m) => ({ default: m.AdvancedFiltersModal }))
+);
+const NumbersSelectorModal = React.lazy(() =>
+  import('./components/NumbersSelectorModal').then((m) => ({ default: m.NumbersSelectorModal }))
+);
+const LocalAdvisorModal = React.lazy(() =>
+  import('./components/LocalAdvisorModal').then((m) => ({ default: m.LocalAdvisorModal }))
+);
 ```
-Și le învelești în `<Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>...</Suspense>`. Vite va crea automat fișiere `.js` separate pentru fiecare tab!
+Și le învelești în `<Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>...</Suspense>`. Vite va genera automat chunk-uri `.js` separate pentru fiecare tab și modal (în repository-ul real, `GeneratorTab` se numește `Generator2Tab.tsx`, iar lista de extrageri este izolată în `ExtrageriTab.tsx`).
 
 ---
 
-## Etapa 21 — Pagina live `src/components/DespreTab.tsx`
+## Etapa 23 — Pagina live `src/components/DespreTab.tsx`
 
-Creează `src/components/DespreTab.tsx` cu exemplu interactiv sincronizat în timp real cu `DrawCard`:
+Creează `src/components/DespreTab.tsx` cu exemplu interactiv sincronizat în timp real cu `DrawCard`, indicator live al bazei de date și aliniere sticky `lg:top-[128px]` (pentru a sta curat sub header-ul dublu):
 
 ```tsx
 import React, { useState } from 'react';
@@ -841,6 +1496,7 @@ interface DespreTabProps {
 
 export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
   const latestDraw = allDraws[0] ?? DEMO_DRAW;
+  const oldestDraw = allDraws[allDraws.length - 1] ?? latestDraw;
   const classicDraw = allDraws.find((d) => d.date === '12.12.2025') ?? DEMO_DRAW;
   const [mode, setMode] = useState<'latest' | 'classic'>('latest');
 
@@ -849,11 +1505,16 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-5 items-start">
-      <aside className="space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-6.25rem)] lg:overflow-y-auto">
+      <aside className="space-y-4 lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Exemplu interactiv
-          </span>
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Exemplu interactiv
+            </span>
+            <p className="text-[11px] font-mono-num text-slate-400">
+              {allDraws.length.toLocaleString('ro-RO')} extrageri · {oldestDraw.date} → {latestDraw.date}
+            </p>
+          </div>
           <div className="inline-flex p-1 rounded-xl bg-slate-200 dark:bg-[#1b273d] text-xs font-semibold">
             <button
               type="button"
@@ -880,16 +1541,23 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
       </aside>
 
       <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-5 sm:p-6 divide-y divide-slate-100 dark:divide-[#22304a] text-sm">
-        <div className="pb-4">
+        <div className="pb-4 space-y-1">
           <h2 className="font-display font-bold text-xl">
             Explicație în timp real pentru {activeDraw.date}
           </h2>
+          <p className="text-xs text-slate-400">
+            Instrument exclusiv de analiză statistică și combinatorică; extragerile Eurojackpot
+            sunt independente și nu garantează câștiguri.
+          </p>
         </div>
         <div className="py-4 space-y-1">
           <h3 className="font-bold">1. Paritate 2D (cu 0 în față pentru 1–9)</h3>
           <p className="font-mono-num text-xs text-slate-400">
             {activeDraw.mainNumbers
-              .map((n, idx) => `${n < 10 ? `0${n}` : n}→${m.mainInfo[idx].category} (${PARITY_META[m.mainInfo[idx].category].colorName})`)
+              .map(
+                (n, idx) =>
+                  `${n < 10 ? `0${n}` : n}→${m.mainInfo[idx].category} (${PARITY_META[m.mainInfo[idx].category].colorName})`
+              )
               .join(' · ')}
           </p>
         </div>
@@ -899,7 +1567,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             L1: {m.line1.join(', ')} | L2: {m.line2.join(', ')}
           </p>
         </div>
-        <div className="pt-4 space-y-1">
+        <div className="py-4 space-y-1">
           <h3 className="font-bold">3. Linia 3 (fără 0 în față pentru 1–9) &amp; Linia 4</h3>
           <p className="font-mono-num text-xs text-orange-400">
             {m.line3
@@ -909,6 +1577,17 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
               )
               .join(' · ')}
           </p>
+          <p className="font-mono-num text-xs text-emerald-400">
+            L4 cifre distincte: {m.distinctDigits} / 10 (total apariții: {m.totalDigits})
+          </p>
+        </div>
+        <div className="pt-4 space-y-1">
+          <h3 className="font-bold">4. Modulele aplicației</h3>
+          <p className="text-xs text-slate-400">
+            Extrageri · Matrice &amp; Tipare (inclusiv matricea PP/PI/IP/II 0×–5×) · Generator CSP
+            &amp; Toate posibile · Backtest walk-forward (Cat. 1–12) · Optimizator local · JSON
+            &amp; PWA offline.
+          </p>
         </div>
       </section>
     </div>
@@ -916,9 +1595,11 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
 };
 ```
 
+> **Notă (repository-ul complet):** `src/components/DespreTab.tsx` (**494 linii**) extinde acest șablon la **13 secțiuni numerotate** cu butoane de salt rapid și card `Legendă rapidă card (5+2)` — acoperind anatomia cardului (`Antet`, `PP/PI/IP/II`, `L1`–`L4`), controalele globale (`Sim. ON/OFF`, `Fix ON/OFF`, `Zoom ON/OFF`, navigare desktop 6 tab-uri vs. mobil 5 tab-uri), cele 32 de filtre din `Extrageri`, `Matrice` și `Distribuția Tiparelor în Istoric`, `Generator` (`Pag.` sticky, sertarul `FILTRE`, `Toate posibile`, `Verificare extragere în direct`, `Arată & Compară`, `Oprește automat la țintă`), `Backtest`, `Optimizator local` (3 sub-tab-uri), `JSON`, PWA și avertismentul statistic.
+
 ---
 
-## Etapa 22 — Checklist final de producție
+## Etapa 24 — Checklist final, harta fișierelor și publicarea pe GitHub Pages
 
 Ai parcurs tot drumul de la un folder gol până la sistemul complet. Verifică în terminal:
 
@@ -926,31 +1607,48 @@ Ai parcurs tot drumul de la un folder gol până la sistemul complet. Verifică 
 # 1. Validare tipuri TypeScript (0 erori)
 npm run lint
 
-# 2. Suită de teste unitare automate (matematică, L3, Fix ON/OFF, CSP, Backtest)
+# 2. Suită de teste unitare automate (42 teste în repo-ul complet)
 npm test
 
-# 3. Validare bază de date JSON
-python validate_draws.py
+# 3. Validare bază de date JSON (1.013 extrageri în repo-ul complet)
+python3 validate_draws.py
 
 # 4. Build final de producție + PWA Workbox în dist/
 npm run build
 ```
 
+*(Dacă configurezi aplicația pentru un subpath diferit de `/`, setează `VITE_BASE_PATH` folosind `.env.example` ca model.)*
+
+### Harta completă a celor 32 de fișiere din repository (27.945 linii)
+
+| Categorie | Fișiere (linii) |
+| :--- | :--- |
+| **Core & Config** | `vite.config.ts` (132), `src/index.css` (151), `index.html` (28), `src/main.tsx` (13), `src/App.tsx` (2.259) |
+| **Tipuri & Hook-uri** | `src/types/eurojackpot.ts` (209), `src/hooks/useExtrageriFilters.ts` (698), `src/hooks/usePWAInstall.ts` (59), `src/hooks/useOnlineStatus.ts` (22) |
+| **Matematică, Solver & Optimizator Local** | `src/utils/generator2Solver.ts` (2.367), `src/utils/eurojackpotMath.ts` (2.137), `src/utils/localAdvisor.ts` (1.533), `src/utils/presetStorage.ts` (109) |
+| **Tab-uri principale** | `src/components/Generator2Tab.tsx` (2.723), `src/components/MatriceTab.tsx` (1.876), `src/components/ExtrageriTab.tsx` (1.694), `src/components/JsonTab.tsx` (622), `src/components/DespreTab.tsx` (494), `src/components/BacktestTab.tsx` (301) |
+| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx` (3.154), `src/components/MatricePatternDistributions.tsx` (1.455), `src/components/AdvancedFiltersModal.tsx` (1.002), `src/components/LocalAdvisorModal.tsx` (872), `src/components/DrawCard.tsx` (646), `src/components/BacktestPanel.tsx` (261), `src/components/CutoffSelectorBar.tsx` (222), `src/components/MobileFilterSheet.tsx` (150), `src/components/PWAInstallButton.tsx` (83), `src/components/OfflineIndicator.tsx` (20) |
+| **Python & Teste** | `scraper.py` (326), `validate_draws.py` (84), `tests/eurojackpotMath.test.ts` (2.243) |
+
+*(Total verificat: **32 fișiere / 27.945 linii**; la acestea se adaugă datele din `public/draws.json` — **1.013 extrageri**, `23.03.2012 – 15.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml` + `deploy.yml`.)*
+
 ### Cum urci pe GitHub și îl publici live gratuit:
 ```bash
 git init
 git add .
-git commit -m "feat: complete Eurojackpot 2D analyzer, CSP solver, backtest, PWA and scraper"
+git commit -m "feat: complete Eurojackpot 2D analyzer, CSP solver, backtest, advisor, PWA and scraper"
 git branch -M main
 git remote add origin https://github.com/<USERNAME>/<REPO>.git
 git push -u origin main
 ```
-În setările repository-ului de pe GitHub (**Settings → Pages → Source: GitHub Actions**), workflow-ul `deploy.yml` va publica automat site-ul, iar `eurojackpot.yml` îl va actualiza automat în fiecare marți și vineri seara.
+În setările repository-ului de pe GitHub (**Settings → Pages → Source: GitHub Actions**):
+* `eurojackpot.yml` actualizează automat `public/draws.json` (programat marți și vineri seara, plus manual prin `workflow_dispatch` cu parametrul opțional `years`);
+* `deploy.yml` construiește cu `VITE_BASE_PATH` calculat dinamic și publică automat pe GitHub Pages la `push` pe `main`, la rulare manuală (`workflow_dispatch`) și automat prin **`workflow_run`** imediat după finalizarea cu succes a `Update Eurojackpot Draws`.
 
 ---
 
 ### Ai acum seria completă de studiu și execuție:
 1. **`STUDIAZA.md`** — teoria, arhitectura, algoritmii și 10 întrebări de interviu IT cu răspunsuri;
-2. **`CONSTRUIESTE.md`** — fundația completă de la 0 (Vite, Tailwind v4, Tipuri, Matematică 2D, Teste, Solver CSP, `DrawCard`, `Cutoff`, `Matrice`, `Generator`);
-3. **`CONSTRUIESTE_PARTEA_2.md`** — extensia de nivel avansat (`Fix ON/OFF`, `useExtrageriFilters`, `Walk-Forward Backtest`, `JsonTab`, GitHub Actions);
-4. **`CONSTRUIESTE_PARTEA_3.md`** — finalizarea completă (`scraper.py` Playwright, Modale, PWA Offline, `React.lazy`, `DespreTab`).
+2. **`CONSTRUIESTE.md`** — fundația completă de la 0 (Etapele 1–10: Vite 8, Tailwind v4, Tipuri, Matematică 2D, Teste, Solver CSP, `DrawCard`, `Cutoff`, `Matrice`, `Generator`);
+3. **`CONSTRUIESTE_PARTEA_2.md`** — extensia de nivel avansat (Etapele 11–17: `Fix ON/OFF`, `useExtrageriFilters`, `Walk-Forward Backtest`, `JsonTab`, GitHub Actions);
+4. **`CONSTRUIESTE_PARTEA_3.md`** — finalizarea completă (Etapele 18–24: `scraper.py` Playwright, Modale, Mobil UX & `BacktestTab`, `MatricePatternDistributions`, `localAdvisor`, PWA Offline, `React.lazy`, `DespreTab`, harta celor 32 de fișiere).

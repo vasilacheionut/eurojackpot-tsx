@@ -1,32 +1,32 @@
 # CONSTRUIESTE.md — Ghid de programare de la 0 până la rezultatul final
 
 > **Răspuns sincer înainte de a începe:**  
-> Da, putem construi proiectul de la zero! Totuși, trebuie să știi un lucru important de inginerie: aplicația completă din acest workspace are **18.336 de linii de cod** împărțite în **32 de fișiere** (doar fereastra de selecție `NumbersSelectorModal.tsx` are 2.676 de linii, iar `generator2Solver.ts` are 1.975 de linii). Nu încap toate cele 18.336 de linii într-un singur fișier Markdown fără să tăiem codul.
+> Da, putem construi proiectul de la zero! Totuși, trebuie să știi un lucru important de inginerie: aplicația completă din acest workspace are **27.945 de linii de cod** împărțite în **32 de fișiere** (doar fereastra de selecție `NumbersSelectorModal.tsx` are 3.154 de linii, `Generator2Tab.tsx` are 2.723, `generator2Solver.ts` are 2.367, `localAdvisor.ts` are 1.533, iar `MatricePatternDistributions.tsx` are 1.455 de linii). Nu încap toate cele 27.945 de linii într-un singur fișier Markdown fără să tăiem codul.
 >
-> Ca să nu îți dau cod incomplet cu `// ... restul codului`, acest fișier **CONSTRUIESTE.md** te duce **linie cu linie de la un folder gol până la o aplicație 100% funcțională, testată și compilabilă**, cu **exact aceeași arhitectură și aceleași formule matematice** (`PP/PI/IP/II`, `L1–L4`, `Cutoff în timp`, `Generator CSP cu Backtracking`, `Matrice Top 10`, `Dark/Light mode`, `Scraper + Validator Python`, `Teste automate`).
+> Ca să nu îți dau cod incomplet cu `// ... restul codului`, acest fișier **CONSTRUIESTE.md** (**Partea 1**) te duce **linie cu linie de la un folder gol până la o aplicație 100% funcțională, testată și compilabilă**, cu **exact aceeași arhitectură și aceleași formule matematice** (`PP/PI/IP/II`, `L1–L4`, `Cutoff în timp`, `Generator CSP cu Backtracking`, `Matrice Top 10`, `Dark/Light mode`, `Validator Python`, `Teste automate`).
 >
-> După ce termini și rulezi acest nucleu complet, dacă vrei să adăugăm linie cu linie și modulele avansate din proiectul mare (`Fix ON/OFF` pozițional, cele 32 de filtre avansate, `Walk-Forward Backtest`, `Liste salvate`, `PWA + GitHub Actions`), îmi spui și continuăm cu `CONSTRUIESTE_2.md`!
+> După ce termini și rulezi acest nucleu complet, continuă cu **`CONSTRUIESTE_PARTEA_2.md`** (`Fix ON/OFF` pozițional, `useExtrageriFilters`, `Walk-Forward Backtest`, `JsonTab`, GitHub Actions) și **`CONSTRUIESTE_PARTEA_3.md`** (`scraper.py` Playwright, Modale, `MobileFilterSheet`, `BacktestTab`, `MatricePatternDistributions`, `Optimizator local`, `PWA + React.lazy`, `DespreTab`).
 
 ---
 
 ## Harta etapelor pe care le vei executa
 
 1. **Etapa 1:** Crearea scheletului React + TypeScript + Vite și instalarea pachetelor
-2. **Etapa 2:** Configurarea mediului (`package.json`, `index.html`, `src/index.css`, `vite.config.ts`, `src/main.tsx`)
-3. **Etapa 3:** Crearea bazei de date inițiale (`public/draws.json`) + `validate_draws.py` + `scraper.py`
+2. **Etapa 2:** Configurarea mediului (`package.json`, `vite.config.ts`, `index.html`, `src/index.css`, `src/main.tsx`)
+3. **Etapa 3:** Crearea bazei de date inițiale (`public/draws.json`) + `validate_draws.py`
 4. **Etapa 4:** Definirea tipurilor TypeScript (`src/types/eurojackpot.ts`)
 5. **Etapa 5:** Scrierea nucleului matematic (`src/utils/eurojackpotMath.ts`)
 6. **Etapa 6:** Scrierea testelor automate (`tests/eurojackpotMath.test.ts`) și rularea `npm test`
 7. **Etapa 7:** Scrierea motorului Generator CSP cu Backtracking (`src/utils/generator2Solver.ts`)
 8. **Etapa 8:** Construirea cardului interactiv 2D (`src/components/DrawCard.tsx`)
 9. **Etapa 9:** Construirea barei de timp și a tab-urilor (`CutoffSelectorBar.tsx`, `MatriceTab.tsx`, `GeneratorTab.tsx`, `App.tsx`)
-10. **Etapa 10:** Verificarea finală (`lint`, `test`, `build`) și pașii spre versiunea completă de 18.336 linii
+10. **Etapa 10:** Verificarea finală (`lint`, `test`, `build`) și pașii spre versiunea completă de 27.945 de linii
 
 ---
 
 ## Etapa 1 — Inițializarea proiectului (din terminal)
 
-Asigură-te că ai instalat **Node.js (v20+ / v22+)** și **VS Code**. Deschide terminalul și rulează pe rând:
+Asigură-te că ai instalat **Node.js (v20+ / v22+)** și **VS Code** (proiectul real rulează cu **React 19**, **Vite 8**, **TypeScript 7**, **Tailwind CSS v4** și **`vite-plugin-pwa` 2**). Deschide terminalul și rulează pe rând:
 
 ```bash
 # 1. Creează proiectul React + TypeScript cu Vite
@@ -39,11 +39,11 @@ cd eurojackpot-atelier
 npm install
 npm install lucide-react
 
-# 4. Instalează Tailwind CSS v4, vite-plugin-pwa și tsx (pentru teste)
-npm install -D tailwindcss @tailwindcss/vite vite-plugin-pwa tsx
+# 4. Instalează Tailwind CSS v4, vite-plugin-pwa, @types/node și tsx (pentru teste)
+npm install -D tailwindcss @tailwindcss/vite vite-plugin-pwa tsx @types/node
 
 # 5. Creează structura de foldere a proiectului
-mkdir -p public src/types src/utils src/components tests
+mkdir -p public src/types src/utils src/components src/hooks tests
 ```
 
 ---
@@ -64,34 +64,48 @@ Deschide `package.json` și adaugă scripturile `"lint"` și `"test"` în secți
 ```
 
 ### 2.2. `vite.config.ts`
-Înlocuiește conținutul din `vite.config.ts` cu:
+Înlocuiește conținutul din `vite.config.ts` cu (observă tipizarea explicită `(): UserConfig` — necesară în **Vite 8 + TypeScript 7** pentru ca `allowedHosts: true` să nu fie lărgit la `boolean` — și variabila `VITE_BASE_PATH` pentru publicarea pe GitHub Pages):
 
 ```ts
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type UserConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['draws.json'],
-      manifest: {
-        name: 'Lotto 5/50 Eurojackpot',
-        short_name: 'Eurojackpot',
-        description: 'Analizor statistic Eurojackpot 5/50 pe cifre și distanțe.',
-        theme_color: '#0b1220',
-        background_color: '#0b1220',
-        display: 'standalone',
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
-      },
-    }),
-  ],
+export default defineConfig((): UserConfig => {
+  const base = process.env.VITE_BASE_PATH || '/';
+
+  return {
+    base,
+    plugins: [
+      react(),
+      tailwindcss(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['draws.json'],
+        manifest: {
+          id: base,
+          name: 'Lotto 5/50 Eurojackpot',
+          short_name: 'Eurojackpot',
+          description: 'Analizor statistic Eurojackpot 5/50 pe cifre și distanțe.',
+          theme_color: '#0b1220',
+          background_color: '#0b1220',
+          display: 'standalone',
+          start_url: base,
+          scope: base,
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2}'],
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        },
+      }),
+    ],
+    server: {
+      host: '0.0.0.0',
+      port: 3000,
+      allowedHosts: true,
+    },
+  };
 });
 ```
 
@@ -192,11 +206,12 @@ createRoot(document.getElementById('root')!).render(
 ## Etapa 3 — Baza de date (`public/draws.json`) și scripturile Python
 
 ### 3.1. `public/draws.json` (Date reale de pornire)
-Creează fișierul `public/draws.json` cu aceste 12 extrageri reale (sortate de la cea mai nouă la cea mai veche), incluzând extragerea `08.12.2026` și `12.12.2025` pe care le folosim și în teste:
+Creează fișierul `public/draws.json` cu aceste 13 extrageri reale (sortate de la cea mai nouă la cea mai veche), incluzând `15.12.2026`, `08.12.2026` și `12.12.2025` pe care le folosim și în teste:
 
 ```json
 {
   "draws": [
+    { "year": 2026, "date": "15.12.2026", "mainNumbers": [2, 15, 17, 27, 33], "euroNumbers": [2, 9] },
     { "year": 2026, "date": "11.12.2026", "mainNumbers": [1, 21, 22, 27, 43], "euroNumbers": [1, 2] },
     { "year": 2026, "date": "08.12.2026", "mainNumbers": [1, 4, 17, 24, 47], "euroNumbers": [7, 8] },
     { "year": 2026, "date": "04.12.2026", "mainNumbers": [8, 14, 23, 35, 49], "euroNumbers": [3, 11] },
@@ -212,7 +227,7 @@ Creează fișierul `public/draws.json` cu aceste 12 extrageri reale (sortate de 
   ]
 }
 ```
-*(Mai târziu, poți copia aici `public/draws.json` complet cu toate cele 1012 extrageri sau îl poți descărca cu `scraper.py`!)*
+*(Mai târziu, poți copia aici `public/draws.json` complet cu toate cele **1.013 extrageri** `23.03.2012 – 15.12.2026` sau îl poți descărca cu `scraper.py` din Partea 3!)*
 
 ### 3.2. `validate_draws.py` (Validatorul de integritate)
 Creează `validate_draws.py` în rădăcina proiectului:
@@ -291,7 +306,7 @@ if __name__ == "__main__":
     main()
 ```
 
-Rulează `python validate_draws.py` în terminal ca să verifici că `public/draws.json` trece validarea.
+Rulează `python3 validate_draws.py` în terminal ca să verifici că `public/draws.json` trece validarea.
 
 ---
 
@@ -1598,20 +1613,33 @@ export default function App() {
 
 ---
 
-## Etapa 10 — Verificarea finală și extinderea la versiunea completă
+## Etapa 10 — Verificarea nucleului și continuarea către aplicația completă
 
-Rulează în terminal toate cele 4 verificări:
+Rulează în terminal toate cele 5 verificări de bază:
 
 ```bash
-npm run lint     # Verifică 0 erori TypeScript
-npm test         # Rulează testele automate pe matematică, L3, cutoff și solver
-npm run build    # Generează aplicația optimizată + Service Worker PWA în dist/
-npm run dev      # Pornește aplicația pe http://localhost:3000
+npm run lint                 # Verifică 0 erori TypeScript
+npm test                     # Rulează testele automate pe matematică, L3, cutoff și solver
+python3 validate_draws.py    # Validează structura, datele și unicitatea din public/draws.json
+npm run build                # Generează aplicația optimizată + Service Worker PWA în dist/
+npm run dev                  # Pornește aplicația pe http://localhost:3000
 ```
 
-### Cum ajungi de la acest nucleu complet la toate cele 18.336 de linii din proiectul actual:
-1. **Filtrarea pozițională (`Fix ON/OFF`) & 32 reguli avansate:** extragi starea filtrelor din `App.tsx` într-un custom hook `src/hooks/useExtrageriFilters.ts` și adaugi `NumbersSelectorModal.tsx` + `AdvancedFiltersModal.tsx` + `presetStorage.ts`.
-2. **Walk-Forward Backtest & Solver avansat:** extinzi `generator2Solver.ts` cu `compileMainSolverSpec`, heuristică **MRV (Minimum Remaining Values)**, `runHistoricalBacktestV2` și adaugi `BacktestPanel.tsx`.
-3. **Management JSON/CSV & Scraper automat:** adaugi `JsonTab.tsx`, `scraper.py` (Playwright) și `.github/workflows/eurojackpot.yml` + `deploy.yml`.
+*(Dacă rulezi pe un mediu cu sub-cale custom, cum ar fi GitHub Pages `/<REPO>/`, definește `VITE_BASE_PATH` după modelul din `.env.example`.)*
 
-> Dacă vrei să scrii **linie cu linie** și aceste extensii mari (exact cum le-am făcut aici), spune-mi și pregătim **`CONSTRUIESTE_PARTEA_2.md`** (Hook-ul de filtrare + Modalele + Solver MRV + Backtest)!
+### Cum ajungi de la acest nucleu compilabil la toate cele 32 de fișiere / 27.945 de linii din proiectul actual:
+
+1. **Continuă cu [`CONSTRUIESTE_PARTEA_2.md`](./CONSTRUIESTE_PARTEA_2.md) (Etapele 11–17):**
+   * extragi starea filtrelor și filtrarea pozițională **`Fix ON/OFF`** într-un hook dedicat (`src/hooks/useExtrageriFilters.ts`) + liste salvate (`src/utils/presetStorage.ts`);
+   * extinzi solver-ul CSP cu compilare pe domenii, heuristică **MRV (Minimum Remaining Values)** și **Walk-Forward Backtest** (`runHistoricalBacktestV2`, `BacktestPanel.tsx`, `Cat. 1–12`);
+   * adaugi **`JsonTab.tsx`** (import/export JSON/CSV, editare, backup) și automatizările **GitHub Actions** (`.github/workflows/eurojackpot.yml` + `deploy.yml`).
+2. **Finalizează cu [`CONSTRUIESTE_PARTEA_3.md`](./CONSTRUIESTE_PARTEA_3.md) (Etapele 18–24):**
+   * adaugi scraper-ul incremental **`scraper.py`** (Python + Playwright) și modalele interactive (`AdvancedFiltersModal.tsx` — extins la **32 reguli** în repo — și `NumbersSelectorModal.tsx`);
+   * construiești experiența mobilă completă (`MobileFilterSheet.tsx`, bara fixă mobilă cu paginare **`Pag.`** pe un singur rând, `Extrageri:` / `Secțiuni:` aliniate în `MatriceTab.tsx`, bara inferioară mobilă cu **5 tab-uri** vs. **6 tab-uri** pe desktop) și tab-ul dedicat **`BacktestTab.tsx`**;
+   * adaugi **`MatricePatternDistributions.tsx`** (distribuții 1:1 cu cardul unei extrageri, inclusiv matricea **`Clase PP/PI/IP/II (0×–5×)`**) și **`localAdvisor.ts` / `LocalAdvisorModal.tsx`** (strategii, diagnostic, coduri fixe și întrebări locale);
+   * finalizezi cu **PWA Offline**, **Code Splitting (`React.lazy`)**, ghidul live **`DespreTab.tsx`** și lansarea pe GitHub Pages.
+3. **Extensii suplimentare prezente direct în repository-ul complet:**
+   * **`Sim. ON/OFF`** (comutare între datele reale și modul de simulare/cutoff istoric), **`Zoom ON/OFF`** (scalare compactă a cardurilor), modul **`Toate posibile`** (`Max 1.000 / Max 2.000`) în `Generator2Tab.tsx`, **`Verificare extragere în direct`**, **`Arată & Compară`** și **`Oprește automat la țintă`** (`5+2` până la `4+0`).
+   * Pentru baza completă de **1.013 extrageri** (`23.03.2012 – 15.12.2026`), păstrează `public/draws.json` (actualizat automat de `eurojackpot.yml` marți și vineri).
+
+> **Pasul următor:** deschide **[`CONSTRUIESTE_PARTEA_2.md`](./CONSTRUIESTE_PARTEA_2.md)** și continuă cu **Etapa 11**.

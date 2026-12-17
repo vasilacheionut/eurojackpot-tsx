@@ -1,12 +1,22 @@
-import React, { useState } from 'react';
-import type { Draw } from '../types/eurojackpot';
+import React, { useMemo, useState } from 'react';
+import {
+  Bot,
+  CalendarDays,
+  Database,
+  FlaskConical,
+  Grid3X3,
+  Layers,
+  ShieldAlert,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-react';
+import type { Draw, ParityCategory } from '../types/eurojackpot';
 import {
   DEMO_DRAW,
   getDrawMetrics,
   getMarginalStartDigit,
   PARITY_META,
 } from '../utils/eurojackpotMath';
-import type { ParityCategory } from '../types/eurojackpot';
 import { DrawCard } from './DrawCard';
 
 interface DespreTabProps {
@@ -15,23 +25,44 @@ interface DespreTabProps {
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
 
+const GUIDE_SECTIONS: Array<{ id: string; label: string }> = [
+  { id: 'despre-card', label: 'Card & L1–L4' },
+  { id: 'despre-bara', label: 'Bara & Fix/Sim' },
+  { id: 'despre-extrageri', label: 'Extrageri' },
+  { id: 'despre-matrice', label: 'Matrice & Tipare' },
+  { id: 'despre-generator', label: 'Generator & Live' },
+  { id: 'despre-backtest', label: 'Backtest' },
+  { id: 'despre-advisor', label: 'Optimizator local' },
+  { id: 'despre-json', label: 'JSON & PWA' },
+];
+
 function formatTwoDigits(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }
 
 export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
   const latestDraw = allDraws[0] ?? DEMO_DRAW;
-  const classicDraw =
-    allDraws.find((d) => d.date === '12.12.2025') ?? DEMO_DRAW;
+  const oldestDraw = allDraws[allDraws.length - 1] ?? latestDraw;
+  const classicDraw = useMemo(
+    () => allDraws.find((d) => d.date === '12.12.2025') ?? DEMO_DRAW,
+    [allDraws]
+  );
 
   const [exampleMode, setExampleMode] = useState<'latest' | 'classic'>('latest');
   const activeDraw = exampleMode === 'latest' ? latestDraw : classicDraw;
   const m = getDrawMetrics(activeDraw);
 
+  const jumpTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-5 items-start">
-      {/* Left column: live example card + philosophy */}
-      <aside className="min-w-0 space-y-4 lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+      {/* Left column: live example card + quick legend */}
+      <aside className="min-w-0 space-y-4 lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto thin-scrollbar">
         <div className="flex flex-col min-[480px]:flex-row min-[480px]:items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Exemplu interactiv
@@ -64,42 +95,92 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
 
         <DrawCard draw={activeDraw} />
 
-        <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 space-y-2">
-          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
-            Ideea sistemului
-          </h3>
+        <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
+              Ideea sistemului
+            </h3>
+            {allDraws.length > 0 && (
+              <span className="font-mono-num tabular-nums text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-500/25 whitespace-nowrap">
+                {allDraws.length.toLocaleString('ro-RO')} extrageri
+              </span>
+            )}
+          </div>
           <p className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             În loc să privești numerele doar ca valori izolate, metoda transformă fiecare extragere într-o{' '}
             <strong className="text-slate-900 dark:text-white">
               amprentă geometrică pe cifre și distanțe
             </strong>
-            . Combinând paritatea pe ambele cifre cu cele trei straturi de distanțe, poți identifica tipare structurale recurente și poți filtra sau genera variante echilibrate.
+            . Combinând paritatea pe ambele cifre cu cele trei straturi de distanțe și spectrul cifrelor{' '}
+            <code className="font-mono-num text-[12px]">0–9</code>, poți explora tipare recurente, filtra istoricul, simula în timp fără acces la viitor și genera variante exacte.
           </p>
+          {allDraws.length > 0 && (
+            <p className="text-[12px] font-mono-num text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-[#22304a]">
+              Interval activ: {oldestDraw.date} → {latestDraw.date}
+            </p>
+          )}
+        </div>
+
+        <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <Layers className="w-3.5 h-3.5 text-sky-500" />
+            <span>Legendă rapidă card (5+2)</span>
+          </div>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[12.5px]">
+            <dt className="font-mono-num font-bold text-slate-800 dark:text-slate-100">Rând 1</dt>
+            <dd className="text-slate-600 dark:text-slate-300">Bile 5+2 colorate 2D (PP, PI, IP, II)</dd>
+            <dt className="font-mono-num font-bold text-violet-600 dark:text-violet-300">Linia 1</dt>
+            <dd className="text-slate-600 dark:text-slate-300">Diferență internă |c1 − c2| (cu 0 la 1–9)</dd>
+            <dt className="font-mono-num font-bold text-blue-600 dark:text-blue-300">Linia 2</dt>
+            <dd className="text-slate-600 dark:text-slate-300">Pas între bile alăturate |nᵢ₊₁ − nᵢ|</dd>
+            <dt className="font-mono-num font-bold text-orange-600 dark:text-orange-300">Linia 3</dt>
+            <dd className="text-slate-600 dark:text-slate-300">Tranziție marginală (fără 0 la 1–9)</dd>
+            <dt className="font-mono-num font-bold text-emerald-600 dark:text-emerald-300">Linia 4</dt>
+            <dd className="text-slate-600 dark:text-slate-300">Frecvența cifrelor 0–9 (doar 5 principale)</dd>
+          </dl>
         </div>
       </aside>
 
       {/* Right column: synchronized step-by-step guide */}
       <section className="min-w-0 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-6 shadow-xs divide-y divide-slate-100 dark:divide-[#22304a]">
-        <div className="pb-4 space-y-1">
-          <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
-            Cum se citește cardul și cum funcționează metoda
-          </h2>
-          <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400">
-            Explicațiile de mai jos sunt calculate în timp real pentru cardul{' '}
-            <span className="font-mono-num font-semibold text-slate-700 dark:text-slate-200">
-              {activeDraw.date}
-            </span>
-            .
-          </p>
+        <div className="pb-4 space-y-3">
+          <div className="space-y-1">
+            <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
+              Ghid complet — Metoda și funcțiile aplicației
+            </h2>
+            <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400">
+              Exemplele numerice din pașii 1–6 sunt calculate în timp real pentru cardul{' '}
+              <span className="font-mono-num font-semibold text-slate-700 dark:text-slate-200">
+                {activeDraw.date}
+              </span>
+              .
+            </p>
+          </div>
+
+          <nav
+            aria-label="Cuprins ghid Despre"
+            className="flex flex-wrap gap-1.5"
+          >
+            {GUIDE_SECTIONS.map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => jumpTo(sec.id)}
+                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#182338] hover:border-sky-400/70 hover:text-sky-700 dark:hover:text-sky-300 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+              >
+                {sec.label}
+              </button>
+            ))}
+          </nav>
         </div>
 
         {/* Step 1: Card Header */}
-        <div className="py-4 space-y-2">
+        <div id="despre-card" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
             1. Antetul cardului — Echilibrul și diversitatea cromatică
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Prima linie sintetizează echilibrul clasic al celor 5 numere principale: data extragerii, raportul par/impar (
+            Prima linie sintetizează echilibrul clasic al celor 5 numere principale: data extragerii, numărul cronologic, raportul par/impar (
             <code className="font-mono-num text-[13px] font-semibold text-slate-800 dark:text-slate-200">
               {m.p}P · {m.i}I
             </code>
@@ -114,7 +195,13 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             <code className="font-mono-num text-[13px] font-semibold text-slate-800 dark:text-slate-200">
               Culori {m.culori}/4
             </code>
-            ) și numărul exact de bile din fiecare clasă prezentă.
+            ) și numărul exact de bile din fiecare clasă prezentă (ex.{' '}
+            <code className="font-mono-num text-[12.5px]">
+              {CATEGORIES.filter((c) => m[c.toLowerCase() as 'pp' | 'pi' | 'ip' | 'ii'] > 0)
+                .map((c) => `${m[c.toLowerCase() as 'pp' | 'pi' | 'ip' | 'ii']}${c}`)
+                .join(' · ')}
+            </code>
+            ). În tab-ul <strong className="text-slate-900 dark:text-white">Extrageri</strong>, orice etichetă sau bilă de pe card poate fi apăsată direct pentru filtrare instant.
           </p>
         </div>
 
@@ -168,7 +255,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             3. Rândul 2 — Distanța internă |c1 − c2| (Linia 1 în filtre)
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Bila violet de sub fiecare număr principal (și bila teal pentru numerele Euro) măsoară diferența absolută dintre cele două cifre ale numărului respectiv — un indicator al „deschiderii” interne a numărului (de la <code className="font-mono-num text-[13px]">0</code> pentru duble precum <code className="font-mono-num text-[13px]">22</code> până la <code className="font-mono-num text-[13px]">9</code> pentru <code className="font-mono-num text-[13px]">09</code>).
+            Bila violet de sub fiecare număr principal (și bila teal pentru numerele Euro) măsoară diferența absolută dintre cele două cifre ale numărului respectiv — un indicator al „deschiderii” interne (de la <code className="font-mono-num text-[13px]">0</code> pentru duble precum <code className="font-mono-num text-[13px]">22</code> până la <code className="font-mono-num text-[13px]">9</code> pentru <code className="font-mono-num text-[13px]">09</code>).
           </p>
           <div className="text-[13px] font-mono-num text-violet-700 dark:text-violet-300 leading-relaxed">
             Principale:{' '}
@@ -215,7 +302,11 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             5. Rândul 4 — Tranziția între cifrele marginale (Linia 3 în filtre)
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Bilele portocalii leagă ultima cifră a unui număr de prima cifră reală a numărului următor, <strong className="font-semibold text-slate-800 dark:text-slate-100">fără <code className="font-mono-num text-[13px]">0</code> în față pentru numerele <code className="font-mono-num text-[13px]">1–9</code></strong> (de ex. pentru <code className="font-mono-num text-[13px]">1 → 4</code>, diferența este <code className="font-mono-num text-[13px]">|1 − 4| = 3</code>). Scrierea cu <code className="font-mono-num text-[13px]">0</code> în față (<code className="font-mono-num text-[13px]">01–09</code>) rămâne valabilă doar pentru culorile <code className="font-mono-num text-[13px]">PP/PI/IP/II</code> și pentru <code className="font-mono-num text-[13px]">Linia 1</code>.
+            Bilele portocalii leagă ultima cifră a unui număr de prima cifră reală a numărului următor,{' '}
+            <strong className="font-semibold text-slate-800 dark:text-slate-100">
+              fără <code className="font-mono-num text-[13px]">0</code> în față pentru numerele <code className="font-mono-num text-[13px]">1–9</code>
+            </strong>{' '}
+            (de ex. pentru <code className="font-mono-num text-[13px]">1 → 4</code>, diferența este <code className="font-mono-num text-[13px]">|1 − 4| = 3</code>). Scrierea cu <code className="font-mono-num text-[13px]">0</code> în față (<code className="font-mono-num text-[13px]">01–09</code>) rămâne valabilă doar pentru culorile <code className="font-mono-num text-[13px]">PP/PI/IP/II</code> și pentru <code className="font-mono-num text-[13px]">Linia 1</code>.
           </p>
           <div className="text-[13px] font-mono-num text-orange-700 dark:text-orange-300 leading-relaxed">
             Tranziții:{' '}
@@ -234,7 +325,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             6. Linia 4 — Spectrul cifrelor singulare 0–9 (strict pe cele 5 principale)
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Sub fiecare variantă apare inventarul complet al cifrelor de la <code className="font-mono-num text-[13px]">0</code> la <code className="font-mono-num text-[13px]">9</code> extrase din cele 5 numere principale (fără <code className="font-mono-num text-[13px]">0</code> în față pentru numerele <code className="font-mono-num text-[13px]">1–9</code> și fără numerele Euro). Sub fiecare cifră vezi exact de câte ori apare în extragere, iar cifrele cu <code className="font-mono-num text-[13px]">0</code> indică cifrele absente din variantă.
+            Sub fiecare variantă apare inventarul complet al cifrelor de la <code className="font-mono-num text-[13px]">0</code> la <code className="font-mono-num text-[13px]">9</code> extrase din cele 5 numere principale (fără <code className="font-mono-num text-[13px]">0</code> în față pentru numerele <code className="font-mono-num text-[13px]">1–9</code> și fără numerele Euro). Sub fiecare cifră vezi exact de câte ori apare, iar <code className="font-mono-num text-[13px]">0</code> indică cifrele absente din variantă.
           </p>
           <div className="text-[13px] font-mono-num text-emerald-700 dark:text-emerald-300 leading-relaxed">
             Prezente ({m.distinctDigits}/10):{' '}
@@ -250,52 +341,152 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
           </div>
         </div>
 
-        {/* Step 7: Workflow in App */}
-        <div className="pt-4 space-y-2">
-          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
-            7. Cum aplici metoda în celelalte secțiuni
+        {/* Step 7: Global Header, Sim & Fix */}
+        <div id="despre-bara" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <SlidersHorizontal className="w-4 h-4 text-sky-500 shrink-0" />
+            <span>7. Bara de sus, Simulare în timp (Sim.) și modul Fix ON / OFF</span>
           </h3>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
             <li>
-              <strong className="text-slate-900 dark:text-white">Simulare în timp („Istoric până la”):</strong> bara globală din partea de sus (<code className="font-mono-num text-[13px]">◀ / ▶</code>, listă cronologică de la <code className="font-mono-num text-[13px]">#1</code> până la prezent și buton rapid <code className="font-mono-num text-[13px]">Prezent</code>) restrânge simultan <strong className="text-slate-900 dark:text-white">Extrageri</strong>, <strong className="text-slate-900 dark:text-white">Generator</strong>, <strong className="text-slate-900 dark:text-white">Matrice</strong>, ferestrele de selecție/filtre și <strong className="font-mono-num text-[13px]">Despre</strong> strict la istoricul de până la data aleasă, fără acces la extragerile viitoare.
+              <strong className="text-slate-900 dark:text-white">Sim. ON / OFF („Istoric până la”):</strong> afișează sau ascunde bara cronologică globală (<code className="font-mono-num text-[12.5px]">◀ / ▶</code>, listă de la <code className="font-mono-num text-[12.5px]">#1</code> până la prezent și buton rapid <code className="font-mono-num text-[12.5px]">Prezent</code>). Când te oprești la o dată din trecut, toate secțiunile (<strong className="text-slate-900 dark:text-white">Extrageri</strong>, <strong className="text-slate-900 dark:text-white">Generator</strong>, <strong className="text-slate-900 dark:text-white">Matrice</strong>, <strong className="text-slate-900 dark:text-white">Backtest</strong>, <strong className="text-slate-900 dark:text-white">Optimizator local</strong> și <strong className="text-slate-900 dark:text-white">Despre</strong>) folosesc strict datele de până la acea extragere, ascunzând complet viitorul.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Extrageri &amp; Filtre:</strong> panoul pornește pliat (cu rezumat <code className="font-mono-num text-[13px]">Activ</code> și buton <code className="font-mono-num text-[13px]">Reset</code> protejat prin confirmare). Folosește butonul <code className="font-mono-num text-[13px]">Fix ON / OFF</code> din antet (sau direct din fereastra de selecție) pentru a comuta între filtrare <em>Aleator</em> (orice ordine) și filtrare strictă pe coloane (<code className="font-mono-num text-[13px]">Poz 1–5</code> pe Nr./L1, <code className="font-mono-num text-[13px]">Poz 1–4</code> pe L2/L3, plus mulțime exactă fără alte cifre pe <code className="font-mono-num text-[13px]">Linia 4</code>), păstrând automat coloanele selectate la comutare. Poți restrânge istoricul după an, poți selecta direct prin click pe card (antet, bile, <code className="font-mono-num text-[13px]">L1–L4</code>) sau din fereastra pe tot ecranul <strong className="text-slate-900 dark:text-white">Liste numere salvate</strong> și <strong className="text-slate-900 dark:text-white">Liste filtre salvate</strong>, cu previzualizare live în timp real.
+              <strong className="text-slate-900 dark:text-white">Fix ON / OFF (Aleator vs. Pozițional):</strong> în <code className="font-mono-num text-[12.5px]">Fix OFF</code> valorile sunt căutate în orice ordine (<code className="font-mono-num text-[12.5px]">All / ≥5 / ≥4 / ≥3 / ≥2 / ≥1</code>). În <code className="font-mono-num text-[12.5px]">Fix ON</code>, selecțiile se blochează exact pe coloane (<code className="font-mono-num text-[12.5px]">Poz 1–5</code> pe Nr./L1, <code className="font-mono-num text-[12.5px]">Poz 1–2</code> pe Euro/Euro L1, <code className="font-mono-num text-[12.5px]">Poz 1–4</code> pe L2/L3, <code className="font-mono-num text-[12.5px]">Euro L2</code>), iar <code className="font-mono-num text-[12.5px]">Linia 4</code> poate activa modul <code className="font-mono-num text-[12.5px]">Fix exact</code> (fără alte cifre). La comutarea <code className="font-mono-num text-[12.5px]">Fix ON ↔ OFF</code>, sloturile memorate se convertesc automat fără pierdere.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Matrice:</strong> analizezi frecvența și absența pentru <code className="font-mono-num text-[13px]">1–50</code>, <code className="font-mono-num text-[13px]">Euro 1–12</code> și <strong className="text-slate-900 dark:text-white">Matrice Cifre 0–9 (Linia 4)</strong> implicit pe întregul istoric disponibil până la data de simulare (iar dacă ai un filtru activ în Extrageri, poți comuta cu un click între <strong className="text-slate-900 dark:text-white">Tot istoricul</strong> și <strong className="text-slate-900 dark:text-white">Filtrat Extrageri</strong>). Când istoricul este oprit în trecut (de ex. <code className="font-mono-num text-[13px]">#1000</code>), butonul <strong className="text-slate-900 dark:text-white">Arată &amp; Compară</strong> evidențiază direct pe grile numerele extragerii următoare și arată câte au fost în <strong className="text-slate-900 dark:text-white">Top 10 Fierbinți</strong>, <strong className="text-slate-900 dark:text-white">Top 10 Absente</strong> și <strong className="text-slate-900 dark:text-white">Top 3 Cifre</strong>.
-            </li>
-            <li>
-              <strong className="text-slate-900 dark:text-white">Generator &amp; Backtest:</strong> pornește cu toate regulile libere (<code className="font-mono-num text-[13px]">Oricare</code>), folosește exact aceleași ferestre <strong className="text-slate-900 dark:text-white">Filtre</strong> și <strong className="text-slate-900 dark:text-white">Liste &amp; Selecție</strong> din Extrageri și oferă sincronizare bidirecțională (<code className="font-mono-num text-[13px]">Preia din Extrageri</code> și <code className="font-mono-num text-[13px]">Trimite în Extrageri</code>), <strong className="text-slate-900 dark:text-white">Preseturi rapide</strong>, comutare inline <code className="font-mono-num text-[13px]">L4 Exact</code>, excluderea automată a duplicatelor istorice și a ultimei extrageri, indicator <code className="font-mono-num text-[13px]">Max istoric: X/5</code>, blocare/regenerare individuală și export <code className="font-mono-num text-[13px]">Detaliat</code> / <code className="font-mono-num text-[13px]">Doar nr.</code> Când istoricul este oprit în trecut, poți apăsa <strong className="text-slate-900 dark:text-white">Arată &amp; Compară</strong> pentru a dezvălui următoarea extragere reală ascunsă și scorul exact <code className="font-mono-num text-[13px]">Cat. 1–12</code> pe variantele generate.
+              <strong className="text-slate-900 dark:text-white">Controale rapide &amp; navigare:</strong> antetul include butonul <strong className="text-slate-900 dark:text-white">Acasă</strong>, acces rapid la <strong className="text-slate-900 dark:text-white">Optimizatorul local</strong> (pictograma robot), <code className="font-mono-num text-[12.5px]">Zoom ON / OFF</code> (revine automat la scara <code className="font-mono-num text-[12.5px]">1.0</code> pe <code className="font-mono-num text-[12.5px]">OFF</code>), butonul de instalare PWA, indicatorul offline și tema <strong className="text-slate-900 dark:text-white">Luminos / Întunecat</strong>. Pe desktop ai toate cele 6 tab-uri sus (<code className="font-mono-num text-[12.5px]">Extrageri, Generator, Matrice, Backtest, Despre, JSON</code>), iar pe mobil bara fixă de jos oferă 5 tab-uri (cu <strong className="text-slate-900 dark:text-white">Backtest</strong> accesibil direct din Generator).
             </li>
           </ul>
         </div>
 
-        {/* Step 8: How Backtest Works */}
-        <div className="pt-4 space-y-2">
-          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
-            8. Cum funcționează Backtest pe Istoric (Simulare Premii)
+        {/* Step 8: Extrageri */}
+        <div id="despre-extrageri" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <CalendarDays className="w-4 h-4 text-emerald-500 shrink-0" />
+            <span>8. Extrageri, Filtre Avansate &amp; Liste Salvate</span>
+          </h3>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+            <li>
+              <strong className="text-slate-900 dark:text-white">Explorare rapidă:</strong> istoricul este sortat descrescător. Pe mobil ai o bară fixă compactă sub antet (selector de an, filtre rapide, resetare), iar pe desktop coloana stângă pliabilă afișează rezumatul regulilor active și butonul <code className="font-mono-num text-[12.5px]">Reset</code> protejat prin confirmare inline.
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Liste &amp; Selecție (fereastră pe tot ecranul):</strong> grilă interactivă <code className="font-mono-num text-[12.5px]">1–50</code>, <code className="font-mono-num text-[12.5px]">Euro 1–12</code>, <code className="font-mono-num text-[12.5px]">L1–L4</code>, sloturi poziționale <code className="font-mono-num text-[12.5px]">Fix ON/OFF</code>, badge-uri rapide de antet și previzualizare live (<code className="font-mono-num text-[12.5px]">Se potrivesc: X din Y</code>). Poți salva, încărca, redenumi și șterge liste în memoria locală.
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">32 de Filtre Avansate:</strong> operatori <code className="font-mono-num text-[12.5px]">=</code>, <code className="font-mono-num text-[12.5px]">&lt;=</code>, <code className="font-mono-num text-[12.5px]">&gt;=</code> pentru <code className="font-mono-num text-[12.5px]">Culori</code>, <code className="font-mono-num text-[12.5px]">P/I</code>, jumătăți, <code className="font-mono-num text-[12.5px]">Euro Pare</code>, clase <code className="font-mono-num text-[12.5px]">PP/PI/IP/II</code>, limite pe fiecare bilă sortată (<code className="font-mono-num text-[12.5px]">Bila 1–5</code>, <code className="font-mono-num text-[12.5px]">Euro 1–2</code>), <code className="font-mono-num text-[12.5px]">L1–L3</code> (în mod <em>Măcar 1</em> sau <em>Toate</em>) și <code className="font-mono-num text-[12.5px]">Linia 4</code> (cifre distincte, conține cifra, repetări individuale <code className="font-mono-num text-[12.5px]">0–9</code>), plus <strong className="text-slate-900 dark:text-white">Liste filtre salvate</strong>.
+            </li>
+          </ul>
+        </div>
+
+        {/* Step 9: Matrice & Pattern Distributions */}
+        <div id="despre-matrice" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <Grid3X3 className="w-4 h-4 text-sky-500 shrink-0" />
+            <span>9. Matrice &amp; Distribuția Tiparelor în Istoric</span>
+          </h3>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+            <li>
+              <strong className="text-slate-900 dark:text-white">Bară fixă aliniată (<code className="font-mono-num text-[12.5px]">Extrageri</code> &amp; <code className="font-mono-num text-[12.5px]">Secțiuni</code>):</strong> poți schimba instant fereastra de analiză (<code className="font-mono-num text-[12.5px]">Toate / 100 / 50 / 25 / 10</code>) și poți sări direct la oricare dintre cele 6 secțiuni: <code className="font-mono-num text-[12.5px]">1–50</code>, <code className="font-mono-num text-[12.5px]">L4</code>, <code className="font-mono-num text-[12.5px]">Euro</code>, <code className="font-mono-num text-[12.5px]">Tipare</code>, <code className="font-mono-num text-[12.5px]">Paritate</code> și <code className="font-mono-num text-[12.5px]">L1</code>. Când ai un filtru activ în Extrageri, poți comuta între <strong className="text-slate-900 dark:text-white">Tot istoricul</strong> și <strong className="text-slate-900 dark:text-white">Filtrat Extrageri</strong>.
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Grile &amp; acțiuni directe:</strong> frecvență (<code className="font-mono-num text-[12.5px]">×</code>), absență reală (<code className="font-mono-num text-[12.5px]">-N</code> extrageri de la ultima apariție) și evidențiere <strong className="text-slate-900 dark:text-white">Top 10 Fierbinți</strong> / <strong className="text-slate-900 dark:text-white">Top 10 Absente</strong> pentru <code className="font-mono-num text-[12.5px]">1–50</code>, <code className="font-mono-num text-[12.5px]">Euro 1–12</code> și <code className="font-mono-num text-[12.5px]">Cifre 0–9</code>. În modul <strong className="text-slate-900 dark:text-white">Filtrează</strong> deschizi direct istoricul filtrat; în <strong className="text-slate-900 dark:text-white">Pt. Generator</strong> aduni selecții multiple (inclusiv cifre obligatorii sau excluse din L4) și le trimiți în Generator. În simulare în trecut, <strong className="text-slate-900 dark:text-white">Arată &amp; Compară</strong> marchează numerele extragerii următoare și câte au intrat în Top 10 / Top 3 Cifre.
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Distribuția Tiparelor în Istoric (ordine 1:1 cu cardul):</strong> acoperă toți indicatorii unui card, în exact aceeași ordine de sus în jos — <code className="font-mono-num text-[12.5px]">Paritate (P · I)</code> și <code className="font-mono-num text-[12.5px]">Jumătăți (1–25 · 26–50)</code>, <code className="font-mono-num text-[12.5px]">Culori distincte (X/4)</code>, tabelul <strong className="text-slate-900 dark:text-white">Clase PP / PI / IP / II pe extragere (0×–5×)</strong> (arată în câte extrageri au apărut exact <code className="font-mono-num text-[12.5px]">0, 1, 2, 3, 4</code> sau <code className="font-mono-num text-[12.5px]">5</code> bile dintr-o clasă de culoare; procentele pe fiecare rând însumează <code className="font-mono-num text-[12.5px]">100%</code>) împreună cu combinațiile exacte, sumarul bilelor <code className="font-mono-num text-[12.5px]">5+2</code>, <code className="font-mono-num text-[12.5px]">Linia 1</code> (principale &amp; Euro), <code className="font-mono-num text-[12.5px]">Linia 2</code> (principale &amp; Euro), <code className="font-mono-num text-[12.5px]">Linia 3</code> și <code className="font-mono-num text-[12.5px]">Linia 4</code>.
+            </li>
+          </ul>
+        </div>
+
+        {/* Step 10: Generator, Pagination, Live Check & Auto-Stop */}
+        <div id="despre-generator" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-blue-500 shrink-0" />
+            <span>10. Generator exact, Paginare, Verificare Live &amp; Auto-Stop</span>
+          </h3>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+            <li>
+              <strong className="text-slate-900 dark:text-white">Bară fixă &amp; paginare (<code className="font-mono-num text-[12.5px]">Pag.</code>):</strong> pe mobil ai sus într-un singur panou fix butonul principal (<code className="font-mono-num text-[12.5px]">Generează</code> / <code className="font-mono-num text-[12.5px]">Generează toate</code> / <code className="font-mono-num text-[12.5px]">Caută țintă</code>), <code className="font-mono-num text-[12.5px]">FILTRE</code>, copierea rapidă, banda <code className="font-mono-num text-[12.5px]">Var: 1 · 3 · 5 · 10 · 15 · 20 · Toate</code> și, când sunt peste 20 de variante, bara compactă <code className="font-mono-num text-[12.5px]">Pag.</code> pe un singur rând (pe desktop bara <code className="font-mono-num text-[12.5px]">Pag.</code> rămâne fixată sus, aliniată cu coloana de filtre).
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Panoul / sertarul <code className="font-mono-num text-[12.5px]">FILTRE</code>:</strong> afișează mai întâi <strong className="text-slate-900 dark:text-white">Tiparul istoric</strong> în antet (verde când există potriviri, roșu la <code className="font-mono-num text-[12.5px]">0</code> sau reguli imposibile) și <strong className="text-slate-900 dark:text-white">Regulile active</strong> (cu ștergere dintr-o atingere și comutator inline <code className="font-mono-num text-[12.5px]">Fix ON/OFF</code> / <code className="font-mono-num text-[12.5px]">L4 Exact</code>), urmate de cardurile <strong className="text-slate-900 dark:text-white">Reguli &amp; Filtre</strong> și <strong className="text-slate-900 dark:text-white">Liste &amp; Selecție</strong>, selectorul de cantitate (cu limită <code className="font-mono-num text-[12.5px]">Max 1.000 / Max 2.000</code> pentru modul <em>Toate</em>), <strong className="text-slate-900 dark:text-white">Preseturi rapide</strong> cu descrieri, comutatoarele <strong className="text-slate-900 dark:text-white">Fără ultima extragere</strong> și <strong className="text-slate-900 dark:text-white">Diversitate maximă</strong>, și <strong className="text-slate-900 dark:text-white">Sincronizare Extrageri</strong> (<code className="font-mono-num text-[12.5px]">Preia din Extrageri</code> / <code className="font-mono-num text-[12.5px]">Trimite în Extrageri</code>).
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Solver combinatoric strict (CSP):</strong> folosește backtracking cu propagare de constrângeri (<em>Arc Consistency</em>) fără a relaxa regulile pe ascuns — dacă o combinație este matematic imposibilă, o raportează clar. Exclude automat combinațiile identice din istoricul vizibil, afișează <code className="font-mono-num text-[12.5px]">Max istoric: X/5</code>, permite <strong className="text-slate-900 dark:text-white">Păstrează / Regenerează / Copiază</strong> per variantă, calculează acoperirea lotului (<code className="font-mono-num text-[12.5px]">X/50</code> · <code className="font-mono-num text-[12.5px]">Y/12</code>) și exportă <code className="font-mono-num text-[12.5px]">.txt</code> în format <code className="font-mono-num text-[12.5px]">Detaliat</code> sau <code className="font-mono-num text-[12.5px]">Doar nr.</code>
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Verificare extragere în direct:</strong> poți selecta sau lipi numerele unei extrageri (<code className="font-mono-num text-[12.5px]">5 + 2</code>) pentru a evidenția bilele nimerite pe toate variantele generate și a filtra lista după <em>Toate</em>, <em>Cele mai bune</em> sau <em>Câștigătoare</em>.
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Simulare în trecut (<code className="font-mono-num text-[12.5px]">Arată &amp; Compară</code> &amp; <code className="font-mono-num text-[12.5px]">Auto-Stop</code>):</strong> poți dezvălui următoarea extragere ascunsă pentru a vedea categoria (<code className="font-mono-num text-[12.5px]">Cat. 1–12</code>) sau poți activa <strong className="text-slate-900 dark:text-white">Oprește automat la țintă</strong> (<code className="font-mono-num text-[12.5px]">5+2, 5+1, 5+0, 4+2, 4+1, 4+0</code>), cu verificare prealabilă dacă regulile curente permit atingerea țintei.
+            </li>
+          </ul>
+        </div>
+
+        {/* Step 11: Backtest */}
+        <div id="despre-backtest" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <FlaskConical className="w-4 h-4 text-indigo-500 shrink-0" />
+            <span>11. Backtest pe Istoric (Simulare Premii Cat. 1–12)</span>
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Backtest-ul răspunde la întrebarea: <em>„Ce rezultate ar fi obținut regulile mele curente din Generator dacă le-aș fi jucat constant în trecut?”</em>
+            Disponibil ca tab dedicat pe desktop (și accesibil direct din Generator pe mobil), Backtest-ul răspunde la întrebarea: <em>„Ce rezultate ar fi obținut regulile mele curente dacă le-aș fi jucat constant în trecut?”</em>
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
             <li>
-              <strong className="text-slate-900 dark:text-white">Simulare cronologică fără acces la viitor (walk-forward):</strong> pornește de la cea mai veche extragere din fereastra aleasă (<code className="font-mono-num text-[13px]">50</code>, <code className="font-mono-num text-[13px]">100</code>, <code className="font-mono-num text-[13px]">250</code> sau <code className="font-mono-num text-[13px]">Tot istoricul</code> vizibil până la data din <em>Istoric până la</em>) și avansează pas cu pas spre prezent. La fiecare extragere <code className="font-mono-num text-[13px]">t</code>, cunoaște strict doar extragerile anterioare (<code className="font-mono-num text-[13px]">t−1</code> și mai vechi) — astfel încât o combinație care avea să fie extrasă la <code className="font-mono-num text-[13px]">t</code> nu este blocată înainte de a se produce.
+              <strong className="text-slate-900 dark:text-white">Walk-forward fără acces la viitor:</strong> pornește de la cea mai veche extragere din fereastra aleasă (<code className="font-mono-num text-[12.5px]">50</code>, <code className="font-mono-num text-[12.5px]">100</code>, <code className="font-mono-num text-[12.5px]">250</code> sau <code className="font-mono-num text-[12.5px]">Tot istoricul</code> vizibil până la data din <em>Istoric până la</em>) și avansează spre prezent. La fiecare extragere <code className="font-mono-num text-[12.5px]">t</code>, cunoaște strict doar extragerile anterioare (<code className="font-mono-num text-[12.5px]">t−1</code> și mai vechi).
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Generare strictă pe <code className="font-mono-num text-[13px]">1–20</code> variante / extragere:</strong> pentru fiecare tragere istorică, construiește aleator numărul ales de bilete respectând exact regulile din Generator (fără relaxare), apoi evaluează premiile pe cele <code className="font-mono-num text-[13px]">12</code> categorii oficiale (<code className="font-mono-num text-[13px]">Cat. 1–12</code>). Pentru că biletele sunt regenerate la fiecare rulare, scorul variază realist de la o simulare la alta.
+              <strong className="text-slate-900 dark:text-white">Generare strictă &amp; indicatori:</strong> simulează <code className="font-mono-num text-[12.5px]">1, 3, 5, 10</code> sau <code className="font-mono-num text-[12.5px]">20</code> variante / extragere și evaluează toate cele <code className="font-mono-num text-[12.5px]">12</code> categorii oficiale (<code className="font-mono-num text-[12.5px]">Cat. 1–12</code>). Afișează <strong className="text-slate-900 dark:text-white">Bilete premiate</strong> și rata de premiu (vs. media aleatorie de ~<code className="font-mono-num text-[12.5px]">2.8%</code>), <strong className="text-slate-900 dark:text-white">Extrageri prinse</strong>, <strong className="text-slate-900 dark:text-white">Tipar potrivit</strong> și <strong className="text-slate-900 dark:text-white">Cele mai bune potriviri simulate</strong>.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Interpretarea indicatorilor:</strong> <strong className="text-slate-900 dark:text-white">Bilete premiate</strong> și <em>rată premiu</em> arată procentul de bilete câștigătoare (media pe bilete aleatorii la Eurojackpot este ~<code className="font-mono-num text-[13px]">2.8%</code>); <strong className="text-slate-900 dark:text-white">Extrageri prinse</strong> arată în câte extrageri s-a luat cel puțin un premiu; <strong className="text-slate-900 dark:text-white">Tipar potrivit</strong> arată câte extrageri reale au îndeplinit integral regulile selectate.
-            </li>
-            <li>
-              <strong className="text-slate-900 dark:text-white">Numere fixe vs. reguli structurale:</strong> testarea cu numere fixe blocate pe tot istoricul măsoară cât de des au ieșit acele numere în trecut, pe când testarea fără numere fixe — folosind reguli structurale (<code className="font-mono-num text-[13px]">P/I</code>, <code className="font-mono-num text-[13px]">Culori 3–4</code>, <code className="font-mono-num text-[13px]">L1–L3</code>, <code className="font-mono-num text-[13px]">Linia 4</code>) — evaluează cel mai realist eficiența metodei pe termen lung. Rezultatul se resetează automat la orice modificare de reguli sau dată limită.
-            </li>
-            <li>
-              <strong className="text-slate-900 dark:text-white">Ce variante joci în viitor:</strong> Backtest-ul este exclusiv pentru <em>validarea filtrului pe trecut</em> — nu lua variantele din <strong className="text-slate-900 dark:text-white">Cele mai bune potriviri simulate</strong> pentru a le juca în viitor (acelea corespund unor trageri vechi). După ce verifici că filtrul dă rezultate bune, pune bara globală pe <strong className="text-slate-900 dark:text-white">Prezent</strong> și apasă <strong className="text-slate-900 dark:text-white">Generează</strong> în panoul principal de deasupra pentru a obține variantele noi pentru următoarea extragere.
+              <strong className="text-slate-900 dark:text-white">Validare vs. joc real:</strong> testarea pe reguli structurale (<code className="font-mono-num text-[12.5px]">P/I, Culori, L1–L4</code>) evaluează strategia mai realist decât blocarea unor numere fixe. Rezultatul se resetează automat la orice modificare de reguli sau dată limită. Pentru extragerea viitoare, revino pe <strong className="text-slate-900 dark:text-white">Prezent</strong> și apasă <strong className="text-slate-900 dark:text-white">Generează</strong> în Generator (nu copia variantele vechi din Backtest).
             </li>
           </ul>
+        </div>
+
+        {/* Step 12: Local Advisor */}
+        <div id="despre-advisor" className="py-4 space-y-2 scroll-mt-[120px] md:scroll-mt-[136px]">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <Bot className="w-4 h-4 text-sky-500 shrink-0" />
+            <span>12. Optimizator Local (100% în browser)</span>
+          </h3>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Se deschide din antet (pictograma robot) sau din panoul <strong className="text-slate-900 dark:text-white">FILTRE</strong> al Generatorului. Rulează complet local și offline, fără servere externe, analizând strict istoricul vizibil până la data activă:
+          </p>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+            <li>
+              <strong className="text-slate-900 dark:text-white">Strategii &amp; Diagnostic:</strong> verifică regulile active din Generator, semnalează blocajele și propune strategii echilibrate cu mini-backtest rapid și aplicare dintr-un click.
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Coduri Fix:</strong> generează combinații poziționale scurte pe 4 niveluri de risc (<code className="font-mono-num text-[12.5px]">Lejer, Hibrid, Mediu, Sniper</code>), compară codul tău cu cel generat și poate relaxa automat un coș cu <code className="font-mono-num text-[12.5px]">0%</code> potriviri păstrând ancorele principale.
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">Întreabă Asistentul:</strong> întrebări rapide în limba română despre metodă, regula L3, simularea în timp sau configurarea Generatorului, cu butoane directe de aplicare a configurației recomandate.
+            </li>
+          </ul>
+        </div>
+
+        {/* Step 13: JSON, PWA & Disclaimer */}
+        <div id="despre-json" className="pt-4 space-y-3 scroll-mt-[120px] md:scroll-mt-[136px]">
+          <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <Database className="w-4 h-4 text-amber-500 shrink-0" />
+            <span>13. JSON, PWA Offline &amp; Notă statistică</span>
+          </h3>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+            <li>
+              <strong className="text-slate-900 dark:text-white">Tab-ul JSON:</strong> adăugare manuală a unei extrageri noi cu previzualizare card și inserare cronologică automată, statistici de integritate și detecție duplicate, import <code className="font-mono-num text-[12.5px]">.json</code> validat, export <code className="font-mono-num text-[12.5px]">JSON</code> / <code className="font-mono-num text-[12.5px]">CSV (Excel)</code>, copiere, previzualizare și reîncărcare din fișierul inclus.
+            </li>
+            <li>
+              <strong className="text-slate-900 dark:text-white">PWA &amp; mod offline:</strong> aplicația poate fi instalată pe telefon sau desktop și funcționează fără conexiune. Extragerile, filtrele, configurarea Generatorului, listele salvate și tema sunt păstrate local în browser.
+            </li>
+          </ul>
+          <div className="rounded-xl border border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/20 px-3.5 py-2.5 flex items-start gap-2.5 text-[12.5px] text-amber-900 dark:text-amber-200 leading-relaxed">
+            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+            <span>
+              <strong>Notă statistică:</strong> analizele din această aplicație au scop strict statistic și explorator. Extragerile Eurojackpot sunt evenimente aleatorii independente, iar tiparele istorice nu garantează rezultate viitoare.
+            </span>
+          </div>
         </div>
       </section>
     </div>

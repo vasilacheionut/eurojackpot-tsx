@@ -3,12 +3,14 @@
 Acest ghid continuă direct proiectul din **`CONSTRUIESTE.md`**. După ce ai nucleul funcțional (carduri 2D, `L1–L4`, `Cutoff`, `Matrice`, `Generator` CSP), aici adăugăm piesele de nivel profesionist:
 
 1. **Etapa 11:** Tipurile complete pentru filtre poziționale (`Fix ON/OFF`), reguli avansate și Backtest (`src/types/eurojackpot.ts`)
-2. **Etapa 12:** Parserele, matcherele, conversia `Fix ON <-> Fix OFF` și validatorul de import JSON (`src/utils/eurojackpotMath.ts`)
+2. **Etapa 12:** Parserele, matcherele, `formatPositionalSlotsLabel`, conversia `Fix ON <-> Fix OFF` și validatorul de import JSON (`src/utils/eurojackpotMath.ts`)
 3. **Etapa 13:** Persistență sigură în `localStorage` și Hook-ul de filtrare (`src/utils/presetStorage.ts`, `src/hooks/useExtrageriFilters.ts`)
 4. **Etapa 14:** Motorul de **Walk-Forward Backtest** fără *look-ahead bias* + diversitate în `src/utils/generator2Solver.ts`
 5. **Etapa 15:** Componentele noi (`BacktestPanel.tsx`, `JsonTab.tsx`) + legarea `Fix ON/OFF` și a tab-ului `JSON` în `App.tsx` și `GeneratorTab.tsx`
-6. **Etapa 16:** Scraper-ul real cu Playwright (`scraper.py`) și automatizarea GitHub Actions (`.github/workflows/`)
-7. **Etapa 17:** Teste automate extinse pentru `Fix ON/OFF`, `Backtest` și `validateDrawsPayload`
+6. **Etapa 16:** Automatizarea GitHub Actions (`.github/workflows/eurojackpot.yml` și `deploy.yml` cu `VITE_BASE_PATH` și `workflow_run`)
+7. **Etapa 17:** Teste automate extinse pentru `Fix ON/OFF`, `formatPositionalSlotsLabel`, `Backtest` și `validateDrawsPayload`
+
+> **Notă vs. proiectul real:** în aplicația completă (`27.945` linii), `AdvancedFilterRuleKey` include toate cele **32 de reguli**, `PositionalFilters` acoperă și `euro` / `euroLine1` / `euroLine2`, `TabId` include și `'backtest'` (tab dedicat), iar `Generator2Config` adaugă `generateMode: 'batch' | 'all'`, `maxAllVariants` (`1.000 / 2.000`) și `HeaderQuickFilters`. Aici construim nucleul extensibil, 100% compilabil; restul straturilor continuă în **`CONSTRUIESTE_PARTEA_3.md`**.
 
 ---
 
@@ -216,6 +218,13 @@ export function hasActivePositionalFilters(pos: PositionalFilters): boolean {
   return [pos.main, pos.line1, pos.line2, pos.line3].some((arr) =>
     arr.some((v) => v !== null)
   );
+}
+
+/**
+ * Formatează sloturile poziționale pentru afișare (ex: "1, _, _, 24, _").
+ */
+export function formatPositionalSlotsLabel(slots: Array<number | null>): string {
+  return slots.map((v) => (v === null ? '_' : String(v))).join(', ');
 }
 
 export function matchesSearchList(
@@ -955,8 +964,9 @@ export const BacktestPanel: React.FC<BacktestPanelProps> = ({
             onChange={(e) => onWindowChange(Number(e.target.value))}
             className="h-10 rounded-xl bg-slate-100 dark:bg-[#1b273d] px-3 text-sm"
           >
-            <option value={50}>Ultimele 50</option>
-            <option value={100}>Ultimele 100</option>
+            <option value={50}>Ultimele 50 extrageri</option>
+            <option value={100}>Ultimele 100 extrageri</option>
+            <option value={250}>Ultimele 250 extrageri</option>
             <option value={0}>Tot istoricul ({allDrawsLength})</option>
           </select>
         </label>
@@ -1404,8 +1414,14 @@ name: Update Eurojackpot Draws
 
 on:
   schedule:
+    # Ruleaza marti si vineri seara dupa extragere (UTC)
     - cron: '18 21,22 * * 2,5'
   workflow_dispatch:
+    inputs:
+      years:
+        description: 'Ani de verificat (ex: 2026 sau 2026-2024; gol = anul curent)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -1419,15 +1435,27 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
+          python -m pip install --upgrade pip
           pip install playwright
           playwright install chromium --with-deps
-      - run: python scraper.py --years "$(date +%Y)"
+      - env:
+          YEARS_RANGE: ${{ github.event.inputs.years }}
+        run: |
+          if [ -z "$YEARS_RANGE" ]; then
+            YEARS_RANGE="$(date +%Y)"
+          fi
+          python scraper.py --years "$YEARS_RANGE"
       - run: python validate_draws.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/draws.json public/years-dates.json
-          git diff --staged --quiet || (git commit -m "chore: update Eurojackpot draws" && git push)
+          if git diff --staged --quiet; then
+            echo "No new draws found."
+          else
+            git commit -m "chore: update Eurojackpot draws ($(date +%Y-%m-%d))"
+            git push
+          fi
 ```
 
 ### 16.2. `.github/workflows/deploy.yml`
@@ -1438,11 +1466,20 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Update Eurojackpot Draws
+    types:
+      - completed
 
 permissions:
   contents: read
   pages: write
   id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -1452,7 +1489,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Configure base path for GitHub Pages
+        run: |
+          if [ "${{ github.event.repository.name }}" = "${{ github.repository_owner }}.github.io" ]; then
+            echo "VITE_BASE_PATH=/" >> "$GITHUB_ENV"
+          else
+            echo "VITE_BASE_PATH=/${{ github.event.repository.name }}/" >> "$GITHUB_ENV"
+          fi
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
@@ -1479,6 +1523,7 @@ Adaugă acest bloc de teste în `tests/eurojackpotMath.test.ts`:
 import {
   convertFiltersForFixMode,
   DEFAULT_POSITIONAL_FILTERS,
+  formatPositionalSlotsLabel,
   validateDrawsPayload,
 } from '../src/utils/eurojackpotMath';
 import { runHistoricalBacktestV2 } from '../src/utils/generator2Solver';
@@ -1493,6 +1538,7 @@ describe('Extensii Partea 2: Fix ON/OFF, Validator & Backtest', () => {
       { year: 2026, date: '08.12.2026', mainNumbers: [1, 4, 17, 24, 47], euroNumbers: [7, 8] }
     );
     assert.deepEqual(toFix.posFilters.main, [1, null, null, 24, null]);
+    assert.equal(formatPositionalSlotsLabel(toFix.posFilters.main), '1, _, _, 24, _');
 
     const backOff = convertFiltersForFixMode(
       '',
@@ -1506,8 +1552,8 @@ describe('Extensii Partea 2: Fix ON/OFF, Validator & Backtest', () => {
   it('respinge date duplicate în validateDrawsPayload', () => {
     const res = validateDrawsPayload({
       draws: [
-        { year: 2026, date: '08.12.2026', mainNumbers: [1, 4, 17, 24, 47], euroNumbers: [7, 8] },
-        { year: 2026, date: '08.12.2026', mainNumbers: [2, 5, 11, 20, 30], euroNumbers: [1, 2] },
+        { year: 2026, date: '15.12.2026', mainNumbers: [2, 15, 17, 27, 33], euroNumbers: [2, 9] },
+        { year: 2026, date: '15.12.2026', mainNumbers: [1, 4, 17, 24, 47], euroNumbers: [7, 8] },
       ],
     });
     assert.equal(res.valid, false);
@@ -1526,8 +1572,8 @@ describe('Extensii Partea 2: Fix ON/OFF, Validator & Backtest', () => {
         excludeLatest: false,
       },
       [
+        { year: 2026, date: '15.12.2026', mainNumbers: [2, 15, 17, 27, 33], euroNumbers: [2, 9] },
         { year: 2026, date: '11.12.2026', mainNumbers: [1, 21, 22, 27, 43], euroNumbers: [1, 2] },
-        { year: 2026, date: '08.12.2026', mainNumbers: [1, 4, 17, 24, 47], euroNumbers: [7, 8] },
       ],
       { windowSize: 2, ticketsPerDraw: 2 }
     );
@@ -1544,4 +1590,4 @@ npm test
 npm run build
 ```
 
-> **Felicitări!** Ai acum în fața ta întregul ciclu de dezvoltare al unui proiect complet: arhitectură modulară, matematică 2D, filtrare pozițională `Fix ON/OFF`, Solver CSP, Walk-Forward Backtest, import/export validat, teste unitare și CI/CD.
+> **Următorul pas:** continuă cu **`CONSTRUIESTE_PARTEA_3.md`** (Etapele 18–24) pentru a adăuga scraper-ul real Playwright (`scraper.py`), modalele interactive, sertarul mobil `MobileFilterSheet`, tab-ul `BacktestTab`, `MatricePatternDistributions`, `Optimizatorul local`, PWA Offline, `React.lazy`, `DespreTab` și checklist-ul final de publicare.
