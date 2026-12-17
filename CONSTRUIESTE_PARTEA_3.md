@@ -1,6 +1,6 @@
 # CONSTRUIESTE_PARTEA_3.md — Finalizarea proiectului (Scraper Playwright, Modale, Mobil UX, Tipare, Optimizator Local, PWA & Despre)
 
-Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**32 de fișiere / 27.945 de linii de cod**, **1.013 extrageri** din `23.03.2012 – 15.12.2026`):
+Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**32 de fișiere / 28.176 de linii de cod**, **1.013 extrageri** din `23.03.2012 – 15.12.2026`):
 
 1. **Etapa 18:** Scraper-ul real cu **Python + Playwright** (`scraper.py`)
 2. **Etapa 19:** Ferestrele modale (`AdvancedFiltersModal.tsx` și `NumbersSelectorModal.tsx`)
@@ -883,7 +883,7 @@ export const CompactPaginationStrip: React.FC<CompactPaginationStripProps> = ({
 
 > **Convenții de UX din aplicația reală (`App.tsx`, `MatriceTab.tsx`, `Generator2Tab.tsx`):**
 > * **Navigare adaptivă:** pe desktop apar **6 tab-uri** (`Extrageri`, `Generator`, `Matrice`, `Backtest`, `Despre`, `JSON`); pe mobil bara inferioară fixă afișează **5 tab-uri** (fără `Backtest`, care se deschide direct din `Generator`).
-> * **Controale globale în antet:** **`Sim. ON/OFF`** (comută bara de simulare istorică / cutoff fără `look-ahead`), **`Fix ON/OFF`** (activează regulile poziționale stricte pe sloturi) și **`Zoom ON/OFF`** (compactează vizual cardurile pe ecrane mici).
+> * **Controale globale în antet:** **`Sim. ON/OFF`** (comută rapid între ultima extragere anterioară și `Prezent`, alături de bara `Istoric:` fixată permanent fără `look-ahead`), **`Fix ON/OFF`** (activează regulile poziționale stricte pe sloturi) și **`Zoom ON/OFF`** (activează/blochează gestul de pinch-zoom pe mobil, revenind la scara `1.0` pe `OFF`).
 > * **Aliniere segmentată în `MatriceTab.tsx`:** rândurile `Extrageri:` (`Toate / 100 / 50 / 25 / 10`) și `Secțiuni:` (`1–50 / L4 / Euro / Tipare / Paritate / L1`) împart aceeași înălțime și pistă segmentată (`h-[30px]`, `grid-cols-6 lg:flex`).
 > * **Sertarul `FILTRE` din `Generator2Tab.tsx`:** chip-uri active sus → 2 carduri (`Reguli & Filtre`, `Liste & Selecție`) → selector segmentat `1 3 5 10 15 20 Toate` + comutator `Max 1.000 / Max 2.000` → preseturi rapide → comutatoare `Fără ultima extragere` și `Diversitate maximă` → sincronizare cu `Extrageri` → blocul de simulare cu **`Oprește automat la țintă`** (`5+2` până la `4+0`).
 
@@ -1595,7 +1595,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
 };
 ```
 
-> **Notă (repository-ul complet):** `src/components/DespreTab.tsx` (**494 linii**) extinde acest șablon la **13 secțiuni numerotate** cu butoane de salt rapid și card `Legendă rapidă card (5+2)` — acoperind anatomia cardului (`Antet`, `PP/PI/IP/II`, `L1`–`L4`), controalele globale (`Sim. ON/OFF`, `Fix ON/OFF`, `Zoom ON/OFF`, navigare desktop 6 tab-uri vs. mobil 5 tab-uri), cele 32 de filtre din `Extrageri`, `Matrice` și `Distribuția Tiparelor în Istoric`, `Generator` (`Pag.` sticky, sertarul `FILTRE`, `Toate posibile`, `Verificare extragere în direct`, `Arată & Compară`, `Oprește automat la țintă`), `Backtest`, `Optimizator local` (3 sub-tab-uri), `JSON`, PWA și avertismentul statistic.
+> **Notă (repository-ul complet):** `src/components/DespreTab.tsx` (**725 linii**) extinde acest șablon la **13 secțiuni numerotate** și card `Legendă rapidă card (5+2)`, cu o **bară sticky de cuprins** (8 butoane) fixată imediat sub `CutoffSelectorBar` (`top-[94px] md:top-[116px]`) în timp ce titlul și subtitlul derulează normal. Bara include *scroll-spy* cu centrare automată a butonului activ, salt cu offset calculat dinamic, rânduri complete pe desktop (`lg:`) și un singur rând glisabil orizontal pe ecrane înguste (touch swipe cu `touch-scroll-x`, click-and-drag cu mouse-ul, rotița mouse-ului convertită în scroll orizontal și săgeți compacte `<` / `>` afișate automat la margini). Acoperă anatomia cardului (`Antet`, `PP/PI/IP/II`, `L1`–`L4`), controalele globale (`Sim. ON/OFF`, `Fix ON/OFF`, `Zoom ON/OFF`, navigare desktop 6 tab-uri vs. mobil 5 tab-uri), cele 32 de filtre din `Extrageri`, `Matrice` și `Distribuția Tiparelor în Istoric`, `Generator` (`Pag.` sticky, sertarul `FILTRE`, `Toate posibile`, `Verificare extragere în direct`, `Arată & Compară`, `Oprește automat la țintă`), `Backtest`, `Optimizator local` (3 sub-tab-uri), `JSON`, PWA și avertismentul statistic.
 
 ---
 
@@ -1619,18 +1619,18 @@ npm run build
 
 *(Dacă configurezi aplicația pentru un subpath diferit de `/`, setează `VITE_BASE_PATH` folosind `.env.example` ca model.)*
 
-### Harta completă a celor 32 de fișiere din repository (27.945 linii)
+### Harta completă a celor 32 de fișiere din repository (28.176 linii)
 
 | Categorie | Fișiere (linii) |
 | :--- | :--- |
 | **Core & Config** | `vite.config.ts` (132), `src/index.css` (151), `index.html` (28), `src/main.tsx` (13), `src/App.tsx` (2.259) |
 | **Tipuri & Hook-uri** | `src/types/eurojackpot.ts` (209), `src/hooks/useExtrageriFilters.ts` (698), `src/hooks/usePWAInstall.ts` (59), `src/hooks/useOnlineStatus.ts` (22) |
 | **Matematică, Solver & Optimizator Local** | `src/utils/generator2Solver.ts` (2.367), `src/utils/eurojackpotMath.ts` (2.137), `src/utils/localAdvisor.ts` (1.533), `src/utils/presetStorage.ts` (109) |
-| **Tab-uri principale** | `src/components/Generator2Tab.tsx` (2.723), `src/components/MatriceTab.tsx` (1.876), `src/components/ExtrageriTab.tsx` (1.694), `src/components/JsonTab.tsx` (622), `src/components/DespreTab.tsx` (494), `src/components/BacktestTab.tsx` (301) |
+| **Tab-uri principale** | `src/components/Generator2Tab.tsx` (2.723), `src/components/MatriceTab.tsx` (1.876), `src/components/ExtrageriTab.tsx` (1.694), `src/components/DespreTab.tsx` (725), `src/components/JsonTab.tsx` (622), `src/components/BacktestTab.tsx` (301) |
 | **Componente & Modale** | `src/components/NumbersSelectorModal.tsx` (3.154), `src/components/MatricePatternDistributions.tsx` (1.455), `src/components/AdvancedFiltersModal.tsx` (1.002), `src/components/LocalAdvisorModal.tsx` (872), `src/components/DrawCard.tsx` (646), `src/components/BacktestPanel.tsx` (261), `src/components/CutoffSelectorBar.tsx` (222), `src/components/MobileFilterSheet.tsx` (150), `src/components/PWAInstallButton.tsx` (83), `src/components/OfflineIndicator.tsx` (20) |
 | **Python & Teste** | `scraper.py` (326), `validate_draws.py` (84), `tests/eurojackpotMath.test.ts` (2.243) |
 
-*(Total verificat: **32 fișiere / 27.945 linii**; la acestea se adaugă datele din `public/draws.json` — **1.013 extrageri**, `23.03.2012 – 15.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml` + `deploy.yml`.)*
+*(Total verificat: **32 fișiere / 28.176 linii**; la acestea se adaugă datele din `public/draws.json` — **1.013 extrageri**, `23.03.2012 – 15.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml` + `deploy.yml`.)*
 
 ### Cum urci pe GitHub și îl publici live gratuit:
 ```bash

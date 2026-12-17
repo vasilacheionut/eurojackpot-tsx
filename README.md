@@ -7,7 +7,7 @@
 ## Funcționalități principale
 
 ### 1. Bară Globală, Simulare în Timp (`Sim. ON / OFF`) & Mod `Fix ON / OFF`
-- **`Sim. ON / OFF` („Istoric până la”)**: afișează/ascunde selectorul cronologic global (`◀ / ▶`, listă completă de la `#1 · 23.03.2012` până la prezent și buton rapid `Prezent`). Când te oprești la o dată din trecut, toate secțiunile (**Extrageri**, **Generator**, **Matrice**, **Backtest**, **Optimizator local**, modalele de selecție/filtre și **Despre**) lucrează strict pe extragerile de până la data selectată, ascunzând complet extragerile viitoare (fără *look-ahead bias*).
+- **`Sim. ON / OFF` & bara `Istoric:`**: butonul `Sim.` comută rapid între simularea pe ultima extragere anterioară (`ON`) și `Prezent` (`OFF`), iar selectorul cronologic fixat permanent sub antet (`◀ / ▶`, listă completă de la `#1 · 23.03.2012` până la prezent) îți permite să alegi orice dată. Când te oprești la o dată din trecut, toate secțiunile (**Extrageri**, **Generator**, **Matrice**, **Backtest**, **Optimizator local**, modalele de selecție/filtre și **Despre**) lucrează strict pe extragerile de până la data selectată, ascunzând complet extragerile viitoare (fără *look-ahead bias*).
 - **Comutator global `Fix ON / OFF`** în antet (sincronizat și în fereastra de selecție și pe cipurile active din Generator):
   - **`Fix OFF` (Aleator)**: caută și potrivește numerele sau diferențele în orice poziție/ordine (`All / ≥5 / ≥4 / ≥3 / ≥2 / ≥1`).
   - **`Fix ON` (Pozițional pe coloane)**: blochează exact pe coloana selectată (`Poz 1–5` pe bilele principale și `L1`, `Poz 1–2` pe Euro și `Euro L1`, `Poz 1–4` pe `L2` și `L3`, `Euro L2`), iar pe **Linia 4** permite activarea modului **`Fix exact`** (doar cifrele selectate, fără cifre suplimentare în cele 5 numere principale).
@@ -71,7 +71,7 @@
   7. `Linia 4` (cifre distincte și distribuția `0–9`).
 
 ### 7. Despre, JSON & PWA
-- **Despre (`DespreTab.tsx`)**: ghid complet în 13 secțiuni cu cuprins rapid, legendă vizuală a cardului, statistici live ale intervalului activ și exemplu interactiv sincronizat (`Ultima` / `Clasic 12.12.2025`).
+- **Despre (`DespreTab.tsx`)**: ghid complet în 13 secțiuni cu bară **sticky** de cuprins (8 capitole) cu *scroll-spy* și centrare automată a butonului activ — pe un singur rând glisabil orizontal sub `lg` (touch swipe, click-and-drag cu mouse-ul, rotița mouse-ului și săgeți compacte `<` / `>` la margini) și pe rânduri complete pe desktop — plus legendă vizuală a cardului, statistici live ale intervalului activ și exemplu interactiv sincronizat (`Ultima` / `Clasic 12.12.2025`).
 - **JSON (`JsonTab.tsx`)**: adăugare manuală cu previzualizare card și inserare cronologică automată, statistici integritate și detecție duplicate, import `.json` validat, export `JSON` și `CSV (Excel)`, copiere, previzualizare și reîncărcare din `/draws.json`.
 - **PWA (`vite-plugin-pwa` 2 + Workbox)**: instalabilă pe mobil și desktop, precaching complet pentru asset-uri și `draws.json`, caching `CacheFirst` pentru fonturile Google și persistență offline în `localStorage`.
 
@@ -103,7 +103,7 @@
 │   │   ├── BacktestPanel.tsx                # Panou rezultate & categorii Cat. 1–12
 │   │   ├── BacktestTab.tsx                  # Tab dedicat Backtest walk-forward
 │   │   ├── CutoffSelectorBar.tsx            # Bara globală „Istoric până la” (Sim. ON/OFF)
-│   │   ├── DespreTab.tsx                    # Ghid interactiv complet (13 secțiuni)
+│   │   ├── DespreTab.tsx                    # Ghid interactiv complet (13 secțiuni + cuprins sticky)
 │   │   ├── DrawCard.tsx                     # Card interactiv 2D (5+2, L1–L4)
 │   │   ├── ExtrageriTab.tsx                 # Istoric filtrabil + bară mobilă fixă
 │   │   ├── Generator2Tab.tsx                # Generator CSP, paginare fixă, verificare live, auto-stop
@@ -144,7 +144,7 @@
 └── CONSTRUIESTE_PARTEA_3.md                 # Modale, Mobil, Tipare, Advisor & PWA (Partea 3)
 ```
 
-*(Baza de cod numără **32 de fișiere** sursă, configurare, Python și teste — **27.945 de linii de cod**.)*
+*(Baza de cod numără **32 de fișiere** sursă, configurare, Python și teste — **28.176 de linii de cod**.)*
 
 ---
 

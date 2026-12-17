@@ -1,7 +1,7 @@
 # CONSTRUIESTE.md — Ghid de programare de la 0 până la rezultatul final
 
 > **Răspuns sincer înainte de a începe:**  
-> Da, putem construi proiectul de la zero! Totuși, trebuie să știi un lucru important de inginerie: aplicația completă din acest workspace are **27.945 de linii de cod** împărțite în **32 de fișiere** (doar fereastra de selecție `NumbersSelectorModal.tsx` are 3.154 de linii, `Generator2Tab.tsx` are 2.723, `generator2Solver.ts` are 2.367, `localAdvisor.ts` are 1.533, iar `MatricePatternDistributions.tsx` are 1.455 de linii). Nu încap toate cele 27.945 de linii într-un singur fișier Markdown fără să tăiem codul.
+> Da, putem construi proiectul de la zero! Totuși, trebuie să știi un lucru important de inginerie: aplicația completă din acest workspace are **28.176 de linii de cod** împărțite în **32 de fișiere** (doar fereastra de selecție `NumbersSelectorModal.tsx` are 3.154 de linii, `Generator2Tab.tsx` are 2.723, `generator2Solver.ts` are 2.367, `localAdvisor.ts` are 1.533, iar `MatricePatternDistributions.tsx` are 1.455 de linii). Nu încap toate cele 28.176 de linii într-un singur fișier Markdown fără să tăiem codul.
 >
 > Ca să nu îți dau cod incomplet cu `// ... restul codului`, acest fișier **CONSTRUIESTE.md** (**Partea 1**) te duce **linie cu linie de la un folder gol până la o aplicație 100% funcțională, testată și compilabilă**, cu **exact aceeași arhitectură și aceleași formule matematice** (`PP/PI/IP/II`, `L1–L4`, `Cutoff în timp`, `Generator CSP cu Backtracking`, `Matrice Top 10`, `Dark/Light mode`, `Validator Python`, `Teste automate`).
 >
@@ -20,7 +20,7 @@
 7. **Etapa 7:** Scrierea motorului Generator CSP cu Backtracking (`src/utils/generator2Solver.ts`)
 8. **Etapa 8:** Construirea cardului interactiv 2D (`src/components/DrawCard.tsx`)
 9. **Etapa 9:** Construirea barei de timp și a tab-urilor (`CutoffSelectorBar.tsx`, `MatriceTab.tsx`, `GeneratorTab.tsx`, `App.tsx`)
-10. **Etapa 10:** Verificarea finală (`lint`, `test`, `build`) și pașii spre versiunea completă de 27.945 de linii
+10. **Etapa 10:** Verificarea finală (`lint`, `test`, `build`) și pașii spre versiunea completă de 28.176 de linii
 
 ---
 
@@ -1627,7 +1627,7 @@ npm run dev                  # Pornește aplicația pe http://localhost:3000
 
 *(Dacă rulezi pe un mediu cu sub-cale custom, cum ar fi GitHub Pages `/<REPO>/`, definește `VITE_BASE_PATH` după modelul din `.env.example`.)*
 
-### Cum ajungi de la acest nucleu compilabil la toate cele 32 de fișiere / 27.945 de linii din proiectul actual:
+### Cum ajungi de la acest nucleu compilabil la toate cele 32 de fișiere / 28.176 de linii din proiectul actual:
 
 1. **Continuă cu [`CONSTRUIESTE_PARTEA_2.md`](./CONSTRUIESTE_PARTEA_2.md) (Etapele 11–17):**
    * extragi starea filtrelor și filtrarea pozițională **`Fix ON/OFF`** într-un hook dedicat (`src/hooks/useExtrageriFilters.ts`) + liste salvate (`src/utils/presetStorage.ts`);
@@ -1639,7 +1639,7 @@ npm run dev                  # Pornește aplicația pe http://localhost:3000
    * adaugi **`MatricePatternDistributions.tsx`** (distribuții 1:1 cu cardul unei extrageri, inclusiv matricea **`Clase PP/PI/IP/II (0×–5×)`**) și **`localAdvisor.ts` / `LocalAdvisorModal.tsx`** (strategii, diagnostic, coduri fixe și întrebări locale);
    * finalizezi cu **PWA Offline**, **Code Splitting (`React.lazy`)**, ghidul live **`DespreTab.tsx`** și lansarea pe GitHub Pages.
 3. **Extensii suplimentare prezente direct în repository-ul complet:**
-   * **`Sim. ON/OFF`** (comutare între datele reale și modul de simulare/cutoff istoric), **`Zoom ON/OFF`** (scalare compactă a cardurilor), modul **`Toate posibile`** (`Max 1.000 / Max 2.000`) în `Generator2Tab.tsx`, **`Verificare extragere în direct`**, **`Arată & Compară`** și **`Oprește automat la țintă`** (`5+2` până la `4+0`).
+   * **`Sim. ON/OFF`** (comutare rapidă între ultima extragere anterioară și `Prezent`, alături de bara `Istoric:` fixată permanent), **`Zoom ON/OFF`** (activare/blocare pinch-zoom pe mobil, revenind la scara `1.0` pe `OFF`), modul **`Toate posibile`** (`Max 1.000 / Max 2.000`) în `Generator2Tab.tsx`, **`Verificare extragere în direct`**, **`Arată & Compară`** și **`Oprește automat la țintă`** (`5+2` până la `4+0`).
    * Pentru baza completă de **1.013 extrageri** (`23.03.2012 – 15.12.2026`), păstrează `public/draws.json` (actualizat automat de `eurojackpot.yml` marți și vineri).
 
 > **Pasul următor:** deschide **[`CONSTRUIESTE_PARTEA_2.md`](./CONSTRUIESTE_PARTEA_2.md)** și continuă cu **Etapa 11**.

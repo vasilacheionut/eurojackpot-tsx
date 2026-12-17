@@ -10,7 +10,7 @@ Acest ghid continuă direct proiectul din **`CONSTRUIESTE.md`**. După ce ai nuc
 6. **Etapa 16:** Automatizarea GitHub Actions (`.github/workflows/eurojackpot.yml` și `deploy.yml` cu `VITE_BASE_PATH` și `workflow_run`)
 7. **Etapa 17:** Teste automate extinse pentru `Fix ON/OFF`, `formatPositionalSlotsLabel`, `Backtest` și `validateDrawsPayload`
 
-> **Notă vs. proiectul real:** în aplicația completă (`27.945` linii), `AdvancedFilterRuleKey` include toate cele **32 de reguli**, `PositionalFilters` acoperă și `euro` / `euroLine1` / `euroLine2`, `TabId` include și `'backtest'` (tab dedicat), iar `Generator2Config` adaugă `generateMode: 'batch' | 'all'`, `maxAllVariants` (`1.000 / 2.000`) și `HeaderQuickFilters`. Aici construim nucleul extensibil, 100% compilabil; restul straturilor continuă în **`CONSTRUIESTE_PARTEA_3.md`**.
+> **Notă vs. proiectul real:** în aplicația completă (`28.176` linii), `AdvancedFilterRuleKey` include toate cele **32 de reguli**, `PositionalFilters` acoperă și `euro` / `euroLine1` / `euroLine2`, `TabId` include și `'backtest'` (tab dedicat), iar `Generator2Config` adaugă `generateMode: 'batch' | 'all'`, `maxAllVariants` (`1.000 / 2.000`) și `HeaderQuickFilters`. Aici construim nucleul extensibil, 100% compilabil; restul straturilor continuă în **`CONSTRUIESTE_PARTEA_3.md`**.
 
 ---
 
