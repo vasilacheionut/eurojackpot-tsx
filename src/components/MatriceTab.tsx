@@ -21,6 +21,7 @@ import {
   PARITY_META,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
+import { MatricePatternDistributions } from './MatricePatternDistributions';
 
 export interface MatrixGeneratorBundle {
   mainNumbers: number[];
@@ -206,8 +207,6 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     const culoriCounts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
     const euroSplit = { p1i1: 0, p2: 0, i2: 0 };
     const line1Freq = Array<number>(10).fill(0);
-    const line2Buckets = { b1_5: 0, b6_10: 0, b11_15: 0, b16_25: 0, b26p: 0 };
-    const line3Buckets = { b0_2: 0, b3_5: 0, b6_9: 0 };
 
     const digitFreq = Array<number>(10).fill(0);
     const digitDrawPresence = Array<number>(10).fill(0);
@@ -262,24 +261,9 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       m.line1.forEach((v) => {
         if (v >= 0 && v <= 9) line1Freq[v]++;
       });
-
-      m.line2.forEach((v) => {
-        if (v <= 5) line2Buckets.b1_5++;
-        else if (v <= 10) line2Buckets.b6_10++;
-        else if (v <= 15) line2Buckets.b11_15++;
-        else if (v <= 25) line2Buckets.b16_25++;
-        else line2Buckets.b26p++;
-      });
-
-      m.line3.forEach((v) => {
-        if (v <= 2) line3Buckets.b0_2++;
-        else if (v <= 5) line3Buckets.b3_5++;
-        else line3Buckets.b6_9++;
-      });
     });
 
     const totalMainBalls = Math.max(1, activeDraws.length * 5);
-    const totalLine2Steps = Math.max(1, activeDraws.length * 4);
 
     // Top 10 hot and top 10 overdue main numbers
     const all50 = Array.from({ length: 50 }, (_, i) => i + 1);
@@ -376,10 +360,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       culoriCounts,
       euroSplit,
       line1Freq,
-      line2Buckets,
-      line3Buckets,
       totalMainBalls,
-      totalLine2Steps,
       top10Hot,
       top10Due,
       hottestNum,
@@ -1415,13 +1396,11 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         )}
       </section>
 
-      {/* Euro 1-12 Panel + Structural Distributions */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 items-start">
-        {/* Euro 1-12 Matrix */}
-        <section
-          ref={euroSectionRef}
-          className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3.5"
-        >
+      {/* Euro 1-12 Matrix */}
+      <section
+        ref={euroSectionRef}
+        className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3.5"
+      >
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
             <div>
               <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
@@ -1539,7 +1518,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1.5 sm:gap-2">
             {orderedEuros.map((e) => {
               const { category } = analyzeNumber(e);
               const count = stats.euroFreq[e];
@@ -1656,154 +1635,21 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               </div>
             </div>
           )}
-        </section>
+      </section>
 
-        {/* Empirical Distributions: Culori X/4 & Line 2 / Line 3 */}
-        <div ref={distSectionRef} className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px]">
-          <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-                  Distribuția Tiparelor în Istoric
-                </h2>
-                <p className="text-[13px] sm:text-sm text-slate-500 dark:text-slate-400">
-                  Cum se împart extragerile reale pe Culori (X/4) și distanțele Linia 2 &amp; Linia 3.
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-expanded={showDistributions}
-                onClick={() => setShowDistributions((v) => !v)}
-                className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1 shrink-0 cursor-pointer"
-              >
-                <span>{showDistributions ? 'Restrânge' : 'Arată'}</span>
-                {showDistributions ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
-              </button>
-            </div>
-
-            {showDistributions && (
-              <>
-                {/* Culori X/4 bars */}
-                <div className="space-y-2">
-                  <span className="block text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400">
-                    Culori distincte pe extragere (X/4)
-                  </span>
-                  {[3, 4, 2, 1].map((c) => {
-                    const cnt = stats.culoriCounts[c] ?? 0;
-                    const pct =
-                      activeDraws.length > 0 ? (cnt / totalDraws) * 100 : 0;
-                    const barColor =
-                      c === 4
-                        ? 'bg-red-500'
-                        : c === 3
-                        ? 'bg-sky-500'
-                        : c === 2
-                        ? 'bg-amber-400'
-                        : 'bg-slate-400';
-                    return (
-                      <div
-                        key={c}
-                        className="grid grid-cols-[5rem_1fr_5.75rem] items-center gap-2.5 text-[13px]"
-                      >
-                        <span className="font-mono-num font-semibold text-slate-700 dark:text-slate-200">
-                          Culori {c}/4
-                        </span>
-                        <div className="h-2 rounded-full bg-slate-100 dark:bg-[#1b273d] overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${barColor}`}
-                            style={{ width: `${Math.min(100, pct)}%` }}
-                          />
-                        </div>
-                        <span className="font-mono-num text-right text-slate-600 dark:text-slate-300">
-                          {cnt} ({pct.toFixed(1)}%)
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Line 2 & Line 3 empirical intervals with progress bars */}
-                <div className="pt-3 border-t border-slate-100 dark:border-[#22304a] grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <span className="block text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400">
-                      Linia 2 · Pași alăturați
-                    </span>
-                    {[
-                      { label: '1–5', val: stats.line2Buckets.b1_5 },
-                      { label: '6–10', val: stats.line2Buckets.b6_10 },
-                      { label: '11–15', val: stats.line2Buckets.b11_15 },
-                      { label: '16–25', val: stats.line2Buckets.b16_25 },
-                      { label: '26+', val: stats.line2Buckets.b26p },
-                    ].map((item) => {
-                      const pctNum =
-                        activeDraws.length > 0
-                          ? (item.val / stats.totalLine2Steps) * 100
-                          : 0;
-                      return (
-                        <div
-                          key={item.label}
-                          className="grid grid-cols-[4.5rem_1fr_3.25rem] items-center gap-2 text-[13px] font-mono-num"
-                        >
-                          <span className="text-slate-600 dark:text-slate-300">
-                            Pas {item.label}
-                          </span>
-                          <div className="h-2 rounded-full bg-slate-100 dark:bg-[#1b273d] overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-indigo-500/80 dark:bg-indigo-400/80"
-                              style={{ width: `${Math.min(100, pctNum)}%` }}
-                            />
-                          </div>
-                          <span className="font-semibold text-right text-slate-900 dark:text-slate-100">
-                            {pctNum.toFixed(1)}%
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="space-y-2">
-                    <span className="block text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400">
-                      Linia 3 · Tranziții |c2 − c1|
-                    </span>
-                    {[
-                      { label: '0–2 (Mici)', val: stats.line3Buckets.b0_2 },
-                      { label: '3–5 (Medii)', val: stats.line3Buckets.b3_5 },
-                      { label: '6–9 (Mari)', val: stats.line3Buckets.b6_9 },
-                    ].map((item) => {
-                      const pctNum =
-                        activeDraws.length > 0
-                          ? (item.val / stats.totalLine2Steps) * 100
-                          : 0;
-                      return (
-                        <div
-                          key={item.label}
-                          className="grid grid-cols-[5.75rem_1fr_3.25rem] items-center gap-2 text-[13px] font-mono-num"
-                        >
-                          <span className="text-slate-600 dark:text-slate-300 truncate">
-                            {item.label}
-                          </span>
-                          <div className="h-2 rounded-full bg-slate-100 dark:bg-[#1b273d] overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-emerald-500/80 dark:bg-emerald-400/80"
-                              style={{ width: `${Math.min(100, pctNum)}%` }}
-                            />
-                          </div>
-                          <span className="font-semibold text-right text-slate-900 dark:text-slate-100">
-                            {pctNum.toFixed(1)}%
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
-          </section>
-        </div>
+      {/* Complete Historical Pattern Distributions (all DrawCard indicators) */}
+      <div
+        ref={distSectionRef}
+        className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px]"
+      >
+        <MatricePatternDistributions
+          activeDraws={activeDraws}
+          scopeLabel={scopeLabel}
+          nextTargetDraw={nextTargetDraw}
+          revealTarget={revealTarget}
+          isExpanded={showDistributions}
+          onToggleExpanded={() => setShowDistributions((v) => !v)}
+        />
       </div>
 
       {/* Parity Legend & Digit Distance Grid */}
