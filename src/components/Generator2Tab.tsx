@@ -184,7 +184,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     setCurrentPage(nextPage);
     if (variantsTopRef.current) {
       const rect = variantsTopRef.current.getBoundingClientRect();
-      if (rect.top < 110 || rect.top > window.innerHeight * 0.6) {
+      const minTop =
+        window.innerWidth >= 1024 ? 130 : window.innerWidth >= 768 ? 256 : 234;
+      if (rect.top < minTop || rect.top > window.innerHeight * 0.6) {
         variantsTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
@@ -518,238 +520,18 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
   const generatorFilterBody = (
     <>
-      <div className="space-y-3">
-        {/* Row 1: Variant count */}
-        <div className="flex items-center justify-between gap-2.5">
-          <label
-            htmlFor="gen2-count-select"
-            className="text-[13px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap"
-          >
-            Număr de variante
-          </label>
-          <select
-            id="gen2-count-select"
-            aria-label="Număr de variante Generator"
-            value={
-              config.generateMode === 'all'
-                ? `all-${config.maxAllVariants ?? 1000}`
-                : String(config.count)
-            }
-            onChange={(e) => {
-              const val = e.target.value;
-              if (val.startsWith('all-')) {
-                const cap = Number(val.slice(4)) || 1000;
-                onChangeConfig({
-                  ...config,
-                  generateMode: 'all',
-                  maxAllVariants: cap,
-                });
-              } else {
-                onChangeConfig({
-                  ...config,
-                  generateMode: 'batch',
-                  count: Number(val),
-                });
-              }
-            }}
-            className="min-w-[140px] flex-1 max-w-[225px] min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-          >
-            <option value="1">1 variantă</option>
-            <option value="3">3 variante</option>
-            <option value="5">5 variante</option>
-            <option value="10">10 variante</option>
-            <option value="15">15 variante</option>
-            <option value="20">20 variante</option>
-            <option value="all-1000">Toate posibile (max 1.000)</option>
-            <option value="all-2000">Toate posibile (max 2.000)</option>
-          </select>
-        </div>
-
-        {/* Row 1b: Bi-directional Extrageri Sync */}
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={handleImportClick}
-            title={
-              hasActiveExtrageriFilters
-                ? 'Importă în Generator toate filtrele și selecțiile active din tab-ul Extrageri'
-                : 'Nu există filtre active în tab-ul Extrageri'
-            }
-            className={`min-h-[42px] px-2.5 py-2 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-              importFeedback === 'imported'
-                ? 'border-emerald-500/50 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                : importFeedback === 'empty'
-                  ? 'border-rose-500/45 bg-rose-50 text-rose-800 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200'
-                  : hasActiveExtrageriFilters
-                    ? 'border-sky-500/50 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-500/50 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/60'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200'
-            }`}
-          >
-            {importFeedback === 'imported' ? (
-              <>
-                <Check className="w-4 h-4 shrink-0" />
-                <span>Preluat</span>
-              </>
-            ) : importFeedback === 'empty' ? (
-              <>
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>Fără filtre</span>
-              </>
-            ) : (
-              <>
-                <ArrowDownToLine className="w-4 h-4 shrink-0" />
-                <span className="truncate">Preia din Extrageri</span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            disabled={!hasSyncableToExtrageri}
-            onClick={onSendToExtrageri}
-            title={
-              hasSyncableToExtrageri
-                ? 'Trimite regulile active din Generator în tab-ul Extrageri pentru a vedea extragerile istorice potrivite'
-                : 'Adaugă cel puțin un filtru pentru a-l testa în Extrageri'
-            }
-            className="min-h-[42px] px-2.5 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap cursor-pointer"
-          >
-            <ArrowUpRight className="w-4 h-4 shrink-0 text-sky-600 dark:text-sky-400" />
-            <span className="truncate">Trimite în Extrageri</span>
-          </button>
-        </div>
-
-        {importFeedback === 'empty' && (
-          <p
-            role="status"
-            className="text-[12.5px] font-medium text-rose-700 dark:text-rose-300"
-          >
-            Nu există filtre active în tab-ul Extrageri. Alege cel puțin un filtru acolo ca să îl poți prelua aici.
-          </p>
-        )}
-
-        {/* Row 2: Two Exact Extrageri Modals */}
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={onOpenAdvancedModal}
-            className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
-              advancedActiveCount > 0
-                ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
-            }`}
-          >
-            <SlidersHorizontal className="w-4 h-4 shrink-0" />
-            <span>
-              {advancedActiveCount > 0 ? `Filtre (${advancedActiveCount})` : 'Filtre'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenNumbersModal}
-            className={`min-h-[44px] px-3 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
-              selectorActiveCount > 0
-                ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#233350]'
-            }`}
-          >
-            <Wand2 className="w-4 h-4 shrink-0" />
-            <span className="truncate">
-              {selectorActiveCount > 0
-                ? `Liste & Selecție (${selectorActiveCount})`
-                : 'Liste & Selecție'}
-            </span>
-          </button>
-        </div>
-
-        {/* Row 3: Quick Presets */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="block text-[11.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Preseturi rapide
-            </span>
-            {onOpenAdvisor && (
-              <button
-                type="button"
-                onClick={onOpenAdvisor}
-                className="min-h-[28px] px-2 py-0.5 rounded-lg border border-blue-500/35 bg-blue-50 dark:bg-sky-950/40 text-blue-700 dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-sky-900/50 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Bot className="w-3.5 h-3.5 shrink-0" />
-                <span>Optimizator local</span>
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {GENERATOR2_QUICK_PRESETS.map((preset) => {
-              const presetConfig: Generator2Config = {
-                ...applyGenerator2QuickPreset(preset, config.count),
-                generateMode: config.generateMode ?? 'batch',
-                maxAllVariants: config.maxAllVariants ?? 1000,
-              };
-              const isActive =
-                summarizeGenerator2Config(presetConfig) === currentSummarySignature;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  title={preset.description}
-                  onClick={() =>
-                    onChangeConfig(
-                      isActive
-                        ? {
-                            ...DEFAULT_GENERATOR2_CONFIG,
-                            count: config.count,
-                            generateMode: config.generateMode ?? 'batch',
-                            maxAllVariants: config.maxAllVariants ?? 1000,
-                          }
-                        : presetConfig
-                    )
-                  }
-                  className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                      : 'border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#21304b]'
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Row 4: Quick Solver Options */}
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 pt-0.5">
-          <label className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={config.excludeLatest}
-              onChange={(e) =>
-                onChangeConfig({ ...config, excludeLatest: e.target.checked })
-              }
-              className="w-4 h-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
-            />
-            <span className="truncate">Fără ultima extragere</span>
-          </label>
-
-          <label className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center gap-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={config.diverseSpread}
-              onChange={(e) =>
-                onChangeConfig({ ...config, diverseSpread: e.target.checked })
-              }
-              className="w-4 h-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-sky-500"
-            />
-            <span className="truncate">Diversitate maximă</span>
-          </label>
-        </div>
-
-        {/* Row 5: Active Rules Chips */}
-        <div className="pt-2 border-t border-slate-100 dark:border-[#22304a]">
-          {activeChips.length > 0 ? (
+      <div className="space-y-3.5">
+        {/* 1. Active Rules Chips (shown first when at least one rule is active) */}
+        {activeChips.length > 0 && (
+          <div className="rounded-xl border border-sky-500/25 bg-sky-50/45 dark:bg-sky-950/20 p-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                Reguli active ({activeChips.length})
+              </span>
+              <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                Apasă pe o etichetă pt. ștergere
+              </span>
+            </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {activeChips.map((chip) => {
                 let inlineToggleSpec:
@@ -918,10 +700,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         type="button"
                         onClick={() => onChangeConfig(chip.clear(config))}
                         title="Elimină această regulă singulară"
-                        className={`min-w-0 min-h-[30px] px-2.5 rounded-lg border text-[12.5px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out truncate cursor-pointer ${
+                        className={`min-w-0 min-h-[30px] px-2.5 rounded-lg border text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out truncate cursor-pointer ${
                           isFixChip
-                            ? 'border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/45 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/55'
-                            : 'border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50'
+                            ? 'border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/70'
+                            : 'border-sky-500/35 bg-white dark:bg-sky-950/55 text-sky-700 dark:text-sky-200 hover:bg-sky-100 dark:hover:bg-sky-900/60'
                         }`}
                       >
                         <span className="truncate">{displayLabel}</span>
@@ -938,16 +720,16 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                             ? 'Fix ON (poziții / valori exacte) — apasă pentru Fix OFF'
                             : 'Fix OFF (orice poziție / ordine) — apasă pentru Fix ON'
                         }
-                        className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11.5px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[11px] font-mono-num font-bold inline-flex items-center justify-center gap-1 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
                           toggleSpec.isFixOn
-                            ? 'border-indigo-500 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/80 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-950/80'
-                            : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+                            ? 'border-indigo-500 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/80 dark:bg-indigo-950/70 dark:text-indigo-200 dark:hover:bg-indigo-950/90'
+                            : 'border-slate-200 dark:border-[#26354f] bg-white dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
                         }`}
                       >
                         {toggleSpec.isFixOn ? (
-                          <Pin className="w-3.5 h-3.5 shrink-0" />
+                          <Pin className="w-3 h-3 shrink-0" />
                         ) : (
-                          <PinOff className="w-3.5 h-3.5 shrink-0" />
+                          <PinOff className="w-3 h-3 shrink-0" />
                         )}
                         <span>
                           Fix{' '}
@@ -966,7 +748,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     type="button"
                     onClick={() => onChangeConfig(chip.clear(config))}
                     title="Elimină această regulă singulară"
-                    className="min-h-[30px] px-2.5 rounded-lg border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[12.5px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="min-h-[30px] px-2.5 rounded-lg border border-sky-500/35 bg-white dark:bg-sky-950/55 text-sky-700 dark:text-sky-200 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <span>{displayLabel}</span>
                     <X className="w-3.5 h-3.5 opacity-75 shrink-0" />
@@ -974,12 +756,407 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 );
               })}
             </div>
-          ) : (
-            <p className="text-[13px] text-slate-500 dark:text-slate-400">
-              Toate regulile sunt libere (<strong className="text-slate-700 dark:text-slate-200">Oricare</strong>). Alege un preset rapid, o singură regulă sau combină oricâte din <em>Filtre</em> sau <em>Liste & Selecție</em>.
+          </div>
+        )}
+
+        {/* 2. Primary Action Cards: Reguli & Filtre + Liste & Selecție */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onOpenAdvancedModal}
+            className={`group text-left p-2.5 rounded-xl border transition-colors flex flex-col gap-1.5 cursor-pointer ${
+              advancedActiveCount > 0
+                ? 'border-sky-500/70 bg-sky-50/90 dark:bg-sky-950/45 dark:border-sky-400/60'
+                : 'border-slate-200/90 dark:border-[#2a3b58] bg-slate-50/90 dark:bg-[#182338] hover:border-sky-400/60 hover:bg-slate-100/90 dark:hover:bg-[#1f2e48]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-1.5 w-full">
+              <span
+                className={`w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 ${
+                  advancedActiveCount > 0
+                    ? 'bg-sky-600 text-white'
+                    : 'bg-blue-600/10 text-blue-600 dark:bg-sky-500/15 dark:text-sky-400'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+              </span>
+              {advancedActiveCount > 0 ? (
+                <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-sky-600 text-white">
+                  {advancedActiveCount}
+                </span>
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-sky-500 transition-colors" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <span
+                className={`block text-[13px] font-bold leading-tight truncate ${
+                  advancedActiveCount > 0
+                    ? 'text-sky-900 dark:text-sky-100'
+                    : 'text-slate-800 dark:text-slate-100'
+                }`}
+              >
+                Reguli & Filtre
+              </span>
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5 truncate">
+                {advancedActiveCount > 0
+                  ? `${advancedActiveCount} ${advancedActiveCount === 1 ? 'regulă activă' : 'reguli active'}`
+                  : 'P·I, culori, L1–L4'}
+              </span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenNumbersModal}
+            className={`group text-left p-2.5 rounded-xl border transition-colors flex flex-col gap-1.5 cursor-pointer ${
+              selectorActiveCount > 0
+                ? 'border-sky-500/70 bg-sky-50/90 dark:bg-sky-950/45 dark:border-sky-400/60'
+                : 'border-slate-200/90 dark:border-[#2a3b58] bg-slate-50/90 dark:bg-[#182338] hover:border-sky-400/60 hover:bg-slate-100/90 dark:hover:bg-[#1f2e48]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-1.5 w-full">
+              <span
+                className={`w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 ${
+                  selectorActiveCount > 0
+                    ? 'bg-sky-600 text-white'
+                    : 'bg-indigo-600/10 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300'
+                }`}
+              >
+                <Wand2 className="w-3.5 h-3.5" />
+              </span>
+              {selectorActiveCount > 0 ? (
+                <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-sky-600 text-white">
+                  {selectorActiveCount}
+                </span>
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-sky-500 transition-colors" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <span
+                className={`block text-[13px] font-bold leading-tight truncate ${
+                  selectorActiveCount > 0
+                    ? 'text-sky-900 dark:text-sky-100'
+                    : 'text-slate-800 dark:text-slate-100'
+                }`}
+              >
+                Liste & Selecție
+              </span>
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5 truncate">
+                {selectorActiveCount > 0
+                  ? `${selectorActiveCount} ${selectorActiveCount === 1 ? 'selecție activă' : 'selecții active'}`
+                  : 'Nr. 1–50, Euro, liste'}
+              </span>
+            </div>
+          </button>
+        </div>
+
+        {/* 3. Variant Count (segmented control + inline cap toggle for "Toate") */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 whitespace-nowrap">
+              Cantitate variante
+            </span>
+            {config.generateMode === 'all' ? (
+              <div
+                role="group"
+                aria-label="Limită maximă pentru toate variantele"
+                className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338] gap-0.5 shrink-0"
+              >
+                {[1000, 2000].map((cap) => {
+                  const isCapActive = (config.maxAllVariants ?? 1000) === cap;
+                  return (
+                    <button
+                      key={cap}
+                      type="button"
+                      aria-pressed={isCapActive}
+                      onClick={() =>
+                        onChangeConfig({
+                          ...config,
+                          generateMode: 'all',
+                          maxAllVariants: cap,
+                        })
+                      }
+                      className={`h-[24px] px-2 rounded-md text-[11px] font-mono-num font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                        isCapActive
+                          ? 'bg-sky-600 text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      Max {cap.toLocaleString('ro-RO')}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <span className="text-[11.5px] font-mono-num font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                {config.count === 1 ? '1 variantă' : `${config.count} variante`}
+              </span>
+            )}
+          </div>
+          <div
+            role="group"
+            aria-label="Număr de variante Generator"
+            className="flex items-center p-0.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338] gap-0.5"
+          >
+            {[1, 3, 5, 10, 15, 20].map((qty) => {
+              const isActive =
+                config.generateMode !== 'all' && config.count === qty;
+              return (
+                <button
+                  key={qty}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() =>
+                    onChangeConfig({
+                      ...config,
+                      generateMode: 'batch',
+                      count: qty,
+                    })
+                  }
+                  className={`flex-1 min-w-0 h-[32px] px-1 rounded-lg font-mono-num text-xs font-bold transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {qty}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-pressed={config.generateMode === 'all'}
+              onClick={() =>
+                onChangeConfig({
+                  ...config,
+                  generateMode: 'all',
+                  maxAllVariants: config.maxAllVariants ?? 1000,
+                })
+              }
+              className={`h-[32px] px-2.5 rounded-lg text-[11.5px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                config.generateMode === 'all'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Toate
+            </button>
+          </div>
+        </div>
+
+        {/* 4. Quick Presets (full-width list with concise descriptions) */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Preseturi rapide
+            </span>
+            {onOpenAdvisor && (
+              <button
+                type="button"
+                onClick={onOpenAdvisor}
+                className="min-h-[26px] px-2 py-0.5 rounded-lg border border-blue-500/35 bg-blue-50 dark:bg-sky-950/40 text-blue-700 dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-sky-900/50 text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Bot className="w-3.5 h-3.5 shrink-0" />
+                <span>Optimizator local</span>
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-1.5">
+            {GENERATOR2_QUICK_PRESETS.map((preset) => {
+              const presetConfig: Generator2Config = {
+                ...applyGenerator2QuickPreset(preset, config.count),
+                generateMode: config.generateMode ?? 'batch',
+                maxAllVariants: config.maxAllVariants ?? 1000,
+              };
+              const isActive =
+                summarizeGenerator2Config(presetConfig) === currentSummarySignature;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() =>
+                    onChangeConfig(
+                      isActive
+                        ? {
+                            ...DEFAULT_GENERATOR2_CONFIG,
+                            count: config.count,
+                            generateMode: config.generateMode ?? 'batch',
+                            maxAllVariants: config.maxAllVariants ?? 1000,
+                          }
+                        : presetConfig
+                    )
+                  }
+                  className={`w-full text-left px-3 py-2 rounded-xl border flex items-center justify-between gap-2.5 transition-colors cursor-pointer ${
+                    isActive
+                      ? 'border-sky-500/75 bg-sky-50/90 dark:bg-sky-950/45 dark:border-sky-400/65'
+                      : 'border-slate-200/85 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] hover:bg-slate-100 dark:hover:bg-[#1f2e48]'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <span
+                      className={`block text-[12.5px] font-semibold leading-snug truncate ${
+                        isActive
+                          ? 'text-sky-800 dark:text-sky-200'
+                          : 'text-slate-800 dark:text-slate-100'
+                      }`}
+                    >
+                      {preset.label}
+                    </span>
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug truncate">
+                      {preset.description}
+                    </span>
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    className={`w-5 h-5 rounded-full border inline-flex items-center justify-center shrink-0 transition-colors ${
+                      isActive
+                        ? 'border-sky-600 bg-sky-600 text-white'
+                        : 'border-slate-300 dark:border-slate-600 bg-white/60 dark:bg-[#11192a]'
+                    }`}
+                  >
+                    {isActive && <Check className="w-3 h-3" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 5. Solver Options (full-width switch rows — zero truncation) */}
+        <div className="space-y-1.5">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Opțiuni generare
+          </span>
+          <div className="grid grid-cols-1 gap-1.5">
+            <label className="px-3 py-2 rounded-xl border border-slate-200/85 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div className="min-w-0">
+                <span className="block text-[12.5px] font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+                  Fără ultima extragere
+                </span>
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  {allDraws[0]?.date
+                    ? `Exclude bilele extrase pe ${allDraws[0].date}`
+                    : 'Exclude bilele de la cea mai recentă extragere'}
+                </span>
+              </div>
+              <span className="relative inline-flex items-center shrink-0">
+                <input
+                  type="checkbox"
+                  checked={config.excludeLatest}
+                  onChange={(e) =>
+                    onChangeConfig({ ...config, excludeLatest: e.target.checked })
+                  }
+                  className="peer sr-only"
+                />
+                <span className="w-9 h-5 rounded-full bg-slate-300 dark:bg-slate-600 peer-checked:bg-blue-600 peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500 transition-colors" />
+                <span className="absolute left-0.5 top-0.5 w-4 h-4 rounded-full bg-white shadow-xs transition-transform peer-checked:translate-x-4" />
+              </span>
+            </label>
+
+            <label className="px-3 py-2 rounded-xl border border-slate-200/85 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338] flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div className="min-w-0">
+                <span className="block text-[12.5px] font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+                  Diversitate maximă
+                </span>
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  {config.generateMode === 'all'
+                    ? 'Folosită la loturi fixe (1–20 variante)'
+                    : 'Reduce suprapunerea dintre variantele generate'}
+                </span>
+              </div>
+              <span className="relative inline-flex items-center shrink-0">
+                <input
+                  type="checkbox"
+                  checked={config.diverseSpread}
+                  onChange={(e) =>
+                    onChangeConfig({ ...config, diverseSpread: e.target.checked })
+                  }
+                  className="peer sr-only"
+                />
+                <span className="w-9 h-5 rounded-full bg-slate-300 dark:bg-slate-600 peer-checked:bg-blue-600 peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500 transition-colors" />
+                <span className="absolute left-0.5 top-0.5 w-4 h-4 rounded-full bg-white shadow-xs transition-transform peer-checked:translate-x-4" />
+              </span>
+            </label>
+          </div>
+        </div>
+
+        {/* 6. Bi-directional Extrageri Sync */}
+        <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Sincronizare Extrageri
+          </span>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleImportClick}
+              title={
+                hasActiveExtrageriFilters
+                  ? 'Importă în Generator toate filtrele și selecțiile active din tab-ul Extrageri'
+                  : 'Nu există filtre active în tab-ul Extrageri'
+              }
+              className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                importFeedback === 'imported'
+                  ? 'border-emerald-500/50 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                  : importFeedback === 'empty'
+                    ? 'border-rose-500/45 bg-rose-50 text-rose-800 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200'
+                    : hasActiveExtrageriFilters
+                      ? 'border-sky-500/55 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-500/55 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/60'
+                      : 'border-slate-200/90 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#182338] hover:bg-slate-100 dark:hover:bg-[#1f2e48] text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              {importFeedback === 'imported' ? (
+                <>
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>Preluat</span>
+                </>
+              ) : importFeedback === 'empty' ? (
+                <>
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Fără filtre</span>
+                </>
+              ) : (
+                <>
+                  <ArrowDownToLine className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Preia din Extrageri</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={!hasSyncableToExtrageri}
+              onClick={onSendToExtrageri}
+              title={
+                hasSyncableToExtrageri
+                  ? 'Trimite regulile active din Generator în tab-ul Extrageri pentru a vedea extragerile istorice potrivite'
+                  : 'Adaugă cel puțin un filtru pentru a-l testa în Extrageri'
+              }
+              className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-200/90 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#182338] hover:bg-slate-100 dark:hover:bg-[#1f2e48] text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap cursor-pointer"
+            >
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
+              <span className="truncate">Trimite în Extrageri</span>
+            </button>
+          </div>
+
+          {importFeedback === 'empty' && (
+            <p
+              role="status"
+              className="text-[11.5px] font-medium text-rose-700 dark:text-rose-300"
+            >
+              Nu există filtre active în tab-ul Extrageri. Alege cel puțin unul acolo ca să îl preiei aici.
             </p>
           )}
         </div>
+
+        {/* 7. Compact Empty-Rules Hint */}
+        {activeChips.length === 0 && (
+          <p className="text-[11.5px] text-slate-500 dark:text-slate-400 text-center">
+            Nicio regulă activă — toate filtrele sunt libere (Oricare).
+          </p>
+        )}
       </div>
 
       {/* Simulation Auto-Stop Controls (only when Simulare istorică is active) */}
@@ -1402,6 +1579,68 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 </button>
               </div>
             </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-[#22304a]">
+                <div className="min-w-0 flex items-baseline gap-1.5 whitespace-nowrap">
+                  <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                    Pag.{' '}
+                    <strong className="font-mono-num tabular-nums text-slate-900 dark:text-white">
+                      {safePage}
+                    </strong>
+                    /
+                    <strong className="font-mono-num tabular-nums text-slate-900 dark:text-white">
+                      {totalPages}
+                    </strong>
+                  </span>
+                  <span className="text-[11px] font-mono-num tabular-nums text-slate-400 dark:text-slate-500">
+                    ({pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, displayItems.length)}
+                    <span className="hidden min-[410px]:inline">
+                      {' '}
+                      / {displayItems.length.toLocaleString('ro-RO')}
+                    </span>
+                    )
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  {totalPages > 2 && (
+                    <select
+                      aria-label="Sari la pagina"
+                      value={safePage}
+                      onChange={(e) => handleChangePage(Number(e.target.value))}
+                      className="h-[30px] rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] px-1.5 text-[11.5px] font-mono-num font-semibold text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
+                    >
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                        <option key={`mob-pg-${p}`} value={p}>
+                          Pag. {p}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Pagina anterioară"
+                    disabled={safePage <= 1}
+                    onClick={() => handleChangePage(Math.max(1, safePage - 1))}
+                    className="h-[30px] w-[32px] sm:w-auto sm:px-2 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span className="hidden sm:inline">Înapoi</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Pagina următoare"
+                    disabled={safePage >= totalPages}
+                    onClick={() => handleChangePage(Math.min(totalPages, safePage + 1))}
+                    className="h-[30px] w-[32px] sm:w-auto sm:px-2 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <span className="hidden sm:inline">Înainte</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -2188,9 +2427,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </button>
           </div>
         ) : (
-          <div ref={variantsTopRef} className="space-y-4 scroll-mt-[190px] md:scroll-mt-[210px] lg:scroll-mt-[128px]">
+          <div ref={variantsTopRef} className="space-y-4 scroll-mt-[238px] md:scroll-mt-[260px] lg:scroll-mt-[128px]">
             {totalPages > 1 && (
-              <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 sm:px-3.5 py-2 shadow-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="hidden lg:flex lg:sticky lg:top-[128px] z-[12] rounded-2xl bg-white/95 dark:bg-[#131c2e]/95 backdrop-blur-md border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2 shadow-sm items-center justify-between gap-2">
                 <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
                     Pag.{' '}
@@ -2385,14 +2624,14 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </div>
 
             {totalPages > 1 && visibleItems.length >= 6 && (
-              <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 sm:px-3.5 py-2 shadow-xs flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
+              <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 sm:px-3.5 py-2 shadow-xs flex flex-nowrap items-center justify-between gap-2">
+                <span className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
                   Pag.{' '}
-                  <strong className="font-mono-num text-slate-900 dark:text-white">
+                  <strong className="font-mono-num tabular-nums text-slate-900 dark:text-white">
                     {safePage}
                   </strong>
                   /
-                  <strong className="font-mono-num text-slate-900 dark:text-white">
+                  <strong className="font-mono-num tabular-nums text-slate-900 dark:text-white">
                     {totalPages}
                   </strong>
                 </span>
@@ -2413,20 +2652,22 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   )}
                   <button
                     type="button"
+                    aria-label="Pagina anterioară"
                     disabled={safePage <= 1}
                     onClick={() => handleChangePage(Math.max(1, safePage - 1))}
-                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                    className="min-h-[34px] px-2 sm:px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
-                    <span className="hidden min-[390px]:inline">Înapoi</span>
+                    <span className="hidden min-[420px]:inline">Înapoi</span>
                   </button>
                   <button
                     type="button"
+                    aria-label="Pagina următoare"
                     disabled={safePage >= totalPages}
                     onClick={() => handleChangePage(Math.min(totalPages, safePage + 1))}
-                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                    className="min-h-[34px] px-2 sm:px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
                   >
-                    <span className="hidden min-[390px]:inline">Înainte</span>
+                    <span className="hidden min-[420px]:inline">Înainte</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -2446,9 +2687,17 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             ? `Tipar istoric: ${historicalMatches}/${allDraws.length} (${historicalPercent}%)`
             : undefined
         }
+        subtitleClassName={
+          isImpossible || historicalMatches === 0
+            ? 'font-mono-num tabular-nums font-semibold text-rose-600 dark:text-rose-400'
+            : 'font-mono-num tabular-nums font-semibold text-emerald-700 dark:text-emerald-400'
+        }
         activeCount={totalActiveFilterCount}
         canReset={isModified}
         onReset={handleResetAllRules}
+        primaryActionIcon={
+          !isHuntingTarget ? <Sparkles className="w-4 h-4 shrink-0" /> : undefined
+        }
         primaryActionLabel={
           isHuntingTarget
             ? 'Închide'

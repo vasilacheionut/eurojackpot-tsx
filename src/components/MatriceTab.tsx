@@ -772,7 +772,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1.5 lg:gap-3">
           {/* Row 1: Rolling Window (Extrageri) */}
           <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto">
-            <span className="w-[54px] lg:w-auto text-[11px] font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap shrink-0">
+            <span className="w-[58px] lg:w-auto text-[11px] font-bold leading-none text-emerald-700 dark:text-emerald-400 whitespace-nowrap shrink-0">
               Extrageri:
             </span>
             <div className="flex-1 lg:flex-initial flex items-center p-0.5 rounded-xl bg-white/85 dark:bg-[#131c2e] border border-slate-200/80 dark:border-[#26354f] gap-0.5 min-w-0">
@@ -782,13 +782,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   <button
                     key={String(opt)}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setWindowSize(opt)}
                     title={
                       opt === 'all'
                         ? `Analizează toate cele ${scopedDraws.length} extrageri`
                         : `Analizează ultimele ${opt} extrageri`
                     }
-                    className={`flex-1 lg:flex-none min-h-[28px] px-1 sm:px-2.5 rounded-lg text-xs font-semibold font-mono-num inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`flex-1 lg:flex-none min-w-0 h-[30px] px-1 sm:px-2.5 rounded-lg text-[11.5px] sm:text-xs font-semibold font-mono-num inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
                       isActive
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -810,12 +811,12 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
           {/* Row 2: Quick Section Jump (Secțiuni) */}
           <div className="flex items-center gap-1.5 min-w-0 w-full lg:w-auto">
-            <span className="w-[54px] lg:w-auto text-[11px] font-bold text-sky-700 dark:text-sky-400 whitespace-nowrap shrink-0">
+            <span className="w-[58px] lg:w-auto text-[11px] font-bold leading-none text-sky-700 dark:text-sky-400 whitespace-nowrap shrink-0">
               Secțiuni:
             </span>
             <nav
               aria-label="Navigare rapidă secțiuni Matrice"
-              className="flex-1 lg:flex-initial flex items-center gap-1 text-[11px] sm:text-xs font-semibold min-w-0"
+              className="flex-1 lg:flex-initial grid grid-cols-6 lg:flex lg:items-center p-0.5 rounded-xl bg-white/85 dark:bg-[#131c2e] border border-slate-200/80 dark:border-[#26354f] gap-0.5 min-w-0"
             >
               {[
                 { id: 'main' as const, label: '1–50', mobileLabel: '1–50' },
@@ -833,10 +834,10 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     aria-current={isActive ? 'location' : undefined}
                     onClick={() => jumpToSection(item.id)}
                     title={`Mergi la secțiunea ${item.label}`}
-                    className={`flex-1 lg:flex-none min-h-[30px] px-1 sm:px-2.5 rounded-lg border inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`min-w-0 h-[30px] px-0.5 sm:px-2.5 rounded-lg text-[10px] min-[375px]:text-[10.5px] min-[400px]:text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer ${
                       isActive
-                        ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-500/70 shadow-xs'
-                        : 'bg-white dark:bg-[#131c2e] border-slate-200/80 dark:border-[#26354f] text-slate-700 dark:text-slate-200 hover:border-sky-400 dark:hover:border-sky-500/60 hover:text-sky-700 dark:hover:text-sky-300'
+                        ? 'bg-sky-600 text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     <span className="sm:hidden">{item.mobileLabel}</span>
@@ -852,7 +853,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       {/* Main 50-Number Matrix */}
       <section
         ref={mainSectionRef}
-        className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
+        className="scroll-mt-[184px] md:scroll-mt-[206px] lg:scroll-mt-[170px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-4"
       >
         {/* Header + Key Takeaways */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
