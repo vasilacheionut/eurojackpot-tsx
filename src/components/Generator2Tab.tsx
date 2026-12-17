@@ -1464,7 +1464,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   targetCompatibility?.reachableTargets.length === 0
                 }
                 onClick={onGenerate}
-                className={`min-h-[40px] flex-1 min-w-0 px-3 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                className={`min-h-[40px] flex-1 min-w-0 px-2.5 sm:px-3 rounded-xl text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                   isHuntingTarget
                     ? 'bg-rose-600 hover:bg-rose-700 text-white'
                     : 'bg-blue-600 hover:bg-blue-700 text-white'
@@ -1494,7 +1494,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               <button
                 type="button"
                 onClick={() => setIsMobileFiltersOpen(true)}
-                className={`min-h-[40px] px-3 rounded-xl border text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[40px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                   totalActiveFilterCount > 0
                     ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
                     : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100'
@@ -1508,6 +1508,19 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   </span>
                 )}
               </button>
+
+              {onOpenBacktest && (
+                <button
+                  type="button"
+                  onClick={onOpenBacktest}
+                  aria-label="Testează regulile în Backtest"
+                  title="Testează regulile în Backtest"
+                  className="min-h-[40px] min-w-[40px] sm:px-2.5 rounded-xl border border-sky-500/45 bg-sky-50 hover:bg-sky-100 text-sky-800 dark:border-sky-500/50 dark:bg-sky-950/45 dark:hover:bg-sky-950/70 dark:text-sky-300 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                >
+                  <FlaskConical className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">Backtest</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -1695,54 +1708,49 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 )}
               </div>
             </div>
-            <button
-              type="button"
-              aria-expanded={showBatchDetails}
-              onClick={() => setShowBatchDetails((v) => !v)}
-              className="min-h-[28px] px-2.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span>{showBatchDetails ? 'Ascunde' : 'Detalii'}</span>
-              {showBatchDetails ? (
-                <ChevronUp className="w-3.5 h-3.5 shrink-0" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-              )}
-            </button>
+            {generatedCombos.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={showBatchDetails}
+                onClick={() => setShowBatchDetails((v) => !v)}
+                className="min-h-[28px] px-2.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>{showBatchDetails ? 'Ascunde' : 'Detalii'}</span>
+                {showBatchDetails ? (
+                  <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                )}
+              </button>
+            )}
           </div>
 
-          {showBatchDetails && (
+          {showBatchDetails && generatedCombos.length > 0 && (
             <div className="px-3 pb-3 pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-2.5">
-              {(allDraws.length > 0 || onOpenBacktest) && (
+              {allDraws.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-                  {generatedCombos.length > 0 && allDraws.length > 0 && (
-                    <span className="text-slate-500 dark:text-slate-400">
-                      Max potrivire istoric:{' '}
-                      <strong
-                        className={`font-mono-num ${
-                          batchSummary.maxHistOverlap >= 4
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-emerald-600 dark:text-emerald-400'
-                        }`}
-                      >
-                        {batchSummary.maxHistOverlap}/5
-                      </strong>
-                    </span>
-                  )}
-                  {onOpenBacktest && (
-                    <button
-                      type="button"
-                      onClick={onOpenBacktest}
-                      className="min-h-[30px] px-2.5 rounded-xl border border-sky-500/40 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-500/45 dark:bg-sky-950/45 dark:text-sky-300 dark:hover:bg-sky-950/70 text-[12px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ml-auto cursor-pointer transition-colors"
+                  <span className="text-slate-500 dark:text-slate-400">
+                    Max potrivire istoric:{' '}
+                    <strong
+                      className={`font-mono-num ${
+                        batchSummary.maxHistOverlap >= 4
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-emerald-600 dark:text-emerald-400'
+                      }`}
                     >
-                      <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-                      <span>Backtest</span>
-                    </button>
-                  )}
+                      {batchSummary.maxHistOverlap}/5
+                    </strong>
+                  </span>
                 </div>
               )}
 
-              {generatedCombos.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-[#22304a]">
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 ${
+                  allDraws.length > 0
+                    ? 'pt-1.5 border-t border-slate-100 dark:border-[#22304a]'
+                    : ''
+                }`}
+              >
                   <div
                     role="group"
                     aria-label="Format copiere și export"
@@ -1780,8 +1788,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     <Download className="w-4 h-4" />
                     <span>Export .txt</span>
                   </button>
-                </div>
-              )}
+              </div>
             </div>
           )}
         </div>
@@ -2716,6 +2723,22 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       >
         <div className="space-y-3">
           {generatorFilterBody}
+
+          {onOpenBacktest && (
+            <div className="pt-2 border-t border-slate-200/80 dark:border-[#22304a]">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileFiltersOpen(false);
+                  onOpenBacktest();
+                }}
+                className="w-full min-h-[40px] px-3 rounded-xl border border-sky-500/40 bg-sky-50/75 hover:bg-sky-100/85 dark:border-sky-500/45 dark:bg-sky-950/40 dark:hover:bg-sky-950/65 text-sky-800 dark:text-sky-300 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <FlaskConical className="w-4 h-4 shrink-0" />
+                <span>Testează regulile în Backtest</span>
+              </button>
+            </div>
+          )}
         </div>
       </MobileFilterSheet>
     </div>
