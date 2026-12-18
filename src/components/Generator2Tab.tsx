@@ -178,6 +178,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS)
   );
   const variantsTopRef = useRef<HTMLDivElement | null>(null);
+  const liveModalBodyRef = useRef<HTMLDivElement | null>(null);
+  const liveMainSectionRef = useRef<HTMLDivElement | null>(null);
+  const liveEuroSectionRef = useRef<HTMLDivElement | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   const handleChangePage = (nextPage: number) => {
@@ -241,6 +244,19 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     onChangeLiveEuro([]);
     onChangeLivePasteText('');
     onChangeLiveViewFilter('default');
+  };
+
+  const scrollToLiveSection = (section: 'main' | 'euro') => {
+    const container = liveModalBodyRef.current;
+    const target =
+      section === 'main' ? liveMainSectionRef.current : liveEuroSectionRef.current;
+    if (!container || !target) return;
+    const top =
+      target.getBoundingClientRect().top -
+      container.getBoundingClientRect().top +
+      container.scrollTop -
+      10;
+    container.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   };
 
   const targetCompatibility = useMemo(() => {
@@ -1984,11 +2000,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 <button
                   type="button"
                   onClick={handleClearLive}
-                  aria-label="Șterge numerele live"
-                  title="Șterge numerele live"
-                  className="min-h-[30px] min-w-[30px] rounded-lg border border-slate-300/80 dark:border-[#2a3b58] bg-white/90 dark:bg-[#131c2e] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#243451] inline-flex items-center justify-center cursor-pointer"
+                  aria-label="Șterge numerele live selectate"
+                  title="Șterge numerele live selectate"
+                  className="min-h-[30px] px-2.5 rounded-lg border border-rose-500/40 bg-rose-50/80 dark:bg-rose-950/35 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-3.5 h-3.5 shrink-0" />
+                  <span>Șterge</span>
                 </button>
               </div>
             </div>
@@ -2012,7 +2029,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeLiveViewFilter('default')}
-                    className={`min-h-[30px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                    className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                       liveViewFilter === 'default'
                         ? 'bg-blue-600 text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -2023,7 +2040,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeLiveViewFilter('best')}
-                    className={`min-h-[30px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                    className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                       liveViewFilter === 'best'
                         ? 'bg-blue-600 text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -2034,7 +2051,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeLiveViewFilter('winners')}
-                    className={`min-h-[30px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                    className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                       liveViewFilter === 'winners'
                         ? 'bg-blue-600 text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -2560,24 +2577,100 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           title="Verificare extragere în direct"
           subtitle={
             hasLiveSelection
-              ? `${liveMain.length}/5 nr. · ${liveEuro.length}/2 Euro${
+              ? `${liveMain.length}/5 nr. · ${liveEuro.length}/2 E${
                   liveEvalResult && generatedCombos.length > 0
-                    ? ` · Cel mai bun: ${liveEvalResult.bestPattern}${
+                    ? ` · Max: ${liveEvalResult.bestPattern}${
                         liveEvalResult.isCompleteDraw && liveEvalResult.bestTier !== null
                           ? ` (Cat. ${liveEvalResult.bestTier})`
                           : ''
                       }`
                     : ''
                 }`
-              : 'Alege numerele reale pe măsură ce ies în direct'
+              : 'Selectează 5 numere + 2 Euro'
           }
           subtitleClassName={
             hasLiveSelection
               ? 'font-mono-num tabular-nums font-bold text-emerald-600 dark:text-emerald-400'
               : 'text-slate-500 dark:text-slate-400'
           }
+          bodyRef={liveModalBodyRef}
+          stickySubHeader={
+            <div
+              className="flex flex-nowrap items-center justify-between sm:justify-center gap-1 min-[390px]:gap-1.5 sm:gap-2.5"
+              aria-label="Numere live selectate — apasă pentru a sări la matrice"
+            >
+              {Array.from({ length: 5 }, (_, idx) => {
+                const n = liveMain[idx];
+                if (n !== undefined) {
+                  const { category } = analyzeNumber(n);
+                  return (
+                    <button
+                      key={`live-slot-m-${idx}`}
+                      type="button"
+                      onClick={() => scrollToLiveSection('main')}
+                      aria-label={`Numărul ${idx + 1}: ${n}. Mergi la matricea 1–50`}
+                      title={`Numărul ${n} (${category}) · Mergi la matricea 1–50`}
+                      className={`w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full font-mono-num tabular-nums text-[13px] sm:text-sm font-bold inline-flex items-center justify-center ring-2 ring-blue-500/55 transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer ${PARITY_META[category].bgClass}`}
+                    >
+                      {n}
+                    </button>
+                  );
+                }
+                return (
+                  <button
+                    key={`live-slot-m-${idx}`}
+                    type="button"
+                    onClick={() => scrollToLiveSection('main')}
+                    aria-label={`Poziția ${idx + 1} liberă. Mergi la matricea 1–50`}
+                    title="Mergi la matricea 1–50"
+                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full border border-dashed border-slate-300 dark:border-[#334666] text-slate-500 dark:text-slate-400 hover:border-sky-500 hover:text-sky-600 dark:hover:border-sky-400 dark:hover:text-sky-300 font-mono-num text-xs font-semibold inline-flex items-center justify-center transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
+                  >
+                    {idx + 1}
+                  </button>
+                );
+              })}
+              <span
+                aria-hidden="true"
+                className="px-0.5 text-xs sm:text-sm font-bold text-slate-400 dark:text-slate-500 select-none shrink-0"
+              >
+                +
+              </span>
+              {Array.from({ length: 2 }, (_, idx) => {
+                const e = liveEuro[idx];
+                if (e !== undefined) {
+                  const { category } = analyzeNumber(e);
+                  return (
+                    <button
+                      key={`live-slot-e-${idx}`}
+                      type="button"
+                      onClick={() => scrollToLiveSection('euro')}
+                      aria-label={`Euro ${idx + 1}: ${e}. Mergi la matricea Euro 1–12`}
+                      title={`Euro ${e} (${category}) · Mergi la matricea Euro 1–12`}
+                      className={`w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full font-mono-num tabular-nums text-[13px] sm:text-sm font-bold inline-flex items-center justify-center ring-2 ring-amber-500/70 transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer ${PARITY_META[category].bgClass}`}
+                    >
+                      {e}
+                    </button>
+                  );
+                }
+                return (
+                  <button
+                    key={`live-slot-e-${idx}`}
+                    type="button"
+                    onClick={() => scrollToLiveSection('euro')}
+                    aria-label={`Euro ${idx + 1} liber. Mergi la matricea Euro 1–12`}
+                    title="Mergi la matricea Euro 1–12"
+                    className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full border border-dashed border-amber-400/60 text-amber-600/80 dark:text-amber-400/80 hover:border-amber-500 hover:text-amber-600 dark:hover:border-amber-400 dark:hover:text-amber-300 font-mono-num text-xs font-semibold inline-flex items-center justify-center transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer"
+                  >
+                    E{idx + 1}
+                  </button>
+                );
+              })}
+            </div>
+          }
           canReset={hasLiveSelection}
           resetLabel="Șterge"
+          resetIcon={<X className="w-4 h-4 shrink-0" />}
+          resetButtonClassName="border-rose-500/45 bg-rose-50/85 text-rose-700 hover:bg-rose-100 dark:border-rose-500/45 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/65"
           onReset={handleClearLive}
           primaryActionLabel={
             hasLiveSelection && generatedCombos.length > 0
@@ -2586,10 +2679,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           }
           onPrimaryAction={() => onChangeLiveCheckOpen(false)}
         >
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {!hasLiveSelection && (
               <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
-                Alege numerele reale pe măsură ce ies în direct și verifică instant variantele generate, fără modificări în JSON.
+                Apasă pe 1–5 sau E1–E2 pentru a sări rapid la matrice. Selecția nu modifică JSON-ul.
               </p>
             )}
 
@@ -2642,7 +2735,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeLiveViewFilter('default')}
-                    className={`min-h-[32px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                    className={`min-h-[32px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                       liveViewFilter === 'default'
                         ? 'bg-blue-600 text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -2653,7 +2746,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeLiveViewFilter('best')}
-                    className={`min-h-[32px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                    className={`min-h-[32px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                       liveViewFilter === 'best'
                         ? 'bg-blue-600 text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -2664,7 +2757,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <button
                     type="button"
                     onClick={() => onChangeLiveViewFilter('winners')}
-                    className={`min-h-[32px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                    className={`min-h-[32px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                       liveViewFilter === 'winners'
                         ? 'bg-blue-600 text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -2676,88 +2769,28 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </div>
             )}
 
-            {/* Selected 5+2 visual strip + Quick input */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div
-                className="flex flex-nowrap items-center justify-between sm:justify-start gap-1 min-[390px]:gap-1.5"
-                aria-label="Numere live selectate"
-              >
-                {Array.from({ length: 5 }, (_, idx) => {
-                  const n = liveMain[idx];
-                  if (n !== undefined) {
-                    const { category } = analyzeNumber(n);
-                    return (
-                      <button
-                        key={`live-slot-m-${idx}`}
-                        type="button"
-                        onClick={() => handleToggleLiveMain(n)}
-                        title={`Elimină numărul ${n} (${category})`}
-                        className={`w-[34px] h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full font-mono-num tabular-nums text-[13px] sm:text-sm font-bold inline-flex items-center justify-center ring-2 ring-blue-500/50 transition-transform hover:scale-105 cursor-pointer ${PARITY_META[category].bgClass}`}
-                      >
-                        {n}
-                      </button>
-                    );
-                  }
-                  return (
-                    <span
-                      key={`live-slot-m-${idx}`}
-                      aria-hidden="true"
-                      className="w-[34px] h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full border border-dashed border-slate-300 dark:border-[#334666] text-slate-400 dark:text-slate-500 font-mono-num text-[11px] sm:text-xs inline-flex items-center justify-center"
-                    >
-                      {idx + 1}
-                    </span>
-                  );
-                })}
-                <span className="px-0.5 text-xs sm:text-sm font-bold text-slate-400 dark:text-slate-500 select-none shrink-0">
-                  +
-                </span>
-                {Array.from({ length: 2 }, (_, idx) => {
-                  const e = liveEuro[idx];
-                  if (e !== undefined) {
-                    const { category } = analyzeNumber(e);
-                    return (
-                      <button
-                        key={`live-slot-e-${idx}`}
-                        type="button"
-                        onClick={() => handleToggleLiveEuro(e)}
-                        title={`Elimină Euro ${e} (${category})`}
-                        className={`w-[34px] h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full font-mono-num tabular-nums text-[13px] sm:text-sm font-bold inline-flex items-center justify-center ring-2 ring-amber-500/70 transition-transform hover:scale-105 cursor-pointer ${PARITY_META[category].bgClass}`}
-                      >
-                        {e}
-                      </button>
-                    );
-                  }
-                  return (
-                    <span
-                      key={`live-slot-e-${idx}`}
-                      aria-hidden="true"
-                      className="w-[34px] h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full border border-dashed border-amber-400/50 text-amber-500/70 font-mono-num text-[11px] sm:text-xs inline-flex items-center justify-center"
-                    >
-                      E{idx + 1}
-                    </span>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-2 sm:min-w-[230px] sm:max-w-[280px] flex-1">
-                <input
-                  type="text"
-                  value={livePasteText}
-                  onChange={(e) => handleLivePasteChange(e.target.value)}
-                  aria-label="Introdu rapid numere live (ex. 1 21 22 27 43 + 1 2)"
-                  placeholder="Rapid: 1 21 22 27 43 + 1 2"
-                  className="w-full min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                />
-              </div>
+            {/* Quick paste input */}
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={livePasteText}
+                onChange={(e) => handleLivePasteChange(e.target.value)}
+                aria-label="Introdu rapid numere live (ex. 1 21 22 27 43 + 1 2)"
+                placeholder="Rapid: 1 21 22 27 43 + 1 2"
+                className="w-full min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              />
             </div>
 
             {/* Matrice-identical 50-Number Grid (selection-only for Live Check) */}
-            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <div
+              ref={liveMainSectionRef}
+              className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#22304a]"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span className="font-semibold text-slate-700 dark:text-slate-200">
                   Matrice 50 Numere (1–50) · Selecție directă
                 </span>
-                <span className="font-mono-num tabular-nums">
+                <span className="font-mono-num tabular-nums whitespace-nowrap shrink-0">
                   Selectate: {liveMain.length}/5
                 </span>
               </div>
@@ -2816,12 +2849,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </div>
 
             {/* Matrice-identical 12-Euro Grid (selection-only for Live Check) */}
-            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#22304a]">
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <div
+              ref={liveEuroSectionRef}
+              className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#22304a]"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span className="font-semibold text-slate-700 dark:text-slate-200">
                   Matrice Euro (1–12) · Selecție directă
                 </span>
-                <span className="font-mono-num tabular-nums">
+                <span className="font-mono-num tabular-nums whitespace-nowrap shrink-0">
                   Selectate: {liveEuro.length}/2
                 </span>
               </div>

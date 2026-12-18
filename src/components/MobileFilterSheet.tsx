@@ -9,8 +9,12 @@ interface MobileFilterSheetProps {
   subtitleClassName?: string;
   icon?: React.ReactNode;
   activeCount?: number;
+  stickySubHeader?: React.ReactNode;
+  bodyRef?: React.RefObject<HTMLDivElement | null>;
   canReset?: boolean;
   resetLabel?: string;
+  resetIcon?: React.ReactNode;
+  resetButtonClassName?: string;
   onReset?: () => void;
   primaryActionLabel?: string;
   primaryActionIcon?: React.ReactNode;
@@ -29,8 +33,12 @@ export const MobileFilterSheet: React.FC<MobileFilterSheetProps> = ({
   subtitleClassName,
   icon,
   activeCount = 0,
+  stickySubHeader,
+  bodyRef,
   canReset = false,
   resetLabel = 'Curăță',
+  resetIcon,
+  resetButtonClassName,
   onReset,
   primaryActionLabel = 'Vezi rezultate',
   primaryActionIcon,
@@ -112,8 +120,18 @@ export const MobileFilterSheet: React.FC<MobileFilterSheetProps> = ({
           </button>
         </div>
 
+        {/* Optional Sticky Sub-Header (pinned between header and scroll body) */}
+        {stickySubHeader && (
+          <div className="shrink-0 px-3.5 sm:px-5 py-2.5 border-b border-slate-200 dark:border-[#26354f] bg-slate-50/95 dark:bg-[#101829]/95">
+            {stickySubHeader}
+          </div>
+        )}
+
         {/* Scrollable Body */}
-        <div className="flex-1 min-w-0 p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden thin-scrollbar overscroll-contain space-y-3">
+        <div
+          ref={bodyRef}
+          className="flex-1 min-w-0 p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden thin-scrollbar overscroll-contain space-y-3"
+        >
           {children}
         </div>
 
@@ -124,9 +142,14 @@ export const MobileFilterSheet: React.FC<MobileFilterSheetProps> = ({
               type="button"
               disabled={!canReset}
               onClick={onReset}
-              className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+              className={`min-h-[42px] px-3.5 sm:px-4 py-2 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer ${
+                canReset && resetButtonClassName
+                  ? resetButtonClassName
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
+              }`}
             >
-              {resetLabel}
+              {resetIcon}
+              <span>{resetLabel}</span>
             </button>
           )}
           <button
