@@ -46,12 +46,97 @@ interface MatriceTabProps {
   onSendBundleToGenerator?: (bundle: MatrixGeneratorBundle) => void;
 }
 
+const STORAGE_KEY_MATRICE = 'ej_matrice_state_v14';
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
 const WINDOW_OPTIONS: Array<'all' | 100 | 50 | 25 | 10> = ['all', 100, 50, 25, 10];
 
+type WindowOption = 'all' | 100 | 50 | 25 | 10;
 type HighlightMode = 'default' | 'hot' | 'due';
 type InteractionMode = 'filter' | 'select';
 type SortMode = 'order' | 'freq' | 'due';
+
+interface PersistedMatriceState {
+  windowSize: WindowOption;
+  interactionMode: InteractionMode;
+  highlightMode: HighlightMode;
+  mainSortMode: SortMode;
+  selectedForGen: number[];
+  digitHighlightMode: HighlightMode;
+  digitSortMode: SortMode;
+  digitModes: Record<number, 'required' | 'excluded'>;
+  euroHighlightMode: HighlightMode;
+  euroSortMode: SortMode;
+  selectedEurosForGen: number[];
+}
+
+const DEFAULT_MATRICE_STATE: PersistedMatriceState = {
+  windowSize: 'all',
+  interactionMode: 'filter',
+  highlightMode: 'default',
+  mainSortMode: 'order',
+  selectedForGen: [],
+  digitHighlightMode: 'default',
+  digitSortMode: 'order',
+  digitModes: {},
+  euroHighlightMode: 'default',
+  euroSortMode: 'order',
+  selectedEurosForGen: [],
+};
+
+const isHighlightMode = (v: unknown): v is HighlightMode =>
+  v === 'default' || v === 'hot' || v === 'due';
+
+const isSortMode = (v: unknown): v is SortMode =>
+  v === 'order' || v === 'freq' || v === 'due';
+
+const isWindowOption = (v: unknown): v is WindowOption =>
+  v === 'all' || v === 100 || v === 50 || v === 25 || v === 10;
+
+const sanitizeIntList = (v: unknown, min: number, max: number): number[] => {
+  if (!Array.isArray(v)) return [];
+  const set = new Set<number>();
+  for (const item of v) {
+    if (typeof item === 'number' && Number.isInteger(item) && item >= min && item <= max) {
+      set.add(item);
+    }
+  }
+  return Array.from(set).sort((a, b) => a - b);
+};
+
+const loadMatriceState = (): PersistedMatriceState => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_MATRICE);
+    if (!raw) return DEFAULT_MATRICE_STATE;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') return DEFAULT_MATRICE_STATE;
+
+    const digitModes: Record<number, 'required' | 'excluded'> = {};
+    if (parsed.digitModes && typeof parsed.digitModes === 'object') {
+      for (const [k, mode] of Object.entries(parsed.digitModes as Record<string, unknown>)) {
+        const d = Number(k);
+        if (Number.isInteger(d) && d >= 0 && d <= 9 && (mode === 'required' || mode === 'excluded')) {
+          digitModes[d] = mode;
+        }
+      }
+    }
+
+    return {
+      windowSize: isWindowOption(parsed.windowSize) ? parsed.windowSize : 'all',
+      interactionMode: parsed.interactionMode === 'select' ? 'select' : 'filter',
+      highlightMode: isHighlightMode(parsed.highlightMode) ? parsed.highlightMode : 'default',
+      mainSortMode: isSortMode(parsed.mainSortMode) ? parsed.mainSortMode : 'order',
+      selectedForGen: sanitizeIntList(parsed.selectedForGen, 1, 50),
+      digitHighlightMode: isHighlightMode(parsed.digitHighlightMode) ? parsed.digitHighlightMode : 'default',
+      digitSortMode: isSortMode(parsed.digitSortMode) ? parsed.digitSortMode : 'order',
+      digitModes,
+      euroHighlightMode: isHighlightMode(parsed.euroHighlightMode) ? parsed.euroHighlightMode : 'default',
+      euroSortMode: isSortMode(parsed.euroSortMode) ? parsed.euroSortMode : 'order',
+      selectedEurosForGen: sanitizeIntList(parsed.selectedEurosForGen, 1, 12),
+    };
+  } catch {
+    return DEFAULT_MATRICE_STATE;
+  }
+};
 
 export const MatriceTab: React.FC<MatriceTabProps> = ({
   scopedDraws,
@@ -68,20 +153,70 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   onSendDigitsToGenerator,
   onSendBundleToGenerator,
 }) => {
-  const [windowSize, setWindowSize] = useState<'all' | 100 | 50 | 25 | 10>('all');
-  const [interactionMode, setInteractionMode] = useState<InteractionMode>('filter');
+  const [initialSaved] = useState<PersistedMatriceState>(loadMatriceState);
+  const [windowSize, setWindowSize] = useState<WindowOption>(initialSaved.windowSize);
+  const [interactionMode, setInteractionMode] = useState<InteractionMode>(initialSaved.interactionMode);
 
-  const [highlightMode, setHighlightMode] = useState<HighlightMode>('default');
-  const [mainSortMode, setMainSortMode] = useState<SortMode>('order');
-  const [selectedForGen, setSelectedForGen] = useState<number[]>([]);
+  const [highlightMode, setHighlightMode] = useState<HighlightMode>(initialSaved.highlightMode);
+  const [mainSortMode, setMainSortMode] = useState<SortMode>(initialSaved.mainSortMode);
+  const [selectedForGen, setSelectedForGen] = useState<number[]>(initialSaved.selectedForGen);
 
-  const [digitHighlightMode, setDigitHighlightMode] = useState<HighlightMode>('default');
-  const [digitSortMode, setDigitSortMode] = useState<SortMode>('order');
-  const [digitModes, setDigitModes] = useState<Record<number, 'required' | 'excluded'>>({});
+  const [digitHighlightMode, setDigitHighlightMode] = useState<HighlightMode>(initialSaved.digitHighlightMode);
+  const [digitSortMode, setDigitSortMode] = useState<SortMode>(initialSaved.digitSortMode);
+  const [digitModes, setDigitModes] = useState<Record<number, 'required' | 'excluded'>>(initialSaved.digitModes);
 
-  const [euroHighlightMode, setEuroHighlightMode] = useState<HighlightMode>('default');
-  const [euroSortMode, setEuroSortMode] = useState<SortMode>('order');
-  const [selectedEurosForGen, setSelectedEurosForGen] = useState<number[]>([]);
+  const [euroHighlightMode, setEuroHighlightMode] = useState<HighlightMode>(initialSaved.euroHighlightMode);
+  const [euroSortMode, setEuroSortMode] = useState<SortMode>(initialSaved.euroSortMode);
+  const [selectedEurosForGen, setSelectedEurosForGen] = useState<number[]>(initialSaved.selectedEurosForGen);
+
+  useEffect(() => {
+    const isDefault =
+      windowSize === 'all' &&
+      interactionMode === 'filter' &&
+      highlightMode === 'default' &&
+      mainSortMode === 'order' &&
+      selectedForGen.length === 0 &&
+      digitHighlightMode === 'default' &&
+      digitSortMode === 'order' &&
+      Object.keys(digitModes).length === 0 &&
+      euroHighlightMode === 'default' &&
+      euroSortMode === 'order' &&
+      selectedEurosForGen.length === 0;
+    try {
+      if (isDefault) {
+        localStorage.removeItem(STORAGE_KEY_MATRICE);
+      } else {
+        const payload: PersistedMatriceState = {
+          windowSize,
+          interactionMode,
+          highlightMode,
+          mainSortMode,
+          selectedForGen,
+          digitHighlightMode,
+          digitSortMode,
+          digitModes,
+          euroHighlightMode,
+          euroSortMode,
+          selectedEurosForGen,
+        };
+        localStorage.setItem(STORAGE_KEY_MATRICE, JSON.stringify(payload));
+      }
+    } catch {
+      // ignore storage quota/privacy errors
+    }
+  }, [
+    windowSize,
+    interactionMode,
+    highlightMode,
+    mainSortMode,
+    selectedForGen,
+    digitHighlightMode,
+    digitSortMode,
+    digitModes,
+    euroHighlightMode,
+    euroSortMode,
+    selectedEurosForGen,
+  ]);
 
   const [showDistributions, setShowDistributions] = useState(true);
   const [showParitySection, setShowParitySection] = useState(true);

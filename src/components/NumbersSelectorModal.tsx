@@ -8,6 +8,7 @@ import {
   Pencil,
   Pin,
   PinOff,
+  RotateCcw,
   Search,
   Trash2,
   X,
@@ -767,7 +768,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               onClick={() => clearPosField(field)}
               className="font-semibold text-indigo-700 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-100 cursor-pointer"
             >
-              Golește Fix
+              Reset Fix
             </button>
           )}
         </div>
@@ -3114,9 +3115,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               );
               onClose();
             }}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] transition-colors cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
           >
-            Curăță
+            <RotateCcw className="w-4 h-4 shrink-0" />
+            <span>Reset</span>
           </button>
           <button
             type="button"

@@ -36,7 +36,7 @@ export const MobileFilterSheet: React.FC<MobileFilterSheetProps> = ({
   stickySubHeader,
   bodyRef,
   canReset = false,
-  resetLabel = 'Curăță',
+  resetLabel = 'Reset',
   resetIcon,
   resetButtonClassName,
   onReset,

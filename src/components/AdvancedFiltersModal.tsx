@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Pencil,
+  RotateCcw,
   Trash2,
   X,
 } from 'lucide-react';
@@ -981,9 +982,10 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               onApply(DEFAULT_ADVANCED_RULES);
               onClose();
             }}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] transition-colors cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
           >
-            Curăță
+            <RotateCcw className="w-4 h-4 shrink-0" />
+            <span>Reset</span>
           </button>
           <button
             type="button"

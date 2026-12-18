@@ -2751,7 +2751,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         }
         activeCount={totalActiveFilterCount}
         canReset={isModified}
-        resetLabel="Curăță"
+        resetLabel="Reset"
+        resetIcon={<RotateCcw className="w-4 h-4 shrink-0" />}
+        resetButtonClassName="border-rose-500/45 bg-rose-50/85 text-rose-700 hover:bg-rose-100 dark:border-rose-500/45 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/65"
         onReset={handleResetAllRules}
         primaryActionIcon={
           !isHuntingTarget ? <Sparkles className="w-4 h-4 shrink-0" /> : undefined
