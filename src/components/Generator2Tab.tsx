@@ -2237,12 +2237,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               <button
                 type="button"
                 onClick={handleClearLive}
-                aria-label="Șterge numerele live selectate"
-                title="Șterge numerele live selectate"
+                aria-label="Resetează numerele live selectate"
+                title="Resetează numerele live selectate"
                 className="min-h-[34px] sm:min-h-[32px] px-3 rounded-lg border border-rose-500/40 bg-rose-50/80 dark:bg-rose-950/35 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
               >
-                <X className="w-3.5 h-3.5 shrink-0" />
-                <span>Șterge</span>
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Reset</span>
               </button>
             </div>
 
@@ -2904,8 +2904,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </div>
           }
           canReset={hasLiveSelection}
-          resetLabel="Șterge"
-          resetIcon={<X className="w-4 h-4 shrink-0" />}
+          resetLabel="Reset"
+          resetIcon={<RotateCcw className="w-4 h-4 shrink-0" />}
           resetButtonClassName="border-rose-500/45 bg-rose-50/85 text-rose-700 hover:bg-rose-100 dark:border-rose-500/45 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/65"
           onReset={handleClearLive}
           primaryActionLabel={

@@ -4,13 +4,13 @@ import {
   Clock,
   Sparkles,
   Filter,
-  X,
   Target,
   Eye,
   EyeOff,
   ChevronDown,
   ChevronUp,
   ArrowUpDown,
+  RotateCcw,
 } from 'lucide-react';
 import type { Draw, ParityCategory } from '../types/eurojackpot';
 import {
@@ -500,10 +500,105 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     requiredDigitsList.length +
     excludedDigitsList.length;
 
+  const hasAnySelectionOrHighlight =
+    totalBasketCount > 0 ||
+    highlightMode !== 'default' ||
+    digitHighlightMode !== 'default' ||
+    euroHighlightMode !== 'default';
+
+  const hasAnyMatrixChange =
+    hasAnySelectionOrHighlight ||
+    windowSize !== 'all' ||
+    mainSortMode !== 'order' ||
+    digitSortMode !== 'order' ||
+    euroSortMode !== 'order';
+
   const clearAllSelections = () => {
     setSelectedForGen([]);
     setSelectedEurosForGen([]);
     setDigitModes({});
+    setHighlightMode('default');
+    setDigitHighlightMode('default');
+    setEuroHighlightMode('default');
+  };
+
+  const resetAllMatrix = () => {
+    clearAllSelections();
+    setMainSortMode('order');
+    setDigitSortMode('order');
+    setEuroSortMode('order');
+    setWindowSize('all');
+  };
+
+  const handleSwitchInteractionMode = (nextMode: InteractionMode) => {
+    setInteractionMode(nextMode);
+    if (nextMode === 'select') {
+      if (selectedForGen.length === 0 && highlightMode !== 'default') {
+        const src = highlightMode === 'hot' ? stats.top10Hot : stats.top10Due;
+        setSelectedForGen(Array.from(src).sort((a, b) => a - b));
+      }
+      if (selectedEurosForGen.length === 0 && euroHighlightMode !== 'default') {
+        const src =
+          euroHighlightMode === 'hot' ? stats.top3HotEuros : stats.top3DueEuros;
+        setSelectedEurosForGen(Array.from(src).sort((a, b) => a - b));
+      }
+      if (Object.keys(digitModes).length === 0 && digitHighlightMode !== 'default') {
+        const src =
+          digitHighlightMode === 'hot' ? stats.top3HotDigits : stats.top3DueDigits;
+        const next: Record<number, 'required' | 'excluded'> = {};
+        src.forEach((d) => {
+          next[d] = 'required';
+        });
+        setDigitModes(next);
+      }
+    }
+  };
+
+  const handleToggleMainHighlight = (target: 'hot' | 'due') => {
+    const isTurningOff = highlightMode === target;
+    const targetSet = target === 'hot' ? stats.top10Hot : stats.top10Due;
+    setHighlightMode(isTurningOff ? 'default' : target);
+    if (interactionMode === 'select') {
+      if (isTurningOff) {
+        setSelectedForGen((prev) => prev.filter((n) => !targetSet.has(n)));
+      } else {
+        setSelectedForGen(Array.from(targetSet).sort((a, b) => a - b));
+      }
+    }
+  };
+
+  const handleToggleDigitHighlight = (target: 'hot' | 'due') => {
+    const isTurningOff = digitHighlightMode === target;
+    const targetSet = target === 'hot' ? stats.top3HotDigits : stats.top3DueDigits;
+    setDigitHighlightMode(isTurningOff ? 'default' : target);
+    if (interactionMode === 'select') {
+      if (isTurningOff) {
+        setDigitModes((prev) => {
+          const next = { ...prev };
+          targetSet.forEach((d) => delete next[d]);
+          return next;
+        });
+      } else {
+        const next: Record<number, 'required' | 'excluded'> = {};
+        targetSet.forEach((d) => {
+          next[d] = 'required';
+        });
+        setDigitModes(next);
+      }
+    }
+  };
+
+  const handleToggleEuroHighlight = (target: 'hot' | 'due') => {
+    const isTurningOff = euroHighlightMode === target;
+    const targetSet = target === 'hot' ? stats.top3HotEuros : stats.top3DueEuros;
+    setEuroHighlightMode(isTurningOff ? 'default' : target);
+    if (interactionMode === 'select') {
+      if (isTurningOff) {
+        setSelectedEurosForGen((prev) => prev.filter((e) => !targetSet.has(e)));
+      } else {
+        setSelectedEurosForGen(Array.from(targetSet).sort((a, b) => a - b));
+      }
+    }
   };
 
   const sendCombinedToGenerator = () => {
@@ -733,30 +828,54 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1b273d] shrink-0">
+        <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
+          <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:inline-flex sm:w-auto items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1b273d]">
+            <button
+              type="button"
+              onClick={() => handleSwitchInteractionMode('filter')}
+              className={`min-h-[32px] px-1.5 sm:px-2.5 rounded-lg text-[11.5px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+                interactionMode === 'filter'
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5 shrink-0" />
+              <span>Filtrează</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSwitchInteractionMode('select')}
+              className={`min-h-[32px] px-1.5 sm:px-2.5 rounded-lg text-[11.5px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+                interactionMode === 'select'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">
+                Pt. Generator{totalBasketCount > 0 ? ` (${totalBasketCount})` : ''}
+              </span>
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => setInteractionMode('filter')}
-            className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
-              interactionMode === 'filter'
-                ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            disabled={!hasAnyMatrixChange}
+            onClick={resetAllMatrix}
+            aria-label="Resetează tot în Matrice"
+            title={
+              hasAnyMatrixChange
+                ? 'Resetează selecția, evidențierile Top, sortarea și fereastra'
+                : 'Nu există modificări de resetat'
+            }
+            className={`min-h-[36px] px-2.5 rounded-xl border text-[11.5px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-45 disabled:pointer-events-none ${
+              hasAnyMatrixChange
+                ? 'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65'
+                : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-500 dark:text-slate-400'
             }`}
           >
-            <Filter className="w-3.5 h-3.5 shrink-0" />
-            <span>Filtrează</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setInteractionMode('select')}
-            className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
-              interactionMode === 'select'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span>Pt. Generator{totalBasketCount > 0 ? ` (${totalBasketCount})` : ''}</span>
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+            <span>Reset</span>
           </button>
         </div>
       </section>
@@ -944,9 +1063,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                setHighlightMode((m) => (m === 'hot' ? 'default' : 'hot'))
-              }
+              onClick={() => handleToggleMainHighlight('hot')}
               className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 highlightMode === 'hot'
                   ? 'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/45 dark:text-orange-300 dark:border-orange-500/60'
@@ -958,9 +1075,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             </button>
             <button
               type="button"
-              onClick={() =>
-                setHighlightMode((m) => (m === 'due' ? 'default' : 'due'))
-              }
+              onClick={() => handleToggleMainHighlight('due')}
               className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 highlightMode === 'due'
                   ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
@@ -978,7 +1093,9 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
             <div className="text-[13px] text-slate-600 dark:text-slate-300">
               {selectedForGen.length === 0 ? (
-                <span>Apasă numerele 1–50 pentru a le adăuga în coșul pentru Generator (1–4 fixe sau 5+ bază).</span>
+                <span>
+                  Apasă numerele 1–50 sau <strong>Top 10 Fierbinți / Absente</strong> pentru a le adăuga în coș (1–4 fixe sau 5+ bază).
+                </span>
               ) : (
                 <span>
                   Principale alese (<strong className="font-mono-num">{selectedForGen.length}</strong>):{' '}
@@ -988,22 +1105,26 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {selectedForGen.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedForGen([])}
-                  className="min-h-[36px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                  <span>Golește nr.</span>
-                </button>
-              )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={!hasAnySelectionOrHighlight}
+                onClick={clearAllSelections}
+                title="Resetează toată selecția pentru Generator"
+                className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[12.5px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer ${
+                  hasAnySelectionOrHighlight
+                    ? 'border-rose-500/45 bg-rose-50/80 text-rose-700 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/35 dark:text-rose-200 dark:hover:bg-rose-950/60'
+                    : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Reset</span>
+              </button>
               <button
                 type="button"
                 disabled={totalBasketCount === 0}
                 onClick={sendCombinedToGenerator}
-                className="min-h-[36px] flex-1 sm:flex-none px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                className="min-h-[36px] flex-1 sm:flex-none px-3 sm:px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 disabled:pointer-events-none text-white text-[12.5px] sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 shrink-0" />
                 <span>Trimite în Generator ({totalBasketCount})</span>
@@ -1027,6 +1148,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             const isDue = highlightMode === 'due' && stats.top10Due.has(n);
             const isDimmed =
               !isTargetHit &&
+              !isSelected &&
               ((highlightMode === 'hot' && !stats.top10Hot.has(n)) ||
                 (highlightMode === 'due' && !stats.top10Due.has(n)));
             const isLatest = latestMainSet.has(n);
@@ -1188,9 +1310,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                setDigitHighlightMode((m) => (m === 'hot' ? 'default' : 'hot'))
-              }
+              onClick={() => handleToggleDigitHighlight('hot')}
               className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 digitHighlightMode === 'hot'
                   ? 'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/45 dark:text-orange-300 dark:border-orange-500/60'
@@ -1202,9 +1322,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             </button>
             <button
               type="button"
-              onClick={() =>
-                setDigitHighlightMode((m) => (m === 'due' ? 'default' : 'due'))
-              }
+              onClick={() => handleToggleDigitHighlight('due')}
               className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                 digitHighlightMode === 'due'
                   ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
@@ -1246,14 +1364,19 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 </span>
               )}
             </div>
-            {(requiredDigitsList.length > 0 || excludedDigitsList.length > 0) && (
+            {(requiredDigitsList.length > 0 ||
+              excludedDigitsList.length > 0 ||
+              digitHighlightMode !== 'default') && (
               <button
                 type="button"
-                onClick={() => setDigitModes({})}
-                className="min-h-[34px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 self-start sm:self-auto cursor-pointer"
+                onClick={() => {
+                  setDigitModes({});
+                  setDigitHighlightMode('default');
+                }}
+                className="min-h-[34px] px-2.5 rounded-lg border border-rose-500/40 bg-rose-50/75 dark:bg-rose-950/30 text-[12.5px] font-semibold text-rose-700 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-950/55 inline-flex items-center gap-1 self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
-                <X className="w-4 h-4" />
-                <span>Golește cifre</span>
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Reset cifre</span>
               </button>
             )}
           </div>
@@ -1278,6 +1401,8 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             const isDue = digitHighlightMode === 'due' && stats.top3DueDigits.has(dig);
             const isDimmed =
               !isTargetHit &&
+              !isRequired &&
+              !isExcluded &&
               ((digitHighlightMode === 'hot' && !stats.top3HotDigits.has(dig)) ||
                 (digitHighlightMode === 'due' && !stats.top3DueDigits.has(dig)));
             const isLatest = latestDigitCounts[dig] > 0;
@@ -1463,9 +1588,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-2">
               <button
                 type="button"
-                onClick={() =>
-                  setEuroHighlightMode((m) => (m === 'hot' ? 'default' : 'hot'))
-                }
+                onClick={() => handleToggleEuroHighlight('hot')}
                 className={`min-h-[34px] px-2.5 rounded-xl border text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                   euroHighlightMode === 'hot'
                     ? 'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/45 dark:text-orange-300 dark:border-orange-500/60'
@@ -1477,9 +1600,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  setEuroHighlightMode((m) => (m === 'due' ? 'default' : 'due'))
-                }
+                onClick={() => handleToggleEuroHighlight('due')}
                 className={`min-h-[34px] px-2.5 rounded-xl border text-xs sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                   euroHighlightMode === 'due'
                     ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
@@ -1506,14 +1627,17 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   </span>
                 )}
               </div>
-              {selectedEurosForGen.length > 0 && (
+              {(selectedEurosForGen.length > 0 || euroHighlightMode !== 'default') && (
                 <button
                   type="button"
-                  onClick={() => setSelectedEurosForGen([])}
-                  className="min-h-[34px] px-2.5 rounded-lg text-[13px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 self-start sm:self-auto cursor-pointer"
+                  onClick={() => {
+                    setSelectedEurosForGen([]);
+                    setEuroHighlightMode('default');
+                  }}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-rose-500/40 bg-rose-50/75 dark:bg-rose-950/30 text-[12.5px] font-semibold text-rose-700 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-950/55 inline-flex items-center gap-1 self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 >
-                  <X className="w-4 h-4" />
-                  <span>Golește Euro</span>
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                  <span>Reset Euro</span>
                 </button>
               )}
             </div>
@@ -1532,6 +1656,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               const isDue = euroHighlightMode === 'due' && stats.top3DueEuros.has(e);
               const isDimmed =
                 !isTargetEuro &&
+                !isSelected &&
                 ((euroHighlightMode === 'hot' && !stats.top3HotEuros.has(e)) ||
                   (euroHighlightMode === 'due' && !stats.top3DueEuros.has(e)));
               const isLatest = latestEuroSet.has(e);
@@ -1855,10 +1980,11 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <button
               type="button"
               onClick={clearAllSelections}
-              title="Golește toată selecția"
-              className="min-h-[36px] px-2.5 rounded-xl border border-slate-200 dark:border-[#26354f] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1b273d] cursor-pointer"
+              title="Resetează toată selecția pentru Generator"
+              className="min-h-[36px] px-2.5 rounded-xl border border-rose-500/45 bg-rose-50/80 dark:bg-rose-950/35 text-xs font-semibold text-rose-700 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-950/60 inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
             >
-              Golește
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>Reset</span>
             </button>
             <button
               type="button"
