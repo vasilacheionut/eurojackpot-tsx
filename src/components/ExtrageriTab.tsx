@@ -1285,11 +1285,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                     ? 'Resetează numerele căutate, anul și filtrele avansate'
                     : 'Nu există filtre active de resetat'
                 }
-                className={`min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-xl border text-[13px] sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
-                  hasAnyFilterActive
-                    ? 'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-100/80 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
-                }`}
+                className="min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-xl border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-[13px] sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
               >
                 <RotateCcw className="w-4 h-4 shrink-0" />
                 <span>Reset</span>
@@ -1521,11 +1517,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                   ? 'Resetează numerele căutate, anul și filtrele active'
                   : 'Nu există filtre active de resetat'
               }
-              className={`h-[38px] px-2 min-[390px]:px-2.5 rounded-xl border text-[12px] min-[390px]:text-[12.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-45 disabled:pointer-events-none ${
-                hasAnyFilterActive
-                  ? 'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-500 dark:text-slate-400'
-              }`}
+              className="h-[38px] px-2 min-[390px]:px-2.5 rounded-xl border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-[12px] min-[390px]:text-[12.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-50 disabled:pointer-events-none"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               <span>Reset</span>

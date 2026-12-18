@@ -1003,11 +1003,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 ? 'Resetează selecția, evidențierile Top, sortarea și fereastra'
                 : 'Nu există modificări de resetat'
             }
-            className={`min-h-[36px] px-2.5 rounded-xl border text-[11.5px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-45 disabled:pointer-events-none ${
-              hasAnyMatrixChange
-                ? 'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65'
-                : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-500 dark:text-slate-400'
-            }`}
+            className="min-h-[36px] px-2.5 rounded-xl border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-[11.5px] sm:text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-50 disabled:pointer-events-none"
           >
             <RotateCcw className="w-3.5 h-3.5 shrink-0" />
             <span>Reset</span>
@@ -1246,11 +1242,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 disabled={!hasAnySelectionOrHighlight}
                 onClick={clearAllSelections}
                 title="Resetează toată selecția pentru Generator"
-                className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[12.5px] sm:text-[13px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer ${
-                  hasAnySelectionOrHighlight
-                    ? 'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-500 dark:text-slate-400'
-                }`}
+                className="min-h-[36px] px-2.5 sm:px-3 rounded-xl border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-[12.5px] sm:text-[13px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 <span>Reset</span>

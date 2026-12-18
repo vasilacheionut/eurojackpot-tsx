@@ -142,11 +142,9 @@ export const MobileFilterSheet: React.FC<MobileFilterSheetProps> = ({
               type="button"
               disabled={!canReset}
               onClick={onReset}
-              className={`min-h-[42px] px-3.5 sm:px-4 py-2 rounded-xl border text-[13px] sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer ${
-                canReset
-                  ? (resetButtonClassName ??
-                    'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65')
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-500 dark:text-slate-400'
+              className={`min-h-[42px] px-3.5 sm:px-4 py-2 rounded-xl border text-[13px] sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer ${
+                resetButtonClassName ??
+                'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65'
               }`}
             >
               {resetIcon}
