@@ -181,6 +181,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const liveModalBodyRef = useRef<HTMLDivElement | null>(null);
   const liveMainSectionRef = useRef<HTMLDivElement | null>(null);
   const liveEuroSectionRef = useRef<HTMLDivElement | null>(null);
+  const pendingLiveScrollRef = useRef<'main' | 'euro' | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   const handleChangePage = (nextPage: number) => {
@@ -259,6 +260,23 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     container.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   };
 
+  const openLiveModalAt = (section?: 'main' | 'euro') => {
+    if (section) {
+      pendingLiveScrollRef.current = section;
+    }
+    onChangeLiveCheckOpen(true);
+  };
+
+  useEffect(() => {
+    if (!isLiveCheckOpen || !pendingLiveScrollRef.current) return;
+    const targetSection = pendingLiveScrollRef.current;
+    pendingLiveScrollRef.current = null;
+    const raf = window.requestAnimationFrame(() => {
+      scrollToLiveSection(targetSection);
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [isLiveCheckOpen]);
+
   const targetCompatibility = useMemo(() => {
     if (!nextTargetDraw) return null;
     return checkSimulationTargetCompatibility(
@@ -292,13 +310,20 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       for (const e of c.euroNumbers) euroSet.add(e);
     }
     let maxHistOverlap = 0;
+    let maxHistOverlapCount = 0;
     for (const ov of perCardOverlaps) {
-      if (ov > maxHistOverlap) maxHistOverlap = ov;
+      if (ov > maxHistOverlap) {
+        maxHistOverlap = ov;
+        maxHistOverlapCount = 1;
+      } else if (ov === maxHistOverlap && ov > 0) {
+        maxHistOverlapCount++;
+      }
     }
     return {
       uniqueMainCount: mainSet.size,
       uniqueEuroCount: euroSet.size,
       maxHistOverlap,
+      maxHistOverlapCount,
     };
   }, [generatedCombos, perCardOverlaps]);
 
@@ -1747,127 +1772,264 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           </div>
         )}
 
-        {/* Mobile Batch Tipar & Acoperire Lot Card (summary always visible; actions in Detalii) */}
-        <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs overflow-hidden">
-          <div className="px-3 py-2.5 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <span className="block text-[13px] font-bold text-slate-900 dark:text-white truncate">
-                Tipar &amp; Acoperire lot
-              </span>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-mono-num text-slate-500 dark:text-slate-400 mt-0.5">
-                <span>
-                  Tipar:{' '}
-                  <strong
-                    className={
-                      isImpossible || historicalMatches === 0
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-emerald-700 dark:text-emerald-400'
-                    }
-                  >
-                    {allDraws.length > 0
-                      ? `${historicalMatches}/${allDraws.length} (${historicalPercent}%)`
-                      : '—'}
-                  </strong>
-                </span>
-                {generatedCombos.length > 0 && (
-                  <span>
-                    · <strong className="text-slate-800 dark:text-slate-200">{generatedCombos.length} var.</strong> ·{' '}
-                    <strong className="text-slate-800 dark:text-slate-200">
-                      {batchSummary.uniqueMainCount}/50
-                    </strong>{' '}
-                    nr. ·{' '}
-                    <strong className="text-slate-800 dark:text-slate-200">
-                      {batchSummary.uniqueEuroCount}/12
-                    </strong>{' '}
-                    E
-                  </span>
-                )}
-              </div>
-            </div>
-            {generatedCombos.length > 0 && (
-              <button
-                type="button"
-                aria-expanded={showBatchDetails}
-                onClick={() => setShowBatchDetails((v) => !v)}
-                className="min-h-[28px] px-2.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span>{showBatchDetails ? 'Ascunde' : 'Detalii'}</span>
-                {showBatchDetails ? (
-                  <ChevronUp className="w-3.5 h-3.5 shrink-0" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                )}
-              </button>
-            )}
-          </div>
+        {/* Mobile Batch Tipar & Acoperire Lot Card (crisp KPI strip; overlap & export in Detalii) */}
+        {(() => {
+          const tiparPct =
+            allDraws.length > 0
+              ? Math.min(100, (historicalMatches / allDraws.length) * 100)
+              : 0;
+          const mainPct = Math.round((batchSummary.uniqueMainCount / 50) * 100);
+          const euroPct = Math.round((batchSummary.uniqueEuroCount / 12) * 100);
+          const isTiparAlert = isImpossible || historicalMatches === 0;
 
-          {showBatchDetails && generatedCombos.length > 0 && (
-            <div className="px-3 pb-3 pt-2.5 border-t border-slate-100 dark:border-[#22304a] space-y-2.5">
-              {allDraws.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    Max potrivire istoric:{' '}
-                    <strong
-                      className={`font-mono-num ${
-                        batchSummary.maxHistOverlap >= 4
-                          ? 'text-rose-600 dark:text-rose-400'
-                          : 'text-emerald-600 dark:text-emerald-400'
-                      }`}
-                    >
-                      {batchSummary.maxHistOverlap}/5
-                    </strong>
-                  </span>
-                </div>
-              )}
-
-              <div
-                className={`flex flex-wrap items-center justify-between gap-2 ${
-                  allDraws.length > 0
-                    ? 'pt-1.5 border-t border-slate-100 dark:border-[#22304a]'
-                    : ''
-                }`}
-              >
-                  <div
-                    role="group"
-                    aria-label="Format copiere și export"
-                    className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setExportFormat('detailed')}
-                      className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                        exportFormat === 'detailed'
-                          ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      Detaliat
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setExportFormat('simple')}
-                      className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                        exportFormat === 'simple'
-                          ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      Doar nr.
-                    </button>
+          return (
+            <div className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs overflow-hidden">
+              <div className="p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex items-center gap-1.5">
+                    <span className="text-[13px] font-bold text-slate-900 dark:text-white truncate">
+                      Tipar &amp; Acoperire lot
+                    </span>
+                    {generatedCombos.length > 0 && (
+                      <span className="font-mono-num tabular-nums text-[10.5px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1b273d] border border-slate-200/80 dark:border-[#2a3b58] text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">
+                        {generatedCombos.length} var.
+                      </span>
+                    )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleExportTxt}
-                    className="min-h-[34px] px-3 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Export .txt</span>
-                  </button>
+                  {generatedCombos.length > 0 ? (
+                    <button
+                      type="button"
+                      aria-expanded={showBatchDetails}
+                      onClick={() => setShowBatchDetails((v) => !v)}
+                      className="min-h-[28px] min-w-[84px] px-2.5 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    >
+                      <span>{showBatchDetails ? 'Ascunde' : 'Detalii'}</span>
+                      {showBatchDetails ? (
+                        <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                    </button>
+                  ) : (
+                    <span className="text-[12px] font-mono-num tabular-nums whitespace-nowrap shrink-0">
+                      <strong
+                        className={
+                          isTiparAlert
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-emerald-700 dark:text-emerald-400'
+                        }
+                      >
+                        {allDraws.length > 0
+                          ? `${historicalMatches}/${allDraws.length} (${historicalPercent}%)`
+                          : '—'}
+                      </strong>
+                    </span>
+                  )}
+                </div>
+
+                {generatedCombos.length > 0 && (
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <div className="rounded-xl bg-slate-50/90 dark:bg-[#182338] border border-slate-200/75 dark:border-[#243450] px-2 py-1.5 min-w-0">
+                      <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        <span>Tipar</span>
+                        <span
+                          className={`font-mono-num tabular-nums ${
+                            isTiparAlert
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          {allDraws.length > 0 ? `${historicalPercent}%` : '—'}
+                        </span>
+                      </div>
+                      <div
+                        className={`font-mono-num tabular-nums text-[12px] min-[390px]:text-[13px] font-bold leading-tight mt-0.5 truncate ${
+                          isTiparAlert
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-emerald-700 dark:text-emerald-400'
+                        }`}
+                      >
+                        {allDraws.length > 0
+                          ? `${historicalMatches}/${allDraws.length}`
+                          : '—'}
+                      </div>
+                      <svg
+                        viewBox="0 0 100 4"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                        className="w-full h-1 rounded-full overflow-hidden mt-1.5"
+                      >
+                        <rect
+                          x="0"
+                          y="0"
+                          width="100"
+                          height="4"
+                          className="fill-slate-200 dark:fill-[#26354f]"
+                        />
+                        <rect
+                          x="0"
+                          y="0"
+                          width={historicalMatches > 0 ? Math.max(3, tiparPct) : 0}
+                          height="4"
+                          className={
+                            isTiparAlert ? 'fill-rose-500' : 'fill-emerald-500'
+                          }
+                        />
+                      </svg>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-50/90 dark:bg-[#182338] border border-slate-200/75 dark:border-[#243450] px-2 py-1.5 min-w-0">
+                      <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        <span>1–50</span>
+                        <span className="font-mono-num tabular-nums text-sky-600 dark:text-sky-400">
+                          {mainPct}%
+                        </span>
+                      </div>
+                      <div className="font-mono-num tabular-nums text-[12px] min-[390px]:text-[13px] font-bold text-slate-900 dark:text-white leading-tight mt-0.5 truncate">
+                        {batchSummary.uniqueMainCount}
+                        <span className="text-slate-400 dark:text-slate-500 font-semibold">
+                          /50
+                        </span>
+                      </div>
+                      <svg
+                        viewBox="0 0 100 4"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                        className="w-full h-1 rounded-full overflow-hidden mt-1.5"
+                      >
+                        <rect
+                          x="0"
+                          y="0"
+                          width="100"
+                          height="4"
+                          className="fill-slate-200 dark:fill-[#26354f]"
+                        />
+                        <rect
+                          x="0"
+                          y="0"
+                          width={mainPct}
+                          height="4"
+                          className="fill-sky-500"
+                        />
+                      </svg>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-50/90 dark:bg-[#182338] border border-slate-200/75 dark:border-[#243450] px-2 py-1.5 min-w-0">
+                      <div className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        <span>Euro</span>
+                        <span className="font-mono-num tabular-nums text-amber-600 dark:text-amber-400">
+                          {euroPct}%
+                        </span>
+                      </div>
+                      <div className="font-mono-num tabular-nums text-[12px] min-[390px]:text-[13px] font-bold text-slate-900 dark:text-white leading-tight mt-0.5 truncate">
+                        {batchSummary.uniqueEuroCount}
+                        <span className="text-slate-400 dark:text-slate-500 font-semibold">
+                          /12
+                        </span>
+                      </div>
+                      <svg
+                        viewBox="0 0 100 4"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                        className="w-full h-1 rounded-full overflow-hidden mt-1.5"
+                      >
+                        <rect
+                          x="0"
+                          y="0"
+                          width="100"
+                          height="4"
+                          className="fill-slate-200 dark:fill-[#26354f]"
+                        />
+                        <rect
+                          x="0"
+                          y="0"
+                          width={euroPct}
+                          height="4"
+                          className="fill-amber-500"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {showBatchDetails && generatedCombos.length > 0 && (
+                <div className="px-3 pb-3 pt-2.5 border-t border-slate-100 dark:border-[#22304a] bg-slate-50/50 dark:bg-[#101829]/45 space-y-2.5">
+                  {allDraws.length > 0 && (
+                    <div className="flex items-center justify-between gap-2 text-[12px]">
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Max potrivire istoric
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 font-mono-num tabular-nums whitespace-nowrap">
+                        <strong
+                          className={`px-1.5 py-0.5 rounded-md border text-[11.5px] font-bold ${
+                            batchSummary.maxHistOverlap >= 4
+                              ? 'border-rose-500/40 bg-rose-50/80 dark:bg-rose-950/35 text-rose-600 dark:text-rose-400'
+                              : 'border-emerald-500/35 bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400'
+                          }`}
+                        >
+                          {batchSummary.maxHistOverlap}/5
+                        </strong>
+                        {batchSummary.maxHistOverlapCount > 0 && (
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            ({batchSummary.maxHistOverlapCount} var.)
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  )}
+
+                  <div
+                    className={`flex items-center justify-between gap-2 ${
+                      allDraws.length > 0
+                        ? 'pt-2 border-t border-slate-200/70 dark:border-[#22304a]'
+                        : ''
+                    }`}
+                  >
+                    <div
+                      role="group"
+                      aria-label="Format copiere și export"
+                      className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-100/90 dark:bg-[#182338]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setExportFormat('detailed')}
+                        className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          exportFormat === 'detailed'
+                            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        Detaliat
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setExportFormat('simple')}
+                        className={`min-h-[30px] px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          exportFormat === 'simple'
+                            ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        Doar nr.
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleExportTxt}
+                      className="min-h-[34px] px-3 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[12.5px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Export .txt</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          );
+        })()}
 
         {/* Desktop Batch Coverage & Export Panel (always visible, zero extra click) */}
         {generatedCombos.length > 0 && (
@@ -1946,68 +2108,142 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         {!nextTargetDraw && hasLiveSelection && (
           <section
             aria-label="Rezumat verificare extragere în direct"
-            className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-500/35 dark:border-emerald-500/30 px-3.5 sm:px-4 py-2.5 shadow-xs space-y-2"
+            className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-500/35 dark:border-emerald-500/30 px-3 sm:px-4 py-2.5 shadow-xs space-y-2.5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12.5px] sm:text-[13px]">
+            <div className="space-y-0.5 text-[12.5px] sm:text-[13px]">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
                 <span className="inline-flex items-center gap-1.5 font-mono-num tabular-nums font-bold text-emerald-700 dark:text-emerald-300">
                   <Radio className="w-3.5 h-3.5 text-emerald-500 animate-pulse shrink-0" />
                   <span>
                     Live: {liveMain.length}/5 nr. · {liveEuro.length}/2 E
                   </span>
                 </span>
-                {generatedCombos.length > 0 && liveEvalResult && (
-                  <>
-                    <span className="text-slate-700 dark:text-slate-200">
-                      Cel mai bun:{' '}
-                      <strong
-                        className={`font-mono-num tabular-nums ${
-                          liveEvalResult.bestTier !== null
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-sky-600 dark:text-sky-400'
-                        }`}
-                      >
-                        {liveEvalResult.bestPattern}
-                        {liveEvalResult.isCompleteDraw && liveEvalResult.bestTier !== null
-                          ? ` · Cat. ${liveEvalResult.bestTier}`
-                          : ''}
-                      </strong>{' '}
-                      <span className="text-xs text-slate-500 dark:text-slate-400">
-                        ({liveEvalResult.bestCount} var.)
-                      </span>
-                    </span>
-                    {liveEvalResult.isCompleteDraw && (
-                      <span className="text-slate-600 dark:text-slate-300">
-                        · Premii:{' '}
-                        <strong className="font-mono-num tabular-nums text-slate-900 dark:text-white">
-                          {liveEvalResult.winningCount}
-                        </strong>
-                        /{generatedCombos.length}
-                      </span>
-                    )}
-                  </>
+                {generatedCombos.length > 0 && liveEvalResult?.isCompleteDraw && (
+                  <span className="text-slate-600 dark:text-slate-300 font-mono-num tabular-nums whitespace-nowrap">
+                    Premii:{' '}
+                    <strong className="text-slate-900 dark:text-white">
+                      {liveEvalResult.winningCount}
+                    </strong>
+                    /{generatedCombos.length}
+                  </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => onChangeLiveCheckOpen(true)}
-                  className="min-h-[30px] px-2.5 rounded-lg border border-sky-500/45 bg-white/90 dark:bg-[#131c2e] text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-xs font-semibold whitespace-nowrap cursor-pointer"
-                >
-                  Editează
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClearLive}
-                  aria-label="Șterge numerele live selectate"
-                  title="Șterge numerele live selectate"
-                  className="min-h-[30px] px-2.5 rounded-lg border border-rose-500/40 bg-rose-50/80 dark:bg-rose-950/35 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
-                >
-                  <X className="w-3.5 h-3.5 shrink-0" />
-                  <span>Șterge</span>
-                </button>
-              </div>
+              {generatedCombos.length > 0 && liveEvalResult && (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-700 dark:text-slate-200">
+                  <span>
+                    Cel mai bun:{' '}
+                    <strong
+                      className={`font-mono-num tabular-nums ${
+                        liveEvalResult.bestTier !== null
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-sky-600 dark:text-sky-400'
+                      }`}
+                    >
+                      {liveEvalResult.bestPattern}
+                      {liveEvalResult.isCompleteDraw && liveEvalResult.bestTier !== null
+                        ? ` · Cat. ${liveEvalResult.bestTier}`
+                        : ''}
+                    </strong>{' '}
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      ({liveEvalResult.bestCount} var.)
+                    </span>
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Selected 5+2 visual strip directly above Editează / Șterge */}
+            <div
+              className="flex flex-nowrap items-center justify-between sm:justify-start gap-1 min-[390px]:gap-1.5 sm:gap-2"
+              aria-label="Numere live selectate — apasă pentru a edita"
+            >
+              {Array.from({ length: 5 }, (_, idx) => {
+                const n = liveMain[idx];
+                if (n !== undefined) {
+                  const { category } = analyzeNumber(n);
+                  return (
+                    <button
+                      key={`inline-live-m-${idx}`}
+                      type="button"
+                      onClick={() => openLiveModalAt('main')}
+                      aria-label={`Numărul ${idx + 1}: ${n}. Editează numerele 1–50`}
+                      title={`Numărul ${n} (${category}) · Editează 1–50`}
+                      className={`w-[34px] h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full font-mono-num tabular-nums text-[13px] sm:text-sm font-bold inline-flex items-center justify-center ring-2 ring-blue-500/55 transition-transform hover:scale-105 active:scale-95 cursor-pointer ${PARITY_META[category].bgClass}`}
+                    >
+                      {n}
+                    </button>
+                  );
+                }
+                return (
+                  <button
+                    key={`inline-live-m-${idx}`}
+                    type="button"
+                    onClick={() => openLiveModalAt('main')}
+                    aria-label={`Poziția ${idx + 1} liberă. Alege din 1–50`}
+                    title="Alege numere 1–50"
+                    className="w-[34px] h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full border border-dashed border-slate-300 dark:border-[#334666] bg-white/40 dark:bg-[#131c2e]/50 text-slate-500 dark:text-slate-400 hover:border-sky-500 font-mono-num text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
+                  >
+                    {idx + 1}
+                  </button>
+                );
+              })}
+              <span
+                aria-hidden="true"
+                className="px-0.5 text-xs sm:text-sm font-bold text-slate-400 dark:text-slate-500 select-none shrink-0"
+              >
+                +
+              </span>
+              {Array.from({ length: 2 }, (_, idx) => {
+                const e = liveEuro[idx];
+                if (e !== undefined) {
+                  const { category } = analyzeNumber(e);
+                  return (
+                    <button
+                      key={`inline-live-e-${idx}`}
+                      type="button"
+                      onClick={() => openLiveModalAt('euro')}
+                      aria-label={`Euro ${idx + 1}: ${e}. Editează numerele Euro 1–12`}
+                      title={`Euro ${e} (${category}) · Editează Euro 1–12`}
+                      className={`w-[34px] h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full font-mono-num tabular-nums text-[13px] sm:text-sm font-bold inline-flex items-center justify-center ring-2 ring-amber-500/70 transition-transform hover:scale-105 active:scale-95 cursor-pointer ${PARITY_META[category].bgClass}`}
+                    >
+                      {e}
+                    </button>
+                  );
+                }
+                return (
+                  <button
+                    key={`inline-live-e-${idx}`}
+                    type="button"
+                    onClick={() => openLiveModalAt('euro')}
+                    aria-label={`Euro ${idx + 1} liber. Alege din 1–12`}
+                    title="Alege numere Euro 1–12"
+                    className="w-[34px] h-[34px] sm:w-9 sm:h-9 shrink-0 rounded-full border border-dashed border-amber-400/60 bg-white/40 dark:bg-[#131c2e]/50 text-amber-600/80 dark:text-amber-400/80 hover:border-amber-500 font-mono-num text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
+                  >
+                    E{idx + 1}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openLiveModalAt()}
+                className="min-h-[34px] sm:min-h-[32px] px-3 rounded-lg border border-sky-500/45 bg-white/90 dark:bg-[#131c2e] text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
+              >
+                Editează
+              </button>
+              <button
+                type="button"
+                onClick={handleClearLive}
+                aria-label="Șterge numerele live selectate"
+                title="Șterge numerele live selectate"
+                className="min-h-[34px] sm:min-h-[32px] px-3 rounded-lg border border-rose-500/40 bg-rose-50/80 dark:bg-rose-950/35 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+              >
+                <X className="w-3.5 h-3.5 shrink-0" />
+                <span>Șterge</span>
+              </button>
             </div>
 
             {generatedCombos.length > 0 && liveEvalResult && (
