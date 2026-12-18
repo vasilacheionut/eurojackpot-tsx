@@ -156,7 +156,7 @@ export const BacktestTab: React.FC<BacktestTabProps> = ({
               <button
                 type="button"
                 onClick={handleResetRules}
-                className="min-h-[32px] px-2.5 rounded-xl border border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                className="min-h-[32px] px-2.5 rounded-xl border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-xs font-bold inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset</span>
@@ -233,7 +233,7 @@ export const BacktestTab: React.FC<BacktestTabProps> = ({
                   type="button"
                   onClick={handleResetRules}
                   aria-label="Resetează regulile"
-                  className="h-[28px] px-2.5 rounded-lg border border-amber-500/45 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300 text-[11.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="h-[28px] px-2.5 rounded-lg border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-[11.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3 shrink-0" />
                   <span>Reset</span>

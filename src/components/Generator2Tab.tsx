@@ -1303,8 +1303,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               }
               className={`min-h-[34px] px-2.5 py-1.5 rounded-xl border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                 isModified
-                  ? 'border-rose-500/40 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-400/40 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/60'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200'
+                  ? 'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65'
+                  : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-500 dark:text-slate-400'
               }`}
             >
               <RotateCcw className="w-4 h-4 shrink-0" />
@@ -2239,7 +2239,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 onClick={handleClearLive}
                 aria-label="Resetează numerele live selectate"
                 title="Resetează numerele live selectate"
-                className="min-h-[34px] sm:min-h-[32px] px-3 rounded-lg border border-rose-500/40 bg-rose-50/80 dark:bg-rose-950/35 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                className="min-h-[34px] sm:min-h-[32px] px-3 rounded-lg border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 <span>Reset</span>
@@ -2753,7 +2753,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         canReset={isModified}
         resetLabel="Reset"
         resetIcon={<RotateCcw className="w-4 h-4 shrink-0" />}
-        resetButtonClassName="border-rose-500/45 bg-rose-50/85 text-rose-700 hover:bg-rose-100 dark:border-rose-500/45 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/65"
         onReset={handleResetAllRules}
         primaryActionIcon={
           !isHuntingTarget ? <Sparkles className="w-4 h-4 shrink-0" /> : undefined
@@ -2908,7 +2907,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           canReset={hasLiveSelection}
           resetLabel="Reset"
           resetIcon={<RotateCcw className="w-4 h-4 shrink-0" />}
-          resetButtonClassName="border-rose-500/45 bg-rose-50/85 text-rose-700 hover:bg-rose-100 dark:border-rose-500/45 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/65"
           onReset={handleClearLive}
           primaryActionLabel={
             hasLiveSelection && generatedCombos.length > 0

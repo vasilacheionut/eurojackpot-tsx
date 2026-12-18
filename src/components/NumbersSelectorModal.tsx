@@ -1077,6 +1077,31 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     hasActivePositionalFilters(draftPosFilters) ||
     hasActiveHeaderQuickFilters(draftHeaderFilters);
 
+  const canResetSelection =
+    hasAnyDraftSelection ||
+    Boolean(
+      draftNumber.trim() ||
+        draftEuro.trim() ||
+        draftLine1.trim() ||
+        draftEuroLine1.trim() ||
+        draftLine2.trim() ||
+        draftEuroLine2.trim() ||
+        draftLine3.trim() ||
+        draftLine4.trim() ||
+        draftLine4Exact ||
+        initialSearchNumber.trim() ||
+        initialSearchEuro.trim() ||
+        initialSearchLine1.trim() ||
+        initialSearchEuroLine1.trim() ||
+        initialSearchLine2.trim() ||
+        initialSearchEuroLine2.trim() ||
+        initialSearchLine3.trim() ||
+        initialSearchLine4.trim() ||
+        initialLine4Exact
+    ) ||
+    (initialPosFilters ? hasActivePositionalFilters(initialPosFilters) : false) ||
+    (initialHeaderFilters ? hasActiveHeaderQuickFilters(initialHeaderFilters) : false);
+
   const isDraftMatchingExtrageriSync = useMemo(() => {
     if (!extrageriSync) return false;
     const extPos = normalizePositionalFilters(extrageriSync.posFilters);
@@ -3054,6 +3079,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         <div className="shrink-0 flex items-center justify-between gap-2.5 px-4 sm:px-5 py-3 sm:py-3.5 border-t border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#101829]">
           <button
             type="button"
+            disabled={!canResetSelection}
             onClick={() => {
               const emptyPos = normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS);
               setDraftNumber('');
@@ -3115,7 +3141,11 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               );
               onClose();
             }}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] text-[13px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+            className={`min-h-[42px] px-4 py-2 rounded-xl border text-[13px] sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer ${
+              canResetSelection
+                ? 'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65'
+                : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-500 dark:text-slate-400'
+            }`}
           >
             <RotateCcw className="w-4 h-4 shrink-0" />
             <span>Reset</span>

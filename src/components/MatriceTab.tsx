@@ -1246,10 +1246,10 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 disabled={!hasAnySelectionOrHighlight}
                 onClick={clearAllSelections}
                 title="Resetează toată selecția pentru Generator"
-                className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[12.5px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer ${
+                className={`min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[12.5px] sm:text-[13px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer ${
                   hasAnySelectionOrHighlight
-                    ? 'border-rose-500/45 bg-rose-50/80 text-rose-700 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/35 dark:text-rose-200 dark:hover:bg-rose-950/60'
-                    : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] text-slate-500 dark:text-slate-400'
+                    ? 'border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-500 dark:text-slate-400'
                 }`}
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
@@ -1508,7 +1508,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   setDigitModes({});
                   setDigitHighlightMode('default');
                 }}
-                className="min-h-[34px] px-2.5 rounded-lg border border-rose-500/40 bg-rose-50/75 dark:bg-rose-950/30 text-[12.5px] font-semibold text-rose-700 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-950/55 inline-flex items-center gap-1 self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="min-h-[34px] px-2.5 rounded-lg border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-[12.5px] font-bold inline-flex items-center gap-1 self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 <span>Reset cifre</span>
@@ -1769,7 +1769,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     setSelectedEurosForGen([]);
                     setEuroHighlightMode('default');
                   }}
-                  className="min-h-[34px] px-2.5 rounded-lg border border-rose-500/40 bg-rose-50/75 dark:bg-rose-950/30 text-[12.5px] font-semibold text-rose-700 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-950/55 inline-flex items-center gap-1 self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className="min-h-[34px] px-2.5 rounded-lg border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-[12.5px] font-bold inline-flex items-center gap-1 self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                   <span>Reset Euro</span>
@@ -2116,7 +2116,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               type="button"
               onClick={clearAllSelections}
               title="Resetează toată selecția pentru Generator"
-              className="min-h-[36px] px-2.5 rounded-xl border border-rose-500/45 bg-rose-50/80 dark:bg-rose-950/35 text-xs font-semibold text-rose-700 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-950/60 inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+              className="min-h-[36px] px-2.5 rounded-xl border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               <span>Reset</span>
