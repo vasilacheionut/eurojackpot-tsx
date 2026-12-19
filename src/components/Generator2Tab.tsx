@@ -184,6 +184,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [confirmQuickResetOpen, setConfirmQuickResetOpen] = useState(false);
   const [showBatchDetails, setShowBatchDetails] = useState(false);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
@@ -192,6 +193,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS)
   );
   const variantsTopRef = useRef<HTMLDivElement | null>(null);
+  const varScrollRef = useRef<HTMLDivElement | null>(null);
+  const [varScrollEdges, setVarScrollEdges] = useState({ left: false, right: false });
   const liveModalBodyRef = useRef<HTMLDivElement | null>(null);
   const liveMainSectionRef = useRef<HTMLDivElement | null>(null);
   const liveEuroSectionRef = useRef<HTMLDivElement | null>(null);
@@ -214,6 +217,64 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   useEffect(() => {
     setCurrentPage(1);
   }, [generatedCombos, liveViewFilter]);
+
+  const updateVarScrollEdges = useCallback(() => {
+    const el = varScrollRef.current;
+    if (!el) return;
+    setVarScrollEdges({
+      left: el.scrollLeft > 2,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2,
+    });
+  }, []);
+
+  const ensureActiveVarVisible = useCallback(() => {
+    const container = varScrollRef.current;
+    if (!container) return;
+    const activeBtn = container.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!activeBtn) {
+      updateVarScrollEdges();
+      return;
+    }
+    const cRect = container.getBoundingClientRect();
+    const bRect = activeBtn.getBoundingClientRect();
+    const pad = 4;
+    if (bRect.left < cRect.left + pad) {
+      container.scrollLeft -= cRect.left + pad - bRect.left;
+    } else if (bRect.right > cRect.right - pad) {
+      container.scrollLeft += bRect.right - (cRect.right - pad);
+    }
+    updateVarScrollEdges();
+  }, [updateVarScrollEdges]);
+
+  const isSimActive = Boolean(nextTargetDraw);
+  const lastVarWidthRef = useRef<number>(0);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(ensureActiveVarVisible);
+    return () => window.cancelAnimationFrame(raf);
+  }, [ensureActiveVarVisible, config.generateMode, config.count, isSimActive]);
+
+  useEffect(() => {
+    const el = varScrollRef.current;
+    if (!el) return;
+    lastVarWidthRef.current = el.clientWidth;
+    const onResize = () => {
+      if (el.clientWidth !== lastVarWidthRef.current) {
+        lastVarWidthRef.current = el.clientWidth;
+        ensureActiveVarVisible();
+      } else {
+        updateVarScrollEdges();
+      }
+    };
+    window.addEventListener('resize', onResize);
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    observer?.observe(el);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      observer?.disconnect();
+    };
+  }, [ensureActiveVarVisible, updateVarScrollEdges]);
 
   const formatLiveText = (mains: number[], euros: number[]): string => {
     const left = mains.join(' ');
@@ -776,6 +837,24 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
   const isModified = useMemo(() => isGenerator2Modified(config), [config]);
   const showConfirmReset = confirmResetOpen && isModified;
+  const hasAnyLiveData =
+    liveMain.length > 0 ||
+    liveEuro.length > 0 ||
+    livePasteText.trim() !== '' ||
+    liveViewFilter !== 'default';
+  const canQuickReset = isModified || hasAnyLiveData;
+  const showConfirmQuickReset = confirmQuickResetOpen && canQuickReset;
+  const handleQuickResetAll = () => {
+    setConfirmQuickResetOpen(false);
+    setConfirmResetOpen(false);
+    handleClearLive();
+    onChangeConfig({
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: config.count,
+      generateMode: config.generateMode ?? 'batch',
+      maxAllVariants: config.maxAllVariants ?? 1000,
+    });
+  };
   const lockedCount = Object.keys(lockedIndices).length;
 
   const formattedExportText = useMemo(
@@ -1915,55 +1994,84 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               <span className="text-[10.5px] min-[390px]:text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 shrink-0">
                 Var:
               </span>
-              <div
-                role="group"
-                aria-label="Număr rapid de variante"
-                className="flex-1 min-w-0 flex items-center p-0.5 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338]"
-              >
-                {[1, 3, 5, 10, 15, 20].map((qty) => {
-                  const isActive =
-                    config.generateMode !== 'all' && config.count === qty;
-                  return (
-                    <button
-                      key={qty}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() =>
-                        onChangeConfig({
-                          ...config,
-                          generateMode: 'batch',
-                          count: qty,
-                        })
-                      }
-                      className={`flex-1 min-w-0 min-h-[28px] px-0.5 sm:px-1 rounded-lg font-mono-num text-[11px] min-[390px]:text-[11.5px] font-bold transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-blue-600 text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      {qty}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  aria-pressed={config.generateMode === 'all'}
-                  onClick={() =>
-                    onChangeConfig({
-                      ...config,
-                      generateMode: 'all',
-                      maxAllVariants: config.maxAllVariants ?? 1000,
-                    })
-                  }
-                  className={`min-h-[28px] px-1.5 sm:px-2 rounded-lg text-[10.5px] min-[390px]:text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    config.generateMode === 'all'
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+              <div className="relative flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100/80 dark:bg-[#182338] overflow-hidden">
+                <div
+                  ref={varScrollRef}
+                  role="group"
+                  aria-label="Număr rapid de variante"
+                  onScroll={updateVarScrollEdges}
+                  className="flex items-center gap-0.5 p-0.5 overflow-x-auto no-scrollbar touch-scroll-x overscroll-x-contain"
                 >
-                  Toate
-                </button>
+                  {[1, 3, 5, 10, 15, 20].map((qty) => {
+                    const isActive =
+                      config.generateMode !== 'all' && config.count === qty;
+                    return (
+                      <button
+                        key={qty}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() =>
+                          onChangeConfig({
+                            ...config,
+                            generateMode: 'batch',
+                            count: qty,
+                          })
+                        }
+                        className={`shrink-0 min-w-[30px] sm:min-w-[34px] min-h-[28px] px-1.5 sm:px-2 rounded-lg font-mono-num text-[11px] min-[390px]:text-[11.5px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                          isActive
+                            ? 'bg-blue-600 text-white shadow-xs'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        {qty}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    aria-pressed={config.generateMode === 'all'}
+                    onClick={() =>
+                      onChangeConfig({
+                        ...config,
+                        generateMode: 'all',
+                        maxAllVariants: config.maxAllVariants ?? 1000,
+                      })
+                    }
+                    className={`shrink-0 min-h-[28px] px-2 sm:px-2.5 rounded-lg text-[10.5px] min-[390px]:text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                      config.generateMode === 'all'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    Toate
+                  </button>
+                </div>
+                {varScrollEdges.left && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-slate-100 dark:from-[#182338] to-transparent"
+                  />
+                )}
+                {varScrollEdges.right && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-slate-100 dark:from-[#182338] to-transparent"
+                  />
+                )}
               </div>
+
+              <button
+                type="button"
+                disabled={!canQuickReset}
+                aria-expanded={showConfirmQuickReset}
+                aria-label="Resetare Filtre și Verificare live"
+                title="Resetează Filtre & Reguli Generator și Verificare extragere în direct"
+                onClick={() => setConfirmQuickResetOpen((prev) => !prev)}
+                className="min-h-[32px] px-2 sm:px-2.5 rounded-xl border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Reset</span>
+              </button>
 
               {!nextTargetDraw && (
                 <button
@@ -1996,6 +2104,38 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 </button>
               )}
             </div>
+
+            {showConfirmQuickReset && (
+              <div
+                role="alertdialog"
+                aria-label="Confirmare resetare Generator și Verificare live"
+                className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-rose-500/25 text-xs"
+              >
+                <span className="font-medium text-rose-800 dark:text-rose-200 leading-snug">
+                  {isModified && hasAnyLiveData
+                    ? 'Resetezi Filtre & Reguli și Verificarea live?'
+                    : isModified
+                      ? 'Resetezi toate regulile Generator?'
+                      : 'Ștergi numerele din Verificarea live?'}
+                </span>
+                <div className="flex items-center gap-1.5 ml-auto shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmQuickResetOpen(false)}
+                    className="min-h-[28px] px-2.5 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350] font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Nu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleQuickResetAll}
+                    className="min-h-[28px] px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400 text-white dark:text-slate-950 font-bold transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Da, resetează
+                  </button>
+                </div>
+              </div>
+            )}
 
             {totalPages > 1 && (
               <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-[#22304a]">
