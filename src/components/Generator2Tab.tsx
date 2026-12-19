@@ -402,8 +402,26 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     };
   }, [generatedCombos, perCardOverlaps]);
 
-  const hasLiveSelection =
-    !nextTargetDraw && (liveMain.length > 0 || liveEuro.length > 0);
+  const hasLiveSelection = liveMain.length > 0 || liveEuro.length > 0;
+  const showLiveControls = !nextTargetDraw || hasLiveSelection || isLiveCheckOpen;
+
+  const handleSendTargetToLive = useCallback(() => {
+    if (!nextTargetDraw) return;
+    const mains = [...nextTargetDraw.mainNumbers].sort((a, b) => a - b);
+    const euros = [...nextTargetDraw.euroNumbers].sort((a, b) => a - b);
+    onChangeLiveMain(mains);
+    onChangeLiveEuro(euros);
+    onChangeLivePasteText(formatLiveText(mains, euros));
+    onChangeLiveViewFilter('default');
+    onChangeLiveCheckOpen(true);
+  }, [
+    nextTargetDraw,
+    onChangeLiveMain,
+    onChangeLiveEuro,
+    onChangeLivePasteText,
+    onChangeLiveViewFilter,
+    onChangeLiveCheckOpen,
+  ]);
 
   const liveMatrixStats = useMemo(() => {
     const freq = Array<number>(51).fill(0);
@@ -1843,7 +1861,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           </button>
         )}
 
-        {!nextTargetDraw && (
+        {showLiveControls && (
           <button
             type="button"
             onClick={() => onChangeLiveCheckOpen(true)}
@@ -2073,7 +2091,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 <span>Reset</span>
               </button>
 
-              {!nextTargetDraw && (
+              {showLiveControls && (
                 <button
                   type="button"
                   onClick={() => onChangeLiveCheckOpen(true)}
@@ -2548,7 +2566,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         )}
 
         {/* Compact Active Live Summary Banner (shown inline only while live numbers are selected) */}
-        {!nextTargetDraw && hasLiveSelection && (
+        {hasLiveSelection && (
           <section
             aria-label="Rezumat verificare extragere în direct"
             className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-500/35 dark:border-emerald-500/30 px-3 sm:px-4 py-2.5 shadow-xs space-y-2.5"
@@ -2905,19 +2923,30 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     </span>
                     .
                   </p>
-                  <button
-                    type="button"
-                    onClick={onOpenNumbersModal}
-                    className="min-h-[30px] px-2.5 rounded-lg border border-amber-500/40 bg-white/90 dark:bg-[#131c2e] hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-semibold text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Wand2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
-                    <span>Liste &amp; Selecție</span>
-                    {selectorActiveCount > 0 && (
-                      <span className="font-mono-num text-[11px] font-bold text-sky-600 dark:text-sky-400">
-                        ({selectorActiveCount})
-                      </span>
-                    )}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={onOpenNumbersModal}
+                      className="min-h-[30px] px-2.5 rounded-lg border border-amber-500/40 bg-white/90 dark:bg-[#131c2e] hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-semibold text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <Wand2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                      <span>Liste &amp; Selecție</span>
+                      {selectorActiveCount > 0 && (
+                        <span className="font-mono-num text-[11px] font-bold text-sky-600 dark:text-sky-400">
+                          ({selectorActiveCount})
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSendTargetToLive}
+                      title={`Trimite ${nextTargetDraw.mainNumbers.join(', ')} + ${nextTargetDraw.euroNumbers.join(', ')} în Panoul live`}
+                      className="min-h-[30px] px-2.5 rounded-lg border border-emerald-500/45 bg-emerald-50/90 dark:bg-emerald-950/45 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 text-xs font-semibold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                    >
+                      <Radio className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span>Trimite în Live</span>
+                    </button>
+                  </div>
                 </div>
                 <div className="max-w-[440px]">
                   <DrawCard
@@ -3296,7 +3325,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       </MobileFilterSheet>
 
       {/* Full-screen/Centered Modal for Live Draw Checker (matches Extrageri Filtre modal) */}
-      {!nextTargetDraw && (
+      {showLiveControls && (
         <MobileFilterSheet
           isOpen={isLiveCheckOpen}
           onClose={() => onChangeLiveCheckOpen(false)}
