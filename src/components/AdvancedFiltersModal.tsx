@@ -1001,9 +1001,12 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               onApply(draft);
               onClose();
             }}
-            className="min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-[13px] sm:text-sm font-bold text-white transition-colors cursor-pointer"
+            title={`Aplică filtrele (${liveMatchCount.toLocaleString('ro-RO')} ${
+              liveMatchCount === 1 ? 'extragere potrivită' : 'extrageri potrivite'
+            })`}
+            className="min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-[13px] sm:text-sm font-bold text-white inline-flex items-center justify-center whitespace-nowrap transition-colors cursor-pointer"
           >
-            Aplică ({liveMatchCount})
+            Aplică
           </button>
         </div>
       </div>
