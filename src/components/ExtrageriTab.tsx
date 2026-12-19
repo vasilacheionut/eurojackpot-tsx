@@ -686,6 +686,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     (headerFilters.ipCounts.length > 0 ? 1 : 0) +
     (headerFilters.iiCounts.length > 0 ? 1 : 0);
 
+  const activeSelectionCount = mobileActiveRowCount - activeAdvCount;
+
   const renderFixToggle = (
     isFixOn: boolean,
     onSelect: (nextFix: boolean) => void,
@@ -1420,12 +1422,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 }`}
               >
                 <BookmarkPlus className="w-[18px] h-[18px] shrink-0" />
-                <span>
-                  Liste &amp; Selecție{' '}
-                  <span className="font-mono-num opacity-80">
-                    ({savedNumberPresets.length})
+                <span>Liste &amp; Selecție</span>
+                {activeSelectionCount > 0 && (
+                  <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white leading-none">
+                    {activeSelectionCount}
                   </span>
-                </span>
+                )}
               </button>
 
               {hasQuickNumberSelection && (
@@ -1499,12 +1501,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               }`}
             >
               <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                Selecție{' '}
-                <span className="font-mono-num opacity-80">
-                  ({savedNumberPresets.length})
+              <span>Selecție</span>
+              {activeSelectionCount > 0 && (
+                <span className="font-mono-num tabular-nums text-[10.5px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white leading-none">
+                  {activeSelectionCount}
                 </span>
-              </span>
+              )}
             </button>
 
             <button
