@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -28,8 +28,18 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import type { Draw, Generator2Config, PositionalFilters } from '../types/eurojackpot';
+import type {
+  Draw,
+  Generator2Config,
+  HeaderQuickFilters,
+  ParityCategory,
+  PositionalFilters,
+} from '../types/eurojackpot';
 import {
+  adjustEuroModeForCount,
+  adjustLine2MainModeForCount,
+  adjustLine4ModeForCount,
+  adjustMainModeForCount,
   analyzeNumber,
   type ComboExportFormat,
   convertSingleFieldForFixMode,
@@ -49,6 +59,8 @@ import {
   parseLine2MainDiffs,
   parseLiveDrawInput,
   parsePoolNumbers,
+  shouldAutoEnableLine4Exact,
+  updateClickedPositionalSlot,
 } from '../utils/eurojackpotMath';
 import {
   ALL_SIMULATION_STOP_TARGETS,
@@ -78,6 +90,7 @@ interface Generator2TabProps {
   isImpossible: boolean;
   unfilledCount: number;
   hasActiveExtrageriFilters: boolean;
+  fixMode?: boolean;
   onChangeConfig: (next: Generator2Config) => void;
   onOpenNumbersModal: () => void;
   onOpenAdvancedModal: () => void;
@@ -133,6 +146,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   isImpossible,
   unfilledCount,
   hasActiveExtrageriFilters,
+  fixMode = false,
   onChangeConfig,
   onOpenNumbersModal,
   onOpenAdvancedModal,
@@ -466,6 +480,299 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     }
     return count;
   }, [config]);
+
+  const targetSearchedNums = useMemo(
+    () => parsePoolNumbers(config.searchNumber),
+    [config.searchNumber]
+  );
+  const targetSearchedEuros = useMemo(
+    () => parseEuroNumbers(config.searchEuro),
+    [config.searchEuro]
+  );
+  const targetSearchedLine1 = useMemo(
+    () => parseDigitDiffs(config.searchLine1),
+    [config.searchLine1]
+  );
+  const targetSearchedEuroLine1 = useMemo(
+    () => parseDigitDiffs(config.searchEuroLine1),
+    [config.searchEuroLine1]
+  );
+  const targetSearchedLine2 = useMemo(
+    () => parseLine2MainDiffs(config.searchLine2),
+    [config.searchLine2]
+  );
+  const targetSearchedEuroLine2 = useMemo(
+    () => parseLine2EuroDiffs(config.searchEuroLine2),
+    [config.searchEuroLine2]
+  );
+  const targetSearchedLine3 = useMemo(
+    () => parseDigitDiffs(config.searchLine3),
+    [config.searchLine3]
+  );
+  const targetSearchedLine4 = useMemo(
+    () => parseDigitDiffs(config.searchLine4),
+    [config.searchLine4]
+  );
+
+  const targetParityCategoryCounts = useMemo<Partial<Record<ParityCategory, number[]>>>(
+    () => ({
+      PP: config.headerFilters.ppCounts,
+      PI: config.headerFilters.piCounts,
+      IP: config.headerFilters.ipCounts,
+      II: config.headerFilters.iiCounts,
+    }),
+    [
+      config.headerFilters.ppCounts,
+      config.headerFilters.piCounts,
+      config.headerFilters.ipCounts,
+      config.headerFilters.iiCounts,
+    ]
+  );
+
+  const updateTargetFieldMemory = useCallback(
+    (
+      field: keyof PositionalFilters,
+      nextValues: number[],
+      index: number,
+      value: number,
+      added: boolean
+    ) => {
+      const cur = rememberedPosRef.current[field];
+      const nextSlots = updateClickedPositionalSlot(
+        cur,
+        index,
+        value,
+        added,
+        nextValues
+      );
+      rememberedPosRef.current = {
+        ...rememberedPosRef.current,
+        [field]: nextSlots,
+      };
+    },
+    []
+  );
+
+  const toggleTargetFixSlot = useCallback(
+    (field: keyof PositionalFilters, index: number, value: number) => {
+      const arr = [...config.posFilters[field]];
+      if (index < 0 || index >= arr.length) return;
+      arr[index] = arr[index] === value ? null : value;
+      const nextPos = normalizePositionalFilters({ ...config.posFilters, [field]: arr });
+      rememberedPosRef.current = {
+        ...rememberedPosRef.current,
+        [field]: nextPos[field],
+      };
+      onChangeConfig({ ...config, posFilters: nextPos });
+    },
+    [config, onChangeConfig]
+  );
+
+  const handleTargetSelectNumber = useCallback(
+    (num: number, idx: number) => {
+      const hasPos = config.posFilters.main.some((v) => v !== null);
+      if (hasPos || (targetSearchedNums.length === 0 && fixMode)) {
+        toggleTargetFixSlot('main', idx, num);
+        return;
+      }
+      const already = targetSearchedNums.includes(num);
+      const next = already
+        ? targetSearchedNums.filter((n) => n !== num)
+        : [...targetSearchedNums, num].sort((a, b) => a - b);
+      updateTargetFieldMemory('main', next, idx, num, !already);
+      onChangeConfig({
+        ...config,
+        searchNumber: next.join(', '),
+        searchMatchMode: adjustMainModeForCount(next.length, config.searchMatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, targetSearchedNums, toggleTargetFixSlot, updateTargetFieldMemory]
+  );
+
+  const handleTargetSelectEuroNumber = useCallback(
+    (num: number, idx: number) => {
+      const hasPos = config.posFilters.euro.some((v) => v !== null);
+      if (hasPos || (targetSearchedEuros.length === 0 && fixMode)) {
+        toggleTargetFixSlot('euro', idx, num);
+        return;
+      }
+      const already = targetSearchedEuros.includes(num);
+      const next = already
+        ? targetSearchedEuros.filter((n) => n !== num)
+        : [...targetSearchedEuros, num].sort((a, b) => a - b);
+      updateTargetFieldMemory('euro', next, idx, num, !already);
+      onChangeConfig({
+        ...config,
+        searchEuro: next.join(', '),
+        euroMatchMode: adjustEuroModeForCount(next.length, config.euroMatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, targetSearchedEuros, toggleTargetFixSlot, updateTargetFieldMemory]
+  );
+
+  const handleTargetSelectLine1Diff = useCallback(
+    (diff: number, idx: number) => {
+      const hasPos = config.posFilters.line1.some((v) => v !== null);
+      if (hasPos || (targetSearchedLine1.length === 0 && fixMode)) {
+        toggleTargetFixSlot('line1', idx, diff);
+        return;
+      }
+      const already = targetSearchedLine1.includes(diff);
+      const next = already
+        ? targetSearchedLine1.filter((d) => d !== diff)
+        : [...targetSearchedLine1, diff].sort((a, b) => a - b);
+      updateTargetFieldMemory('line1', next, idx, diff, !already);
+      onChangeConfig({
+        ...config,
+        searchLine1: next.join(', '),
+        line1MatchMode: adjustMainModeForCount(next.length, config.line1MatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, targetSearchedLine1, toggleTargetFixSlot, updateTargetFieldMemory]
+  );
+
+  const handleTargetSelectEuroLine1Diff = useCallback(
+    (diff: number, idx: number) => {
+      const hasPos = config.posFilters.euroLine1.some((v) => v !== null);
+      if (hasPos || (targetSearchedEuroLine1.length === 0 && fixMode)) {
+        toggleTargetFixSlot('euroLine1', idx, diff);
+        return;
+      }
+      const already = targetSearchedEuroLine1.includes(diff);
+      const next = already
+        ? targetSearchedEuroLine1.filter((d) => d !== diff)
+        : [...targetSearchedEuroLine1, diff].sort((a, b) => a - b);
+      updateTargetFieldMemory('euroLine1', next, idx, diff, !already);
+      onChangeConfig({
+        ...config,
+        searchEuroLine1: next.join(', '),
+        euroLine1MatchMode: adjustEuroModeForCount(next.length, config.euroLine1MatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, targetSearchedEuroLine1, toggleTargetFixSlot, updateTargetFieldMemory]
+  );
+
+  const handleTargetSelectLine2Diff = useCallback(
+    (diff: number, idx: number) => {
+      const hasPos = config.posFilters.line2.some((v) => v !== null);
+      if (hasPos || (targetSearchedLine2.length === 0 && fixMode)) {
+        toggleTargetFixSlot('line2', idx, diff);
+        return;
+      }
+      const already = targetSearchedLine2.includes(diff);
+      const next = already
+        ? targetSearchedLine2.filter((d) => d !== diff)
+        : [...targetSearchedLine2, diff].sort((a, b) => a - b);
+      updateTargetFieldMemory('line2', next, idx, diff, !already);
+      onChangeConfig({
+        ...config,
+        searchLine2: next.join(', '),
+        line2MatchMode: adjustLine2MainModeForCount(next.length, config.line2MatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, targetSearchedLine2, toggleTargetFixSlot, updateTargetFieldMemory]
+  );
+
+  const handleTargetSelectEuroLine2Diff = useCallback(
+    (diff: number) => {
+      const hasPos = config.posFilters.euroLine2.some((v) => v !== null);
+      if (hasPos || (targetSearchedEuroLine2.length === 0 && fixMode)) {
+        toggleTargetFixSlot('euroLine2', 0, diff);
+        return;
+      }
+      const already = targetSearchedEuroLine2.includes(diff);
+      const next = already
+        ? targetSearchedEuroLine2.filter((d) => d !== diff)
+        : [...targetSearchedEuroLine2, diff].sort((a, b) => a - b);
+      updateTargetFieldMemory('euroLine2', next, 0, diff, !already);
+      onChangeConfig({
+        ...config,
+        searchEuroLine2: next.join(', '),
+      });
+    },
+    [config, fixMode, onChangeConfig, targetSearchedEuroLine2, toggleTargetFixSlot, updateTargetFieldMemory]
+  );
+
+  const handleTargetSelectLine3Diff = useCallback(
+    (diff: number, idx: number) => {
+      const hasPos = config.posFilters.line3.some((v) => v !== null);
+      if (hasPos || (targetSearchedLine3.length === 0 && fixMode)) {
+        toggleTargetFixSlot('line3', idx, diff);
+        return;
+      }
+      const already = targetSearchedLine3.includes(diff);
+      const next = already
+        ? targetSearchedLine3.filter((d) => d !== diff)
+        : [...targetSearchedLine3, diff].sort((a, b) => a - b);
+      updateTargetFieldMemory('line3', next, idx, diff, !already);
+      onChangeConfig({
+        ...config,
+        searchLine3: next.join(', '),
+        line3MatchMode: adjustLine2MainModeForCount(next.length, config.line3MatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, targetSearchedLine3, toggleTargetFixSlot, updateTargetFieldMemory]
+  );
+
+  const handleTargetSelectLine4Digit = useCallback(
+    (digit: number, drawPresentDigits?: number[]) => {
+      const next = targetSearchedLine4.includes(digit)
+        ? targetSearchedLine4.filter((d) => d !== digit)
+        : [...targetSearchedLine4, digit].sort((a, b) => a - b);
+      const nextExact =
+        next.length === 0
+          ? false
+          : fixMode
+            ? shouldAutoEnableLine4Exact(next, drawPresentDigits)
+            : next.length >= 2 && config.line4Exact;
+      onChangeConfig({
+        ...config,
+        searchLine4: next.join(', '),
+        line4MatchMode: adjustLine4ModeForCount(next.length, config.line4MatchMode),
+        line4Exact: nextExact,
+      });
+    },
+    [config, fixMode, onChangeConfig, targetSearchedLine4]
+  );
+
+  const toggleTargetHeaderCount = useCallback(
+    (key: keyof HeaderQuickFilters, value: number) => {
+      const cur = config.headerFilters[key];
+      const next = cur.includes(value)
+        ? cur.filter((v) => v !== value)
+        : [...cur, value].sort((a, b) => a - b);
+      onChangeConfig({
+        ...config,
+        headerFilters: { ...config.headerFilters, [key]: next },
+      });
+    },
+    [config, onChangeConfig]
+  );
+
+  const handleTargetSelectPIEvenCount = useCallback(
+    (p: number) => toggleTargetHeaderCount('piEvenCounts', p),
+    [toggleTargetHeaderCount]
+  );
+  const handleTargetSelectHalvesLowCount = useCallback(
+    (l: number) => toggleTargetHeaderCount('halvesLowCounts', l),
+    [toggleTargetHeaderCount]
+  );
+  const handleTargetSelectCuloriCount = useCallback(
+    (c: number) => toggleTargetHeaderCount('culoriCounts', c),
+    [toggleTargetHeaderCount]
+  );
+  const handleTargetSelectParityCategoryCount = useCallback(
+    (cat: ParityCategory, count: number) => {
+      const keyMap: Record<ParityCategory, keyof HeaderQuickFilters> = {
+        PP: 'ppCounts',
+        PI: 'piCounts',
+        IP: 'ipCounts',
+        II: 'iiCounts',
+      };
+      toggleTargetHeaderCount(keyMap[cat], count);
+    },
+    [toggleTargetHeaderCount]
+  );
 
   const isModified = useMemo(() => isGenerator2Modified(config), [config]);
   const showConfirmReset = confirmResetOpen && isModified;
@@ -2447,8 +2754,66 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     </span>
                   </div>
                 )}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <p className="text-amber-900/85 dark:text-amber-200/85 leading-snug">
+                    Apasă pe numere, linii (L1–L4) sau etichetele din antet pentru a le salva automat în{' '}
+                    <strong className="font-semibold text-amber-950 dark:text-amber-100">
+                      Liste &amp; Selecție
+                    </strong>{' '}
+                    <span className="font-mono-num text-[11px] opacity-80">
+                      ({fixMode ? 'Fix ON' : 'Fix OFF'})
+                    </span>
+                    .
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onOpenNumbersModal}
+                    className="min-h-[30px] px-2.5 rounded-lg border border-amber-500/40 bg-white/90 dark:bg-[#131c2e] hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-semibold text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Wand2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                    <span>Liste &amp; Selecție</span>
+                    {selectorActiveCount > 0 && (
+                      <span className="font-mono-num text-[11px] font-bold text-sky-600 dark:text-sky-400">
+                        ({selectorActiveCount})
+                      </span>
+                    )}
+                  </button>
+                </div>
                 <div className="max-w-[440px]">
-                  <DrawCard draw={nextTargetDraw} />
+                  <DrawCard
+                    draw={nextTargetDraw}
+                    highlightedNumbers={targetSearchedNums}
+                    highlightedEuroNumbers={targetSearchedEuros}
+                    highlightedLine1Diffs={targetSearchedLine1}
+                    highlightedEuroLine1Diffs={targetSearchedEuroLine1}
+                    highlightedLine2Diffs={targetSearchedLine2}
+                    highlightedEuroLine2Diffs={targetSearchedEuroLine2}
+                    highlightedLine3Diffs={targetSearchedLine3}
+                    highlightedLine4Digits={targetSearchedLine4}
+                    highlightedMainPositions={config.posFilters.main}
+                    highlightedEuroPositions={config.posFilters.euro}
+                    highlightedLine1Positions={config.posFilters.line1}
+                    highlightedEuroLine1Positions={config.posFilters.euroLine1}
+                    highlightedLine2Positions={config.posFilters.line2}
+                    highlightedEuroLine2Positions={config.posFilters.euroLine2}
+                    highlightedLine3Positions={config.posFilters.line3}
+                    highlightedPIEvenCounts={config.headerFilters.piEvenCounts}
+                    highlightedHalvesLowCounts={config.headerFilters.halvesLowCounts}
+                    highlightedCuloriCounts={config.headerFilters.culoriCounts}
+                    highlightedParityCategoryCounts={targetParityCategoryCounts}
+                    onSelectNumber={handleTargetSelectNumber}
+                    onSelectEuroNumber={handleTargetSelectEuroNumber}
+                    onSelectLine1Diff={handleTargetSelectLine1Diff}
+                    onSelectEuroLine1Diff={handleTargetSelectEuroLine1Diff}
+                    onSelectLine2Diff={handleTargetSelectLine2Diff}
+                    onSelectEuroLine2Diff={handleTargetSelectEuroLine2Diff}
+                    onSelectLine3Diff={handleTargetSelectLine3Diff}
+                    onSelectLine4Digit={handleTargetSelectLine4Digit}
+                    onSelectPIEvenCount={handleTargetSelectPIEvenCount}
+                    onSelectHalvesLowCount={handleTargetSelectHalvesLowCount}
+                    onSelectCuloriCount={handleTargetSelectCuloriCount}
+                    onSelectParityCategoryCount={handleTargetSelectParityCategoryCount}
+                  />
                 </div>
               </div>
             )}

@@ -1761,6 +1761,7 @@ export default function App() {
               unfilledCount={gen2UnfilledCount}
               hasActiveExtrageriFilters={hasActiveExtrageriFilters}
               onChangeConfig={handleChangeGenerator2Config}
+              fixMode={fixMode}
               onOpenNumbersModal={handleOpenGen2NumbersModal}
               onOpenAdvancedModal={handleOpenGen2AdvancedModal}
               onOpenAdvisor={() => setIsAdvisorOpen(true)}
