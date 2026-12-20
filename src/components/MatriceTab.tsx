@@ -1030,10 +1030,10 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
       {/* Sticky Rolling Window + Quick Section Navigation Strip */}
       <div
-        className={`sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md transition-shadow duration-[160ms] ease-out ${
+        className={`sticky top-[94px] md:top-[116px] z-[15] px-2.5 sm:px-3 py-2 rounded-2xl border border-slate-200/90 dark:border-[#26354f] bg-white/95 dark:bg-[#131c2e]/95 backdrop-blur-md transition-shadow duration-[160ms] ease-out ${
           isStickyElevated
-            ? 'shadow-[0_8px_20px_-6px_rgba(15,23,42,0.12)] dark:shadow-[0_8px_20px_-6px_rgba(2,6,23,0.65)]'
-            : ''
+            ? 'shadow-[0_10px_24px_-8px_rgba(15,23,42,0.16)] dark:shadow-[0_10px_24px_-8px_rgba(2,6,23,0.72)]'
+            : 'shadow-xs'
         }`}
       >
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1.5 lg:gap-3">
@@ -1042,7 +1042,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             <span className="w-[58px] lg:w-auto text-[11px] font-bold leading-none text-emerald-700 dark:text-emerald-400 whitespace-nowrap shrink-0">
               Extrageri:
             </span>
-            <div className="flex-1 lg:flex-initial flex items-center p-0.5 rounded-xl bg-white/85 dark:bg-[#131c2e] border border-slate-200/80 dark:border-[#26354f] gap-0.5 min-w-0">
+            <div className="flex-1 lg:flex-initial flex items-center p-0.5 rounded-xl bg-slate-100/85 dark:bg-[#0f172a]/85 border border-slate-200/80 dark:border-[#22304a] gap-0.5 min-w-0">
               {availableWindows.map((opt) => {
                 const isActive = effectiveWindow === opt;
                 return (
@@ -1083,7 +1083,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             </span>
             <nav
               aria-label="Navigare rapidă secțiuni Matrice"
-              className="flex-1 lg:flex-initial grid grid-cols-6 lg:flex lg:items-center p-0.5 rounded-xl bg-white/85 dark:bg-[#131c2e] border border-slate-200/80 dark:border-[#26354f] gap-0.5 min-w-0"
+              className="flex-1 lg:flex-initial grid grid-cols-6 lg:flex lg:items-center p-0.5 rounded-xl bg-slate-100/85 dark:bg-[#0f172a]/85 border border-slate-200/80 dark:border-[#22304a] gap-0.5 min-w-0"
             >
               {[
                 { id: 'main' as const, label: '1–50', mobileLabel: '1–50' },
