@@ -608,10 +608,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             uniqActive: highlightedL1Uniques?.includes(l1Uniq) ?? false,
             onSum: onSelectL1Sum,
             onUniq: onSelectL1Unique,
+            labelCls: 'text-violet-900 dark:text-violet-200',
             activeCls:
-              'bg-violet-600 text-white ring-1 ring-amber-400 shadow-xs',
-            cls: 'bg-violet-50/75 border-violet-200/80 text-violet-900 dark:bg-[#1f2236]/80 dark:border-violet-800/60 dark:text-violet-300',
-            hoverCls: 'hover:bg-violet-200/70 dark:hover:bg-violet-900/50',
+              'bg-violet-600 text-white border-violet-500 ring-2 ring-amber-400 shadow-xs',
+            inactiveBtnCls:
+              'bg-violet-100 text-violet-900 border-violet-300/90 hover:bg-violet-200/80 dark:bg-violet-500/20 dark:text-violet-200 dark:border-violet-500/45 dark:hover:bg-violet-500/35',
+            cls: 'bg-violet-50/90 border-violet-300/90 dark:bg-[#1e1f38] dark:border-violet-700/70',
             sumTitle: `Filtrează după Suma L1 = ${l1Sum}`,
             uniqTitle: `Filtrează după Unice L1 = ${l1Uniq}`,
           },
@@ -623,10 +625,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             uniqActive: highlightedL2Uniques?.includes(l2Uniq) ?? false,
             onSum: onSelectL2Sum,
             onUniq: onSelectL2Unique,
+            labelCls: 'text-blue-900 dark:text-blue-200',
             activeCls:
-              'bg-blue-600 text-white ring-1 ring-amber-400 shadow-xs',
-            cls: 'bg-blue-50/75 border-blue-200/80 text-blue-900 dark:bg-[#13203d]/80 dark:border-blue-800/60 dark:text-blue-300',
-            hoverCls: 'hover:bg-blue-200/70 dark:hover:bg-blue-900/50',
+              'bg-blue-600 text-white border-blue-500 ring-2 ring-amber-400 shadow-xs',
+            inactiveBtnCls:
+              'bg-blue-100 text-blue-900 border-blue-300/90 hover:bg-blue-200/80 dark:bg-blue-500/20 dark:text-blue-200 dark:border-blue-500/45 dark:hover:bg-blue-500/35',
+            cls: 'bg-blue-50/90 border-blue-300/90 dark:bg-[#122244] dark:border-blue-700/70',
             sumTitle: `Filtrează după Suma L2 = ${l2Sum} (anvergură b5−b1)`,
             uniqTitle: `Filtrează după Unice L2 = ${l2Uniq}`,
           },
@@ -638,60 +642,65 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             uniqActive: highlightedL3Uniques?.includes(l3Uniq) ?? false,
             onSum: onSelectL3Sum,
             onUniq: onSelectL3Unique,
+            labelCls: 'text-orange-900 dark:text-orange-200',
             activeCls:
-              'bg-orange-600 text-white ring-1 ring-amber-400 shadow-xs',
-            cls: 'bg-orange-50/75 border-orange-200/80 text-orange-900 dark:bg-[#2c190d]/80 dark:border-orange-800/60 dark:text-orange-300',
-            hoverCls: 'hover:bg-orange-200/70 dark:hover:bg-orange-900/50',
+              'bg-orange-600 text-white border-orange-500 ring-2 ring-amber-400 shadow-xs',
+            inactiveBtnCls:
+              'bg-orange-100 text-orange-900 border-orange-300/90 hover:bg-orange-200/80 dark:bg-orange-500/20 dark:text-orange-200 dark:border-orange-500/45 dark:hover:bg-orange-500/35',
+            cls: 'bg-orange-50/90 border-orange-300/90 dark:bg-[#2f1a0d] dark:border-orange-700/70',
             sumTitle: `Filtrează după Suma L3 = ${l3Sum}`,
             uniqTitle: `Filtrează după Unice L3 = ${l3Uniq}`,
           },
         ];
 
         return (
-          <div className="mt-3 grid grid-cols-3 gap-1.5 font-mono-num">
+          <div className="mt-3.5 grid grid-cols-3 gap-1.5 font-mono-num">
             {items.map((item) => (
               <div
                 key={item.label}
-                className={`flex items-center justify-center gap-0.5 min-[380px]:gap-1 px-1 py-0.5 rounded-lg border text-[10.5px] min-[380px]:text-[11.5px] leading-none whitespace-nowrap select-none ${item.cls}`}
+                className={`flex items-center justify-between gap-1 pl-1.5 min-[390px]:pl-2 pr-1 py-1 rounded-xl border text-[11px] min-[380px]:text-[12.5px] leading-none whitespace-nowrap select-none ${item.cls}`}
               >
-                <span className="font-bold opacity-85 pr-0.5">{item.label}</span>
-                {item.onSum ? (
-                  <button
-                    type="button"
-                    aria-pressed={item.sumActive}
-                    title={item.sumTitle}
-                    onClick={() => item.onSum?.(item.sum)}
-                    className={`px-1 py-0.5 rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                      item.sumActive ? item.activeCls : item.hoverCls
-                    }`}
-                  >
-                    Σ<strong className="font-bold">{item.sum}</strong>
-                  </button>
-                ) : (
-                  <span className="px-0.5 py-0.5">
-                    Σ<strong className="font-bold">{item.sum}</strong>
-                  </span>
-                )}
-                <span className="opacity-35" aria-hidden="true">
-                  ·
-                </span>
-                {item.onUniq ? (
-                  <button
-                    type="button"
-                    aria-pressed={item.uniqActive}
-                    title={item.uniqTitle}
-                    onClick={() => item.onUniq?.(item.uniq)}
-                    className={`px-1 py-0.5 rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                      item.uniqActive ? item.activeCls : item.hoverCls
-                    }`}
-                  >
-                    U<strong className="font-bold">{item.uniq}</strong>
-                  </button>
-                ) : (
-                  <span className="px-0.5 py-0.5">
-                    U<strong className="font-bold">{item.uniq}</strong>
-                  </span>
-                )}
+                <span className={`font-bold shrink-0 ${item.labelCls}`}>{item.label}</span>
+                <div className="flex items-center gap-1 shrink-0">
+                  {item.onSum ? (
+                    <button
+                      type="button"
+                      aria-pressed={item.sumActive}
+                      title={item.sumTitle}
+                      onClick={() => item.onSum?.(item.sum)}
+                      className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                        item.sumActive ? item.activeCls : item.inactiveBtnCls
+                      }`}
+                    >
+                      Σ{item.sum}
+                    </button>
+                  ) : (
+                    <span
+                      className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
+                    >
+                      Σ{item.sum}
+                    </span>
+                  )}
+                  {item.onUniq ? (
+                    <button
+                      type="button"
+                      aria-pressed={item.uniqActive}
+                      title={item.uniqTitle}
+                      onClick={() => item.onUniq?.(item.uniq)}
+                      className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                        item.uniqActive ? item.activeCls : item.inactiveBtnCls
+                      }`}
+                    >
+                      U{item.uniq}
+                    </button>
+                  ) : (
+                    <span
+                      className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
+                    >
+                      U{item.uniq}
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
