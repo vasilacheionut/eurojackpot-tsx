@@ -1040,38 +1040,23 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               'bg-violet-600'
             )}
 
-            {/* Group 4: Liniile de distanțe (Linia 1–3 + Euro + Sumă & Unice) */}
-          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[13px] sm:text-sm font-semibold">
-              <span className="text-slate-700 dark:text-slate-200">
-                Liniile de distanțe (L1–L3)
-              </span>
-              <span className="font-mono-num text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
-                |c1−c2| · Δ · Tranziții
-              </span>
-            </div>
-
             {/* Preseturi rapide */}
-            <div className="space-y-1.5 pb-2.5 border-b border-slate-200/80 dark:border-[#22304a]">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Preseturi rapide
+            <section className="min-w-0 rounded-2xl bg-slate-50/90 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3 py-2.5 sm:px-3.5 sm:py-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Preseturi rapide
+                </span>
+                <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                  1 tap activare
+                </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {[
                   {
-                    id: 'no-consec',
-                    label: 'Fără consecutive',
-                    key: 'l2' as AdvancedFilterRuleKey,
-                    rule: { op: '>=' as FilterOperator, val: '2', scope: 'all' as FilterScope },
-                    isActive:
-                      draft.l2.val.trim() === '2' &&
-                      draft.l2.op === '>=' &&
-                      (draft.l2.scope === 'all' ||
-                        getNormalizedLineMinCount('l2', draft.l2) >= 4),
-                  },
-                  {
                     id: 'no-doubles',
                     label: 'Fără dublete cifre',
+                    dotCls: 'bg-violet-500',
+                    activeCls: 'bg-violet-600 text-white border-violet-600 shadow-xs',
                     key: 'l1' as AdvancedFilterRuleKey,
                     rule: { op: '>=' as FilterOperator, val: '1', scope: 'all' as FilterScope },
                     isActive:
@@ -1081,8 +1066,33 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                         getNormalizedLineMinCount('l1', draft.l1) >= 5),
                   },
                   {
+                    id: 'l1-unique-4',
+                    label: 'L1 U ≥ 4',
+                    dotCls: 'bg-violet-500',
+                    activeCls: 'bg-violet-600 text-white border-violet-600 shadow-xs',
+                    key: 'l1Distinct' as AdvancedFilterRuleKey,
+                    rule: { op: '>=' as FilterOperator, val: '4' },
+                    isActive:
+                      draft.l1Distinct.val.trim() === '4' && draft.l1Distinct.op === '>=',
+                  },
+                  {
+                    id: 'no-consec',
+                    label: 'Fără consecutive',
+                    dotCls: 'bg-blue-500',
+                    activeCls: 'bg-blue-600 text-white border-blue-600 shadow-xs',
+                    key: 'l2' as AdvancedFilterRuleKey,
+                    rule: { op: '>=' as FilterOperator, val: '2', scope: 'all' as FilterScope },
+                    isActive:
+                      draft.l2.val.trim() === '2' &&
+                      draft.l2.op === '>=' &&
+                      (draft.l2.scope === 'all' ||
+                        getNormalizedLineMinCount('l2', draft.l2) >= 4),
+                  },
+                  {
                     id: 'tight-gaps',
                     label: 'Distanțe ≤ 15',
+                    dotCls: 'bg-blue-500',
+                    activeCls: 'bg-blue-600 text-white border-blue-600 shadow-xs',
                     key: 'l2' as AdvancedFilterRuleKey,
                     rule: { op: '<=' as FilterOperator, val: '15', scope: 'all' as FilterScope },
                     isActive:
@@ -1093,19 +1103,13 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                   },
                   {
                     id: 'span-25',
-                    label: 'Anvergură ≥ 25',
+                    label: 'Anvergură Σ ≥ 25',
+                    dotCls: 'bg-blue-500',
+                    activeCls: 'bg-blue-600 text-white border-blue-600 shadow-xs',
                     key: 'l2Sum' as AdvancedFilterRuleKey,
                     rule: { op: '>=' as FilterOperator, val: '25' },
                     isActive:
                       draft.l2Sum.val.trim() === '25' && draft.l2Sum.op === '>=',
-                  },
-                  {
-                    id: 'l1-unique-4',
-                    label: 'Unice L1 ≥ 4',
-                    key: 'l1Distinct' as AdvancedFilterRuleKey,
-                    rule: { op: '>=' as FilterOperator, val: '4' },
-                    isActive:
-                      draft.l1Distinct.val.trim() === '4' && draft.l1Distinct.op === '>=',
                   },
                 ].map((preset) => (
                   <button
@@ -1124,121 +1128,193 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                         });
                       }
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11.5px] font-semibold border transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold border transition-colors cursor-pointer ${
                       preset.isActive
-                        ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
+                        ? preset.activeCls
                         : 'bg-white dark:bg-[#0f172a] text-slate-700 dark:text-slate-200 border-slate-300 dark:border-[#2a3b58] hover:border-violet-400 dark:hover:border-violet-500/70'
                     }`}
                   >
-                    {preset.label}
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        preset.isActive ? 'bg-white/90' : preset.dotCls
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{preset.label}</span>
                   </button>
                 ))}
               </div>
-            </div>
+            </section>
 
-            {/* Principale L1-L3 */}
-            <div className="space-y-3">
-              {renderRow(
-                'l1',
-                <span className="inline-flex items-center gap-2">
-                  <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
-                    L1
-                  </span>
-                  <span>Linia 1 (|c1−c2|)</span>
-                </span>,
-                0,
-                9,
-                '0–9',
-                true,
-                5
-              )}
+            {/* Mini-card helper: per-line grouped layout */}
+            {(() => {
+              const countLineKeys = (keys: AdvancedFilterRuleKey[]) =>
+                keys.filter((k) => (draft[k]?.val ?? '').trim() !== '').length;
+              const resetLineKeys = (keys: AdvancedFilterRuleKey[]) => {
+                setDraft((prev) => {
+                  const next = { ...prev };
+                  for (const k of keys) {
+                    next[k] = { ...DEFAULT_ADVANCED_RULES[k] };
+                  }
+                  return next;
+                });
+              };
 
-              {renderRow(
-                'l2',
-                <span className="inline-flex items-center gap-2">
-                  <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
-                    L2
-                  </span>
-                  <span>Linia 2 (Δ)</span>
-                </span>,
-                1,
-                49,
-                '1–49',
-                true,
-                4
-              )}
+              const l1Keys: AdvancedFilterRuleKey[] = ['l1', 'euroL1', 'l1Sum', 'l1Distinct'];
+              const l2Keys: AdvancedFilterRuleKey[] = ['l2', 'euroL2', 'l2Sum', 'l2Distinct'];
+              const l3Keys: AdvancedFilterRuleKey[] = ['l3', 'l3Sum', 'l3Distinct'];
 
-              {renderRow(
-                'l3',
-                <span className="inline-flex items-center gap-2">
-                  <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
-                    L3
-                  </span>
-                  <span>Linia 3 (Tranziții)</span>
-                </span>,
-                0,
-                9,
-                '0–9',
-                true,
-                4
-              )}
-            </div>
+              const l1Count = countLineKeys(l1Keys);
+              const l2Count = countLineKeys(l2Keys);
+              const l3Count = countLineKeys(l3Keys);
 
-            {/* Euro L1 & L2 */}
-            <div className="pt-3 border-t border-slate-200/80 dark:border-[#22304a] space-y-3">
-              <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                <span>Euro · L1 & L2</span>
-                <span className="font-mono-num normal-case font-medium">e1, e2</span>
-              </div>
+              return (
+                <>
+                  {/* Card L1 (violet) */}
+                  <section className="min-w-0 rounded-2xl border border-violet-300/90 dark:border-violet-700/60 bg-white/90 dark:bg-[#101829]/95 px-3 py-3 sm:px-3.5 sm:py-3.5 space-y-3">
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-violet-200/75 dark:border-violet-800/50">
+                      <div className="min-w-0 flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-700">
+                          L1
+                        </span>
+                        <span className="text-[13px] sm:text-sm font-bold text-violet-900 dark:text-violet-200 truncate">
+                          Linia 1 · |c1−c2|
+                        </span>
+                      </div>
+                      <div className="shrink-0 flex items-center gap-2">
+                        {l1Count > 0 && (
+                          <>
+                            <span className="font-mono-num text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-violet-600 text-white leading-none">
+                              {l1Count}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => resetLineKeys(l1Keys)}
+                              className="text-[11.5px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                            >
+                              Reset
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
 
-              {renderRow(
-                'euroL1',
-                <span className="inline-flex items-center gap-2">
-                  <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10.5px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/70">
-                    L1
-                  </span>
-                  <span>L1 Euro (|c1−c2|)</span>
-                </span>,
-                0,
-                9,
-                '0–9',
-                true,
-                2
-              )}
+                    <div className="space-y-3">
+                      {renderRow('l1', <span>Valori L1 (0–9)</span>, 0, 9, '0–9', true, 5)}
+                      {renderRow(
+                        'euroL1',
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/70">
+                            Euro
+                          </span>
+                          <span>L1 Euro (0–9)</span>
+                        </span>,
+                        0,
+                        9,
+                        '0–9',
+                        true,
+                        2
+                      )}
+                    </div>
 
-              {renderRow(
-                'euroL2',
-                <span className="inline-flex items-center gap-2">
-                  <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10.5px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/70">
-                    L2
-                  </span>
-                  <span>L2 Euro (e2−e1)</span>
-                </span>,
-                1,
-                11,
-                '1–11'
-              )}
-            </div>
+                    <div className="pt-2.5 border-t border-dashed border-violet-200/80 dark:border-violet-800/50 space-y-2.5">
+                      {renderRow('l1Sum', <span className="font-mono-num">Σ Suma L1 (0–45)</span>, 0, 45, 'ex: 19')}
+                      {renderRow('l1Distinct', <span className="font-mono-num">U Unice L1 (1–5)</span>, 1, 5, '1–5')}
+                    </div>
+                  </section>
 
-            {/* Sumă & Valori unice */}
-            <div className="pt-3 border-t border-slate-200/80 dark:border-[#22304a] space-y-2.5">
-              <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                <span>Sumă & Valori unice</span>
-                <span className="font-mono-num normal-case font-medium">Σ · Unice</span>
-              </div>
+                  {/* Card L2 (blue/sky) */}
+                  <section className="min-w-0 rounded-2xl border border-blue-300/90 dark:border-blue-700/60 bg-white/90 dark:bg-[#101829]/95 px-3 py-3 sm:px-3.5 sm:py-3.5 space-y-3">
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-blue-200/75 dark:border-blue-800/50">
+                      <div className="min-w-0 flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-700">
+                          L2
+                        </span>
+                        <span className="text-[13px] sm:text-sm font-bold text-blue-900 dark:text-blue-200 truncate">
+                          Linia 2 · Pași (Δ)
+                        </span>
+                      </div>
+                      <div className="shrink-0 flex items-center gap-2">
+                        {l2Count > 0 && (
+                          <>
+                            <span className="font-mono-num text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-blue-600 text-white leading-none">
+                              {l2Count}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => resetLineKeys(l2Keys)}
+                              className="text-[11.5px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                            >
+                              Reset
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
 
-              {renderRow('l1Sum', <span>Suma L1 (0–45)</span>, 0, 45, 'ex: 15')}
-              {renderRow('l2Sum', <span>Suma L2 (b5−b1)</span>, 4, 49, 'ex: 30')}
-              {renderRow('l3Sum', <span>Suma L3 (0–36)</span>, 0, 36, 'ex: 12')}
+                    <div className="space-y-3">
+                      {renderRow('l2', <span>Valori L2 (1–49)</span>, 1, 49, '1–49', true, 4)}
+                      {renderRow(
+                        'euroL2',
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/70">
+                            Euro
+                          </span>
+                          <span>L2 Euro (e2−e1)</span>
+                        </span>,
+                        1,
+                        11,
+                        '1–11'
+                      )}
+                    </div>
 
-              <div className="pt-1.5 border-t border-dashed border-slate-200/80 dark:border-[#22304a] space-y-2.5">
-                {renderRow('l1Distinct', <span>Unice L1 (1–5)</span>, 1, 5, '1–5')}
-                {renderRow('l2Distinct', <span>Unice L2 (1–4)</span>, 1, 4, '1–4')}
-                {renderRow('l3Distinct', <span>Unice L3 (1–4)</span>, 1, 4, '1–4')}
-              </div>
-            </div>
-          </section>
+                    <div className="pt-2.5 border-t border-dashed border-blue-200/80 dark:border-blue-800/50 space-y-2.5">
+                      {renderRow('l2Sum', <span className="font-mono-num">Σ Suma L2 (b5−b1)</span>, 4, 49, 'ex: 35')}
+                      {renderRow('l2Distinct', <span className="font-mono-num">U Unice L2 (1–4)</span>, 1, 4, '1–4')}
+                    </div>
+                  </section>
 
+                  {/* Card L3 (orange) */}
+                  <section className="min-w-0 rounded-2xl border border-orange-300/90 dark:border-orange-700/60 bg-white/90 dark:bg-[#101829]/95 px-3 py-3 sm:px-3.5 sm:py-3.5 space-y-3">
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-orange-200/75 dark:border-orange-800/50">
+                      <div className="min-w-0 flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-700">
+                          L3
+                        </span>
+                        <span className="text-[13px] sm:text-sm font-bold text-orange-900 dark:text-orange-200 truncate">
+                          Linia 3 · Tranziții
+                        </span>
+                      </div>
+                      <div className="shrink-0 flex items-center gap-2">
+                        {l3Count > 0 && (
+                          <>
+                            <span className="font-mono-num text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-orange-600 text-white leading-none">
+                              {l3Count}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => resetLineKeys(l3Keys)}
+                              className="text-[11.5px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                            >
+                              Reset
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      {renderRow('l3', <span>Valori L3 (0–9)</span>, 0, 9, '0–9', true, 4)}
+                    </div>
+
+                    <div className="pt-2.5 border-t border-dashed border-orange-200/80 dark:border-orange-800/50 space-y-2.5">
+                      {renderRow('l3Sum', <span className="font-mono-num">Σ Suma L3 (0–36)</span>, 0, 36, 'ex: 12')}
+                      {renderRow('l3Distinct', <span className="font-mono-num">U Unice L3 (1–4)</span>, 1, 4, '1–4')}
+                    </div>
+                  </section>
+                </>
+              );
+            })()}
           </div>
 
           <div
