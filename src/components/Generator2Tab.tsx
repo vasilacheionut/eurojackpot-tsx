@@ -330,31 +330,69 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   };
 
   const latestDrawForLive = allDraws[0] ?? null;
-  const isLatestLoadedInLive = useMemo(() => {
-    if (!latestDrawForLive) return false;
-    const targetMain = [...latestDrawForLive.mainNumbers].sort((a, b) => a - b);
-    const targetEuro = [...latestDrawForLive.euroNumbers].sort((a, b) => a - b);
-    return (
-      liveMain.length === targetMain.length &&
-      liveEuro.length === targetEuro.length &&
-      liveMain.every((n, i) => n === targetMain[i]) &&
-      liveEuro.every((n, i) => n === targetEuro[i])
-    );
-  }, [latestDrawForLive, liveMain, liveEuro]);
+  const matchedLiveDrawIndex = useMemo(() => {
+    if (liveMain.length !== 5 || liveEuro.length !== 2) return -1;
+    const sortedMain = [...liveMain].sort((a, b) => a - b);
+    const sortedEuro = [...liveEuro].sort((a, b) => a - b);
+    return allDraws.findIndex((d) => {
+      const dm = [...d.mainNumbers].sort((a, b) => a - b);
+      const de = [...d.euroNumbers].sort((a, b) => a - b);
+      return (
+        dm.length === 5 &&
+        de.length === 2 &&
+        sortedMain.every((n, i) => n === dm[i]) &&
+        sortedEuro.every((n, i) => n === de[i])
+      );
+    });
+  }, [allDraws, liveMain, liveEuro]);
+
+  const matchedLiveDraw =
+    matchedLiveDrawIndex >= 0 ? allDraws[matchedLiveDrawIndex] ?? null : null;
+  const isLatestLoadedInLive = matchedLiveDrawIndex === 0;
+
+  const handleSelectLiveDraw = useCallback(
+    (draw: Draw) => {
+      const nextMain = [...draw.mainNumbers].sort((a, b) => a - b);
+      const nextEuro = [...draw.euroNumbers].sort((a, b) => a - b);
+      onChangeLiveMain(nextMain);
+      onChangeLiveEuro(nextEuro);
+      onChangeLivePasteText(formatLiveText(nextMain, nextEuro));
+    },
+    [onChangeLiveMain, onChangeLiveEuro, onChangeLivePasteText]
+  );
 
   const handleImportLatestToLive = () => {
     if (!latestDrawForLive) return;
-    const nextMain = [...latestDrawForLive.mainNumbers].sort((a, b) => a - b);
-    const nextEuro = [...latestDrawForLive.euroNumbers].sort((a, b) => a - b);
-    onChangeLiveMain(nextMain);
-    onChangeLiveEuro(nextEuro);
-    onChangeLivePasteText(formatLiveText(nextMain, nextEuro));
+    handleSelectLiveDraw(latestDrawForLive);
+  };
+
+  const handleSelectLiveDrawByValue = (rawVal: string) => {
+    if (!rawVal || rawVal === '__custom__') return;
+    const idx = Number(rawVal);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= allDraws.length) return;
+    handleSelectLiveDraw(allDraws[idx]);
+  };
+
+  const handleStepLiveDraw = (direction: 'older' | 'newer') => {
+    if (allDraws.length === 0) return;
+    if (direction === 'older') {
+      const nextIdx =
+        matchedLiveDrawIndex < 0
+          ? 0
+          : Math.min(allDraws.length - 1, matchedLiveDrawIndex + 1);
+      if (nextIdx !== matchedLiveDrawIndex) {
+        handleSelectLiveDraw(allDraws[nextIdx]);
+      }
+      return;
+    }
+    if (matchedLiveDrawIndex <= 0) return;
+    handleSelectLiveDraw(allDraws[matchedLiveDrawIndex - 1]);
   };
 
   const liveDrawObject: Draw | null = useMemo(() => {
     if (liveMain.length !== 5 || liveEuro.length !== 2) return null;
-    if (isLatestLoadedInLive && latestDrawForLive) {
-      return latestDrawForLive;
+    if (matchedLiveDraw) {
+      return matchedLiveDraw;
     }
     return {
       date: 'Live',
@@ -362,10 +400,124 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       mainNumbers: [...liveMain].sort((a, b) => a - b),
       euroNumbers: [...liveEuro].sort((a, b) => a - b),
     };
-  }, [liveMain, liveEuro, isLatestLoadedInLive, latestDrawForLive]);
+  }, [liveMain, liveEuro, matchedLiveDraw, latestDrawForLive]);
 
   const liveDrawNumber =
-    isLatestLoadedInLive && latestDrawForLive ? allDraws.length : undefined;
+    matchedLiveDrawIndex >= 0
+      ? allDraws.length - matchedLiveDrawIndex
+      : undefined;
+
+  const renderLiveDrawPicker = (compact = false) => {
+    if (allDraws.length === 0) return null;
+    const isMatched = matchedLiveDrawIndex >= 0;
+    const hasCustom =
+      !isMatched && (liveMain.length > 0 || liveEuro.length > 0);
+    const selectValue = isMatched
+      ? String(matchedLiveDrawIndex)
+      : hasCustom
+        ? '__custom__'
+        : '';
+    const disableOlder =
+      isMatched && matchedLiveDrawIndex >= allDraws.length - 1;
+    const disableNewer = !isMatched || matchedLiveDrawIndex <= 0;
+    const controlHeight = compact ? 'h-[34px] sm:h-[32px]' : 'h-[40px]';
+    const stepSize = compact ? 'w-[34px] sm:w-[32px]' : 'w-[40px]';
+
+    const btnBase = `${controlHeight} ${stepSize} rounded-xl border inline-flex items-center justify-center transition-colors disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2`;
+    const btnTone = isMatched
+      ? 'border-emerald-500/45 bg-emerald-50/80 hover:bg-emerald-100/90 dark:border-emerald-400/40 dark:bg-emerald-950/35 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 focus-visible:ring-emerald-500'
+      : 'border-slate-300 dark:border-[#2a3b58] bg-white/90 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 focus-visible:ring-sky-500';
+
+    return (
+      <div
+        className="flex items-center gap-1.5 min-w-0 w-full"
+        aria-label="Selector extragere din istoric pentru verificare live"
+      >
+        <button
+          type="button"
+          disabled={disableOlder}
+          onClick={() => handleStepLiveDraw('older')}
+          title={
+            isMatched
+              ? 'Extragerea anterioară (mai veche)'
+              : 'Încarcă ultima extragere din istoric'
+          }
+          aria-label={
+            isMatched
+              ? 'Extragerea anterioară (mai veche)'
+              : 'Încarcă ultima extragere din istoric'
+          }
+          className={`${btnBase} ${btnTone}`}
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+
+        <div className="relative flex-1 min-w-0">
+          <select
+            aria-label="Alege extragerea din istoric pentru verificare live"
+            value={selectValue}
+            onChange={(e) => handleSelectLiveDrawByValue(e.target.value)}
+            className={`w-full ${controlHeight} appearance-none rounded-xl border pl-2.5 sm:pl-3 pr-8 text-[12px] sm:text-[13px] font-mono-num font-semibold focus-visible:outline-none focus-visible:ring-2 truncate cursor-pointer transition-colors ${
+              isMatched
+                ? 'border-emerald-500/50 dark:border-emerald-400/45 bg-emerald-50/75 dark:bg-emerald-950/35 text-emerald-900 dark:text-emerald-100 focus-visible:ring-emerald-500'
+                : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50/90 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 focus-visible:ring-sky-500'
+            }`}
+          >
+            {!isMatched && !hasCustom && (
+              <option
+                value=""
+                className="bg-white text-slate-900 dark:bg-[#131c2e] dark:text-slate-100"
+              >
+                Alege din istoric ({allDraws.length})…
+              </option>
+            )}
+            {hasCustom && (
+              <option
+                value="__custom__"
+                className="bg-white text-slate-900 dark:bg-[#131c2e] dark:text-slate-100"
+              >
+                Selecție manuală (Live)
+              </option>
+            )}
+            {allDraws.map((d, idx) => {
+              const drawNo = allDraws.length - idx;
+              const suffix =
+                idx === 0 ? ' · Ultima' : idx === 1 ? ' · Penultima' : '';
+              return (
+                <option
+                  key={`${drawNo}-${d.date}`}
+                  value={String(idx)}
+                  className="bg-white text-slate-900 dark:bg-[#131c2e] dark:text-slate-100"
+                >
+                  #{drawNo} · {d.date}
+                  {suffix}
+                </option>
+              );
+            })}
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            className={`pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 ${
+              isMatched
+                ? 'text-emerald-700 dark:text-emerald-300'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          />
+        </div>
+
+        <button
+          type="button"
+          disabled={disableNewer}
+          onClick={() => handleStepLiveDraw('newer')}
+          title="Extragerea următoare (mai nouă)"
+          aria-label="Extragerea următoare (mai nouă)"
+          className={`${btnBase} ${btnTone}`}
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  };
 
   const scrollToLiveSection = (section: 'main' | 'euro') => {
     const container = liveModalBodyRef.current;
@@ -2883,6 +3035,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </button>
             </div>
 
+            {allDraws.length > 0 && (
+              <div className="sm:max-w-[360px]">
+                {renderLiveDrawPicker(true)}
+              </div>
+            )}
+
             {generatedCombos.length > 0 && liveEvalResult && (
               <>
                 {liveEvalResult.isCompleteDraw && liveEvalResult.tierBreakdown.length > 0 && (
@@ -3693,39 +3851,42 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </div>
             )}
 
-            {/* Quick paste input + Import latest draw */}
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={livePasteText}
-                onChange={(e) => handleLivePasteChange(e.target.value)}
-                aria-label="Introdu rapid numere live (ex. 1 21 22 27 43 + 1 2)"
-                placeholder="Rapid: 1 21 22 27 43 + 1 2"
-                className="min-w-0 flex-1 min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-              />
-              {latestDrawForLive && (
-                <button
-                  type="button"
-                  onClick={handleImportLatestToLive}
-                  disabled={isLatestLoadedInLive}
-                  aria-label={`Importă ultima extragere (${latestDrawForLive.date})`}
-                  title={`Importă ultima extragere (${latestDrawForLive.date}): ${formatLiveText(
-                    [...latestDrawForLive.mainNumbers].sort((a, b) => a - b),
-                    [...latestDrawForLive.euroNumbers].sort((a, b) => a - b)
-                  )}`}
-                  className="min-h-[40px] px-3 rounded-xl border border-emerald-500/50 bg-emerald-50 hover:bg-emerald-100 dark:border-emerald-400/45 dark:bg-emerald-950/45 dark:hover:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-60 disabled:pointer-events-none"
-                >
-                  {isLatestLoadedInLive ? (
-                    <Check className="w-4 h-4 shrink-0" />
-                  ) : (
-                    <ArrowDownToLine className="w-4 h-4 shrink-0" />
-                  )}
-                  <span className="sm:hidden">Ultima</span>
-                  <span className="hidden sm:inline font-mono-num">
-                    Ultima ({latestDrawForLive.date.slice(0, 5)})
-                  </span>
-                </button>
-              )}
+            {/* Quick paste input + Import latest draw + Historical draw dropdown */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={livePasteText}
+                  onChange={(e) => handleLivePasteChange(e.target.value)}
+                  aria-label="Introdu rapid numere live (ex. 1 21 22 27 43 + 1 2)"
+                  placeholder="Rapid: 1 21 22 27 43 + 1 2"
+                  className="min-w-0 flex-1 min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                />
+                {latestDrawForLive && (
+                  <button
+                    type="button"
+                    onClick={handleImportLatestToLive}
+                    disabled={isLatestLoadedInLive}
+                    aria-label={`Importă ultima extragere (${latestDrawForLive.date})`}
+                    title={`Importă ultima extragere (${latestDrawForLive.date}): ${formatLiveText(
+                      [...latestDrawForLive.mainNumbers].sort((a, b) => a - b),
+                      [...latestDrawForLive.euroNumbers].sort((a, b) => a - b)
+                    )}`}
+                    className="min-h-[40px] px-3 rounded-xl border border-emerald-500/50 bg-emerald-50 hover:bg-emerald-100 dark:border-emerald-400/45 dark:bg-emerald-950/45 dark:hover:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-60 disabled:pointer-events-none"
+                  >
+                    {isLatestLoadedInLive ? (
+                      <Check className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <ArrowDownToLine className="w-4 h-4 shrink-0" />
+                    )}
+                    <span className="sm:hidden">Ultima</span>
+                    <span className="hidden sm:inline font-mono-num">
+                      Ultima ({latestDrawForLive.date.slice(0, 5)})
+                    </span>
+                  </button>
+                )}
+              </div>
+              {renderLiveDrawPicker(false)}
             </div>
 
             {liveDrawObject && (
