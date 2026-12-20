@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookmarkPlus,
   Check,
@@ -116,6 +116,14 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
   const [editingPresetName, setEditingPresetName] = useState('');
   const [presetFeedback, setPresetFeedback] = useState('');
+  const modalBodyRef = useRef<HTMLDivElement | null>(null);
+  const sectionRefs = useRef<Record<'tipare' | 'bile' | 'l13' | 'l4', HTMLDivElement | null>>({
+    tipare: null,
+    bile: null,
+    l13: null,
+    l4: null,
+  });
+  const [activeNavSection, setActiveNavSection] = useState<'tipare' | 'bile' | 'l13' | 'l4'>('tipare');
 
   const migrateContainsDigitToPerDigit = (rules: AdvancedFilterRules): AdvancedFilterRules => {
     const legacy = parseContainsDigits(rules.containsDigit?.val ?? '');
@@ -246,6 +254,78 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
   const activeDigitNumbers = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(
     (d) => (draft[getDigitRuleKey(d)]?.val ?? '').trim() !== ''
+  );
+
+  const sectionRuleCounts = useMemo(() => {
+    const countKeys = (keys: AdvancedFilterRuleKey[]) =>
+      keys.filter((k) => (draft[k]?.val ?? '').trim() !== '').length;
+    return {
+      tipare: countKeys(['p', 'i', 'low', 'high', 'culori', 'pp', 'pi', 'ip', 'ii']),
+      bile: countKeys(['bila1', 'bila2', 'bila3', 'bila4', 'bila5', 'euro1', 'euro2', 'euroP']),
+      l13: countKeys(['l1', 'l2', 'l3']),
+      l4:
+        ((draft.distinctDigits?.val ?? '').trim() !== '' ? 1 : 0) +
+        activeDigitNumbers.length,
+    };
+  }, [draft, activeDigitNumbers.length]);
+
+  const scrollToModalSection = (id: 'tipare' | 'bile' | 'l13' | 'l4') => {
+    const body = modalBodyRef.current;
+    const target = sectionRefs.current[id];
+    if (!body || !target) return;
+    setActiveNavSection(id);
+    const top =
+      target.getBoundingClientRect().top -
+      body.getBoundingClientRect().top +
+      body.scrollTop -
+      10;
+    body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  };
+
+  const handleModalBodyScroll = () => {
+    const body = modalBodyRef.current;
+    if (!body) return;
+    const threshold = body.getBoundingClientRect().top + 80;
+    const order: Array<'tipare' | 'bile' | 'l13' | 'l4'> = [
+      'tipare',
+      'bile',
+      'l13',
+      'l4',
+    ];
+    let current: 'tipare' | 'bile' | 'l13' | 'l4' = 'tipare';
+    for (const id of order) {
+      const el = sectionRefs.current[id];
+      if (el && el.getBoundingClientRect().top <= threshold) {
+        current = id;
+      }
+    }
+    setActiveNavSection(current);
+  };
+
+  const renderGroupHeader = (
+    title: string,
+    activeCount: number,
+    accentTextClass: string,
+    dotClass: string,
+    badgeBgClass: string
+  ) => (
+    <div className="flex items-center justify-between gap-2 px-1 pb-0.5">
+      <div className="min-w-0 flex items-center gap-2">
+        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
+        <span
+          className={`text-[11px] font-bold uppercase tracking-wider truncate ${accentTextClass}`}
+        >
+          {title}
+        </span>
+      </div>
+      {activeCount > 0 && (
+        <span
+          className={`shrink-0 font-mono-num tabular-nums text-[10.5px] font-bold px-2 py-0.5 rounded-full text-white leading-none ${badgeBgClass}`}
+        >
+          {activeCount} {activeCount === 1 ? 'activă' : 'active'}
+        </span>
+      )}
+    </div>
   );
 
   const toggleDigitFilter = (digit: number) => {
@@ -426,8 +506,78 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
           </button>
         </div>
 
-        {/* Body — Saved Filter Lists + 6 cleanly separated DrawCard-aligned groups */}
-        <div className="flex-1 min-w-0 p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3">
+        {/* Quick-jump section bar */}
+        <nav
+          aria-label="Secțiuni filtre avansate"
+          className="shrink-0 px-3.5 sm:px-5 py-2 border-b border-slate-200/80 dark:border-[#22304a] bg-slate-50/90 dark:bg-[#0e1525]/95 flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-scroll-x overscroll-x-contain"
+        >
+          {(
+            [
+              {
+                id: 'tipare',
+                label: 'Tipare',
+                count: sectionRuleCounts.tipare,
+                dot: 'bg-amber-500',
+                activeClass:
+                  'border-amber-500 bg-amber-50 text-amber-800 dark:border-amber-400/75 dark:bg-amber-950/60 dark:text-amber-200',
+              },
+              {
+                id: 'bile',
+                label: 'Bile',
+                count: sectionRuleCounts.bile,
+                dot: 'bg-blue-500',
+                activeClass:
+                  'border-blue-500 bg-blue-50 text-blue-800 dark:border-blue-400/75 dark:bg-blue-950/60 dark:text-blue-200',
+              },
+              {
+                id: 'l13',
+                label: 'L1–L3',
+                count: sectionRuleCounts.l13,
+                dot: 'bg-violet-500',
+                activeClass:
+                  'border-violet-500 bg-violet-50 text-violet-800 dark:border-violet-400/75 dark:bg-violet-950/60 dark:text-violet-200',
+              },
+              {
+                id: 'l4',
+                label: 'L4',
+                count: sectionRuleCounts.l4,
+                dot: 'bg-emerald-500',
+                activeClass:
+                  'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-400/75 dark:bg-emerald-950/60 dark:text-emerald-200',
+              },
+            ] as const
+          ).map((item) => {
+            const isActive = activeNavSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={isActive ? 'location' : undefined}
+                onClick={() => scrollToModalSection(item.id)}
+                className={`shrink-0 min-h-[30px] px-2.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                  isActive
+                    ? item.activeClass
+                    : 'border-slate-200 dark:border-[#26354f] bg-white dark:bg-[#162135] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1f2e48]'
+                }`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${item.dot}`} aria-hidden="true" />
+                <span>{item.label}</span>
+                {item.count > 0 && (
+                  <span className="font-mono-num tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white leading-none">
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Body — Saved Filter Lists + 4 color-coded groups */}
+        <div
+          ref={modalBodyRef}
+          onScroll={handleModalBodyScroll}
+          className="flex-1 min-w-0 p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3"
+        >
           {/* Saved Filter Lists — compact collapsible bar matching Liste numere salvate */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -617,7 +767,21 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
           </section>
 
           {/* Group 1a: Paritate (P · I) */}
-          <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
+          <div
+            ref={(el) => {
+              sectionRefs.current.tipare = el;
+            }}
+            className="min-w-0 rounded-2xl border-2 border-amber-500/45 bg-amber-50/35 dark:border-amber-400/35 dark:bg-amber-950/15 p-2.5 sm:p-3 space-y-2.5"
+          >
+            {renderGroupHeader(
+              'Tipare · Paritate, Jumătăți, Culori & 2D',
+              sectionRuleCounts.tipare,
+              'text-amber-700 dark:text-amber-300',
+              'bg-amber-500',
+              'bg-amber-600'
+            )}
+
+            <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-[13px] sm:text-sm font-semibold">
               <span className="text-slate-700 dark:text-slate-200 whitespace-nowrap">
                 Paritate
@@ -701,7 +865,23 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
             )}
           </section>
 
-          {/* Group 3: Poziția bilelor (Principale 1–50 & Euro 1–12) */}
+          </div>
+
+          <div
+            ref={(el) => {
+              sectionRefs.current.bile = el;
+            }}
+            className="min-w-0 rounded-2xl border-2 border-blue-500/45 bg-blue-50/35 dark:border-blue-400/35 dark:bg-blue-950/15 p-2.5 sm:p-3 space-y-2.5"
+          >
+            {renderGroupHeader(
+              'Poziția bilelor · 1–50 & Euro 1–12',
+              sectionRuleCounts.bile,
+              'text-blue-700 dark:text-blue-300',
+              'bg-blue-500',
+              'bg-blue-600'
+            )}
+
+            {/* Group 3: Poziția bilelor (Principale 1–50 & Euro 1–12) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[13px] sm:text-sm font-semibold">
               <span className="text-slate-700 dark:text-slate-200">
@@ -799,7 +979,23 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
             </div>
           </section>
 
-          {/* Group 4: Liniile de distanțe (Linia 1–3) */}
+          </div>
+
+          <div
+            ref={(el) => {
+              sectionRefs.current.l13 = el;
+            }}
+            className="min-w-0 rounded-2xl border-2 border-violet-500/45 bg-violet-50/35 dark:border-violet-400/35 dark:bg-violet-950/15 p-2.5 sm:p-3 space-y-2.5"
+          >
+            {renderGroupHeader(
+              'Liniile de distanțe · L1, L2 & L3',
+              sectionRuleCounts.l13,
+              'text-violet-700 dark:text-violet-300',
+              'bg-violet-500',
+              'bg-violet-600'
+            )}
+
+            {/* Group 4: Liniile de distanțe (Linia 1–3) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[13px] sm:text-sm font-semibold">
               <span className="text-slate-700 dark:text-slate-200">
@@ -853,7 +1049,23 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
             )}
           </section>
 
-          {/* Group 5: Linia 4 · Cifre 0–9 + Compact Per-Digit Repetition Filters */}
+          </div>
+
+          <div
+            ref={(el) => {
+              sectionRefs.current.l4 = el;
+            }}
+            className="min-w-0 rounded-2xl border-2 border-emerald-500/45 bg-emerald-50/35 dark:border-emerald-400/35 dark:bg-emerald-950/15 p-2.5 sm:p-3 space-y-2.5"
+          >
+            {renderGroupHeader(
+              'Linia 4 · Cifre prezente (0–9)',
+              sectionRuleCounts.l4,
+              'text-emerald-700 dark:text-emerald-300',
+              'bg-emerald-500',
+              'bg-emerald-600'
+            )}
+
+            {/* Group 5: Linia 4 · Cifre 0–9 + Compact Per-Digit Repetition Filters */}
           <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
@@ -971,6 +1183,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               )}
             </div>
           </section>
+          </div>
         </div>
 
         {/* Footer */}
