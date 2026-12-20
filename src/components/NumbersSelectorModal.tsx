@@ -2133,6 +2133,24 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                                     presetHeader.iiCounts.length > 0
                                       ? `II (${presetHeader.iiCounts.join(', ')})`
                                       : '',
+                                    presetHeader.l1Sums.length > 0
+                                      ? `L1 Σ (${presetHeader.l1Sums.join(', ')})`
+                                      : '',
+                                    presetHeader.l1Uniques.length > 0
+                                      ? `L1 U (${presetHeader.l1Uniques.map((u) => `U${u}`).join(', ')})`
+                                      : '',
+                                    presetHeader.l2Sums.length > 0
+                                      ? `L2 Σ (${presetHeader.l2Sums.join(', ')})`
+                                      : '',
+                                    presetHeader.l2Uniques.length > 0
+                                      ? `L2 U (${presetHeader.l2Uniques.map((u) => `U${u}`).join(', ')})`
+                                      : '',
+                                    presetHeader.l3Sums.length > 0
+                                      ? `L3 Σ (${presetHeader.l3Sums.join(', ')})`
+                                      : '',
+                                    presetHeader.l3Uniques.length > 0
+                                      ? `L3 U (${presetHeader.l3Uniques.map((u) => `U${u}`).join(', ')})`
+                                      : '',
                                   ]
                                     .filter(Boolean)
                                     .join(' + ')}

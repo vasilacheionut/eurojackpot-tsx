@@ -71,6 +71,12 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
 
   const activeDraw = exampleMode === 'latest' ? latestDraw : classicDraw;
   const m = getDrawMetrics(activeDraw);
+  const l1Sum = m.line1.reduce((acc, v) => acc + v, 0);
+  const l2Sum = m.line2.reduce((acc, v) => acc + v, 0);
+  const l3Sum = m.line3.reduce((acc, v) => acc + v, 0);
+  const l1Unique = new Set(m.line1).size;
+  const l2Unique = new Set(m.line2).size;
+  const l3Unique = new Set(m.line3).size;
 
   const updateNavFade = useCallback(() => {
     const el = navListRef.current;
@@ -303,6 +309,8 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             <dd className="text-slate-600 dark:text-slate-300">Pas între bile alăturate |nᵢ₊₁ − nᵢ|</dd>
             <dt className="font-mono-num font-bold text-orange-600 dark:text-orange-300">Linia 3</dt>
             <dd className="text-slate-600 dark:text-slate-300">Tranziție marginală (fără 0 la 1–9)</dd>
+            <dt className="font-mono-num font-bold text-amber-600 dark:text-amber-300">Σ · U</dt>
+            <dd className="text-slate-600 dark:text-slate-300">Sumă &amp; valori unice pe L1, L2, L3 (clickabile)</dd>
             <dt className="font-mono-num font-bold text-emerald-600 dark:text-emerald-300">Linia 4</dt>
             <dd className="text-slate-600 dark:text-slate-300">Frecvența cifrelor 0–9 (doar 5 principale)</dd>
           </dl>
@@ -502,7 +510,8 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
                 (n, idx) =>
                   `${formatTwoDigits(n)}→|${m.euroInfo[idx].c1}−${m.euroInfo[idx].c2}|=${m.euroInfo[idx].digitDiff}`
               )
-              .join(' · ')}
+              .join(' · ')}{' '}
+            | Σ{l1Sum} · U{l1Unique}
           </div>
         </div>
 
@@ -523,7 +532,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
               )
               .join(' · ')}{' '}
             | Euro: |{activeDraw.euroNumbers[1]}−{activeDraw.euroNumbers[0]}|=
-            {Math.abs(activeDraw.euroNumbers[1] - activeDraw.euroNumbers[0])}
+            {Math.abs(activeDraw.euroNumbers[1] - activeDraw.euroNumbers[0])} | Σ{l2Sum} (b5−b1) · U{l2Unique}
           </div>
         </div>
 
@@ -546,7 +555,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
                 (edge, idx) =>
                   `${activeDraw.mainNumbers[idx]}→${activeDraw.mainNumbers[idx + 1]}: |${m.mainInfo[idx].c2}−${getMarginalStartDigit(activeDraw.mainNumbers[idx + 1])}|=${edge}`
               )
-              .join(' · ')}
+              .join(' · ')} | Σ{l3Sum} · U{l3Unique}
           </div>
         </div>
 
@@ -602,10 +611,10 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
               <strong className="text-slate-900 dark:text-white">Explorare rapidă:</strong> istoricul este sortat descrescător. Pe mobil ai o bară fixă compactă sub antet (selector de an, filtre rapide, resetare), iar pe desktop coloana stângă pliabilă afișează rezumatul regulilor active și butonul <code className="font-mono-num text-[12.5px]">Reset</code> protejat prin confirmare inline.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Liste &amp; Selecție (fereastră pe tot ecranul):</strong> grilă interactivă <code className="font-mono-num text-[12.5px]">1–50</code>, <code className="font-mono-num text-[12.5px]">Euro 1–12</code>, <code className="font-mono-num text-[12.5px]">L1–L4</code>, sloturi poziționale <code className="font-mono-num text-[12.5px]">Fix ON/OFF</code>, badge-uri rapide de antet și previzualizare live (<code className="font-mono-num text-[12.5px]">Se potrivesc: X din Y</code>). Poți salva, încărca, redenumi și șterge liste în memoria locală.
+              <strong className="text-slate-900 dark:text-white">Liste &amp; Selecție (fereastră pe tot ecranul):</strong> grilă interactivă <code className="font-mono-num text-[12.5px]">1–50</code>, <code className="font-mono-num text-[12.5px]">Euro 1–12</code>, <code className="font-mono-num text-[12.5px]">L1–L4</code>, selecție directă de <code className="font-mono-num text-[12.5px]">Σ</code> (valoare exactă sau interval, ex. <code className="font-mono-num text-[12.5px]">15-25</code>) și <code className="font-mono-num text-[12.5px]">U</code> (valori unice) în fiecare secțiune <code className="font-mono-num text-[12.5px]">L1 / L2 / L3</code>, sloturi poziționale <code className="font-mono-num text-[12.5px]">Fix ON/OFF</code>, badge-uri rapide de antet și previzualizare live (<code className="font-mono-num text-[12.5px]">Se potrivesc: X din Y</code>). Poți salva, încărca, redenumi și șterge liste în memoria locală.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">32 de Filtre Avansate:</strong> operatori <code className="font-mono-num text-[12.5px]">=</code>, <code className="font-mono-num text-[12.5px]">&lt;=</code>, <code className="font-mono-num text-[12.5px]">&gt;=</code> pentru <code className="font-mono-num text-[12.5px]">Culori</code>, <code className="font-mono-num text-[12.5px]">P/I</code>, jumătăți, <code className="font-mono-num text-[12.5px]">Euro Pare</code>, clase <code className="font-mono-num text-[12.5px]">PP/PI/IP/II</code>, limite pe fiecare bilă sortată (<code className="font-mono-num text-[12.5px]">Bila 1–5</code>, <code className="font-mono-num text-[12.5px]">Euro 1–2</code>), <code className="font-mono-num text-[12.5px]">L1–L3</code> (în mod <em>Măcar 1</em> sau <em>Toate</em>) și <code className="font-mono-num text-[12.5px]">Linia 4</code> (cifre distincte, conține cifra, repetări individuale <code className="font-mono-num text-[12.5px]">0–9</code>), plus <strong className="text-slate-900 dark:text-white">Liste filtre salvate</strong>.
+              <strong className="text-slate-900 dark:text-white">40 de Filtre Avansate:</strong> operatori <code className="font-mono-num text-[12.5px]">=</code>, <code className="font-mono-num text-[12.5px]">&lt;=</code>, <code className="font-mono-num text-[12.5px]">&gt;=</code> pentru <code className="font-mono-num text-[12.5px]">Culori</code>, <code className="font-mono-num text-[12.5px]">P/I</code>, jumătăți, <code className="font-mono-num text-[12.5px]">Euro Pare</code>, clase <code className="font-mono-num text-[12.5px]">PP/PI/IP/II</code>, limite pe fiecare bilă sortată (<code className="font-mono-num text-[12.5px]">Bila 1–5</code>, <code className="font-mono-num text-[12.5px]">Euro 1–2</code>), panoul <code className="font-mono-num text-[12.5px]">L1–L3</code> organizat pe linii (<code className="font-mono-num text-[12.5px]">L1 violet · L2 albastru · L3 portocaliu</code>) cu <code className="font-mono-num text-[12.5px]">L1/L2 Euro</code>, prag <code className="font-mono-num text-[12.5px]">≥1..Toate</code>, <code className="font-mono-num text-[12.5px]">Σ</code> (Sumă) și <code className="font-mono-num text-[12.5px]">U</code> (Valori unice), plus <code className="font-mono-num text-[12.5px]">Linia 4</code> (cifre distincte, conține cifra, repetări individuale <code className="font-mono-num text-[12.5px]">0–9</code>) și <strong className="text-slate-900 dark:text-white">Liste filtre salvate</strong>.
             </li>
           </ul>
         </div>
@@ -624,7 +633,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
               <strong className="text-slate-900 dark:text-white">Grile &amp; acțiuni directe:</strong> frecvență (<code className="font-mono-num text-[12.5px]">×</code>), absență reală (<code className="font-mono-num text-[12.5px]">-N</code> extrageri de la ultima apariție) și evidențiere <strong className="text-slate-900 dark:text-white">Top 10 Fierbinți</strong> / <strong className="text-slate-900 dark:text-white">Top 10 Absente</strong> pentru <code className="font-mono-num text-[12.5px]">1–50</code>, <code className="font-mono-num text-[12.5px]">Euro 1–12</code> și <code className="font-mono-num text-[12.5px]">Cifre 0–9</code>. În modul <strong className="text-slate-900 dark:text-white">Filtrează</strong> deschizi direct istoricul filtrat; în <strong className="text-slate-900 dark:text-white">Pt. Generator</strong> aduni selecții multiple (inclusiv cifre obligatorii sau excluse din L4) și le trimiți în Generator. În simulare în trecut, <strong className="text-slate-900 dark:text-white">Arată &amp; Compară</strong> marchează numerele extragerii următoare și câte au intrat în Top 10 / Top 3 Cifre.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Distribuția Tiparelor în Istoric (ordine 1:1 cu cardul):</strong> acoperă toți indicatorii unui card, în exact aceeași ordine de sus în jos — <code className="font-mono-num text-[12.5px]">Paritate (P · I)</code> și <code className="font-mono-num text-[12.5px]">Jumătăți (1–25 · 26–50)</code>, <code className="font-mono-num text-[12.5px]">Culori distincte (X/4)</code>, tabelul <strong className="text-slate-900 dark:text-white">Clase PP / PI / IP / II pe extragere (0×–5×)</strong> (arată în câte extrageri au apărut exact <code className="font-mono-num text-[12.5px]">0, 1, 2, 3, 4</code> sau <code className="font-mono-num text-[12.5px]">5</code> bile dintr-o clasă de culoare; procentele pe fiecare rând însumează <code className="font-mono-num text-[12.5px]">100%</code>) împreună cu combinațiile exacte, sumarul bilelor <code className="font-mono-num text-[12.5px]">5+2</code>, <code className="font-mono-num text-[12.5px]">Linia 1</code> (principale &amp; Euro), <code className="font-mono-num text-[12.5px]">Linia 2</code> (principale &amp; Euro), <code className="font-mono-num text-[12.5px]">Linia 3</code> și <code className="font-mono-num text-[12.5px]">Linia 4</code>.
+              <strong className="text-slate-900 dark:text-white">Distribuția Tiparelor în Istoric (ordine 1:1 cu cardul):</strong> acoperă toți indicatorii unui card, în exact aceeași ordine de sus în jos — <code className="font-mono-num text-[12.5px]">Paritate (P · I)</code> și <code className="font-mono-num text-[12.5px]">Jumătăți (1–25 · 26–50)</code>, <code className="font-mono-num text-[12.5px]">Culori distincte (X/4)</code>, tabelul <strong className="text-slate-900 dark:text-white">Clase PP / PI / IP / II pe extragere (0×–5×)</strong> (arată în câte extrageri au apărut exact <code className="font-mono-num text-[12.5px]">0, 1, 2, 3, 4</code> sau <code className="font-mono-num text-[12.5px]">5</code> bile dintr-o clasă de culoare; procentele pe fiecare rând însumează <code className="font-mono-num text-[12.5px]">100%</code>) împreună cu combinațiile exacte, sumarul bilelor <code className="font-mono-num text-[12.5px]">5+2</code>, <code className="font-mono-num text-[12.5px]">Linia 1</code> (principale, Euro &amp; <code className="font-mono-num text-[12.5px]">Σ/U</code>), <code className="font-mono-num text-[12.5px]">Linia 2</code> (principale, Euro &amp; <code className="font-mono-num text-[12.5px]">Σ/U</code>), <code className="font-mono-num text-[12.5px]">Linia 3</code> (cu <code className="font-mono-num text-[12.5px]">Σ/U</code>) și <code className="font-mono-num text-[12.5px]">Linia 4</code>.
             </li>
           </ul>
         </div>

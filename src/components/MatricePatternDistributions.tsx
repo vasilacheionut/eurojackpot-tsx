@@ -69,6 +69,12 @@ export interface PatternDistributions {
     b6_9: number;
   };
   line3Exact: number[];
+  l1SumStats: { min: number; max: number; avg: number };
+  l2SumStats: { min: number; max: number; avg: number };
+  l3SumStats: { min: number; max: number; avg: number };
+  l1UniqueCounts: number[];
+  l2UniqueCounts: number[];
+  l3UniqueCounts: number[];
   distinctDigitsExact: number[];
   avgDistinctDigits: number;
   digitDrawPresence: number[];
@@ -116,6 +122,19 @@ export function computePatternDistributions(draws: Draw[]): PatternDistributions
 
   const line3Buckets = { b0_2: 0, b3_5: 0, b6_9: 0 };
   const line3Exact = Array<number>(10).fill(0);
+
+  let l1SumTotal = 0;
+  let l1SumMin = Number.POSITIVE_INFINITY;
+  let l1SumMax = 0;
+  let l2SumTotal = 0;
+  let l2SumMin = Number.POSITIVE_INFINITY;
+  let l2SumMax = 0;
+  let l3SumTotal = 0;
+  let l3SumMin = Number.POSITIVE_INFINITY;
+  let l3SumMax = 0;
+  const l1UniqueCounts = Array<number>(6).fill(0);
+  const l2UniqueCounts = Array<number>(5).fill(0);
+  const l3UniqueCounts = Array<number>(5).fill(0);
 
   const distinctDigitsExact = Array<number>(11).fill(0);
   const digitDrawPresence = Array<number>(10).fill(0);
@@ -217,6 +236,26 @@ export function computePatternDistributions(draws: Draw[]): PatternDistributions
       }
     }
 
+    const l1DrawSum = m.line1.reduce((acc, v) => acc + v, 0);
+    const l2DrawSum = m.line2.reduce((acc, v) => acc + v, 0);
+    const l3DrawSum = m.line3.reduce((acc, v) => acc + v, 0);
+    l1SumTotal += l1DrawSum;
+    if (l1DrawSum < l1SumMin) l1SumMin = l1DrawSum;
+    if (l1DrawSum > l1SumMax) l1SumMax = l1DrawSum;
+    l2SumTotal += l2DrawSum;
+    if (l2DrawSum < l2SumMin) l2SumMin = l2DrawSum;
+    if (l2DrawSum > l2SumMax) l2SumMax = l2DrawSum;
+    l3SumTotal += l3DrawSum;
+    if (l3DrawSum < l3SumMin) l3SumMin = l3DrawSum;
+    if (l3DrawSum > l3SumMax) l3SumMax = l3DrawSum;
+
+    const l1DrawUniq = new Set(m.line1).size;
+    const l2DrawUniq = new Set(m.line2).size;
+    const l3DrawUniq = new Set(m.line3).size;
+    if (l1DrawUniq >= 1 && l1DrawUniq <= 5) l1UniqueCounts[l1DrawUniq]++;
+    if (l2DrawUniq >= 1 && l2DrawUniq <= 4) l2UniqueCounts[l2DrawUniq]++;
+    if (l3DrawUniq >= 1 && l3DrawUniq <= 4) l3UniqueCounts[l3DrawUniq]++;
+
     if (m.distinctDigits >= 0 && m.distinctDigits <= 10) {
       distinctDigitsExact[m.distinctDigits]++;
       distinctDigitsSum += m.distinctDigits;
@@ -259,6 +298,24 @@ export function computePatternDistributions(draws: Draw[]): PatternDistributions
     line2EuroAvg: euroStepCount > 0 ? line2EuroSum / euroStepCount : 0,
     line3Buckets,
     line3Exact,
+    l1SumStats: {
+      min: Number.isFinite(l1SumMin) ? l1SumMin : 0,
+      max: l1SumMax,
+      avg: draws.length > 0 ? l1SumTotal / draws.length : 0,
+    },
+    l2SumStats: {
+      min: Number.isFinite(l2SumMin) ? l2SumMin : 0,
+      max: l2SumMax,
+      avg: draws.length > 0 ? l2SumTotal / draws.length : 0,
+    },
+    l3SumStats: {
+      min: Number.isFinite(l3SumMin) ? l3SumMin : 0,
+      max: l3SumMax,
+      avg: draws.length > 0 ? l3SumTotal / draws.length : 0,
+    },
+    l1UniqueCounts,
+    l2UniqueCounts,
+    l3UniqueCounts,
     distinctDigitsExact,
     avgDistinctDigits: draws.length > 0 ? distinctDigitsSum / draws.length : 0,
     digitDrawPresence,
@@ -391,6 +448,12 @@ export const MatricePatternDistributions: React.FC<
       line1EuroSet: new Set(m.euroInfo.map((info) => info.digitDiff)),
       line2Set: new Set(m.line2),
       line3Set: new Set(m.line3),
+      l1Sum: m.line1.reduce((acc, v) => acc + v, 0),
+      l2Sum: m.line2.reduce((acc, v) => acc + v, 0),
+      l3Sum: m.line3.reduce((acc, v) => acc + v, 0),
+      l1Unique: new Set(m.line1).size,
+      l2Unique: new Set(m.line2).size,
+      l3Unique: new Set(m.line3).size,
     };
   }, [revealTarget, nextTargetDraw]);
 
@@ -995,6 +1058,37 @@ export const MatricePatternDistributions: React.FC<
                   );
                 })}
               </div>
+              <div className="pt-2 border-t border-slate-200/70 dark:border-[#26354f] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-mono-num text-violet-800 dark:text-violet-200 inline-flex items-center gap-1.5">
+                  <span className="px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-950/60 border border-violet-300/80 dark:border-violet-700/60 font-bold">
+                    Σ {dist.l1SumStats.avg.toFixed(1)}
+                  </span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    ({dist.l1SumStats.min}–{dist.l1SumStats.max}
+                    {targetMetrics ? ` · țintă Σ${targetMetrics.l1Sum}` : ''})
+                  </span>
+                </span>
+                <div className="flex flex-wrap items-center gap-1 font-mono-num">
+                  {[1, 2, 3, 4, 5].map((u) => {
+                    const cnt = dist.l1UniqueCounts[u] ?? 0;
+                    const pct = totalDraws > 0 ? (cnt / totalDraws) * 100 : 0;
+                    const isTargetU = targetMetrics?.l1Unique === u;
+                    return (
+                      <span
+                        key={u}
+                        title={`L1 U${u} (${u} ${u === 1 ? 'valoare unică' : 'valori unice'}): ${cnt} extrageri (${pct.toFixed(1)}%)`}
+                        className={`px-1.5 py-0.5 rounded border leading-tight ${
+                          isTargetU
+                            ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 font-bold ring-1 ring-emerald-500/40'
+                            : 'border-violet-300/70 dark:border-violet-700/50 bg-white/80 dark:bg-[#131c2e]/70 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <strong className="text-violet-700 dark:text-violet-300">U{u}</strong> {pct.toFixed(0)}%
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             <div className="rounded-xl bg-slate-50/90 dark:bg-[#1b273d]/75 border border-slate-200/75 dark:border-[#26354f] p-3.5 space-y-2.5">
@@ -1191,6 +1285,37 @@ export const MatricePatternDistributions: React.FC<
                   })}
                 </div>
               )}
+              <div className="pt-2 border-t border-slate-200/70 dark:border-[#26354f] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-mono-num text-blue-800 dark:text-blue-200 inline-flex items-center gap-1.5">
+                  <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 border border-blue-300/80 dark:border-blue-700/60 font-bold">
+                    Σ {dist.l2SumStats.avg.toFixed(1)}
+                  </span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    (b5−b1: {dist.l2SumStats.min}–{dist.l2SumStats.max}
+                    {targetMetrics ? ` · țintă Σ${targetMetrics.l2Sum}` : ''})
+                  </span>
+                </span>
+                <div className="flex flex-wrap items-center gap-1 font-mono-num">
+                  {[1, 2, 3, 4].map((u) => {
+                    const cnt = dist.l2UniqueCounts[u] ?? 0;
+                    const pct = totalDraws > 0 ? (cnt / totalDraws) * 100 : 0;
+                    const isTargetU = targetMetrics?.l2Unique === u;
+                    return (
+                      <span
+                        key={u}
+                        title={`L2 U${u} (${u} ${u === 1 ? 'valoare unică' : 'valori unice'}): ${cnt} extrageri (${pct.toFixed(1)}%)`}
+                        className={`px-1.5 py-0.5 rounded border leading-tight ${
+                          isTargetU
+                            ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 font-bold ring-1 ring-emerald-500/40'
+                            : 'border-blue-300/70 dark:border-blue-700/50 bg-white/80 dark:bg-[#131c2e]/70 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <strong className="text-blue-700 dark:text-blue-300">U{u}</strong> {pct.toFixed(0)}%
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             <div className="rounded-xl bg-slate-50/90 dark:bg-[#1b273d]/75 border border-slate-200/75 dark:border-[#26354f] p-3.5 space-y-2.5">
@@ -1347,6 +1472,37 @@ export const MatricePatternDistributions: React.FC<
                         />
                       </div>
                     </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="pt-2 border-t border-slate-200/70 dark:border-[#26354f] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-mono-num text-orange-800 dark:text-orange-200 inline-flex items-center gap-1.5">
+                <span className="px-1.5 py-0.5 rounded bg-orange-100 dark:bg-orange-950/60 border border-orange-300/80 dark:border-orange-700/60 font-bold">
+                  Σ {dist.l3SumStats.avg.toFixed(1)}
+                </span>
+                <span className="text-slate-500 dark:text-slate-400">
+                  ({dist.l3SumStats.min}–{dist.l3SumStats.max}
+                  {targetMetrics ? ` · țintă Σ${targetMetrics.l3Sum}` : ''})
+                </span>
+              </span>
+              <div className="flex flex-wrap items-center gap-1 font-mono-num">
+                {[1, 2, 3, 4].map((u) => {
+                  const cnt = dist.l3UniqueCounts[u] ?? 0;
+                  const pct = totalDraws > 0 ? (cnt / totalDraws) * 100 : 0;
+                  const isTargetU = targetMetrics?.l3Unique === u;
+                  return (
+                    <span
+                      key={u}
+                      title={`L3 U${u} (${u} ${u === 1 ? 'valoare unică' : 'valori unice'}): ${cnt} extrageri (${pct.toFixed(1)}%)`}
+                      className={`px-1.5 py-0.5 rounded border leading-tight ${
+                        isTargetU
+                          ? 'border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 font-bold ring-1 ring-emerald-500/40'
+                          : 'border-orange-300/70 dark:border-orange-700/50 bg-white/80 dark:bg-[#131c2e]/70 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <strong className="text-orange-700 dark:text-orange-300">U{u}</strong> {pct.toFixed(0)}%
+                    </span>
                   );
                 })}
               </div>

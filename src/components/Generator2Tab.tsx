@@ -1276,7 +1276,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5 truncate">
                 {advancedActiveCount > 0
                   ? `${advancedActiveCount} ${advancedActiveCount === 1 ? 'regulă activă' : 'reguli active'}`
-                  : 'P·I, culori, L1–L4'}
+                  : 'P·I, culori, L1–L4, Σ/U'}
               </span>
             </div>
           </button>
@@ -2944,7 +2944,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <p className="text-amber-900/85 dark:text-amber-200/85 leading-snug">
-                    Apasă pe numere, linii (L1–L4) sau etichetele din antet pentru a le salva automat în{' '}
+                    Apasă pe numere, linii (L1–L4), Σ/U sau etichetele din antet pentru a le salva automat în{' '}
                     <strong className="font-semibold text-amber-950 dark:text-amber-100">
                       Liste &amp; Selecție
                     </strong>{' '}
@@ -3143,6 +3143,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                             ? nextTargetDraw.euroNumbers
                             : undefined
                       }
+                      highlightedL1Sums={config.headerFilters.l1Sums}
+                      highlightedL2Sums={config.headerFilters.l2Sums}
+                      highlightedL3Sums={config.headerFilters.l3Sums}
+                      highlightedL1Uniques={config.headerFilters.l1Uniques}
+                      highlightedL2Uniques={config.headerFilters.l2Uniques}
+                      highlightedL3Uniques={config.headerFilters.l3Uniques}
                     />
                     <div className="px-1.5 flex flex-wrap items-center justify-between gap-1 text-[12.5px] sm:text-[13px]">
                       <button
