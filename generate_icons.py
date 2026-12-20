@@ -1,3 +1,5 @@
+
+
 import struct
 import zlib
 from pathlib import Path
@@ -123,14 +125,16 @@ def encode_png(pixels: list[list[tuple[int, int, int, int]]]) -> bytes:
     )
 
 
-def make_png(size: int, filename: str) -> bytes:
+def make_png(size: int, path: Path) -> bytes:
+    path.parent.mkdir(parents=True, exist_ok=True)
     png_bytes = encode_png(render_rgba(size))
-    Path(filename).write_bytes(png_bytes)
-    print(f"Created {filename} ({size}x{size})")
+    path.write_bytes(png_bytes)
+    print(f"Created {path} ({size}x{size})")
     return png_bytes
 
 
-def make_ico(sizes: list[int], filename: str) -> None:
+def make_ico(sizes: list[int], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     images = [encode_png(render_rgba(s)) for s in sizes]
     header = struct.pack("<HHH", 0, 1, len(images))
     offset = 6 + 16 * len(images)
@@ -143,14 +147,18 @@ def make_ico(sizes: list[int], filename: str) -> None:
         offset += len(data)
 
     ico_bytes = header + bytes(entries) + b"".join(images)
-    Path(filename).write_bytes(ico_bytes)
-    print(f"Created {filename} ({', '.join(f'{s}x{s}' for s in sizes)})")
+    path.write_bytes(ico_bytes)
+    print(f"Created {path} ({', '.join(f'{s}x{s}' for s in sizes)})")
 
 
 def main() -> None:
-    make_png(192, "icon-192.png")
-    make_png(512, "icon-512.png")
-    make_ico([16, 32, 48], "favicon.ico")
+    public_dir = Path("public")
+    png_192 = make_png(192, public_dir / "pwa-192x192.png")
+    png_512 = make_png(512, public_dir / "pwa-512x512.png")
+
+    (public_dir / "pwa-maskable-512x512.png").write_bytes(png_512)
+    (public_dir / "apple-touch-icon.png").write_bytes(png_192)
+    make_ico([16, 32, 48], public_dir / "favicon.ico")
 
 
 if __name__ == "__main__":
