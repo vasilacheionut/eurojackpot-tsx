@@ -48,6 +48,7 @@
 
 .thin-scrollbar {
   scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
 .thin-scrollbar::-webkit-scrollbar {
@@ -60,8 +61,28 @@
 }
 
 .thin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
   border-width: 0;
   border-radius: 9999px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+.dark .thin-scrollbar,
+:root.dark .thin-scrollbar {
+  scrollbar-color: #26354f transparent;
+}
+
+.dark .thin-scrollbar::-webkit-scrollbar-thumb,
+:root.dark .thin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #26354f;
+}
+
+.dark .thin-scrollbar::-webkit-scrollbar-thumb:hover,
+:root.dark .thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #3b4f73;
 }
 
 ::-webkit-scrollbar-thumb {

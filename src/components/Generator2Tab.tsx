@@ -3406,57 +3406,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 );
               })}
             </div>
-
-            {totalPages > 1 && visibleItems.length >= 6 && (
-              <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3 sm:px-3.5 py-2 shadow-xs flex flex-nowrap items-center justify-between gap-2">
-                <span className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
-                  Pag.{' '}
-                  <strong className="font-mono-num tabular-nums text-slate-900 dark:text-white">
-                    {safePage}
-                  </strong>
-                  /
-                  <strong className="font-mono-num tabular-nums text-slate-900 dark:text-white">
-                    {totalPages}
-                  </strong>
-                </span>
-                <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-                  {totalPages > 2 && (
-                    <select
-                      aria-label="Sari la pagina (jos)"
-                      value={safePage}
-                      onChange={(e) => handleChangePage(Number(e.target.value))}
-                      className="min-h-[34px] rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] px-2 text-xs font-mono-num font-semibold text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
-                    >
-                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                        <option key={`bot-pg-${p}`} value={p}>
-                          Pag. {p}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <button
-                    type="button"
-                    aria-label="Pagina anterioară"
-                    disabled={safePage <= 1}
-                    onClick={() => handleChangePage(Math.max(1, safePage - 1))}
-                    className="min-h-[34px] px-2 sm:px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    <span className="hidden min-[420px]:inline">Înapoi</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Pagina următoare"
-                    disabled={safePage >= totalPages}
-                    onClick={() => handleChangePage(Math.min(totalPages, safePage + 1))}
-                    className="min-h-[34px] px-2 sm:px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                  >
-                    <span className="hidden min-[420px]:inline">Înainte</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>

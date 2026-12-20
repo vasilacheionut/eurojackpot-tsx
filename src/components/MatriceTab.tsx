@@ -229,13 +229,15 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   const distSectionRef = useRef<HTMLDivElement | null>(null);
   const paritySectionRef = useRef<HTMLElement | null>(null);
   const line1SectionRef = useRef<HTMLElement | null>(null);
+  const lockSpyUntilRef = useRef<number>(0);
 
   useEffect(() => {
     const updateScrollState = () => {
       setIsStickyElevated(window.scrollY > 110);
+      if (Date.now() < lockSpyUntilRef.current) return;
       const anchorOffset =
         window.innerWidth >= 1024
-          ? 190
+          ? 210
           : window.innerWidth >= 768
           ? 215
           : 192;
@@ -251,11 +253,25 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         { id: 'line1', el: line1SectionRef.current },
       ];
       let current: 'main' | 'digits' | 'euro' | 'dist' | 'parity' | 'line1' = 'main';
+      let currentTop = -Infinity;
       for (const item of candidates) {
         if (!item.el) continue;
         const rect = item.el.getBoundingClientRect();
-        if (rect.top <= anchorOffset) {
+        if (rect.top <= anchorOffset && rect.top > currentTop + 4) {
           current = item.id;
+          currentTop = rect.top;
+        }
+      }
+      // On desktop xl+, Paritate and Linia 1 share the same top row:
+      // highlight Paritate first, then switch to Linia 1 once scrolled past Paritate's bottom.
+      const parityEl = paritySectionRef.current;
+      const line1El = line1SectionRef.current;
+      if (current === 'parity' && parityEl && line1El) {
+        const pRect = parityEl.getBoundingClientRect();
+        const lRect = line1El.getBoundingClientRect();
+        const sameRow = Math.abs(pRect.top - lRect.top) <= 8;
+        if (sameRow && pRect.bottom < anchorOffset && lRect.bottom > anchorOffset) {
+          current = 'line1';
         }
       }
       setActiveSection(current);
@@ -757,6 +773,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   };
 
   const jumpToSection = (target: 'main' | 'digits' | 'euro' | 'dist' | 'parity' | 'line1') => {
+    lockSpyUntilRef.current = Date.now() + 750;
     setActiveSection(target);
     if (target === 'dist') {
       setShowDistributions(true);
