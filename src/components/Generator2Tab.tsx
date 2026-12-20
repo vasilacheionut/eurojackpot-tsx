@@ -192,6 +192,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [confirmQuickResetOpen, setConfirmQuickResetOpen] = useState(false);
   const [showBatchDetails, setShowBatchDetails] = useState(false);
+  const [showLiveDrawCard, setShowLiveDrawCard] = useState(false);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
   const copyCardTimerRef = useRef<number | null>(null);
@@ -327,6 +328,44 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     onChangeLivePasteText('');
     onChangeLiveViewFilter('default');
   };
+
+  const latestDrawForLive = allDraws[0] ?? null;
+  const isLatestLoadedInLive = useMemo(() => {
+    if (!latestDrawForLive) return false;
+    const targetMain = [...latestDrawForLive.mainNumbers].sort((a, b) => a - b);
+    const targetEuro = [...latestDrawForLive.euroNumbers].sort((a, b) => a - b);
+    return (
+      liveMain.length === targetMain.length &&
+      liveEuro.length === targetEuro.length &&
+      liveMain.every((n, i) => n === targetMain[i]) &&
+      liveEuro.every((n, i) => n === targetEuro[i])
+    );
+  }, [latestDrawForLive, liveMain, liveEuro]);
+
+  const handleImportLatestToLive = () => {
+    if (!latestDrawForLive) return;
+    const nextMain = [...latestDrawForLive.mainNumbers].sort((a, b) => a - b);
+    const nextEuro = [...latestDrawForLive.euroNumbers].sort((a, b) => a - b);
+    onChangeLiveMain(nextMain);
+    onChangeLiveEuro(nextEuro);
+    onChangeLivePasteText(formatLiveText(nextMain, nextEuro));
+  };
+
+  const liveDrawObject: Draw | null = useMemo(() => {
+    if (liveMain.length !== 5 || liveEuro.length !== 2) return null;
+    if (isLatestLoadedInLive && latestDrawForLive) {
+      return latestDrawForLive;
+    }
+    return {
+      date: 'Live',
+      year: latestDrawForLive?.year ?? new Date().getFullYear(),
+      mainNumbers: [...liveMain].sort((a, b) => a - b),
+      euroNumbers: [...liveEuro].sort((a, b) => a - b),
+    };
+  }, [liveMain, liveEuro, isLatestLoadedInLive, latestDrawForLive]);
+
+  const liveDrawNumber =
+    isLatestLoadedInLive && latestDrawForLive ? allDraws.length : undefined;
 
   const scrollToLiveSection = (section: 'main' | 'euro') => {
     const container = liveModalBodyRef.current;
@@ -924,6 +963,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     setConfirmQuickResetOpen(false);
     setConfirmResetOpen(false);
     setShowBatchDetails(false);
+    setShowLiveDrawCard(false);
     rememberedPosRef.current = normalizePositionalFilters(null);
     if (onResetAll) {
       onResetAll();
@@ -1012,6 +1052,56 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   };
 
   const totalActiveFilterCount = advancedActiveCount + selectorActiveCount;
+
+  const renderInteractiveDrawCard = (draw: Draw, drawNumber?: number) => (
+    <DrawCard
+      draw={draw}
+      drawNumber={drawNumber}
+      highlightedNumbers={targetSearchedNums}
+      highlightedEuroNumbers={targetSearchedEuros}
+      highlightedLine1Diffs={targetSearchedLine1}
+      highlightedEuroLine1Diffs={targetSearchedEuroLine1}
+      highlightedLine2Diffs={targetSearchedLine2}
+      highlightedEuroLine2Diffs={targetSearchedEuroLine2}
+      highlightedLine3Diffs={targetSearchedLine3}
+      highlightedLine4Digits={targetSearchedLine4}
+      highlightedMainPositions={config.posFilters.main}
+      highlightedEuroPositions={config.posFilters.euro}
+      highlightedLine1Positions={config.posFilters.line1}
+      highlightedEuroLine1Positions={config.posFilters.euroLine1}
+      highlightedLine2Positions={config.posFilters.line2}
+      highlightedEuroLine2Positions={config.posFilters.euroLine2}
+      highlightedLine3Positions={config.posFilters.line3}
+      highlightedPIEvenCounts={config.headerFilters.piEvenCounts}
+      highlightedHalvesLowCounts={config.headerFilters.halvesLowCounts}
+      highlightedCuloriCounts={config.headerFilters.culoriCounts}
+      highlightedParityCategoryCounts={targetParityCategoryCounts}
+      highlightedL1Sums={config.headerFilters.l1Sums}
+      highlightedL2Sums={config.headerFilters.l2Sums}
+      highlightedL3Sums={config.headerFilters.l3Sums}
+      highlightedL1Uniques={config.headerFilters.l1Uniques}
+      highlightedL2Uniques={config.headerFilters.l2Uniques}
+      highlightedL3Uniques={config.headerFilters.l3Uniques}
+      onSelectNumber={handleTargetSelectNumber}
+      onSelectEuroNumber={handleTargetSelectEuroNumber}
+      onSelectLine1Diff={handleTargetSelectLine1Diff}
+      onSelectEuroLine1Diff={handleTargetSelectEuroLine1Diff}
+      onSelectLine2Diff={handleTargetSelectLine2Diff}
+      onSelectEuroLine2Diff={handleTargetSelectEuroLine2Diff}
+      onSelectLine3Diff={handleTargetSelectLine3Diff}
+      onSelectLine4Digit={handleTargetSelectLine4Digit}
+      onSelectPIEvenCount={handleTargetSelectPIEvenCount}
+      onSelectHalvesLowCount={handleTargetSelectHalvesLowCount}
+      onSelectCuloriCount={handleTargetSelectCuloriCount}
+      onSelectParityCategoryCount={handleTargetSelectParityCategoryCount}
+      onSelectL1Sum={handleTargetSelectL1Sum}
+      onSelectL2Sum={handleTargetSelectL2Sum}
+      onSelectL3Sum={handleTargetSelectL3Sum}
+      onSelectL1Unique={handleTargetSelectL1Unique}
+      onSelectL2Unique={handleTargetSelectL2Unique}
+      onSelectL3Unique={handleTargetSelectL3Unique}
+    />
+  );
 
   const handleResetAllRules = () => {
     rememberedPosRef.current = normalizePositionalFilters(null);
@@ -2742,20 +2832,45 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               })}
             </div>
 
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+            <div className="grid grid-cols-3 sm:flex sm:items-center gap-2">
               <button
                 type="button"
                 onClick={() => openLiveModalAt()}
-                className="min-h-[34px] sm:min-h-[32px] px-3 rounded-lg border border-sky-500/45 bg-white/90 dark:bg-[#131c2e] text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
+                className="min-h-[34px] sm:min-h-[32px] px-2.5 sm:px-3 rounded-lg border border-sky-500/45 bg-white/90 dark:bg-[#131c2e] text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
               >
                 Editează
               </button>
+              {latestDrawForLive && (
+                <button
+                  type="button"
+                  onClick={handleImportLatestToLive}
+                  disabled={isLatestLoadedInLive}
+                  aria-label={`Importă ultima extragere (${latestDrawForLive.date})`}
+                  title={`Importă ultima extragere (${latestDrawForLive.date}): ${formatLiveText(
+                    [...latestDrawForLive.mainNumbers].sort((a, b) => a - b),
+                    [...latestDrawForLive.euroNumbers].sort((a, b) => a - b)
+                  )}`}
+                  className="min-h-[34px] sm:min-h-[32px] px-2.5 sm:px-3 rounded-lg border border-emerald-500/45 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/45 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-950/65 text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors disabled:opacity-55 disabled:pointer-events-none"
+                >
+                  {isLatestLoadedInLive ? (
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <ArrowDownToLine className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span>
+                    Ultima
+                    <span className="hidden sm:inline font-mono-num">
+                      {' '}({latestDrawForLive.date.slice(0, 5)})
+                    </span>
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleClearLive}
                 aria-label="Resetează numerele live selectate"
                 title="Resetează numerele live selectate"
-                className="min-h-[34px] sm:min-h-[32px] px-3 rounded-lg border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                className="min-h-[34px] sm:min-h-[32px] px-2.5 sm:px-3 rounded-lg border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 <span>Reset</span>
@@ -2813,6 +2928,60 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   </button>
                 </div>
               </>
+            )}
+
+            {liveDrawObject && (
+              <div className="pt-2 border-t border-emerald-500/20 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    aria-expanded={showLiveDrawCard}
+                    onClick={() => setShowLiveDrawCard((v) => !v)}
+                    className={`min-h-[32px] px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      showLiveDrawCard
+                        ? 'border-sky-500/60 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-400/50'
+                        : 'border-emerald-500/35 bg-white/85 dark:bg-[#131c2e] text-emerald-800 dark:text-emerald-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
+                    }`}
+                  >
+                    <Wand2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Card &amp; Selecție (L1–L4, Σ/U)</span>
+                    {selectorActiveCount > 0 && (
+                      <span className="font-mono-num text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-sky-600 text-white leading-none">
+                        {selectorActiveCount}
+                      </span>
+                    )}
+                    {showLiveDrawCard ? (
+                      <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                  </button>
+                  {showLiveDrawCard && (
+                    <button
+                      type="button"
+                      onClick={onOpenNumbersModal}
+                      className="min-h-[30px] px-2.5 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white/90 dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#1b273d] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    >
+                      <span>Liste &amp; Selecție</span>
+                    </button>
+                  )}
+                </div>
+
+                {showLiveDrawCard && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-emerald-900/85 dark:text-emerald-200/80 leading-snug">
+                      Apasă pe numere, linii (L1–L4), Σ/U sau etichetele din antet pentru a reproduce rapid regula în Generator{' '}
+                      <span className="font-mono-num text-[11px] opacity-80">
+                        ({fixMode ? 'Fix ON' : 'Fix OFF'})
+                      </span>
+                      .
+                    </p>
+                    <div className="max-w-[440px]">
+                      {renderInteractiveDrawCard(liveDrawObject, liveDrawNumber)}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
           </section>
         )}
@@ -3004,52 +3173,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   </div>
                 </div>
                 <div className="max-w-[440px]">
-                  <DrawCard
-                    draw={nextTargetDraw}
-                    highlightedNumbers={targetSearchedNums}
-                    highlightedEuroNumbers={targetSearchedEuros}
-                    highlightedLine1Diffs={targetSearchedLine1}
-                    highlightedEuroLine1Diffs={targetSearchedEuroLine1}
-                    highlightedLine2Diffs={targetSearchedLine2}
-                    highlightedEuroLine2Diffs={targetSearchedEuroLine2}
-                    highlightedLine3Diffs={targetSearchedLine3}
-                    highlightedLine4Digits={targetSearchedLine4}
-                    highlightedMainPositions={config.posFilters.main}
-                    highlightedEuroPositions={config.posFilters.euro}
-                    highlightedLine1Positions={config.posFilters.line1}
-                    highlightedEuroLine1Positions={config.posFilters.euroLine1}
-                    highlightedLine2Positions={config.posFilters.line2}
-                    highlightedEuroLine2Positions={config.posFilters.euroLine2}
-                    highlightedLine3Positions={config.posFilters.line3}
-                    highlightedPIEvenCounts={config.headerFilters.piEvenCounts}
-                    highlightedHalvesLowCounts={config.headerFilters.halvesLowCounts}
-                    highlightedCuloriCounts={config.headerFilters.culoriCounts}
-                    highlightedParityCategoryCounts={targetParityCategoryCounts}
-                    highlightedL1Sums={config.headerFilters.l1Sums}
-                    highlightedL2Sums={config.headerFilters.l2Sums}
-                    highlightedL3Sums={config.headerFilters.l3Sums}
-                    highlightedL1Uniques={config.headerFilters.l1Uniques}
-                    highlightedL2Uniques={config.headerFilters.l2Uniques}
-                    highlightedL3Uniques={config.headerFilters.l3Uniques}
-                    onSelectNumber={handleTargetSelectNumber}
-                    onSelectEuroNumber={handleTargetSelectEuroNumber}
-                    onSelectLine1Diff={handleTargetSelectLine1Diff}
-                    onSelectEuroLine1Diff={handleTargetSelectEuroLine1Diff}
-                    onSelectLine2Diff={handleTargetSelectLine2Diff}
-                    onSelectEuroLine2Diff={handleTargetSelectEuroLine2Diff}
-                    onSelectLine3Diff={handleTargetSelectLine3Diff}
-                    onSelectLine4Digit={handleTargetSelectLine4Digit}
-                    onSelectPIEvenCount={handleTargetSelectPIEvenCount}
-                    onSelectHalvesLowCount={handleTargetSelectHalvesLowCount}
-                    onSelectCuloriCount={handleTargetSelectCuloriCount}
-                    onSelectParityCategoryCount={handleTargetSelectParityCategoryCount}
-                    onSelectL1Sum={handleTargetSelectL1Sum}
-                    onSelectL2Sum={handleTargetSelectL2Sum}
-                    onSelectL3Sum={handleTargetSelectL3Sum}
-                    onSelectL1Unique={handleTargetSelectL1Unique}
-                    onSelectL2Unique={handleTargetSelectL2Unique}
-                    onSelectL3Unique={handleTargetSelectL3Unique}
-                  />
+                  {renderInteractiveDrawCard(nextTargetDraw)}
                 </div>
               </div>
             )}
@@ -3608,7 +3732,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </div>
             )}
 
-            {/* Quick paste input */}
+            {/* Quick paste input + Import latest draw */}
             <div className="flex items-center gap-2">
               <input
                 type="text"
@@ -3616,9 +3740,71 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 onChange={(e) => handleLivePasteChange(e.target.value)}
                 aria-label="Introdu rapid numere live (ex. 1 21 22 27 43 + 1 2)"
                 placeholder="Rapid: 1 21 22 27 43 + 1 2"
-                className="w-full min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                className="min-w-0 flex-1 min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />
+              {latestDrawForLive && (
+                <button
+                  type="button"
+                  onClick={handleImportLatestToLive}
+                  disabled={isLatestLoadedInLive}
+                  aria-label={`Importă ultima extragere (${latestDrawForLive.date})`}
+                  title={`Importă ultima extragere (${latestDrawForLive.date}): ${formatLiveText(
+                    [...latestDrawForLive.mainNumbers].sort((a, b) => a - b),
+                    [...latestDrawForLive.euroNumbers].sort((a, b) => a - b)
+                  )}`}
+                  className="min-h-[40px] px-3 rounded-xl border border-emerald-500/50 bg-emerald-50 hover:bg-emerald-100 dark:border-emerald-400/45 dark:bg-emerald-950/45 dark:hover:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-60 disabled:pointer-events-none"
+                >
+                  {isLatestLoadedInLive ? (
+                    <Check className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <ArrowDownToLine className="w-4 h-4 shrink-0" />
+                  )}
+                  <span className="sm:hidden">Ultima</span>
+                  <span className="hidden sm:inline font-mono-num">
+                    Ultima ({latestDrawForLive.date.slice(0, 5)})
+                  </span>
+                </button>
+              )}
             </div>
+
+            {liveDrawObject && (
+              <div className="rounded-xl border border-sky-500/30 bg-sky-50/40 dark:bg-sky-950/20 p-2.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    aria-expanded={showLiveDrawCard}
+                    onClick={() => setShowLiveDrawCard((v) => !v)}
+                    className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/45 bg-white/90 dark:bg-[#131c2e] text-sky-800 dark:text-sky-200 hover:bg-sky-100/70 dark:hover:bg-sky-950/60 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Wand2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Card &amp; Selecție (L1–L4, Σ/U)</span>
+                    {selectorActiveCount > 0 && (
+                      <span className="font-mono-num text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-sky-600 text-white leading-none">
+                        {selectorActiveCount}
+                      </span>
+                    )}
+                    {showLiveDrawCard ? (
+                      <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                  </button>
+                  <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+                    {fixMode ? 'Fix ON' : 'Fix OFF'}
+                  </span>
+                </div>
+                {showLiveDrawCard && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
+                      Apasă direct pe bile, L1–L4, Σ/U sau etichetele din antet pentru a salva regula în Generator.
+                    </p>
+                    <div className="max-w-[440px]">
+                      {renderInteractiveDrawCard(liveDrawObject, liveDrawNumber)}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Matrice-identical 50-Number Grid (selection-only for Live Check) */}
             <div

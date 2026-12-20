@@ -1336,14 +1336,50 @@ export default function App() {
     }
   }, [selectedYear, availableYears, setSelectedYear]);
 
+  const syncLiveToLatestVisibleDraw = useCallback(
+    (nextScopedDraws: Draw[]) => {
+      if (liveMain.length !== 5 || liveEuro.length !== 2 || nextScopedDraws.length === 0) {
+        return;
+      }
+      const curMain = [...liveMain].sort((a, b) => a - b);
+      const curEuro = [...liveEuro].sort((a, b) => a - b);
+      const matchesRealDraw = allDraws.some((d) => {
+        if (d.mainNumbers.length !== 5 || d.euroNumbers.length !== 2) return false;
+        const dm = [...d.mainNumbers].sort((a, b) => a - b);
+        const de = [...d.euroNumbers].sort((a, b) => a - b);
+        return (
+          dm.every((n, i) => n === curMain[i]) &&
+          de.every((n, i) => n === curEuro[i])
+        );
+      });
+      if (!matchesRealDraw) return;
+
+      const nextLatest = nextScopedDraws[0];
+      const nextMain = [...nextLatest.mainNumbers].sort((a, b) => a - b);
+      const nextEuro = [...nextLatest.euroNumbers].sort((a, b) => a - b);
+      if (
+        nextMain.every((n, i) => n === curMain[i]) &&
+        nextEuro.every((n, i) => n === curEuro[i])
+      ) {
+        return;
+      }
+      setLiveMain(nextMain);
+      setLiveEuro(nextEuro);
+      setLivePasteText(`${nextMain.join(' ')} + ${nextEuro.join(' ')}`);
+      setLiveViewFilter('default');
+    },
+    [allDraws, liveMain, liveEuro]
+  );
+
   const handleSelectCutoffDate = useCallback(
     (nextDate: string) => {
       setCutoffDate(nextDate);
       setLockedCombos2({});
       const nextSlice = sliceDrawsUpToCutoff(allDraws, nextDate);
+      syncLiveToLatestVisibleDraw(nextSlice.scopedDraws);
       runGenerator2WithDraws(generator2Config, nextSlice.scopedDraws);
     },
-    [allDraws, generator2Config, runGenerator2WithDraws]
+    [allDraws, generator2Config, runGenerator2WithDraws, syncLiveToLatestVisibleDraw]
   );
 
   const handleOpenNumbersModal = useCallback(() => setNumbersModalTarget('extrageri'), []);
@@ -1517,6 +1553,7 @@ export default function App() {
     setCutoffDate('latest');
     setGenRevealTarget(false);
     setMatriceRevealTarget(false);
+    syncLiveToLatestVisibleDraw(draws);
     setSourceLabel(`Importat local: ${draws.length} extrageri (${fileName})`);
     try {
       localStorage.setItem(STORAGE_KEY_DRAWS, JSON.stringify(draws));
@@ -1555,6 +1592,7 @@ export default function App() {
       !availableYears.includes(Number(year))
     ) {
       setCutoffDate('latest');
+      syncLiveToLatestVisibleDraw(allDraws);
     }
     setSelectedYear(year);
     setActiveTab('extrageri');
