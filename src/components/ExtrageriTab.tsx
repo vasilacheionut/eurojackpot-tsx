@@ -1473,19 +1473,25 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             {/* Zone 1: Filtre (An + Filtre avansate + chip-uri active) */}
             <div className="space-y-2.5 min-w-0">
               <div className="flex items-center gap-2.5">
-                <select
-                  aria-label="Filtrează după an"
-                  value={selectedYear}
-                  onChange={(e) => onYearChange(e.target.value)}
-                  className="flex-1 md:flex-none lg:flex-1 min-h-[44px] rounded-xl bg-slate-100/80 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                >
-                  <option value="all">Toți anii</option>
-                  {availableYears.map((yr) => (
-                    <option key={yr} value={String(yr)}>
-                      {yr}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative flex-1 md:flex-none lg:flex-1 min-w-0">
+                  <select
+                    aria-label="Filtrează după an"
+                    value={selectedYear}
+                    onChange={(e) => onYearChange(e.target.value)}
+                    className="w-full min-h-[44px] appearance-none rounded-xl bg-slate-100/80 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-3 pr-9 text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer truncate"
+                  >
+                    <option value="all">Toți anii</option>
+                    {availableYears.map((yr) => (
+                      <option key={yr} value={String(yr)}>
+                        {yr}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400"
+                  />
+                </div>
 
                 <button
                   type="button"
@@ -1564,23 +1570,33 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           }`}
         >
           <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-1 min-[390px]:gap-1.5">
-            <select
-              aria-label="Filtrează după an"
-              value={selectedYear}
-              onChange={(e) => onYearChange(e.target.value)}
-              className={`h-[38px] w-full min-w-0 rounded-xl border px-2 min-[390px]:px-2.5 text-[12px] min-[390px]:text-[12.5px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors cursor-pointer ${
-                selectedYear !== 'all'
-                  ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100'
-              }`}
-            >
-              <option value="all">Toți anii</option>
-              {availableYears.map((yr) => (
-                <option key={yr} value={String(yr)}>
-                  {yr}
-                </option>
-              ))}
-            </select>
+            <div className="relative w-full min-w-0">
+              <select
+                aria-label="Filtrează după an"
+                value={selectedYear}
+                onChange={(e) => onYearChange(e.target.value)}
+                className={`h-[38px] w-full min-w-0 appearance-none rounded-xl border pl-2.5 min-[390px]:pl-3 pr-7 min-[390px]:pr-8 text-[12px] min-[390px]:text-[12.5px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors cursor-pointer truncate ${
+                  selectedYear !== 'all'
+                    ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-500/60'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100'
+                }`}
+              >
+                <option value="all">Toți anii</option>
+                {availableYears.map((yr) => (
+                  <option key={yr} value={String(yr)}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className={`pointer-events-none absolute right-2 min-[390px]:right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 ${
+                  selectedYear !== 'all'
+                    ? 'text-sky-700 dark:text-sky-300'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              />
+            </div>
 
             <button
               type="button"

@@ -2325,18 +2325,24 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
                 <div className="flex items-center gap-1 shrink-0">
                   {totalPages > 2 && (
-                    <select
-                      aria-label="Sari la pagina"
-                      value={safePage}
-                      onChange={(e) => handleChangePage(Number(e.target.value))}
-                      className="h-[30px] rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] px-1.5 text-[11.5px] font-mono-num font-semibold text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
-                    >
-                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                        <option key={`mob-pg-${p}`} value={p}>
-                          Pag. {p}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative shrink-0">
+                      <select
+                        aria-label="Sari la pagina"
+                        value={safePage}
+                        onChange={(e) => handleChangePage(Number(e.target.value))}
+                        className="h-[30px] appearance-none rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] pl-2 pr-6 text-[11.5px] font-mono-num font-semibold text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
+                      >
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                          <option key={`mob-pg-${p}`} value={p}>
+                            Pag. {p}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-slate-400"
+                      />
+                    </div>
                   )}
                   <button
                     type="button"
@@ -3227,18 +3233,24 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
                 <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                   {totalPages > 2 && (
-                    <select
-                      aria-label="Sari la pagina"
-                      value={safePage}
-                      onChange={(e) => handleChangePage(Number(e.target.value))}
-                      className="min-h-[34px] rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] px-2 text-xs font-mono-num font-semibold text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
-                    >
-                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                        <option key={`top-pg-${p}`} value={p}>
-                          Pag. {p}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative shrink-0">
+                      <select
+                        aria-label="Sari la pagina"
+                        value={safePage}
+                        onChange={(e) => handleChangePage(Number(e.target.value))}
+                        className="min-h-[34px] appearance-none rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] pl-2.5 pr-7 text-xs font-mono-num font-semibold text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
+                      >
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                          <option key={`top-pg-${p}`} value={p}>
+                            Pag. {p}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-slate-400"
+                      />
+                    </div>
                   )}
                   <button
                     type="button"

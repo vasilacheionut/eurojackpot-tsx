@@ -1,5 +1,5 @@
 import React from 'react';
-import { History } from 'lucide-react';
+import { ChevronDown, History } from 'lucide-react';
 import type { BacktestResult } from '../types/eurojackpot';
 
 interface BacktestPanelProps {
@@ -43,31 +43,43 @@ export const BacktestPanel: React.FC<BacktestPanelProps> = ({
       <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_auto] gap-2.5 items-end">
         <label className="flex flex-col gap-1 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
           <span>Fereastră istoric</span>
-          <select
-            value={btWindow}
-            onChange={(e) => onWindowChange(Number(e.target.value))}
-            className="min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] sm:text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-          >
-            <option value={50}>Ultimele 50 extrageri</option>
-            <option value={100}>Ultimele 100 extrageri</option>
-            <option value={250}>Ultimele 250 extrageri</option>
-            <option value={0}>Tot istoricul ({allDrawsLength})</option>
-          </select>
+          <div className="relative">
+            <select
+              value={btWindow}
+              onChange={(e) => onWindowChange(Number(e.target.value))}
+              className="w-full min-h-[42px] appearance-none rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-3 pr-9 text-[13px] sm:text-sm font-medium text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer truncate"
+            >
+              <option value={50}>Ultimele 50 extrageri</option>
+              <option value={100}>Ultimele 100 extrageri</option>
+              <option value={250}>Ultimele 250 extrageri</option>
+              <option value={0}>Tot istoricul ({allDrawsLength})</option>
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400"
+            />
+          </div>
         </label>
 
         <label className="flex flex-col gap-1 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
           <span>Variante / extragere</span>
-          <select
-            value={btTicketsPerDraw}
-            onChange={(e) => onTicketsPerDrawChange(Number(e.target.value))}
-            className="min-h-[42px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-          >
-            <option value={1}>1 variantă</option>
-            <option value={3}>3 variante</option>
-            <option value={5}>5 variante</option>
-            <option value={10}>10 variante</option>
-            <option value={20}>20 variante</option>
-          </select>
+          <div className="relative">
+            <select
+              value={btTicketsPerDraw}
+              onChange={(e) => onTicketsPerDrawChange(Number(e.target.value))}
+              className="w-full min-h-[42px] appearance-none rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] pl-3 pr-9 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer truncate"
+            >
+              <option value={1}>1 variantă</option>
+              <option value={3}>3 variante</option>
+              <option value={5}>5 variante</option>
+              <option value={10}>10 variante</option>
+              <option value={20}>20 variante</option>
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400"
+            />
+          </div>
         </label>
 
         <button

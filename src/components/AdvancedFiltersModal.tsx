@@ -404,16 +404,22 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
           {label}
         </div>
 
-        <select
-          aria-label={`Operator ${key}`}
-          value={rule.op}
-          onChange={(e) => updateRule(key, 'op', e.target.value)}
-          className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-1.5 sm:px-2 text-[13px] font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-        >
-          <option value=">=">&gt;=</option>
-          <option value="<=">&lt;=</option>
-          <option value="=">=</option>
-        </select>
+        <div className="relative w-full min-w-0">
+          <select
+            aria-label={`Operator ${key}`}
+            value={rule.op}
+            onChange={(e) => updateRule(key, 'op', e.target.value)}
+            className="w-full min-w-0 min-h-[38px] appearance-none rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-2 pr-6 text-[13px] font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
+          >
+            <option value=">=">&gt;=</option>
+            <option value="<=">&lt;=</option>
+            <option value="=">=</option>
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-slate-400"
+          />
+        </div>
 
         <input
           type="number"
@@ -1411,16 +1417,22 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                           <span className="truncate">Cifra {digit} (0–10)</span>
                         </div>
 
-                        <select
-                          aria-label={`Operator Cifra ${digit}`}
-                          value={rule.op}
-                          onChange={(e) => updateRule(dKey, 'op', e.target.value)}
-                          className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-1.5 text-[13px] font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                        >
-                          <option value=">=">&gt;=</option>
-                          <option value="<=">&lt;=</option>
-                          <option value="=">=</option>
-                        </select>
+                        <div className="relative w-full min-w-0">
+                          <select
+                            aria-label={`Operator Cifra ${digit}`}
+                            value={rule.op}
+                            onChange={(e) => updateRule(dKey, 'op', e.target.value)}
+                            className="w-full min-w-0 min-h-[38px] appearance-none rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-2 pr-6 text-[13px] font-mono-num font-semibold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
+                          >
+                            <option value=">=">&gt;=</option>
+                            <option value="<=">&lt;=</option>
+                            <option value="=">=</option>
+                          </select>
+                          <ChevronDown
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-slate-400"
+                          />
+                        </div>
 
                         <input
                           type="number"

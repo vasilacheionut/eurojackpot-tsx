@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import type { Draw } from '../types/eurojackpot';
 
 interface CutoffSelectorBarProps {
@@ -125,34 +125,44 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            <select
-              id="global-cutoff-select"
-              aria-label="Alege extragerea maximă inclusă în istoric"
-              value={currentValue}
-              onChange={(e) => onSelectCutoffDate(e.target.value)}
-              className={`flex-1 min-w-0 md:max-w-[430px] h-[34px] md:h-[36px] rounded-xl border px-2 sm:px-2.5 text-[11.5px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-semibold focus-visible:outline-none focus-visible:ring-2 truncate transition-[background-color,border-color,color] duration-[160ms] ease-out ${
-                isSimulating
-                  ? 'border-amber-500/75 dark:border-amber-400/65 ring-1 ring-amber-400/25 bg-amber-50/75 dark:bg-[#231a0d] text-amber-950 dark:text-amber-100 focus-visible:ring-amber-500'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50/90 dark:bg-[#1b273d] text-slate-900 dark:text-slate-100 focus-visible:ring-sky-500'
-              }`}
-            >
-              {allDraws.map((d, idx) => {
-                const drawNo = totalCount - idx;
-                if (idx === 0) {
+            <div className="relative flex-1 min-w-0 md:max-w-[430px]">
+              <select
+                id="global-cutoff-select"
+                aria-label="Alege extragerea maximă inclusă în istoric"
+                value={currentValue}
+                onChange={(e) => onSelectCutoffDate(e.target.value)}
+                className={`w-full h-[34px] md:h-[36px] appearance-none rounded-xl border pl-2.5 sm:pl-3 pr-8 sm:pr-9 text-[11.5px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-semibold focus-visible:outline-none focus-visible:ring-2 truncate cursor-pointer transition-[background-color,border-color,color] duration-[160ms] ease-out ${
+                  isSimulating
+                    ? 'border-amber-500/75 dark:border-amber-400/65 ring-1 ring-amber-400/25 bg-amber-50/75 dark:bg-[#231a0d] text-amber-950 dark:text-amber-100 focus-visible:ring-amber-500'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50/90 dark:bg-[#1b273d] text-slate-900 dark:text-slate-100 focus-visible:ring-sky-500'
+                }`}
+              >
+                {allDraws.map((d, idx) => {
+                  const drawNo = totalCount - idx;
+                  if (idx === 0) {
+                    return (
+                      <option key="latest" value="latest">
+                        #{drawNo} · {d.date} · Prezent
+                      </option>
+                    );
+                  }
+                  const nextTarget = allDraws[idx - 1];
                   return (
-                    <option key="latest" value="latest">
-                      #{drawNo} · {d.date} · Prezent
+                    <option key={d.date} value={d.date}>
+                      #{drawNo} · {d.date} → {nextTarget.date}
                     </option>
                   );
-                }
-                const nextTarget = allDraws[idx - 1];
-                return (
-                  <option key={d.date} value={d.date}>
-                    #{drawNo} · {d.date} → {nextTarget.date}
-                  </option>
-                );
-              })}
-            </select>
+                })}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className={`pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 ${
+                  isSimulating
+                    ? 'text-amber-700 dark:text-amber-300'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              />
+            </div>
 
             <button
               type="button"
