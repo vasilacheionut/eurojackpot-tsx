@@ -141,7 +141,7 @@ export const BacktestTab: React.FC<BacktestTabProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-3 sm:gap-4 lg:gap-5 items-start">
       {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:block space-y-4 lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+      <aside className="hidden lg:block space-y-4 lg:sticky lg:top-[136px] lg:max-h-[calc(100vh-156px)] lg:overflow-y-auto">
         <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 shadow-xs space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div>

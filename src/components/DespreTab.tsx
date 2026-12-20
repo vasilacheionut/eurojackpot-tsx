@@ -236,7 +236,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-5 items-start">
       {/* Left column: live example card + quick legend */}
-      <aside className="min-w-0 space-y-4 lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto thin-scrollbar">
+      <aside className="min-w-0 space-y-4 lg:sticky lg:top-[136px] lg:max-h-[calc(100vh-156px)] lg:overflow-y-auto thin-scrollbar">
         <div className="flex flex-col min-[480px]:flex-row min-[480px]:items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Exemplu interactiv
