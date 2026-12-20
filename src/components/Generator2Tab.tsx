@@ -192,7 +192,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [confirmQuickResetOpen, setConfirmQuickResetOpen] = useState(false);
   const [showBatchDetails, setShowBatchDetails] = useState(false);
-  const [showLiveDrawCard, setShowLiveDrawCard] = useState(false);
   const [isLivePaneCollapsed, setIsLivePaneCollapsed] = useState(false);
   const [isVerifyPanelCollapsed, setIsVerifyPanelCollapsed] = useState(false);
   const [verifyView, setVerifyView] = useState<'live' | 'target' | 'both'>('live');
@@ -1121,7 +1120,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     setConfirmQuickResetOpen(false);
     setConfirmResetOpen(false);
     setShowBatchDetails(false);
-    setShowLiveDrawCard(false);
     rememberedPosRef.current = normalizePositionalFilters(null);
     if (onResetAll) {
       onResetAll();
@@ -4305,165 +4303,18 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </p>
             )}
 
-            {hasLiveSelection && generatedCombos.length > 0 && liveEvalResult && (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/25 p-3 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12.5px] sm:text-[13px] text-slate-700 dark:text-slate-200">
-                  <span>
-                    Cel mai bun:{' '}
-                    <strong
-                      className={`font-mono-num tabular-nums ${
-                        liveEvalResult.bestTier !== null
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-sky-600 dark:text-sky-400'
-                      }`}
-                    >
-                      {liveEvalResult.bestPattern}
-                      {liveEvalResult.isCompleteDraw && liveEvalResult.bestTier !== null
-                        ? ` · Cat. ${liveEvalResult.bestTier}`
-                        : ''}
-                    </strong>{' '}
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      ({liveEvalResult.bestCount} var.)
-                    </span>
-                  </span>
-                  {liveEvalResult.isCompleteDraw && (
-                    <span>
-                      Premii:{' '}
-                      <strong className="font-mono-num tabular-nums text-slate-900 dark:text-white">
-                        {liveEvalResult.winningCount}
-                      </strong>
-                      /{generatedCombos.length}
-                    </span>
-                  )}
-                </div>
-
-                {liveEvalResult.isCompleteDraw && liveEvalResult.tierBreakdown.length > 0 && (
-                  <p className="text-xs font-mono-num tabular-nums text-slate-600 dark:text-slate-400">
-                    Categorii:{' '}
-                    {liveEvalResult.tierBreakdown
-                      .map((tb) => `${tb.pattern} (${tb.count})`)
-                      .join(' · ')}
-                  </p>
-                )}
-
-                <div
-                  role="group"
-                  aria-label="Sortare și filtrare după verificare live"
-                  className="grid grid-cols-3 p-1 rounded-xl border border-slate-200 dark:border-[#26354f] bg-white/85 dark:bg-[#131c2e] w-full"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onChangeLiveViewFilter('default')}
-                    className={`min-h-[32px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                      liveViewFilter === 'default'
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    Ordine
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChangeLiveViewFilter('best')}
-                    className={`min-h-[32px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                      liveViewFilter === 'best'
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    Cele mai bune
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChangeLiveViewFilter('winners')}
-                    className={`min-h-[32px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                      liveViewFilter === 'winners'
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    {liveEvalResult.isCompleteDraw ? 'Doar premii' : 'Cu potriviri'}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Quick paste input + Import latest draw + Historical draw dropdown */}
+            {/* Quick paste input + Historical draw dropdown */}
             <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={livePasteText}
-                  onChange={(e) => handleLivePasteChange(e.target.value)}
-                  aria-label="Introdu rapid numere live (ex. 1 21 22 27 43 + 1 2)"
-                  placeholder="Rapid: 1 21 22 27 43 + 1 2"
-                  className="min-w-0 flex-1 min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                />
-                {latestDrawForLive && (
-                  <button
-                    type="button"
-                    onClick={handleImportLatestToLive}
-                    disabled={isLatestLoadedInLive}
-                    aria-label={`Importă ultima extragere (${latestDrawForLive.date})`}
-                    title={`Importă ultima extragere (${latestDrawForLive.date}): ${formatLiveText(
-                      [...latestDrawForLive.mainNumbers].sort((a, b) => a - b),
-                      [...latestDrawForLive.euroNumbers].sort((a, b) => a - b)
-                    )}`}
-                    className="min-h-[40px] px-3 rounded-xl border border-emerald-500/50 bg-emerald-50 hover:bg-emerald-100 dark:border-emerald-400/45 dark:bg-emerald-950/45 dark:hover:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-60 disabled:pointer-events-none"
-                  >
-                    {isLatestLoadedInLive ? (
-                      <Check className="w-4 h-4 shrink-0" />
-                    ) : (
-                      <ArrowDownToLine className="w-4 h-4 shrink-0" />
-                    )}
-                    <span className="sm:hidden">Ultima</span>
-                    <span className="hidden sm:inline font-mono-num">
-                      Ultima ({latestDrawForLive.date.slice(0, 5)})
-                    </span>
-                  </button>
-                )}
-              </div>
+              <input
+                type="text"
+                value={livePasteText}
+                onChange={(e) => handleLivePasteChange(e.target.value)}
+                aria-label="Introdu rapid numere live (ex. 1 21 22 27 43 + 1 2)"
+                placeholder="Rapid: 1 21 22 27 43 + 1 2"
+                className="w-full min-h-[40px] rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              />
               {renderLiveDrawPicker(false)}
             </div>
-
-            {liveDrawObject && (
-              <div className="rounded-xl border border-sky-500/30 bg-sky-50/40 dark:bg-sky-950/20 p-2.5 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    aria-expanded={showLiveDrawCard}
-                    onClick={() => setShowLiveDrawCard((v) => !v)}
-                    className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/45 bg-white/90 dark:bg-[#131c2e] text-sky-800 dark:text-sky-200 hover:bg-sky-100/70 dark:hover:bg-sky-950/60 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <Wand2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>Card &amp; Selecție (L1–L4, Σ/U)</span>
-                    {selectorActiveCount > 0 && (
-                      <span className="font-mono-num text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-sky-600 text-white leading-none">
-                        {selectorActiveCount}
-                      </span>
-                    )}
-                    {showLiveDrawCard ? (
-                      <ChevronUp className="w-3.5 h-3.5 shrink-0" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                    )}
-                  </button>
-                  <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
-                    {fixMode ? 'Fix ON' : 'Fix OFF'}
-                  </span>
-                </div>
-                {showLiveDrawCard && (
-                  <div className="space-y-1.5">
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                      Apasă direct pe bile, L1–L4, Σ/U sau etichetele din antet pentru a salva regula în Generator.
-                    </p>
-                    <div className="max-w-[440px]">
-                      {renderInteractiveDrawCard(liveDrawObject, liveDrawNumber)}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
 
             {/* Matrice-identical 50-Number Grid (selection-only for Live Check) */}
             <div
