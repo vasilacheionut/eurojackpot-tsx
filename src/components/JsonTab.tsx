@@ -128,10 +128,16 @@ export const JsonTab: React.FC<JsonTabProps> = ({
     };
   }, [newDate, mainInputs, euroInputs]);
 
-  const jsonSnippet = useMemo(
-    () => JSON.stringify({ draws: allDraws.slice(0, 3) }, null, 2),
-    [allDraws]
-  );
+  const jsonSnippet = useMemo(() => {
+    const rows = allDraws
+      .slice(0, 3)
+      .map(
+        (d) =>
+          `    { "year": ${d.year}, "date": "${d.date}", "mainNumbers": [${d.mainNumbers.join(', ')}], "euroNumbers": [${d.euroNumbers.join(', ')}] }`
+      )
+      .join(',\n');
+    return `{\n  "draws": [\n${rows}\n  ]\n}`;
+  }, [allDraws]);
 
   const handleReload = async () => {
     setIsReloading(true);
@@ -471,7 +477,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
             </button>
 
             {showJsonPreview && (
-              <pre className="mt-2 rounded-xl bg-slate-950 text-slate-100 p-3 text-xs font-mono-num overflow-x-auto leading-relaxed">
+              <pre className="mt-2 max-h-[220px] rounded-xl bg-slate-950 text-slate-100 p-3 text-xs font-mono-num overflow-auto thin-scrollbar leading-relaxed">
                 {jsonSnippet}
               </pre>
             )}

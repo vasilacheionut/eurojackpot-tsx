@@ -1821,14 +1821,14 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-3 sm:gap-4 lg:gap-5 items-start">
       {/* Desktop Left Column: Cutoff + Filter & Selection Controls */}
-      <aside className="hidden lg:block space-y-4 lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+      <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-9rem)]">
         <div
-          className={`rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs ${
-            isControlsCollapsed ? 'px-3.5 sm:px-4 py-2.5 space-y-2' : 'p-3.5 sm:p-4 space-y-3'
+          className={`flex flex-col min-h-0 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs overflow-hidden ${
+            isControlsCollapsed ? 'px-3.5 sm:px-4 py-2.5 gap-2' : 'p-3.5 sm:p-4 gap-3'
           }`}
         >
         {/* Header: Tipar istoric + Reset + Collapse */}
-        <div className="flex items-center justify-between gap-2 flex-nowrap">
+        <div className="shrink-0 flex items-center justify-between gap-2 flex-nowrap">
           <div className="min-w-0 flex flex-wrap items-baseline gap-x-1 text-xs min-[360px]:text-[13px] sm:text-sm">
             <span className="text-slate-500 dark:text-slate-400 font-semibold whitespace-nowrap">
               Tipar istoric:
@@ -1927,15 +1927,77 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           </button>
         )}
 
-        {/* Expanded Controls */}
+        {/* Scrollable Controls Body (keeps header & primary Generate CTA pinned) */}
         {!isControlsCollapsed && (
-          <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-[#22304a]">
+          <div className="flex-1 min-h-0 overflow-y-auto thin-scrollbar pr-1 -mr-1 space-y-3 pt-3 border-t border-slate-100 dark:border-[#22304a]">
             {generatorFilterBody}
+
+            {onOpenBacktest && (
+              <button
+                type="button"
+                onClick={onOpenBacktest}
+                className="w-full min-h-[38px] px-3 rounded-xl border border-sky-500/35 bg-sky-50/70 hover:bg-sky-100/80 dark:border-sky-500/40 dark:bg-sky-950/35 dark:hover:bg-sky-950/60 text-sky-800 dark:text-sky-300 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <FlaskConical className="w-4 h-4 shrink-0" />
+                <span>Testează regulile în Backtest</span>
+              </button>
+            )}
+
+            {showLiveControls && (
+              <button
+                type="button"
+                onClick={() => onChangeLiveCheckOpen(true)}
+                className={`w-full min-h-[38px] px-3 rounded-xl border text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  hasLiveSelection
+                    ? 'border-emerald-500/50 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/65 dark:text-emerald-300'
+                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-800 dark:text-slate-100'
+                }`}
+              >
+                <Radio
+                  className={`w-4 h-4 shrink-0 ${
+                    hasLiveSelection ? 'text-emerald-500 animate-pulse' : 'text-sky-500'
+                  }`}
+                />
+                <span>Verificare extragere în direct</span>
+                {hasLiveSelection && (
+                  <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-600 text-white">
+                    {liveMain.length}+{liveEuro.length}
+                  </span>
+                )}
+              </button>
+            )}
+
+            {(isImpossible || unfilledCount > 0) && (
+              <div
+                role="status"
+                className="rounded-xl border border-rose-500/35 bg-rose-50 dark:bg-rose-950/35 px-3 py-2 text-[13px] text-rose-800 dark:text-rose-200 flex items-start gap-2"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  {isImpossible
+                    ? 'Combinația de reguli este matematic imposibilă (0 variante valide). Elimină una dintre reguli.'
+                    : `S-au putut construi strict doar ${generatedCombos.length} din ${config.count} variante unice fără a încălca regulile.`}
+                </span>
+              </div>
+            )}
+
+            {statusMessage && !isImpossible && unfilledCount === 0 && (
+              <p
+                role="status"
+                className={`text-[13px] font-medium ${
+                  config.generateMode === 'all' && generatedCombos.length > 0
+                    ? 'rounded-xl border border-sky-500/30 bg-sky-50/70 dark:bg-sky-950/30 px-3 py-2 text-sky-900 dark:text-sky-200'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {statusMessage}
+              </p>
+            )}
           </div>
         )}
 
-        {/* Primary Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
+        {/* Pinned Primary Action Buttons (always visible on desktop) */}
+        <div className="shrink-0 flex flex-wrap items-center gap-2.5 pt-2.5 border-t border-slate-200/80 dark:border-[#22304a]">
           <button
             type="button"
             disabled={
@@ -1996,68 +2058,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             )}
           </button>
         </div>
-
-        {onOpenBacktest && (
-          <button
-            type="button"
-            onClick={onOpenBacktest}
-            className="w-full min-h-[38px] px-3 rounded-xl border border-sky-500/35 bg-sky-50/70 hover:bg-sky-100/80 dark:border-sky-500/40 dark:bg-sky-950/35 dark:hover:bg-sky-950/60 text-sky-800 dark:text-sky-300 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <FlaskConical className="w-4 h-4 shrink-0" />
-            <span>Testează regulile în Backtest</span>
-          </button>
-        )}
-
-        {showLiveControls && (
-          <button
-            type="button"
-            onClick={() => onChangeLiveCheckOpen(true)}
-            className={`w-full min-h-[38px] px-3 rounded-xl border text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-              hasLiveSelection
-                ? 'border-emerald-500/50 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/65 dark:text-emerald-300'
-                : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-800 dark:text-slate-100'
-            }`}
-          >
-            <Radio
-              className={`w-4 h-4 shrink-0 ${
-                hasLiveSelection ? 'text-emerald-500 animate-pulse' : 'text-sky-500'
-              }`}
-            />
-            <span>Verificare extragere în direct</span>
-            {hasLiveSelection && (
-              <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-600 text-white">
-                {liveMain.length}+{liveEuro.length}
-              </span>
-            )}
-          </button>
-        )}
-
-        {(isImpossible || unfilledCount > 0) && (
-          <div
-            role="status"
-            className="rounded-xl border border-rose-500/35 bg-rose-50 dark:bg-rose-950/35 px-3 py-2 text-[13px] text-rose-800 dark:text-rose-200 flex items-start gap-2"
-          >
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>
-              {isImpossible
-                ? 'Combinația de reguli este matematic imposibilă (0 variante valide). Elimină una dintre reguli.'
-                : `S-au putut construi strict doar ${generatedCombos.length} din ${config.count} variante unice fără a încălca regulile.`}
-            </span>
-          </div>
-        )}
-
-        {statusMessage && !isImpossible && unfilledCount === 0 && (
-          <p
-            role="status"
-            className={`text-[13px] font-medium ${
-              config.generateMode === 'all' && generatedCombos.length > 0
-                ? 'rounded-xl border border-sky-500/30 bg-sky-50/70 dark:bg-sky-950/30 px-3 py-2 text-sky-900 dark:text-sky-200'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            {statusMessage}
-          </p>
-        )}
         </div>
       </aside>
 
