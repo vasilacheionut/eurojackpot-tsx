@@ -1772,7 +1772,7 @@ export default function App() {
       />
 
       {/* Main Content */}
-      <main className="flex-1 w-full overflow-x-clip max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 pt-2 sm:py-5 pb-24 md:pb-10">
+      <main className="flex-1 w-full overflow-x-clip max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 pt-2 sm:pt-5 pb-24 md:pb-5">
         {activeTab === 'extrageri' && (
           <ExtrageriTab
             allDraws={scopedDraws}

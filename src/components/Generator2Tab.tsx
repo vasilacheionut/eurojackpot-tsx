@@ -1821,7 +1821,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-3 sm:gap-4 lg:gap-5 items-start">
       {/* Desktop Left Column: Cutoff + Filter & Selection Controls */}
-      <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-[136px] lg:max-h-[calc(100vh-156px)]">
+      <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-[136px] lg:max-h-[calc(100vh-158px)]">
         <div
           className={`flex flex-col min-h-0 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs overflow-hidden ${
             isControlsCollapsed ? 'px-3.5 sm:px-4 py-2.5 gap-2' : 'p-3.5 sm:p-4 gap-3'
