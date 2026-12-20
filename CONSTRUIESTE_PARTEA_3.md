@@ -1,6 +1,6 @@
 # CONSTRUIESTE_PARTEA_3.md — Finalizarea proiectului (Scraper Playwright, Modale, Mobil UX, Tipare, Optimizator Local, PWA & Despre)
 
-Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**33 de fișiere / 31.765 de linii de cod**, **1.014 extrageri** din `23.03.2012 – 18.12.2026`):
+Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**33 de fișiere / 31.820 de linii de cod**, **1.014 extrageri** din `23.03.2012 – 18.12.2026`):
 
 1. **Etapa 18:** Scraper-ul real cu **Python + Playwright** (`scraper.py`)
 2. **Etapa 19:** Ferestrele modale (`AdvancedFiltersModal.tsx` și `NumbersSelectorModal.tsx`)
@@ -290,7 +290,7 @@ python3 validate_draws.py
 ### 19.1. `src/components/AdvancedFiltersModal.tsx`
 Modal pentru regulile structurale (`culori`, `p`, `i`, `low`, `high`, `bila1`, `bila5`, `distinctDigits`) cu operator (`>=`, `<=`, `=`):
 
-> **Notă (repository-ul complet):** în proiectul real (`src/components/AdvancedFiltersModal.tsx`, **1.494 linii**), același tipar de modal gestionează toate cele **40 de reguli avansate** (`culori`, `p`, `i`, `low`, `high`, `euroP`, `pp`, `pi`, `ip`, `ii`, `bila1..5`, `euro1..2`, `l1`, `l2`, `l3`, `euroL1`, `euroL2`, `l1Sum`, `l2Sum`, `l3Sum`, `l1Distinct`, `l2Distinct`, `l3Distinct`, `distinctDigits`, `containsDigit`, `digit0..9`), grupate pe linii (`L1 violet · L2 albastru · L3 portocaliu`) cu prag `≥1..Toate`, previzualizare live a numărului de extrageri potrivite și liste de filtre salvate.
+> **Notă (repository-ul complet):** în proiectul real (`src/components/AdvancedFiltersModal.tsx`, **1.506 linii**), același tipar de modal gestionează toate cele **40 de reguli avansate** (`culori`, `p`, `i`, `low`, `high`, `euroP`, `pp`, `pi`, `ip`, `ii`, `bila1..5`, `euro1..2`, `l1`, `l2`, `l3`, `euroL1`, `euroL2`, `l1Sum`, `l2Sum`, `l3Sum`, `l1Distinct`, `l2Distinct`, `l3Distinct`, `distinctDigits`, `containsDigit`, `digit0..9`), grupate pe linii (`L1 violet · L2 albastru · L3 portocaliu`) cu prag `≥1..Toate`, previzualizare live a numărului de extrageri potrivite, dropdown-uri `>= / <= / =` cu săgeată `ChevronDown` uniformă și liste de filtre salvate.
 
 ```tsx
 import React, { useEffect, useState } from 'react';
@@ -826,7 +826,7 @@ export const MobileFilterSheet: React.FC<MobileFilterSheetProps> = ({
 ```
 
 ### 20.2. Bara mobilă fixă cu paginare pe un singur rând (`Pag.`) & navigare adaptivă
-În `Generator2Tab.tsx` (**3.946 linii**), când modul **`Toate posibile`** (`Max 1.000` / `Max 2.000`) generează mai mult de o pagină (`PAGE_SIZE = 20`), banda compactă `Pag.` este **andocată direct în cardul sticky de pe mobil**, astfel încât nu ocupă un al doilea bloc sticky peste rezultate. Pe desktop (`lg:`), toate panourile laterale (`Extrageri`, `Generator`, `Matrice`, previzualizarea `JSON`) pornesc **deschise implicit**, iar în zona **Live** există butonul **`Ultima (ZZ.LL)`**, panoul interactiv **`Card & Selecție (L1–L4, Σ/U)`** și **sincronizarea automată** cu `Istoric` / `Simulare ON / OFF` (când Live deține o extragere reală completă 5+2). Bara de sus desktop rămâne `hidden lg:flex lg:sticky lg:top-[128px]`:
+În `Generator2Tab.tsx` (**3.907 linii**), când modul **`Toate posibile`** (`Max 1.000` / `Max 2.000`) generează mai mult de o pagină (`PAGE_SIZE = 20`), banda compactă `Pag.` este **andocată direct în cardul sticky de sus** (fără bară duplicat în partea de jos a listei). Pe desktop (`lg:`), toate panourile laterale (`Extrageri`, `Generator` — cu butoanele `Generează toate / Copiază` ancorate jos și zonă centrală `thin-scrollbar` adaptată temei —, `Matrice` cu bandă sticky rotunjită `Extrageri / Secțiuni` și *scroll-spy* corect pe `Paritate` & `L1`, previzualizarea compactă `JSON`) pornesc **deschise implicit** și aliniate stabil la `lg:top-[136px]` (`lg:max-h-[calc(100vh-158px)]`). În zona **Live** există butonul **`Ultima (ZZ.LL)`**, panoul interactiv **`Card & Selecție (L1–L4, Σ/U)`** și **sincronizarea automată** cu `Istoric` / `Simulare ON / OFF` (când Live deține o extragere reală completă 5+2). Bara de sus desktop rămâne `hidden lg:flex lg:sticky lg:top-[136px]`:
 
 ```tsx
 import React from 'react';
@@ -1477,7 +1477,7 @@ const LocalAdvisorModal = React.lazy(() =>
 
 ## Etapa 23 — Pagina live `src/components/DespreTab.tsx`
 
-Creează `src/components/DespreTab.tsx` cu exemplu interactiv sincronizat în timp real cu `DrawCard`, indicator live al bazei de date și aliniere sticky `lg:top-[128px]` (pentru a sta curat sub header-ul dublu):
+Creează `src/components/DespreTab.tsx` cu exemplu interactiv sincronizat în timp real cu `DrawCard`, indicator live al bazei de date și aliniere sticky stabilă `lg:top-[136px]` / `lg:max-h-[calc(100vh-158px)]` cu `.thin-scrollbar` sincronizat cu tema:
 
 ```tsx
 import React, { useState } from 'react';
@@ -1505,7 +1505,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] xl:grid-cols-[400px_1fr] gap-5 items-start">
-      <aside className="space-y-4 lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+      <aside className="space-y-4 lg:sticky lg:top-[136px] lg:max-h-[calc(100vh-158px)] lg:overflow-y-auto thin-scrollbar">
         <div className="flex items-center justify-between gap-2">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -1619,18 +1619,18 @@ npm run build
 
 *(Dacă configurezi aplicația pentru un subpath diferit de `/`, setează `VITE_BASE_PATH` folosind `.env.example` ca model.)*
 
-### Harta completă a celor 33 de fișiere din repository (31.765 linii)
+### Harta completă a celor 33 de fișiere din repository (31.820 linii)
 
 | Categorie | Fișiere (linii) |
 | :--- | :--- |
-| **Core & Config** | `vite.config.ts` (132), `src/index.css` (151), `index.html` (28), `src/main.tsx` (13), `src/App.tsx` (2.338) |
+| **Core & Config** | `vite.config.ts` (132), `src/index.css` (172), `index.html` (28), `src/main.tsx` (13), `src/App.tsx` (2.338) |
 | **Tipuri & Hook-uri** | `src/types/eurojackpot.ts` (224), `src/hooks/useExtrageriFilters.ts` (698), `src/hooks/usePWAInstall.ts` (59), `src/hooks/useOnlineStatus.ts` (22) |
 | **Matematică, Solver & Optimizator Local** | `src/utils/generator2Solver.ts` (2.580), `src/utils/eurojackpotMath.ts` (2.279), `src/utils/localAdvisor.ts` (1.533), `src/utils/presetStorage.ts` (109) |
-| **Tab-uri principale** | `src/components/Generator2Tab.tsx` (3.946), `src/components/MatriceTab.tsx` (2.129), `src/components/ExtrageriTab.tsx` (1.809), `src/components/DespreTab.tsx` (734), `src/components/JsonTab.tsx` (627), `src/components/BacktestTab.tsx` (301) |
-| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx` (3.709), `src/components/MatricePatternDistributions.tsx` (1.611), `src/components/AdvancedFiltersModal.tsx` (1.494), `src/components/LocalAdvisorModal.tsx` (874), `src/components/DrawCard.tsx` (787), `src/components/BacktestPanel.tsx` (261), `src/components/CutoffSelectorBar.tsx` (222), `src/components/MobileFilterSheet.tsx` (174), `src/components/PWAInstallButton.tsx` (83), `src/components/OfflineIndicator.tsx` (20) |
+| **Tab-uri principale** | `src/components/Generator2Tab.tsx` (3.907), `src/components/MatriceTab.tsx` (2.146), `src/components/ExtrageriTab.tsx` (1.825), `src/components/DespreTab.tsx` (734), `src/components/JsonTab.tsx` (633), `src/components/BacktestTab.tsx` (301) |
+| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx` (3.709), `src/components/MatricePatternDistributions.tsx` (1.611), `src/components/AdvancedFiltersModal.tsx` (1.506), `src/components/LocalAdvisorModal.tsx` (874), `src/components/DrawCard.tsx` (787), `src/components/BacktestPanel.tsx` (273), `src/components/CutoffSelectorBar.tsx` (232), `src/components/MobileFilterSheet.tsx` (174), `src/components/PWAInstallButton.tsx` (83), `src/components/OfflineIndicator.tsx` (20) |
 | **Python & Teste** | `scraper.py` (326), `validate_draws.py` (84), `generate_icons.py` (165), `tests/eurojackpotMath.test.ts` (2.243) |
 
-*(Total verificat: **33 fișiere / 31.765 linii**; la acestea se adaugă datele din `public/draws.json` — **1.014 extrageri**, `23.03.2012 – 18.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
+*(Total verificat: **33 fișiere / 31.820 linii**; la acestea se adaugă datele din `public/draws.json` — **1.014 extrageri**, `23.03.2012 – 18.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
 
 ### Cum urci pe GitHub și îl publici live gratuit:
 ```bash
