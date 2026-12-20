@@ -286,6 +286,16 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   const [presetFeedback, setPresetFeedback] = useState('');
 
   const prevIsOpenRef = useRef(false);
+  const modalBodyRef = useRef<HTMLDivElement | null>(null);
+  const sectionRefs = useRef<Record<'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'tipare', HTMLDivElement | null>>({
+    nr: null,
+    l1: null,
+    l2: null,
+    l3: null,
+    l4: null,
+    tipare: null,
+  });
+  const [activeNavSection, setActiveNavSection] = useState<'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'tipare'>('nr');
   const draftRememberedPosRef = useRef<PositionalFilters>(
     normalizePositionalFilters(initialPosFilters)
   );
@@ -391,6 +401,104 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   );
   const draftLine3Diffs = useMemo(() => parseDigitDiffs(draftLine3), [draftLine3]);
   const draftLine4Digits = useMemo(() => parseDigitDiffs(draftLine4), [draftLine4]);
+
+  const sectionGroupCounts = useMemo(() => {
+    const posCount = (arr: (number | null)[]) => arr.filter((v) => v !== null).length;
+    const hf = draftHeaderFilters;
+    return {
+      nr:
+        (draftNums.length > 0 || posCount(draftPosFilters.main) > 0 ? 1 : 0) +
+        (draftEuros.length > 0 || posCount(draftPosFilters.euro) > 0 ? 1 : 0),
+      l1:
+        (draftLine1Diffs.length > 0 || posCount(draftPosFilters.line1) > 0 ? 1 : 0) +
+        (draftEuroLine1Diffs.length > 0 || posCount(draftPosFilters.euroLine1) > 0 ? 1 : 0),
+      l2:
+        (draftLine2Diffs.length > 0 || posCount(draftPosFilters.line2) > 0 ? 1 : 0) +
+        (draftEuroLine2Diffs.length > 0 || posCount(draftPosFilters.euroLine2) > 0 ? 1 : 0),
+      l3: draftLine3Diffs.length > 0 || posCount(draftPosFilters.line3) > 0 ? 1 : 0,
+      l4: draftLine4Digits.length > 0 ? 1 : 0,
+      tipare:
+        (hf.piEvenCounts.length > 0 ? 1 : 0) +
+        (hf.halvesLowCounts.length > 0 ? 1 : 0) +
+        (hf.culoriCounts.length > 0 ? 1 : 0) +
+        (hf.ppCounts.length > 0 ? 1 : 0) +
+        (hf.piCounts.length > 0 ? 1 : 0) +
+        (hf.ipCounts.length > 0 ? 1 : 0) +
+        (hf.iiCounts.length > 0 ? 1 : 0),
+    };
+  }, [
+    draftNums,
+    draftEuros,
+    draftLine1Diffs,
+    draftEuroLine1Diffs,
+    draftLine2Diffs,
+    draftEuroLine2Diffs,
+    draftLine3Diffs,
+    draftLine4Digits,
+    draftPosFilters,
+    draftHeaderFilters,
+  ]);
+
+  const scrollToModalSection = (id: 'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'tipare') => {
+    const body = modalBodyRef.current;
+    const target = sectionRefs.current[id];
+    if (!body || !target) return;
+    setActiveNavSection(id);
+    const top =
+      target.getBoundingClientRect().top -
+      body.getBoundingClientRect().top +
+      body.scrollTop -
+      10;
+    body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  };
+
+  const handleModalBodyScroll = () => {
+    const body = modalBodyRef.current;
+    if (!body) return;
+    const threshold = body.getBoundingClientRect().top + 80;
+    const order: Array<'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'tipare'> = [
+      'nr',
+      'l1',
+      'l2',
+      'l3',
+      'l4',
+      'tipare',
+    ];
+    let current: 'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'tipare' = 'nr';
+    for (const id of order) {
+      const el = sectionRefs.current[id];
+      if (el && el.getBoundingClientRect().top <= threshold) {
+        current = id;
+      }
+    }
+    setActiveNavSection(current);
+  };
+
+  const renderGroupHeader = (
+    title: string,
+    activeCount: number,
+    accentTextClass: string,
+    dotClass: string,
+    badgeBgClass: string
+  ) => (
+    <div className="flex items-center justify-between gap-2 px-1 pb-0.5">
+      <div className="min-w-0 flex items-center gap-2">
+        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
+        <span
+          className={`text-[11px] font-bold uppercase tracking-wider truncate ${accentTextClass}`}
+        >
+          {title}
+        </span>
+      </div>
+      {activeCount > 0 && (
+        <span
+          className={`shrink-0 font-mono-num tabular-nums text-[10.5px] font-bold px-2 py-0.5 rounded-full text-white leading-none ${badgeBgClass}`}
+        >
+          {activeCount} {activeCount === 1 ? 'activă' : 'active'}
+        </span>
+      )}
+    </div>
+  );
 
   const liveMatchedDraws = useMemo(() => {
     if (!isOpen) return [];
@@ -1367,8 +1475,94 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           </button>
         </div>
 
+        {/* Quick-jump section bar */}
+        <nav
+          aria-label="Secțiuni selecție"
+          className="shrink-0 px-3.5 sm:px-5 py-2 border-b border-slate-200/80 dark:border-[#22304a] bg-slate-50/90 dark:bg-[#0e1525]/95 flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-scroll-x overscroll-x-contain"
+        >
+          {(
+            [
+              {
+                id: 'nr',
+                label: 'Nr.',
+                count: sectionGroupCounts.nr,
+                dot: 'bg-blue-500',
+                activeClass:
+                  'border-blue-500 bg-blue-50 text-blue-800 dark:border-blue-400/75 dark:bg-blue-950/60 dark:text-blue-200',
+              },
+              {
+                id: 'l1',
+                label: 'L1',
+                count: sectionGroupCounts.l1,
+                dot: 'bg-violet-500',
+                activeClass:
+                  'border-violet-500 bg-violet-50 text-violet-800 dark:border-violet-400/75 dark:bg-violet-950/60 dark:text-violet-200',
+              },
+              {
+                id: 'l2',
+                label: 'L2',
+                count: sectionGroupCounts.l2,
+                dot: 'bg-sky-500',
+                activeClass:
+                  'border-sky-500 bg-sky-50 text-sky-800 dark:border-sky-400/75 dark:bg-sky-950/60 dark:text-sky-200',
+              },
+              {
+                id: 'l3',
+                label: 'L3',
+                count: sectionGroupCounts.l3,
+                dot: 'bg-orange-500',
+                activeClass:
+                  'border-orange-500 bg-orange-50 text-orange-800 dark:border-orange-400/75 dark:bg-orange-950/60 dark:text-orange-200',
+              },
+              {
+                id: 'l4',
+                label: 'L4',
+                count: sectionGroupCounts.l4,
+                dot: 'bg-emerald-500',
+                activeClass:
+                  'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-400/75 dark:bg-emerald-950/60 dark:text-emerald-200',
+              },
+              {
+                id: 'tipare',
+                label: 'Tipare',
+                count: sectionGroupCounts.tipare,
+                dot: 'bg-amber-500',
+                activeClass:
+                  'border-amber-500 bg-amber-50 text-amber-800 dark:border-amber-400/75 dark:bg-amber-950/60 dark:text-amber-200',
+              },
+            ] as const
+          ).map((item) => {
+            const isActive = activeNavSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={isActive ? 'location' : undefined}
+                onClick={() => scrollToModalSection(item.id)}
+                className={`shrink-0 min-h-[30px] px-2.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                  isActive
+                    ? item.activeClass
+                    : 'border-slate-200 dark:border-[#26354f] bg-white dark:bg-[#162135] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1f2e48]'
+                }`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${item.dot}`} aria-hidden="true" />
+                <span>{item.label}</span>
+                {item.count > 0 && (
+                  <span className="font-mono-num tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white leading-none">
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
         {/* Body */}
-        <div className="flex-1 min-w-0 p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3">
+        <div
+          ref={modalBodyRef}
+          onScroll={handleModalBodyScroll}
+          className="flex-1 min-w-0 p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-3"
+        >
           {extrageriSync && (!isDraftMatchingExtrageriSync || extrageriSync.isPrepopulated || extrageriSync.hasExtraAdvancedRules) && (
             <div className="rounded-xl border border-sky-500/35 bg-sky-50/80 dark:bg-sky-950/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
               <span className="text-sky-900 dark:text-sky-200 font-medium min-w-0 basis-[190px] grow leading-snug">
@@ -1807,7 +2001,21 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             )}
           </section>
 
-          {/* Group 2: Numere principale (1–50) */}
+          <div
+            ref={(el) => {
+              sectionRefs.current.nr = el;
+            }}
+            className="min-w-0 rounded-2xl border-2 border-blue-500/45 bg-blue-50/35 dark:border-blue-400/35 dark:bg-blue-950/15 p-2.5 sm:p-3 space-y-2.5"
+          >
+            {renderGroupHeader(
+              'Numere extrase · 1–50 & Euro',
+              sectionGroupCounts.nr,
+              'text-blue-700 dark:text-blue-300',
+              'bg-blue-500',
+              'bg-blue-600'
+            )}
+
+            {/* Group 2: Numere principale (1–50) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 basis-[200px] grow font-semibold text-slate-700 dark:text-slate-200 leading-snug">
@@ -2059,7 +2267,23 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             )}
           </section>
 
-          {/* Group 4: Distanțe cifre |c1−c2| · Principale (Linia 1, 0–9) */}
+          </div>
+
+          <div
+            ref={(el) => {
+              sectionRefs.current.l1 = el;
+            }}
+            className="min-w-0 rounded-2xl border-2 border-violet-500/45 bg-violet-50/35 dark:border-violet-400/35 dark:bg-violet-950/15 p-2.5 sm:p-3 space-y-2.5"
+          >
+            {renderGroupHeader(
+              'Linia 1 · Distanțe |c1−c2| (Main & Euro)',
+              sectionGroupCounts.l1,
+              'text-violet-700 dark:text-violet-300',
+              'bg-violet-500',
+              'bg-violet-600'
+            )}
+
+            {/* Group 4: Distanțe cifre |c1−c2| · Principale (Linia 1, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 basis-[200px] grow inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
@@ -2321,7 +2545,23 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             )}
           </section>
 
-          {/* Group 6: Distanțe alăturate |nᵢ₊₁−nᵢ| · Principale (Linia 2, 1–49) */}
+          </div>
+
+          <div
+            ref={(el) => {
+              sectionRefs.current.l2 = el;
+            }}
+            className="min-w-0 rounded-2xl border-2 border-sky-500/45 bg-sky-50/35 dark:border-sky-400/35 dark:bg-sky-950/15 p-2.5 sm:p-3 space-y-2.5"
+          >
+            {renderGroupHeader(
+              'Linia 2 · Pași alăturați (Main & Euro)',
+              sectionGroupCounts.l2,
+              'text-sky-700 dark:text-sky-300',
+              'bg-sky-500',
+              'bg-sky-600'
+            )}
+
+            {/* Group 6: Distanțe alăturate |nᵢ₊₁−nᵢ| · Principale (Linia 2, 1–49) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 basis-[200px] grow inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
@@ -2558,7 +2798,23 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             )}
           </section>
 
-          {/* Group 8: Tranziții marginale |c2ᵢ−c1ᵢ₊₁| · Principale (Linia 3, 0–9) */}
+          </div>
+
+          <div
+            ref={(el) => {
+              sectionRefs.current.l3 = el;
+            }}
+            className="min-w-0 rounded-2xl border-2 border-orange-500/45 bg-orange-50/35 dark:border-orange-400/35 dark:bg-orange-950/15 p-2.5 sm:p-3 space-y-2.5"
+          >
+            {renderGroupHeader(
+              'Linia 3 · Tranziții |c2ᵢ−c1ᵢ₊₁| (0–9)',
+              sectionGroupCounts.l3,
+              'text-orange-700 dark:text-orange-300',
+              'bg-orange-500',
+              'bg-orange-600'
+            )}
+
+            {/* Group 8: Tranziții marginale |c2ᵢ−c1ᵢ₊₁| · Principale (Linia 3, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 basis-[200px] grow inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
@@ -2689,7 +2945,23 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             )}
           </section>
 
-          {/* Group 9: Cifre singulare 0–9 · Principale (Linia 4, 0–9) */}
+          </div>
+
+          <div
+            ref={(el) => {
+              sectionRefs.current.l4 = el;
+            }}
+            className="min-w-0 rounded-2xl border-2 border-emerald-500/45 bg-emerald-50/35 dark:border-emerald-400/35 dark:bg-emerald-950/15 p-2.5 sm:p-3 space-y-2.5"
+          >
+            {renderGroupHeader(
+              'Linia 4 · Cifre prezente (0–9)',
+              sectionGroupCounts.l4,
+              'text-emerald-700 dark:text-emerald-300',
+              'bg-emerald-500',
+              'bg-emerald-600'
+            )}
+
+            {/* Group 9: Cifre singulare 0–9 · Principale (Linia 4, 0–9) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
               <span className="min-w-0 basis-[200px] grow inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
@@ -2826,7 +3098,23 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               )
             )}
           </section>
-          {/* Group 10: Paritate (P · I) & Jumătăți (1–25 : 26–50) */}
+          </div>
+
+          <div
+            ref={(el) => {
+              sectionRefs.current.tipare = el;
+            }}
+            className="min-w-0 rounded-2xl border-2 border-amber-500/45 bg-amber-50/35 dark:border-amber-400/35 dark:bg-amber-950/15 p-2.5 sm:p-3 space-y-2.5"
+          >
+            {renderGroupHeader(
+              'Tipare din antet · P·I, Jumătăți, Culori & 2D',
+              sectionGroupCounts.tipare,
+              'text-amber-700 dark:text-amber-300',
+              'bg-amber-500',
+              'bg-amber-600'
+            )}
+
+            {/* Group 10: Paritate (P · I) & Jumătăți (1–25 : 26–50) */}
           <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-3">
             {/* Paritate P · I */}
             <div className="space-y-2">
@@ -3073,6 +3361,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               );
             })}
           </section>
+          </div>
         </div>
 
         {/* Footer */}
