@@ -97,6 +97,14 @@ export const DEFAULT_ADVANCED_RULES: AdvancedFilterRules = {
   l1: { op: '>=', val: '', scope: 'any' },
   l2: { op: '>=', val: '', scope: 'any' },
   l3: { op: '>=', val: '', scope: 'any' },
+  euroL1: { op: '>=', val: '', scope: 'any' },
+  euroL2: { op: '>=', val: '' },
+  l1Sum: { op: '>=', val: '' },
+  l2Sum: { op: '>=', val: '' },
+  l3Sum: { op: '>=', val: '' },
+  l1Distinct: { op: '>=', val: '' },
+  l2Distinct: { op: '>=', val: '' },
+  l3Distinct: { op: '>=', val: '' },
   distinctDigits: { op: '>=', val: '' },
   containsDigit: { op: '=', val: '' },
   digit0: { op: '>=', val: '' },
@@ -276,18 +284,43 @@ export function parseContainsDigits(raw: string): number[] {
   return Array.from(seen).sort((a, b) => a - b);
 }
 
+export const SCOPED_LINE_MAX_COUNTS: Partial<Record<AdvancedFilterRuleKey, number>> = {
+  l1: 5,
+  l2: 4,
+  l3: 4,
+  euroL1: 2,
+};
+
+export function isScopedLineRuleKey(key: AdvancedFilterRuleKey): boolean {
+  return key in SCOPED_LINE_MAX_COUNTS;
+}
+
+export function getNormalizedLineMinCount(
+  key: AdvancedFilterRuleKey,
+  rule?: FilterRule
+): number {
+  const maxCount = SCOPED_LINE_MAX_COUNTS[key] ?? 1;
+  if (!rule) return 1;
+  if (rule.scope === 'all') return maxCount;
+  const raw = rule.minCount;
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return Math.max(1, Math.min(maxCount, Math.floor(raw)));
+  }
+  return 1;
+}
+
 export function getActiveRuleEntries(
   rules: AdvancedFilterRules
 ): Array<
   [
     AdvancedFilterRuleKey,
-    { op: FilterOperator; num: number; scope: FilterScope }
+    { op: FilterOperator; num: number; scope: FilterScope; minCount: number }
   ]
 > {
   const active: Array<
     [
       AdvancedFilterRuleKey,
-      { op: FilterOperator; num: number; scope: FilterScope }
+      { op: FilterOperator; num: number; scope: FilterScope; minCount: number }
     ]
   > = [];
   (Object.keys(DEFAULT_ADVANCED_RULES) as AdvancedFilterRuleKey[]).forEach((key) => {
@@ -298,7 +331,7 @@ export function getActiveRuleEntries(
     if (key === 'containsDigit') {
       const digits = parseContainsDigits(raw);
       if (digits.length > 0) {
-        active.push([key, { op: '=', num: digits[0], scope: 'any' }]);
+        active.push([key, { op: '=', num: digits[0], scope: 'any', minCount: 1 }]);
       }
       return;
     }
@@ -309,8 +342,13 @@ export function getActiveRuleEntries(
         rule.op === '=' || rule.op === '<=' || rule.op === '>='
           ? rule.op
           : '>=';
-      const scope: FilterScope = rule.scope === 'all' ? 'all' : 'any';
-      active.push([key, { op, num, scope }]);
+      const isScoped = isScopedLineRuleKey(key);
+      const maxCount = SCOPED_LINE_MAX_COUNTS[key] ?? 1;
+      const rawMin = isScoped ? getNormalizedLineMinCount(key, rule) : 1;
+      const scope: FilterScope =
+        isScoped && (rule.scope === 'all' || rawMin >= maxCount) ? 'all' : 'any';
+      const minCount = isScoped ? (scope === 'all' ? maxCount : rawMin) : 1;
+      active.push([key, { op, num, scope, minCount }]);
     }
   });
   return active;
@@ -337,6 +375,14 @@ const RULE_LABELS: Record<AdvancedFilterRuleKey, string> = {
   l1: 'L1',
   l2: 'L2',
   l3: 'L3',
+  euroL1: 'L1 Euro',
+  euroL2: 'L2 Euro',
+  l1Sum: 'Suma L1',
+  l2Sum: 'Suma L2',
+  l3Sum: 'Suma L3',
+  l1Distinct: 'Unice L1',
+  l2Distinct: 'Unice L2',
+  l3Distinct: 'Unice L3',
   distinctDigits: 'Cifre 0–9',
   containsDigit: 'Conține cifra',
   digit0: 'Cifra 0',
@@ -360,9 +406,32 @@ export function formatAdvancedRuleLabel(
     const digits = parseContainsDigits(rule.val);
     return `${base}: ${digits.join(', ')}`;
   }
-  const isLine = key === 'l1' || key === 'l2' || key === 'l3';
-  const scopeTag = isLine ? (rule.scope === 'all' ? ' (Toate)' : ' (≥1)') : '';
+  const isLine = isScopedLineRuleKey(key);
+  let scopeTag = '';
+  if (isLine) {
+    const maxCount = SCOPED_LINE_MAX_COUNTS[key] ?? 1;
+    const minCount = getNormalizedLineMinCount(key, rule);
+    scopeTag = rule.scope === 'all' || minCount >= maxCount ? ' (Toate)' : ` (≥${minCount})`;
+  }
   return `${base}${scopeTag} ${rule.op} ${rule.val.trim()}`;
+}
+
+function matchesScopedValues(
+  values: number[],
+  op: FilterOperator,
+  num: number,
+  scope: FilterScope,
+  minCount: number
+): boolean {
+  const needed = scope === 'all' ? values.length : Math.max(1, Math.min(values.length, minCount));
+  let matched = 0;
+  for (let idx = 0; idx < values.length; idx++) {
+    if (compareOp(values[idx], op, num)) {
+      matched++;
+      if (matched >= needed) return true;
+    }
+  }
+  return false;
 }
 
 export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): boolean {
@@ -370,25 +439,34 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
   if (entries.length === 0) return true;
 
   const m = getDrawMetrics(draw);
-  for (const [key, { op, num, scope }] of entries) {
+  for (const [key, { op, num, scope, minCount }] of entries) {
     if (key === 'l1') {
-      const pass =
-        scope === 'all'
-          ? m.line1.every((v) => compareOp(v, op, num))
-          : m.line1.some((v) => compareOp(v, op, num));
-      if (!pass) return false;
+      if (!matchesScopedValues(m.line1, op, num, scope, minCount)) return false;
     } else if (key === 'l2') {
-      const pass =
-        scope === 'all'
-          ? m.line2.every((v) => compareOp(v, op, num))
-          : m.line2.some((v) => compareOp(v, op, num));
-      if (!pass) return false;
+      if (!matchesScopedValues(m.line2, op, num, scope, minCount)) return false;
     } else if (key === 'l3') {
-      const pass =
-        scope === 'all'
-          ? m.line3.every((v) => compareOp(v, op, num))
-          : m.line3.some((v) => compareOp(v, op, num));
-      if (!pass) return false;
+      if (!matchesScopedValues(m.line3, op, num, scope, minCount)) return false;
+    } else if (key === 'euroL1') {
+      const euroL1 = m.euroInfo.map((info) => info.digitDiff);
+      if (!matchesScopedValues(euroL1, op, num, scope, minCount)) return false;
+    } else if (key === 'euroL2') {
+      const diff = Math.abs(draw.euroNumbers[1] - draw.euroNumbers[0]);
+      if (!compareOp(diff, op, num)) return false;
+    } else if (key === 'l1Sum') {
+      const sum = m.line1.reduce((a, b) => a + b, 0);
+      if (!compareOp(sum, op, num)) return false;
+    } else if (key === 'l2Sum') {
+      const sum = m.line2.reduce((a, b) => a + b, 0);
+      if (!compareOp(sum, op, num)) return false;
+    } else if (key === 'l3Sum') {
+      const sum = m.line3.reduce((a, b) => a + b, 0);
+      if (!compareOp(sum, op, num)) return false;
+    } else if (key === 'l1Distinct') {
+      if (!compareOp(new Set(m.line1).size, op, num)) return false;
+    } else if (key === 'l2Distinct') {
+      if (!compareOp(new Set(m.line2).size, op, num)) return false;
+    } else if (key === 'l3Distinct') {
+      if (!compareOp(new Set(m.line3).size, op, num)) return false;
     } else if (key === 'low') {
       if (!compareOp(m.lowCount, op, num)) return false;
     } else if (key === 'high') {
@@ -1458,6 +1536,21 @@ export function normalizeAdvancedRules(raw: unknown): AdvancedFilterRules {
     const item = saved[key];
     if (item && typeof item === 'object') {
       const rec = item as Record<string, unknown>;
+      const isScoped = isScopedLineRuleKey(key);
+      let scopeFields: { scope?: FilterScope; minCount?: number } = {};
+      if (isScoped) {
+        const maxCount = SCOPED_LINE_MAX_COUNTS[key] ?? 1;
+        const parsedMin =
+          typeof rec.minCount === 'number' && Number.isFinite(rec.minCount)
+            ? Math.max(1, Math.min(maxCount, Math.floor(rec.minCount)))
+            : 1;
+        const isAll = rec.scope === 'all' || parsedMin >= maxCount;
+        scopeFields = isAll
+          ? { scope: 'all' }
+          : parsedMin > 1
+            ? { scope: 'any', minCount: parsedMin }
+            : { scope: 'any' };
+      }
       merged[key] = {
         ...DEFAULT_ADVANCED_RULES[key],
         op:
@@ -1465,9 +1558,7 @@ export function normalizeAdvancedRules(raw: unknown): AdvancedFilterRules {
             ? (rec.op as FilterOperator)
             : DEFAULT_ADVANCED_RULES[key].op,
         val: typeof rec.val === 'string' ? rec.val : '',
-        ...(key === 'l1' || key === 'l2' || key === 'l3'
-          ? { scope: rec.scope === 'all' ? 'all' : 'any' }
-          : {}),
+        ...scopeFields,
       };
     }
   });
@@ -1494,11 +1585,11 @@ export function areAdvancedRulesEqual(
       const va = ra.val.trim();
       const vb = rb.val.trim();
       if (va === '' && vb === '') return true;
-      return (
-        va === vb &&
-        ra.op === rb.op &&
-        (ra.scope ?? 'any') === (rb.scope ?? 'any')
-      );
+      const scopeMatch = isScopedLineRuleKey(key)
+        ? (ra.scope ?? 'any') === (rb.scope ?? 'any') &&
+          getNormalizedLineMinCount(key, ra) === getNormalizedLineMinCount(key, rb)
+        : true;
+      return va === vb && ra.op === rb.op && scopeMatch;
     }
   );
 }

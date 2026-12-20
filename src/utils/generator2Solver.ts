@@ -30,6 +30,7 @@ import {
   getDrawMetrics,
   getLine3Transition,
   getMarginalStartDigit,
+  getNormalizedLineMinCount,
   hasActiveHeaderQuickFilters,
   hasActivePositionalFilters,
   matchesAdvancedRules,
@@ -259,6 +260,9 @@ export function getValidEuroPairsV2(
   const euro1Rule = parseSingleRule(adv.euro1);
   const euro2Rule = parseSingleRule(adv.euro2);
   const euroPRule = parseSingleRule(adv.euroP);
+  const euroL1Rule = parseSingleRule(adv.euroL1);
+  const euroL1MinCount = euroL1Rule ? getNormalizedLineMinCount('euroL1', adv.euroL1) : 0;
+  const euroL2Rule = parseSingleRule(adv.euroL2);
 
   const reqEuroHits = requiredEuroMatchHits(searchEuros.length, cfg.euroMatchMode);
   const reqEuroL1Hits = requiredEuroMatchHits(
@@ -278,6 +282,7 @@ export function getValidEuroPairsV2(
       if (pos.euro[1] !== null && b !== pos.euro[1]) continue;
       if (pos.euroLine2[0] !== null && b - a !== pos.euroLine2[0]) continue;
       if (euro2Rule && !compareOp(b, euro2Rule.op, euro2Rule.num)) continue;
+      if (euroL2Rule && !compareOp(b - a, euroL2Rule.op, euroL2Rule.num)) continue;
       if (euroPRule) {
         const pCount = (a % 2 === 0 ? 1 : 0) + (b % 2 === 0 ? 1 : 0);
         if (!compareOp(pCount, euroPRule.op, euroPRule.num)) continue;
@@ -287,6 +292,12 @@ export function getValidEuroPairsV2(
 
       const d2 = analyzeNumber(b).digitDiff;
       if (pos.euroLine1[1] !== null && d2 !== pos.euroLine1[1]) continue;
+      if (euroL1Rule) {
+        const matched =
+          (compareOp(d1, euroL1Rule.op, euroL1Rule.num) ? 1 : 0) +
+          (compareOp(d2, euroL1Rule.op, euroL1Rule.num) ? 1 : 0);
+        if (matched < euroL1MinCount) continue;
+      }
 
       if (searchEuros.length > 0) {
         let hits = 0;
@@ -404,9 +415,15 @@ interface CompiledMainSolverSpec {
   maxDigitOcc: number[];
   minDistinctDigits: number;
   maxDistinctDigits: number;
-  l1Adv: { op: FilterOperator; num: number; scope: 'any' | 'all' } | null;
-  l2Adv: { op: FilterOperator; num: number; scope: 'any' | 'all' } | null;
-  l3Adv: { op: FilterOperator; num: number; scope: 'any' | 'all' } | null;
+  l1Adv: { op: FilterOperator; num: number; scope: 'any' | 'all'; minCount: number } | null;
+  l2Adv: { op: FilterOperator; num: number; scope: 'any' | 'all'; minCount: number } | null;
+  l3Adv: { op: FilterOperator; num: number; scope: 'any' | 'all'; minCount: number } | null;
+  l1SumRule: { op: FilterOperator; num: number } | null;
+  l2SumRule: { op: FilterOperator; num: number } | null;
+  l3SumRule: { op: FilterOperator; num: number } | null;
+  l1DistinctRule: { op: FilterOperator; num: number } | null;
+  l2DistinctRule: { op: FilterOperator; num: number } | null;
+  l3DistinctRule: { op: FilterOperator; num: number } | null;
 }
 
 function getNumberDigits(n: number): [number] | [number, number] {
@@ -560,17 +577,26 @@ function compileMainSolverSpec(
   }
 
   const l1Parsed = parseSingleRule(adv.l1);
+  const l1Min = l1Parsed ? getNormalizedLineMinCount('l1', adv.l1) : 1;
   const l1Adv = l1Parsed
-    ? { ...l1Parsed, scope: adv.l1?.scope ?? 'any' }
+    ? { ...l1Parsed, scope: (l1Min >= 5 ? 'all' : 'any') as 'any' | 'all', minCount: l1Min }
     : null;
   const l2Parsed = parseSingleRule(adv.l2);
+  const l2Min = l2Parsed ? getNormalizedLineMinCount('l2', adv.l2) : 1;
   const l2Adv = l2Parsed
-    ? { ...l2Parsed, scope: adv.l2?.scope ?? 'any' }
+    ? { ...l2Parsed, scope: (l2Min >= 4 ? 'all' : 'any') as 'any' | 'all', minCount: l2Min }
     : null;
   const l3Parsed = parseSingleRule(adv.l3);
+  const l3Min = l3Parsed ? getNormalizedLineMinCount('l3', adv.l3) : 1;
   const l3Adv = l3Parsed
-    ? { ...l3Parsed, scope: adv.l3?.scope ?? 'any' }
+    ? { ...l3Parsed, scope: (l3Min >= 4 ? 'all' : 'any') as 'any' | 'all', minCount: l3Min }
     : null;
+  const l1SumRule = parseSingleRule(adv.l1Sum);
+  const l2SumRule = parseSingleRule(adv.l2Sum);
+  const l3SumRule = parseSingleRule(adv.l3Sum);
+  const l1DistinctRule = parseSingleRule(adv.l1Distinct);
+  const l2DistinctRule = parseSingleRule(adv.l2Distinct);
+  const l3DistinctRule = parseSingleRule(adv.l3Distinct);
 
   const onlyLowHalf = allowedLow.size === 1 && allowedLow.has(5);
   const onlyHighHalf = allowedLow.size === 1 && allowedLow.has(0);
@@ -742,6 +768,12 @@ function compileMainSolverSpec(
     l1Adv,
     l2Adv,
     l3Adv,
+    l1SumRule,
+    l2SumRule,
+    l3SumRule,
+    l1DistinctRule,
+    l2DistinctRule,
+    l3DistinctRule,
   };
 }
 
@@ -816,16 +848,79 @@ function runBacktrackPass(
     curL4Hits: number,
     curDistinctDigits: number,
     curFixedMatched: number,
-    hasL1Any: boolean,
-    hasL2Any: boolean,
-    hasL3Any: boolean
+    l1AdvMatches: number,
+    l2AdvMatches: number,
+    l3AdvMatches: number
   ): number[] | null => {
     if (steps >= maxSteps) return null;
     if (pos === 5) {
       if (curFixedMatched < spec.fixedNumbers.length) return null;
-      if (spec.l1Adv && spec.l1Adv.scope === 'any' && !hasL1Any) return null;
-      if (spec.l2Adv && spec.l2Adv.scope === 'any' && !hasL2Any) return null;
-      if (spec.l3Adv && spec.l3Adv.scope === 'any' && !hasL3Any) return null;
+      if (spec.l1Adv && spec.l1Adv.scope === 'any' && l1AdvMatches < spec.l1Adv.minCount) {
+        return null;
+      }
+      if (spec.l2Adv && spec.l2Adv.scope === 'any' && l2AdvMatches < spec.l2Adv.minCount) {
+        return null;
+      }
+      if (spec.l3Adv && spec.l3Adv.scope === 'any' && l3AdvMatches < spec.l3Adv.minCount) {
+        return null;
+      }
+      if (
+        spec.l1SumRule ||
+        spec.l2SumRule ||
+        spec.l3SumRule ||
+        spec.l1DistinctRule ||
+        spec.l2DistinctRule ||
+        spec.l3DistinctRule
+      ) {
+        const l1Vals = [
+          analyzeNumber(chosen[0]).digitDiff,
+          analyzeNumber(chosen[1]).digitDiff,
+          analyzeNumber(chosen[2]).digitDiff,
+          analyzeNumber(chosen[3]).digitDiff,
+          analyzeNumber(chosen[4]).digitDiff,
+        ];
+        if (spec.l1SumRule) {
+          const s1 = l1Vals[0] + l1Vals[1] + l1Vals[2] + l1Vals[3] + l1Vals[4];
+          if (!compareOp(s1, spec.l1SumRule.op, spec.l1SumRule.num)) return null;
+        }
+        if (spec.l1DistinctRule) {
+          if (!compareOp(new Set(l1Vals).size, spec.l1DistinctRule.op, spec.l1DistinctRule.num)) {
+            return null;
+          }
+        }
+        if (spec.l2SumRule) {
+          const s2 = chosen[4] - chosen[0];
+          if (!compareOp(s2, spec.l2SumRule.op, spec.l2SumRule.num)) return null;
+        }
+        if (spec.l2DistinctRule) {
+          const l2Vals = [
+            chosen[1] - chosen[0],
+            chosen[2] - chosen[1],
+            chosen[3] - chosen[2],
+            chosen[4] - chosen[3],
+          ];
+          if (!compareOp(new Set(l2Vals).size, spec.l2DistinctRule.op, spec.l2DistinctRule.num)) {
+            return null;
+          }
+        }
+        if (spec.l3SumRule || spec.l3DistinctRule) {
+          const l3Vals = [
+            getLine3Transition(chosen[0], chosen[1]),
+            getLine3Transition(chosen[1], chosen[2]),
+            getLine3Transition(chosen[2], chosen[3]),
+            getLine3Transition(chosen[3], chosen[4]),
+          ];
+          if (spec.l3SumRule) {
+            const s3 = l3Vals[0] + l3Vals[1] + l3Vals[2] + l3Vals[3];
+            if (!compareOp(s3, spec.l3SumRule.op, spec.l3SumRule.num)) return null;
+          }
+          if (spec.l3DistinctRule) {
+            if (!compareOp(new Set(l3Vals).size, spec.l3DistinctRule.op, spec.l3DistinctRule.num)) {
+              return null;
+            }
+          }
+        }
+      }
 
       const key = chosen.join(',');
       if (generatedKeys.has(key) || historicalKeys.has(key)) return null;
@@ -867,12 +962,15 @@ function runBacktrackPass(
       const info = analyzeNumber(n);
 
       // Line 1 & L1 adv
-      const nextHasL1Any =
-        hasL1Any ||
-        !spec.l1Adv ||
-        spec.l1Adv.scope === 'all' ||
-        compareOp(info.digitDiff, spec.l1Adv.op, spec.l1Adv.num);
-      if (rem === 0 && spec.l1Adv && !nextHasL1Any) continue;
+      let nextL1AdvMatches = l1AdvMatches;
+      if (spec.l1Adv) {
+        const ok1 = compareOp(info.digitDiff, spec.l1Adv.op, spec.l1Adv.num);
+        if (spec.l1Adv.scope === 'all' && !ok1) continue;
+        if (ok1) nextL1AdvMatches++;
+        if (spec.l1Adv.scope === 'any' && nextL1AdvMatches + rem < spec.l1Adv.minCount) {
+          continue;
+        }
+      }
 
       const l1Bit = 1 << info.digitDiff;
       const isNewL1Target =
@@ -886,8 +984,8 @@ function runBacktrackPass(
       let nextL2Hits = curL2Hits;
       let nextL3Mask = curL3Mask;
       let nextL3Hits = curL3Hits;
-      let nextHasL2Any = hasL2Any;
-      let nextHasL3Any = hasL3Any;
+      let nextL2AdvMatches = l2AdvMatches;
+      let nextL3AdvMatches = l3AdvMatches;
 
       if (pos > 0) {
         const d2 = n - prevNum;
@@ -900,9 +998,11 @@ function runBacktrackPass(
         if (spec.l2Adv) {
           const ok2 = compareOp(d2, spec.l2Adv.op, spec.l2Adv.num);
           if (spec.l2Adv.scope === 'all' && !ok2) continue;
-          if (ok2) nextHasL2Any = true;
+          if (ok2) nextL2AdvMatches++;
+          if (spec.l2Adv.scope === 'any' && nextL2AdvMatches + rem < spec.l2Adv.minCount) {
+            continue;
+          }
         }
-        if (rem === 0 && spec.l2Adv && !nextHasL2Any) continue;
 
         if (spec.l2IdxMap[d2] !== -1) {
           const bit2 = 1n << BigInt(d2);
@@ -923,9 +1023,11 @@ function runBacktrackPass(
         if (spec.l3Adv) {
           const ok3 = compareOp(d3, spec.l3Adv.op, spec.l3Adv.num);
           if (spec.l3Adv.scope === 'all' && !ok3) continue;
-          if (ok3) nextHasL3Any = true;
+          if (ok3) nextL3AdvMatches++;
+          if (spec.l3Adv.scope === 'any' && nextL3AdvMatches + rem < spec.l3Adv.minCount) {
+            continue;
+          }
         }
-        if (rem === 0 && spec.l3Adv && !nextHasL3Any) continue;
 
         const l3Bit = 1 << d3;
         if ((spec.searchL3Mask & l3Bit) !== 0 && (curL3Mask & l3Bit) === 0) {
@@ -1060,9 +1162,9 @@ function runBacktrackPass(
           nextL4Hits,
           nextDistinct,
           nextFixedMatched,
-          nextHasL1Any,
-          nextHasL2Any,
-          nextHasL3Any
+          nextL1AdvMatches,
+          nextL2AdvMatches,
+          nextL3AdvMatches
         );
         if (found) return found;
       }
@@ -1098,9 +1200,9 @@ function runBacktrackPass(
     0,
     0,
     0,
-    false,
-    false,
-    false
+    0,
+    0,
+    0
   );
   if (enumerateOptions) {
     enumerateOptions.stepRef.steps = steps;
@@ -1351,7 +1453,13 @@ export function generateCombinationsV2(
     searchL2.length === 0 &&
     searchL3.length === 0 &&
     !spec.l2Adv &&
-    !spec.l3Adv;
+    !spec.l3Adv &&
+    !spec.l1SumRule &&
+    !spec.l2SumRule &&
+    !spec.l3SumRule &&
+    !spec.l1DistinctRule &&
+    !spec.l2DistinctRule &&
+    !spec.l3DistinctRule;
 
   for (let i = 0; i < norm.count; i++) {
     if (lockedMap && lockedMap[i]) {

@@ -566,8 +566,65 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         <span />
       </div>
 
+      {/* Compact L1–L3 summary strip: Sum (Σ) & Distinct values (U) */}
+      {(() => {
+        const l1Sum = m.line1.reduce((acc, v) => acc + v, 0);
+        const l2Sum = m.line2.reduce((acc, v) => acc + v, 0);
+        const l3Sum = m.line3.reduce((acc, v) => acc + v, 0);
+        const l1Uniq = new Set(m.line1).size;
+        const l2Uniq = new Set(m.line2).size;
+        const l3Uniq = new Set(m.line3).size;
+
+        const items = [
+          {
+            label: 'L1',
+            sum: l1Sum,
+            uniq: l1Uniq,
+            cls: 'bg-violet-50/75 border-violet-200/80 text-violet-900 dark:bg-[#1f2236]/80 dark:border-violet-800/60 dark:text-violet-300',
+            title: `Linia 1 (principale) — Suma Σ = ${l1Sum} · Valori unice U = ${l1Uniq} din 5`,
+          },
+          {
+            label: 'L2',
+            sum: l2Sum,
+            uniq: l2Uniq,
+            cls: 'bg-blue-50/75 border-blue-200/80 text-blue-900 dark:bg-[#13203d]/80 dark:border-blue-800/60 dark:text-blue-300',
+            title: `Linia 2 (principale) — Suma Σ = ${l2Sum} (anvergură b5−b1) · Valori unice U = ${l2Uniq} din 4`,
+          },
+          {
+            label: 'L3',
+            sum: l3Sum,
+            uniq: l3Uniq,
+            cls: 'bg-orange-50/75 border-orange-200/80 text-orange-900 dark:bg-[#2c190d]/80 dark:border-orange-800/60 dark:text-orange-300',
+            title: `Linia 3 (tranziții) — Suma Σ = ${l3Sum} · Valori unice U = ${l3Uniq} din 4`,
+          },
+        ];
+
+        return (
+          <div className="mt-3 grid grid-cols-3 gap-1.5 font-mono-num">
+            {items.map((item) => (
+              <div
+                key={item.label}
+                title={item.title}
+                className={`flex items-center justify-center gap-1 min-[380px]:gap-1.5 px-1 py-1 rounded-lg border text-[10.5px] min-[380px]:text-[11.5px] leading-none whitespace-nowrap select-none ${item.cls}`}
+              >
+                <span className="font-bold opacity-85">{item.label}</span>
+                <span>
+                  Σ<strong className="font-bold">{item.sum}</strong>
+                </span>
+                <span className="opacity-40" aria-hidden="true">
+                  ·
+                </span>
+                <span>
+                  U<strong className="font-bold">{item.uniq}</strong>
+                </span>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+
       {/* Line 4: Singular Digits 0–9 Spectrum (5 main numbers only, no leading zero) */}
-      <div className="mt-3.5 pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] space-y-2">
+      <div className="mt-3 pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11.5px] min-[380px]:text-[13px] text-slate-600 dark:text-slate-400">
           <span className="font-semibold whitespace-nowrap">Linia 4 · Cifre 0–9</span>
           <span className="font-mono-num whitespace-nowrap">

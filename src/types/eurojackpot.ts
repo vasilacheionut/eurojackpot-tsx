@@ -58,6 +58,14 @@ export type AdvancedFilterRuleKey =
   | 'l1'
   | 'l2'
   | 'l3'
+  | 'euroL1'
+  | 'euroL2'
+  | 'l1Sum'
+  | 'l2Sum'
+  | 'l3Sum'
+  | 'l1Distinct'
+  | 'l2Distinct'
+  | 'l3Distinct'
   | 'distinctDigits'
   | 'containsDigit'
   | 'digit0'
@@ -75,6 +83,7 @@ export interface FilterRule {
   op: FilterOperator;
   val: string;
   scope?: FilterScope;
+  minCount?: number;
 }
 
 export type AdvancedFilterRules = Record<AdvancedFilterRuleKey, FilterRule>;

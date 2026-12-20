@@ -14,6 +14,7 @@ import type {
   AdvancedFilterRules,
   Draw,
   FilterOperator,
+  FilterRule,
   FilterScope,
   HeaderQuickFilters,
   PositionalFilters,
@@ -24,6 +25,7 @@ import {
   DEFAULT_ADVANCED_RULES,
   formatPresetDefaultName,
   getActiveRuleEntries,
+  getNormalizedLineMinCount,
   matchesAdvancedRules,
   matchesEuroLine1Diffs,
   matchesEuroLine2Diffs,
@@ -245,6 +247,17 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
             : field === 'scope'
             ? (value as FilterScope)
             : value,
+        ...(field === 'scope' ? { minCount: undefined } : {}),
+      },
+    }));
+  };
+
+  const updateRulePatch = (key: AdvancedFilterRuleKey, patch: Partial<FilterRule>) => {
+    setDraft((prev) => ({
+      ...prev,
+      [key]: {
+        ...prev[key],
+        ...patch,
       },
     }));
   };
@@ -262,7 +275,19 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     return {
       tipare: countKeys(['p', 'i', 'low', 'high', 'culori', 'pp', 'pi', 'ip', 'ii']),
       bile: countKeys(['bila1', 'bila2', 'bila3', 'bila4', 'bila5', 'euro1', 'euro2', 'euroP']),
-      l13: countKeys(['l1', 'l2', 'l3']),
+      l13: countKeys([
+        'l1',
+        'l2',
+        'l3',
+        'euroL1',
+        'euroL2',
+        'l1Sum',
+        'l2Sum',
+        'l3Sum',
+        'l1Distinct',
+        'l2Distinct',
+        'l3Distinct',
+      ]),
       l4:
         ((draft.distinctDigits?.val ?? '').trim() !== '' ? 1 : 0) +
         activeDigitNumbers.length,
@@ -363,46 +388,20 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     min: number,
     max: number,
     placeholder: string,
-    hasScope = false
+    hasScope = false,
+    scopeMaxCount = 2
   ) => {
     const rule = draft[key] ?? DEFAULT_ADVANCED_RULES[key];
-    const scope: FilterScope = rule.scope === 'all' ? 'all' : 'any';
+    const currentMinCount = hasScope ? getNormalizedLineMinCount(key, rule) : 1;
+    const isAllScope = hasScope && (rule.scope === 'all' || currentMinCount >= scopeMaxCount);
 
     return (
       <div
         key={key}
-        className="grid grid-cols-[minmax(0,1fr)_3.75rem_4.125rem] sm:grid-cols-[minmax(0,1fr)_4rem_4.5rem] items-center gap-1.5 sm:gap-2"
+        className="grid grid-cols-[minmax(0,1fr)_3.75rem_4.125rem] sm:grid-cols-[minmax(0,1fr)_4rem_4.5rem] items-center gap-x-1.5 sm:gap-x-2 gap-y-1.5"
       >
-        <div className="space-y-1 min-w-0">
-          <div className="text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
-            {label}
-          </div>
-          {hasScope && (
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/80 dark:bg-[#0b1220] border border-slate-200 dark:border-[#2a3b58]">
-              <button
-                type="button"
-                onClick={() => updateRule(key, 'scope', 'any')}
-                className={`px-2 py-0.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                  scope === 'any'
-                    ? 'bg-white dark:bg-[#1e2d47] text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                Măcar 1
-              </button>
-              <button
-                type="button"
-                onClick={() => updateRule(key, 'scope', 'all')}
-                className={`px-2 py-0.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                  scope === 'all'
-                    ? 'bg-white dark:bg-[#1e2d47] text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                Toate
-              </button>
-            </div>
-          )}
+        <div className="min-w-0 text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-200 leading-snug">
+          {label}
         </div>
 
         <select
@@ -425,6 +424,52 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
           onChange={(e) => updateRule(key, 'val', e.target.value)}
           className="w-full min-w-0 min-h-[38px] rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2 text-[13px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
         />
+
+        {hasScope && (
+          <div className="col-span-full flex flex-wrap items-center gap-1.5 pl-0.5">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              Prag:
+            </span>
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/80 dark:bg-[#0b1220] border border-slate-200 dark:border-[#2a3b58]">
+              {Array.from({ length: scopeMaxCount - 1 }, (_, idx) => idx + 1).map((k) => {
+                const selected = !isAllScope && currentMinCount === k;
+                const chipText = scopeMaxCount === 2 ? 'Măcar 1' : `≥${k}`;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-label={`${key} măcar ${k}`}
+                    onClick={() =>
+                      updateRulePatch(key, {
+                        scope: 'any',
+                        minCount: k > 1 ? k : undefined,
+                      })
+                    }
+                    className={`px-2 py-0.5 rounded-md text-[11.5px] font-semibold font-mono-num transition-colors whitespace-nowrap cursor-pointer ${
+                      selected
+                        ? 'bg-white dark:bg-[#1e2d47] text-violet-700 dark:text-violet-200 shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {chipText}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                aria-label={`${key} toate`}
+                onClick={() => updateRulePatch(key, { scope: 'all', minCount: undefined })}
+                className={`px-2 py-0.5 rounded-md text-[11.5px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  isAllScope
+                    ? 'bg-white dark:bg-[#1e2d47] text-violet-700 dark:text-violet-200 shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                Toate
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -995,8 +1040,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               'bg-violet-600'
             )}
 
-            {/* Group 4: Liniile de distanțe (Linia 1–3) */}
-          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-3">
+            {/* Group 4: Liniile de distanțe (Linia 1–3 + Euro + Sumă & Unice) */}
+          <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3.5 sm:p-4 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[13px] sm:text-sm font-semibold">
               <span className="text-slate-700 dark:text-slate-200">
                 Liniile de distanțe (L1–L3)
@@ -1006,47 +1051,192 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               </span>
             </div>
 
-            {renderRow(
-              'l1',
-              <span className="inline-flex items-center gap-2">
-                <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
-                  L1
-                </span>
-                <span>Linia 1 (|c1 − c2|)</span>
-              </span>,
-              0,
-              9,
-              '0–9',
-              true
-            )}
+            {/* Preseturi rapide */}
+            <div className="space-y-1.5 pb-2.5 border-b border-slate-200/80 dark:border-[#22304a]">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Preseturi rapide
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  {
+                    id: 'no-consec',
+                    label: 'Fără consecutive',
+                    key: 'l2' as AdvancedFilterRuleKey,
+                    rule: { op: '>=' as FilterOperator, val: '2', scope: 'all' as FilterScope },
+                    isActive:
+                      draft.l2.val.trim() === '2' &&
+                      draft.l2.op === '>=' &&
+                      (draft.l2.scope === 'all' ||
+                        getNormalizedLineMinCount('l2', draft.l2) >= 4),
+                  },
+                  {
+                    id: 'no-doubles',
+                    label: 'Fără dublete cifre',
+                    key: 'l1' as AdvancedFilterRuleKey,
+                    rule: { op: '>=' as FilterOperator, val: '1', scope: 'all' as FilterScope },
+                    isActive:
+                      draft.l1.val.trim() === '1' &&
+                      draft.l1.op === '>=' &&
+                      (draft.l1.scope === 'all' ||
+                        getNormalizedLineMinCount('l1', draft.l1) >= 5),
+                  },
+                  {
+                    id: 'tight-gaps',
+                    label: 'Distanțe ≤ 15',
+                    key: 'l2' as AdvancedFilterRuleKey,
+                    rule: { op: '<=' as FilterOperator, val: '15', scope: 'all' as FilterScope },
+                    isActive:
+                      draft.l2.val.trim() === '15' &&
+                      draft.l2.op === '<=' &&
+                      (draft.l2.scope === 'all' ||
+                        getNormalizedLineMinCount('l2', draft.l2) >= 4),
+                  },
+                  {
+                    id: 'span-25',
+                    label: 'Anvergură ≥ 25',
+                    key: 'l2Sum' as AdvancedFilterRuleKey,
+                    rule: { op: '>=' as FilterOperator, val: '25' },
+                    isActive:
+                      draft.l2Sum.val.trim() === '25' && draft.l2Sum.op === '>=',
+                  },
+                  {
+                    id: 'l1-unique-4',
+                    label: 'Unice L1 ≥ 4',
+                    key: 'l1Distinct' as AdvancedFilterRuleKey,
+                    rule: { op: '>=' as FilterOperator, val: '4' },
+                    isActive:
+                      draft.l1Distinct.val.trim() === '4' && draft.l1Distinct.op === '>=',
+                  },
+                ].map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      if (preset.isActive) {
+                        updateRulePatch(preset.key, {
+                          ...DEFAULT_ADVANCED_RULES[preset.key],
+                          minCount: undefined,
+                        });
+                      } else {
+                        updateRulePatch(preset.key, {
+                          ...preset.rule,
+                          minCount: undefined,
+                        });
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11.5px] font-semibold border transition-colors cursor-pointer ${
+                      preset.isActive
+                        ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
+                        : 'bg-white dark:bg-[#0f172a] text-slate-700 dark:text-slate-200 border-slate-300 dark:border-[#2a3b58] hover:border-violet-400 dark:hover:border-violet-500/70'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            {renderRow(
-              'l2',
-              <span className="inline-flex items-center gap-2">
-                <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
-                  L2
-                </span>
-                <span>Linia 2 (Alăturate)</span>
-              </span>,
-              1,
-              49,
-              '1–49',
-              true
-            )}
+            {/* Principale L1-L3 */}
+            <div className="space-y-3">
+              {renderRow(
+                'l1',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800">
+                    L1
+                  </span>
+                  <span>Linia 1 (|c1−c2|)</span>
+                </span>,
+                0,
+                9,
+                '0–9',
+                true,
+                5
+              )}
 
-            {renderRow(
-              'l3',
-              <span className="inline-flex items-center gap-2">
-                <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
-                  L3
-                </span>
-                <span>Linia 3 (Tranziții)</span>
-              </span>,
-              0,
-              9,
-              '0–9',
-              true
-            )}
+              {renderRow(
+                'l2',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800">
+                    L2
+                  </span>
+                  <span>Linia 2 (Δ)</span>
+                </span>,
+                1,
+                49,
+                '1–49',
+                true,
+                4
+              )}
+
+              {renderRow(
+                'l3',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800">
+                    L3
+                  </span>
+                  <span>Linia 3 (Tranziții)</span>
+                </span>,
+                0,
+                9,
+                '0–9',
+                true,
+                4
+              )}
+            </div>
+
+            {/* Euro L1 & L2 */}
+            <div className="pt-3 border-t border-slate-200/80 dark:border-[#22304a] space-y-3">
+              <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <span>Euro · L1 & L2</span>
+                <span className="font-mono-num normal-case font-medium">e1, e2</span>
+              </div>
+
+              {renderRow(
+                'euroL1',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10.5px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/70">
+                    L1
+                  </span>
+                  <span>L1 Euro (|c1−c2|)</span>
+                </span>,
+                0,
+                9,
+                '0–9',
+                true,
+                2
+              )}
+
+              {renderRow(
+                'euroL2',
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-[22px] h-[22px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[10.5px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/70">
+                    L2
+                  </span>
+                  <span>L2 Euro (e2−e1)</span>
+                </span>,
+                1,
+                11,
+                '1–11'
+              )}
+            </div>
+
+            {/* Sumă & Valori unice */}
+            <div className="pt-3 border-t border-slate-200/80 dark:border-[#22304a] space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <span>Sumă & Valori unice</span>
+                <span className="font-mono-num normal-case font-medium">Σ · Unice</span>
+              </div>
+
+              {renderRow('l1Sum', <span>Suma L1 (0–45)</span>, 0, 45, 'ex: 15')}
+              {renderRow('l2Sum', <span>Suma L2 (b5−b1)</span>, 4, 49, 'ex: 30')}
+              {renderRow('l3Sum', <span>Suma L3 (0–36)</span>, 0, 36, 'ex: 12')}
+
+              <div className="pt-1.5 border-t border-dashed border-slate-200/80 dark:border-[#22304a] space-y-2.5">
+                {renderRow('l1Distinct', <span>Unice L1 (1–5)</span>, 1, 5, '1–5')}
+                {renderRow('l2Distinct', <span>Unice L2 (1–4)</span>, 1, 4, '1–4')}
+                {renderRow('l3Distinct', <span>Unice L3 (1–4)</span>, 1, 4, '1–4')}
+              </div>
+            </div>
           </section>
 
           </div>
