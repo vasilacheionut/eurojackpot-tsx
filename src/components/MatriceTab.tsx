@@ -1030,7 +1030,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
       {/* Sticky Rolling Window + Quick Section Navigation Strip */}
       <div
-        className={`sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940] transition-shadow duration-[160ms] ease-out ${
+        className={`sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md transition-shadow duration-[160ms] ease-out ${
           isStickyElevated
             ? 'shadow-[0_8px_20px_-6px_rgba(15,23,42,0.12)] dark:shadow-[0_8px_20px_-6px_rgba(2,6,23,0.65)]'
             : ''
