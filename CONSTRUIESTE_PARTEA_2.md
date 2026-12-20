@@ -10,7 +10,7 @@ Acest ghid continuă direct proiectul din **`CONSTRUIESTE.md`**. După ce ai nuc
 6. **Etapa 16:** Automatizarea GitHub Actions (`.github/workflows/eurojackpot.yml` și `deploy.yml` cu `VITE_BASE_PATH` și `workflow_run`)
 7. **Etapa 17:** Teste automate extinse pentru `Fix ON/OFF`, `formatPositionalSlotsLabel`, `Backtest` și `validateDrawsPayload`
 
-> **Notă vs. proiectul real:** în aplicația completă (`28.176` linii), `AdvancedFilterRuleKey` include toate cele **32 de reguli**, `PositionalFilters` acoperă și `euro` / `euroLine1` / `euroLine2`, `TabId` include și `'backtest'` (tab dedicat), iar `Generator2Config` adaugă `generateMode: 'batch' | 'all'`, `maxAllVariants` (`1.000 / 2.000`) și `HeaderQuickFilters`. Aici construim nucleul extensibil, 100% compilabil; restul straturilor continuă în **`CONSTRUIESTE_PARTEA_3.md`**.
+> **Notă vs. proiectul real:** în aplicația completă (**33 fișiere / 31.765 linii**), `AdvancedFilterRuleKey` include toate cele **40 de reguli** (incluzând `euroL1`, `euroL2`, `l1Sum`, `l2Sum`, `l3Sum`, `l1Distinct`, `l2Distinct`, `l3Distinct`), `PositionalFilters` acoperă și `euro` / `euroLine1` / `euroLine2`, `TabId` include și `'backtest'` (tab dedicat), `HeaderQuickFilters` include și `l1Sums..l3Sums` / `l1Uniques..l3Uniques`, iar `Generator2Config` adaugă `generateMode: 'batch' | 'all'`, `maxAllVariants` (`1.000 / 2.000`) și `createDefaultGenerator2Config(keep?)` pentru `Reset` complet. Pe desktop (`lg+`), panourile din `Extrageri`, `Generator`, `Matrice` și previzualizarea `JSON` se deschid implicit, iar `Live` se sincronizează automat la schimbarea istoricului atunci când conține o extragere reală completă (5+2). Restul straturilor continuă în **`CONSTRUIESTE_PARTEA_3.md`**.
 
 ---
 

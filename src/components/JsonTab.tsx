@@ -58,7 +58,12 @@ export const JsonTab: React.FC<JsonTabProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isReloading, setIsReloading] = useState(false);
   const [copiedJson, setCopiedJson] = useState(false);
-  const [showJsonPreview, setShowJsonPreview] = useState(false);
+  const [showJsonPreview, setShowJsonPreview] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(min-width: 1024px)').matches
+  );
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     message: string;

@@ -138,7 +138,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   onResetFilters,
 }) => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(true);
+  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [isMobileRulesCollapsed, setIsMobileRulesCollapsed] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);

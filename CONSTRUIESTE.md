@@ -227,7 +227,7 @@ Creează fișierul `public/draws.json` cu aceste 13 extrageri reale (sortate de 
   ]
 }
 ```
-*(Mai târziu, poți copia aici `public/draws.json` complet cu toate cele **1.013 extrageri** `23.03.2012 – 15.12.2026` sau îl poți descărca cu `scraper.py` din Partea 3!)*
+*(Mai târziu, poți copia aici `public/draws.json` complet cu toate cele **1.014 extrageri** `23.03.2012 – 18.12.2026` sau îl poți descărca cu `scraper.py` din Partea 3!)*
 
 ### 3.2. `validate_draws.py` (Validatorul de integritate)
 Creează `validate_draws.py` în rădăcina proiectului:
@@ -1627,19 +1627,21 @@ npm run dev                  # Pornește aplicația pe http://localhost:3000
 
 *(Dacă rulezi pe un mediu cu sub-cale custom, cum ar fi GitHub Pages `/<REPO>/`, definește `VITE_BASE_PATH` după modelul din `.env.example`.)*
 
-### Cum ajungi de la acest nucleu compilabil la toate cele 32 de fișiere / 28.176 de linii din proiectul actual:
+### Cum ajungi de la acest nucleu compilabil la toate cele 33 de fișiere / 31.765 de linii din proiectul actual:
 
 1. **Continuă cu [`CONSTRUIESTE_PARTEA_2.md`](./CONSTRUIESTE_PARTEA_2.md) (Etapele 11–17):**
    * extragi starea filtrelor și filtrarea pozițională **`Fix ON/OFF`** într-un hook dedicat (`src/hooks/useExtrageriFilters.ts`) + liste salvate (`src/utils/presetStorage.ts`);
    * extinzi solver-ul CSP cu compilare pe domenii, heuristică **MRV (Minimum Remaining Values)** și **Walk-Forward Backtest** (`runHistoricalBacktestV2`, `BacktestPanel.tsx`, `Cat. 1–12`);
-   * adaugi **`JsonTab.tsx`** (import/export JSON/CSV, editare, backup) și automatizările **GitHub Actions** (`.github/workflows/eurojackpot.yml` + `deploy.yml`).
+   * adaugi **`JsonTab.tsx`** (import/export JSON/CSV, editare, previzualizare deschisă implicit pe desktop) și automatizările **GitHub Actions** (`.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`).
 2. **Finalizează cu [`CONSTRUIESTE_PARTEA_3.md`](./CONSTRUIESTE_PARTEA_3.md) (Etapele 18–24):**
-   * adaugi scraper-ul incremental **`scraper.py`** (Python + Playwright) și modalele interactive (`AdvancedFiltersModal.tsx` — extins la **32 reguli** în repo — și `NumbersSelectorModal.tsx`);
+   * adaugi scraper-ul incremental **`scraper.py`** (Python + Playwright), generatorul de iconițe **`generate_icons.py`** și modalele interactive (`AdvancedFiltersModal.tsx` — extins la **40 reguli** în repo, incluzând `L1/L2 Euro`, `Σ` și `U` — și `NumbersSelectorModal.tsx`);
    * construiești experiența mobilă completă (`MobileFilterSheet.tsx`, bara fixă mobilă cu paginare **`Pag.`** pe un singur rând, `Extrageri:` / `Secțiuni:` aliniate în `MatriceTab.tsx`, bara inferioară mobilă cu **5 tab-uri** vs. **6 tab-uri** pe desktop) și tab-ul dedicat **`BacktestTab.tsx`**;
-   * adaugi **`MatricePatternDistributions.tsx`** (distribuții 1:1 cu cardul unei extrageri, inclusiv matricea **`Clase PP/PI/IP/II (0×–5×)`**) și **`localAdvisor.ts` / `LocalAdvisorModal.tsx`** (strategii, diagnostic, coduri fixe și întrebări locale);
+   * adaugi **`MatricePatternDistributions.tsx`** (distribuții 1:1 cu cardul unei extrageri, inclusiv matricea **`Clase PP/PI/IP/II (0×–5×)`** și **`Σ/U`** pe **`L1–L3`**) și **`localAdvisor.ts` / `LocalAdvisorModal.tsx`** (strategii, diagnostic, coduri fixe și întrebări locale);
    * finalizezi cu **PWA Offline**, **Code Splitting (`React.lazy`)**, ghidul live **`DespreTab.tsx`** și lansarea pe GitHub Pages.
 3. **Extensii suplimentare prezente direct în repository-ul complet:**
-   * **`Sim. ON/OFF`** (comutare rapidă între ultima extragere anterioară și `Prezent`, alături de bara `Istoric:` fixată permanent), **`Zoom ON/OFF`** (activare/blocare pinch-zoom pe mobil, revenind la scara `1.0` pe `OFF`), modul **`Toate posibile`** (`Max 1.000 / Max 2.000`) în `Generator2Tab.tsx`, **`Verificare extragere în direct`**, **`Arată & Compară`** și **`Oprește automat la țintă`** (`5+2` până la `4+0`).
-   * Pentru baza completă de **1.013 extrageri** (`23.03.2012 – 15.12.2026`), păstrează `public/draws.json` (actualizat automat de `eurojackpot.yml` marți și vineri).
+   * **Pastile `Σ` (Sumă) și `U` (Valori unice) pe `L1`, `L2`, `L3`** sincronizate între `DrawCard.tsx`, `NumbersSelectorModal.tsx`, `AdvancedFiltersModal.tsx`, `MatricePatternDistributions.tsx`, `Generator2Tab.tsx` și `DespreTab.tsx`;
+   * **Panouri deschise implicit pe desktop (`lg+`)** în `Extrageri`, `Generator`, `Matrice` și `JSON` (previzualizarea ultimelor 3 extrageri), păstrând mobilul compact;
+   * **`Sim. ON/OFF`** (cu sincronizare automată **Live** la schimbarea istoricului atunci când Live conține o extragere reală completă 5+2), **`Zoom ON/OFF`**, modul **`Toate posibile`** (`Max 1.000 / Max 2.000`), **`Verificare extragere în direct`** (cu buton **`Ultima (ZZ.LL)`** și **`Card & Selecție (L1–L4, Σ/U)`**), **`Reset` complet** în Generator, **`Arată & Compară`** și **`Oprește automat la țintă`** (`5+2` până la `4+0`).
+   * Pentru baza completă de **1.014 extrageri** (`23.03.2012 – 18.12.2026`), păstrează `public/draws.json` (actualizat automat de `eurojackpot.yml` marți și vineri).
 
 > **Pasul următor:** deschide **[`CONSTRUIESTE_PARTEA_2.md`](./CONSTRUIESTE_PARTEA_2.md)** și continuă cu **Etapa 11**.
