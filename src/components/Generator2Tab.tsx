@@ -193,6 +193,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [confirmQuickResetOpen, setConfirmQuickResetOpen] = useState(false);
   const [showBatchDetails, setShowBatchDetails] = useState(false);
   const [showLiveDrawCard, setShowLiveDrawCard] = useState(false);
+  const [isLivePaneCollapsed, setIsLivePaneCollapsed] = useState(false);
+  const [isVerifyPanelCollapsed, setIsVerifyPanelCollapsed] = useState(false);
   const [verifyView, setVerifyView] = useState<'live' | 'target' | 'both'>('live');
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
@@ -328,6 +330,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     onChangeLiveEuro([]);
     onChangeLivePasteText('');
     onChangeLiveViewFilter('default');
+    setIsLivePaneCollapsed(false);
+    setIsVerifyPanelCollapsed(false);
   };
 
   const latestDrawForLive = allDraws[0] ?? null;
@@ -2097,30 +2101,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </button>
             )}
 
-            {showLiveControls && (
-              <button
-                type="button"
-                onClick={() => onChangeLiveCheckOpen(true)}
-                className={`w-full min-h-[38px] px-3 rounded-xl border text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                  hasLiveSelection
-                    ? 'border-emerald-500/50 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/65 dark:text-emerald-300'
-                    : 'border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-800 dark:text-slate-100'
-                }`}
-              >
-                <Radio
-                  className={`w-4 h-4 shrink-0 ${
-                    hasLiveSelection ? 'text-emerald-500 animate-pulse' : 'text-sky-500'
-                  }`}
-                />
-                <span>Verificare extragere în direct</span>
-                {hasLiveSelection && (
-                  <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-600 text-white">
-                    {liveMain.length}+{liveEuro.length}
-                  </span>
-                )}
-              </button>
-            )}
-
             {(isImpossible || unfilledCount > 0) && (
               <div
                 role="status"
@@ -2928,6 +2908,26 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   )}
                   <button
                     type="button"
+                    onClick={() => setIsLivePaneCollapsed((v) => !v)}
+                    aria-expanded={!isLivePaneCollapsed}
+                    aria-label={isLivePaneCollapsed ? 'Arată cardul live' : 'Ascunde cardul live'}
+                    title={isLivePaneCollapsed ? 'Arată cardul live' : 'Ascunde cardul live'}
+                    className="h-[32px] px-2.5 rounded-lg border border-emerald-500/45 bg-white/90 dark:bg-[#131c2e] text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                  >
+                    {isLivePaneCollapsed ? (
+                      <>
+                        <Eye className="w-3.5 h-3.5 shrink-0" />
+                        <span>Arată</span>
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                        <span>Ascunde</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => openLiveModalAt()}
                     className="h-[32px] px-2.5 rounded-lg border border-sky-500/45 bg-white/90 dark:bg-[#131c2e] text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
                   >
@@ -2947,7 +2947,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </div>
 
               {/* Standalone label row (hidden when unified tab bar already shows "Live XX.XX") */}
-              {!hasUnifiedVerifyPanel && (
+              {!hasUnifiedVerifyPanel && !isLivePaneCollapsed && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] sm:text-[13px]">
                   <span className="inline-flex items-center gap-1.5 font-mono-num tabular-nums font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
                     <Radio className="w-3.5 h-3.5 text-emerald-500 animate-pulse shrink-0" />
@@ -2975,8 +2975,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 </div>
               )}
 
-              {/* Partial selection slots ONLY when < 5+2 numbers are entered */}
-              {showLiveSlotStrip && (
+              {/* Partial selection slots ONLY when < 5+2 numbers are entered and pane is expanded */}
+              {showLiveSlotStrip && !isLivePaneCollapsed && (
                 <div
                   className="flex flex-nowrap items-center justify-between sm:justify-start gap-1 min-[390px]:gap-1.5 sm:gap-2"
                   aria-label="Completează numerele live rămase"
@@ -3046,8 +3046,89 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 </div>
               )}
 
-              {/* Row 2 + 3: In Ambele mode, align summary row directly above DrawCard to match Țintă column */}
-              {isBothLayout ? (
+              {/* Row 2 + 3: Collapsed thin strip OR full layout */}
+              {isLivePaneCollapsed ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-slate-700 dark:text-slate-200">
+                  {generatedCombos.length > 0 && liveEvalResult ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span>
+                          Cel mai bun:{' '}
+                          <strong
+                            className={`font-mono-num tabular-nums ${
+                              liveEvalResult.bestTier !== null
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-sky-600 dark:text-sky-400'
+                            }`}
+                          >
+                            {liveEvalResult.bestPattern}
+                            {liveEvalResult.isCompleteDraw && liveEvalResult.bestTier !== null
+                              ? ` · Cat. ${liveEvalResult.bestTier}`
+                              : ''}
+                          </strong>{' '}
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                            ({liveEvalResult.bestCount} var.)
+                          </span>
+                        </span>
+                        {liveEvalResult.isCompleteDraw && (
+                          <span className="text-slate-600 dark:text-slate-300 font-mono-num tabular-nums whitespace-nowrap">
+                            Premii:{' '}
+                            <strong className="text-slate-900 dark:text-white">
+                              {liveEvalResult.winningCount}
+                            </strong>
+                            /{generatedCombos.length}
+                          </span>
+                        )}
+                      </div>
+                      <div
+                        role="group"
+                        aria-label="Sortare și filtrare după verificare live"
+                        className="inline-grid grid-cols-3 p-0.5 rounded-xl border border-emerald-500/25 dark:border-[#26354f] bg-white/80 dark:bg-[#131c2e] w-full sm:w-auto sm:min-w-[270px]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onChangeLiveViewFilter('default')}
+                          className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                            liveViewFilter === 'default'
+                              ? 'bg-blue-600 text-white shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          Ordine
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeLiveViewFilter('best')}
+                          className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                            liveViewFilter === 'best'
+                              ? 'bg-blue-600 text-white shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          Cele mai bune
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeLiveViewFilter('winners')}
+                          className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                            liveViewFilter === 'winners'
+                              ? 'bg-blue-600 text-white shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          {liveEvalResult.isCompleteDraw ? 'Doar premii' : 'Cu potriviri'}
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-mono-num">
+                      {hasCompleteLiveDraw
+                        ? `Live${liveShortDate ? ` ${liveShortDate}` : ''} activ · Generează variante pentru scor`
+                        : `Selectate: ${liveMain.length}/5 · ${liveEuro.length}/2 E`}
+                    </span>
+                  )}
+                </div>
+              ) : isBothLayout ? (
                 <div className="space-y-2.5">
                   <div className="min-h-[24px] flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[12.5px] text-slate-700 dark:text-slate-200">
                     {generatedCombos.length > 0 && liveEvalResult ? (
@@ -3341,6 +3422,16 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
                   {!hasUnifiedVerifyPanel && (
                     <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openLiveModalAt()}
+                        aria-label="Verificare extragere în direct"
+                        title="Deschide Verificare extragere în direct"
+                        className="h-[32px] px-2.5 rounded-lg border border-emerald-500/45 bg-emerald-50/90 dark:bg-emerald-950/45 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 text-xs font-bold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                      >
+                        <Radio className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span>Verificare live</span>
+                      </button>
                       {onStartTargetHunt && onStopTargetHunt && (
                         <button
                           type="button"
@@ -3556,7 +3647,13 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 aria-label="Panou unificat de verificare Live și Simulare"
                 className="rounded-2xl border border-slate-200/90 dark:border-[#26354f] bg-white/85 dark:bg-[#0f172a]/90 shadow-xs overflow-hidden"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-3.5 py-2 border-b border-slate-200/80 dark:border-[#22304a] bg-slate-50/90 dark:bg-[#101829]">
+                <div
+                  className={`flex flex-wrap items-center justify-between gap-2 px-3 sm:px-3.5 py-2 bg-slate-50/90 dark:bg-[#101829] ${
+                    !isVerifyPanelCollapsed
+                      ? 'border-b border-slate-200/80 dark:border-[#22304a]'
+                      : ''
+                  }`}
+                >
                   <div
                     role="tablist"
                     aria-label="Alege ce panou de verificare afișezi"
@@ -3566,7 +3663,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       type="button"
                       role="tab"
                       aria-selected={effectiveVerifyView === 'live'}
-                      onClick={() => setVerifyView('live')}
+                      onClick={() => {
+                        setVerifyView('live');
+                        setIsVerifyPanelCollapsed(false);
+                      }}
                       className={`min-h-[32px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                         effectiveVerifyView === 'live'
                           ? 'bg-emerald-600 text-white shadow-xs'
@@ -3594,7 +3694,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       type="button"
                       role="tab"
                       aria-selected={effectiveVerifyView === 'target'}
-                      onClick={() => setVerifyView('target')}
+                      onClick={() => {
+                        setVerifyView('target');
+                        setIsVerifyPanelCollapsed(false);
+                      }}
                       className={`min-h-[32px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                         effectiveVerifyView === 'target'
                           ? 'bg-amber-600 text-white shadow-xs'
@@ -3622,7 +3725,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       type="button"
                       role="tab"
                       aria-selected={effectiveVerifyView === 'both'}
-                      onClick={() => setVerifyView('both')}
+                      onClick={() => {
+                        setVerifyView('both');
+                        setIsVerifyPanelCollapsed(false);
+                      }}
                       className={`hidden lg:inline-flex min-h-[32px] px-2.5 rounded-lg text-xs font-bold items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                         effectiveVerifyView === 'both'
                           ? 'bg-blue-600 text-white shadow-xs'
@@ -3633,7 +3739,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2">
                     <span className="hidden xl:inline text-[11.5px] text-slate-500 dark:text-slate-400">
                       Click pe bile / L1–L4 ({fixMode ? 'Fix ON' : 'Fix OFF'})
                     </span>
@@ -3650,19 +3756,43 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         </span>
                       )}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsVerifyPanelCollapsed((v) => !v)}
+                      aria-expanded={!isVerifyPanelCollapsed}
+                      aria-label={
+                        isVerifyPanelCollapsed
+                          ? 'Arată panoul de verificare'
+                          : 'Ascunde panoul de verificare'
+                      }
+                      title={
+                        isVerifyPanelCollapsed
+                          ? 'Arată panourile Live și Țintă'
+                          : 'Restrânge panourile Live și Țintă'
+                      }
+                      className="h-[32px] w-[32px] rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#1b273d] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                    >
+                      {isVerifyPanelCollapsed ? (
+                        <ChevronDown className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <ChevronUp className="w-4 h-4 shrink-0" />
+                      )}
+                    </button>
                   </div>
                 </div>
 
-                <div
-                  className={
-                    isBothLayout
-                      ? 'grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-[#22304a]'
-                      : ''
-                  }
-                >
-                  {livePaneContent}
-                  {targetPaneContent}
-                </div>
+                {!isVerifyPanelCollapsed && (
+                  <div
+                    className={
+                      isBothLayout
+                        ? 'grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-[#22304a]'
+                        : ''
+                    }
+                  >
+                    {livePaneContent}
+                    {targetPaneContent}
+                  </div>
+                )}
               </section>
             );
           }
