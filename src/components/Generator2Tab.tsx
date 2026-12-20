@@ -195,6 +195,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [isLivePaneCollapsed, setIsLivePaneCollapsed] = useState(false);
   const [isVerifyPanelCollapsed, setIsVerifyPanelCollapsed] = useState(false);
   const [verifyView, setVerifyView] = useState<'live' | 'target' | 'both'>('live');
+  const [sortSource, setSortSource] = useState<'live' | 'target'>('live');
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
   const copyCardTimerRef = useRef<number | null>(null);
@@ -222,10 +223,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     }
   };
 
-  // Reset to page 1 when generated batch or live view filter changes
+  // Reset to page 1 when generated batch or live/target sort filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [generatedCombos, liveViewFilter]);
+  }, [generatedCombos, liveViewFilter, sortSource]);
 
   const updateVarScrollEdges = useCallback(() => {
     const el = varScrollRef.current;
@@ -331,6 +332,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     onChangeLiveViewFilter('default');
     setIsLivePaneCollapsed(false);
     setIsVerifyPanelCollapsed(false);
+    setSortSource('live');
   };
 
   const latestDrawForLive = allDraws[0] ?? null;
@@ -652,29 +654,63 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     return evaluateLiveSelectionAgainstCombos(generatedCombos, liveMain, liveEuro);
   }, [hasLiveSelection, generatedCombos, liveMain, liveEuro]);
 
+  const targetEvalResult = useMemo(() => {
+    if (!nextTargetDraw || generatedCombos.length === 0) return null;
+    return evaluateLiveSelectionAgainstCombos(
+      generatedCombos,
+      nextTargetDraw.mainNumbers,
+      nextTargetDraw.euroNumbers
+    );
+  }, [nextTargetDraw, generatedCombos]);
+
+  const effectiveSortSource: 'live' | 'target' =
+    sortSource === 'target' && nextTargetDraw && revealTarget && targetEvalResult
+      ? 'target'
+      : hasLiveSelection && liveEvalResult
+        ? 'live'
+        : nextTargetDraw && revealTarget && targetEvalResult
+          ? 'target'
+          : 'live';
+
+  const handleSelectSort = (
+    source: 'live' | 'target',
+    mode: 'default' | 'best' | 'winners'
+  ) => {
+    setSortSource(source);
+    onChangeLiveViewFilter(mode);
+  };
+
   const displayItems = useMemo(() => {
     const base = generatedCombos.map((combo, originalIdx) => ({
       combo,
       originalIdx,
       liveEval: liveEvalResult ? liveEvalResult.evaluations[originalIdx] : null,
+      targetEval: targetEvalResult ? targetEvalResult.evaluations[originalIdx] : null,
     }));
-    if (!hasLiveSelection || !liveEvalResult || liveViewFilter === 'default') {
+    const activeResult =
+      effectiveSortSource === 'target' ? targetEvalResult : liveEvalResult;
+    if (!activeResult || liveViewFilter === 'default') {
       return base;
     }
+    const getEval = (item: (typeof base)[number]) =>
+      effectiveSortSource === 'target' ? item.targetEval : item.liveEval;
     const filtered =
       liveViewFilter === 'winners'
         ? base.filter((item) => {
-            if (!item.liveEval) return false;
-            if (liveEvalResult.isCompleteDraw) return item.liveEval.tier !== null;
-            return item.liveEval.mainMatches + item.liveEval.euroMatches >= 1;
+            const ev = getEval(item);
+            if (!ev) return false;
+            if (activeResult.isCompleteDraw) return ev.tier !== null;
+            return ev.mainMatches + ev.euroMatches >= 1;
           })
         : base;
     return [...filtered].sort((a, b) => {
-      const sa = a.liveEval ? a.liveEval.mainMatches * 10 + a.liveEval.euroMatches : 0;
-      const sb = b.liveEval ? b.liveEval.mainMatches * 10 + b.liveEval.euroMatches : 0;
+      const ea = getEval(a);
+      const eb = getEval(b);
+      const sa = ea ? ea.mainMatches * 10 + ea.euroMatches : 0;
+      const sb = eb ? eb.mainMatches * 10 + eb.euroMatches : 0;
       return sb - sa || a.originalIdx - b.originalIdx;
     });
-  }, [generatedCombos, hasLiveSelection, liveEvalResult, liveViewFilter]);
+  }, [generatedCombos, liveEvalResult, targetEvalResult, effectiveSortSource, liveViewFilter]);
 
   const totalPages = Math.max(1, Math.ceil(displayItems.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -2875,74 +2911,138 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
           const livePaneContent = showLivePane ? (
             <div
-              className={`space-y-2.5 ${
+              className={`flex flex-col gap-2.5 ${
                 hasUnifiedVerifyPanel
                   ? 'p-3 sm:p-3.5 bg-emerald-50/45 dark:bg-emerald-950/15 h-full'
                   : ''
               }`}
             >
-              {/* Row 1: Single compact toolbar — full-width readable dropdown + optional Ultima (only when away from latest) + Editează + Reset */}
-              <div className="flex flex-wrap items-center gap-1.5 min-h-[34px]">
-                {allDraws.length > 0 && (
-                  <div className="min-w-0 flex-1 basis-[215px]">
-                    {renderLiveDrawPicker(true)}
+              {/* Row 1 (Selector + Buttons): In Ambele mode, split into 2 crisp fixed lines matching Țintă */}
+              {isBothLayout ? (
+                <div className="space-y-2">
+                  <div className="min-h-[34px] flex items-center">
+                    {allDraws.length > 0 && (
+                      <div className="w-full min-w-0">{renderLiveDrawPicker(true)}</div>
+                    )}
                   </div>
-                )}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {latestDrawForLive && !isLatestLoadedInLive && (
+                  <div className="flex flex-wrap items-center gap-1.5 min-h-[32px]">
+                    {latestDrawForLive && !isLatestLoadedInLive && (
+                      <button
+                        type="button"
+                        onClick={handleImportLatestToLive}
+                        aria-label={`Importă ultima extragere (${latestDrawForLive.date})`}
+                        title={`Importă ultima extragere (${latestDrawForLive.date}): ${formatLiveText(
+                          [...latestDrawForLive.mainNumbers].sort((a, b) => a - b),
+                          [...latestDrawForLive.euroNumbers].sort((a, b) => a - b)
+                        )}`}
+                        className="h-[32px] px-2.5 rounded-lg border border-emerald-500/45 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/45 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-950/65 text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                      >
+                        <ArrowDownToLine className="w-3.5 h-3.5 shrink-0" />
+                        <span>Ultima</span>
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={handleImportLatestToLive}
-                      aria-label={`Importă ultima extragere (${latestDrawForLive.date})`}
-                      title={`Importă ultima extragere (${latestDrawForLive.date}): ${formatLiveText(
-                        [...latestDrawForLive.mainNumbers].sort((a, b) => a - b),
-                        [...latestDrawForLive.euroNumbers].sort((a, b) => a - b)
-                      )}`}
-                      className="h-[32px] px-2.5 rounded-lg border border-emerald-500/45 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/45 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-950/65 text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                      onClick={() => setIsLivePaneCollapsed((v) => !v)}
+                      aria-expanded={!isLivePaneCollapsed}
+                      aria-label={isLivePaneCollapsed ? 'Arată cardul live' : 'Ascunde cardul live'}
+                      title={isLivePaneCollapsed ? 'Arată cardul live' : 'Ascunde cardul live'}
+                      className="h-[32px] px-2.5 rounded-lg border border-emerald-500/45 bg-white/90 dark:bg-[#131c2e] text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
                     >
-                      <ArrowDownToLine className="w-3.5 h-3.5 shrink-0" />
-                      <span>Ultima</span>
+                      {isLivePaneCollapsed ? (
+                        <>
+                          <Eye className="w-3.5 h-3.5 shrink-0" />
+                          <span>Arată</span>
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                          <span>Ascunde</span>
+                        </>
+                      )}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setIsLivePaneCollapsed((v) => !v)}
-                    aria-expanded={!isLivePaneCollapsed}
-                    aria-label={isLivePaneCollapsed ? 'Arată cardul live' : 'Ascunde cardul live'}
-                    title={isLivePaneCollapsed ? 'Arată cardul live' : 'Ascunde cardul live'}
-                    className="h-[32px] px-2.5 rounded-lg border border-emerald-500/45 bg-white/90 dark:bg-[#131c2e] text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
-                  >
-                    {isLivePaneCollapsed ? (
-                      <>
-                        <Eye className="w-3.5 h-3.5 shrink-0" />
-                        <span>Arată</span>
-                      </>
-                    ) : (
-                      <>
-                        <EyeOff className="w-3.5 h-3.5 shrink-0" />
-                        <span>Ascunde</span>
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openLiveModalAt()}
-                    className="h-[32px] px-2.5 rounded-lg border border-sky-500/45 bg-white/90 dark:bg-[#131c2e] text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
-                  >
-                    Editează
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleClearLive}
-                    aria-label="Resetează numerele live selectate"
-                    title="Resetează numerele live selectate"
-                    className="h-[32px] px-2.5 rounded-lg border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                    <span>Reset</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => openLiveModalAt()}
+                      className="h-[32px] px-2.5 rounded-lg border border-sky-500/45 bg-white/90 dark:bg-[#131c2e] text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      Editează
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearLive}
+                      aria-label="Resetează numerele live selectate"
+                      title="Resetează numerele live selectate"
+                      className="h-[32px] px-2.5 rounded-lg border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                      <span>Reset</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-1.5 min-h-[34px]">
+                  {allDraws.length > 0 && (
+                    <div className="min-w-0 flex-1 basis-[215px]">
+                      {renderLiveDrawPicker(true)}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {latestDrawForLive && !isLatestLoadedInLive && (
+                      <button
+                        type="button"
+                        onClick={handleImportLatestToLive}
+                        aria-label={`Importă ultima extragere (${latestDrawForLive.date})`}
+                        title={`Importă ultima extragere (${latestDrawForLive.date}): ${formatLiveText(
+                          [...latestDrawForLive.mainNumbers].sort((a, b) => a - b),
+                          [...latestDrawForLive.euroNumbers].sort((a, b) => a - b)
+                        )}`}
+                        className="h-[32px] px-2.5 rounded-lg border border-emerald-500/45 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/45 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-950/65 text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                      >
+                        <ArrowDownToLine className="w-3.5 h-3.5 shrink-0" />
+                        <span>Ultima</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setIsLivePaneCollapsed((v) => !v)}
+                      aria-expanded={!isLivePaneCollapsed}
+                      aria-label={isLivePaneCollapsed ? 'Arată cardul live' : 'Ascunde cardul live'}
+                      title={isLivePaneCollapsed ? 'Arată cardul live' : 'Ascunde cardul live'}
+                      className="h-[32px] px-2.5 rounded-lg border border-emerald-500/45 bg-white/90 dark:bg-[#131c2e] text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      {isLivePaneCollapsed ? (
+                        <>
+                          <Eye className="w-3.5 h-3.5 shrink-0" />
+                          <span>Arată</span>
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                          <span>Ascunde</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openLiveModalAt()}
+                      className="h-[32px] px-2.5 rounded-lg border border-sky-500/45 bg-white/90 dark:bg-[#131c2e] text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      Editează
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearLive}
+                      aria-label="Resetează numerele live selectate"
+                      title="Resetează numerele live selectate"
+                      className="h-[32px] px-2.5 rounded-lg border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                      <span>Reset</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Standalone label row (hidden when unified tab bar already shows "Live XX.XX") */}
               {!hasUnifiedVerifyPanel && !isLivePaneCollapsed && (
@@ -2959,7 +3059,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     <button
                       type="button"
                       onClick={onOpenNumbersModal}
-                      className="min-h-[30px] px-2.5 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white/90 dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#1b273d] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                      className="lg:hidden min-h-[30px] px-2.5 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white/90 dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#1b273d] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                     >
                       <Wand2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
                       <span>Liste &amp; Selecție</span>
@@ -3085,10 +3185,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       >
                         <button
                           type="button"
-                          onClick={() => onChangeLiveViewFilter('default')}
+                          onClick={() => handleSelectSort('live', 'default')}
                           className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            liveViewFilter === 'default'
-                              ? 'bg-blue-600 text-white shadow-xs'
+                            liveViewFilter === 'default' || effectiveSortSource === 'live'
+                              ? liveViewFilter === 'default'
+                                ? 'bg-blue-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
                         >
@@ -3096,9 +3198,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onChangeLiveViewFilter('best')}
+                          onClick={() => handleSelectSort('live', 'best')}
                           className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            liveViewFilter === 'best'
+                            effectiveSortSource === 'live' && liveViewFilter === 'best'
                               ? 'bg-blue-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
@@ -3107,9 +3209,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onChangeLiveViewFilter('winners')}
+                          onClick={() => handleSelectSort('live', 'winners')}
                           className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            liveViewFilter === 'winners'
+                            effectiveSortSource === 'live' && liveViewFilter === 'winners'
                               ? 'bg-blue-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
@@ -3127,7 +3229,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   )}
                 </div>
               ) : isBothLayout ? (
-                <div className="space-y-2.5">
+                <div className="flex flex-col flex-1 gap-2.5">
                   <div className="min-h-[24px] flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[12.5px] text-slate-700 dark:text-slate-200">
                     {generatedCombos.length > 0 && liveEvalResult ? (
                       <>
@@ -3175,7 +3277,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   )}
 
                   {generatedCombos.length > 0 && liveEvalResult && (
-                    <div className="space-y-2">
+                    <div className="mt-auto pt-1 space-y-2">
                       {liveEvalResult.isCompleteDraw &&
                         liveEvalResult.tierBreakdown.length > 0 && (
                           <p className="text-xs font-mono-num tabular-nums text-slate-600 dark:text-slate-400">
@@ -3192,7 +3294,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       >
                         <button
                           type="button"
-                          onClick={() => onChangeLiveViewFilter('default')}
+                          onClick={() => handleSelectSort('live', 'default')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                             liveViewFilter === 'default'
                               ? 'bg-blue-600 text-white shadow-xs'
@@ -3203,9 +3305,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onChangeLiveViewFilter('best')}
+                          onClick={() => handleSelectSort('live', 'best')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            liveViewFilter === 'best'
+                            effectiveSortSource === 'live' && liveViewFilter === 'best'
                               ? 'bg-blue-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
@@ -3214,9 +3316,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onChangeLiveViewFilter('winners')}
+                          onClick={() => handleSelectSort('live', 'winners')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            liveViewFilter === 'winners'
+                            effectiveSortSource === 'live' && liveViewFilter === 'winners'
                               ? 'bg-blue-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
@@ -3296,7 +3398,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       >
                         <button
                           type="button"
-                          onClick={() => onChangeLiveViewFilter('default')}
+                          onClick={() => handleSelectSort('live', 'default')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                             liveViewFilter === 'default'
                               ? 'bg-blue-600 text-white shadow-xs'
@@ -3307,9 +3409,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onChangeLiveViewFilter('best')}
+                          onClick={() => handleSelectSort('live', 'best')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            liveViewFilter === 'best'
+                            effectiveSortSource === 'live' && liveViewFilter === 'best'
                               ? 'bg-blue-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
@@ -3318,9 +3420,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onChangeLiveViewFilter('winners')}
+                          onClick={() => handleSelectSort('live', 'winners')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            liveViewFilter === 'winners'
+                            effectiveSortSource === 'live' && liveViewFilter === 'winners'
                               ? 'bg-blue-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
@@ -3344,15 +3446,87 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           const targetPaneContent =
             showTargetPane && nextTargetDraw ? (
               <div
-                className={`space-y-2.5 ${
+                className={`flex flex-col gap-2.5 ${
                   hasUnifiedVerifyPanel
                     ? 'p-3 sm:p-3.5 bg-amber-50/45 dark:bg-amber-950/15 h-full'
                     : ''
                 }`}
               >
-                {/* Row 1: Action controls (matches Live toolbar height in Ambele mode) */}
-                <div className="flex flex-wrap items-center justify-between gap-2 min-h-[34px]">
-                  {!hasUnifiedVerifyPanel ? (
+                {/* Row 1 (Identity + Action Buttons): In Ambele mode, mirror Live's exact 2-line toolbar */}
+                {isBothLayout ? (
+                  <div className="space-y-2">
+                    <div className="min-h-[34px] px-3 rounded-xl border border-amber-500/40 bg-white/80 dark:bg-[#131c2e]/90 flex items-center justify-between gap-2 text-[12.5px] font-bold text-amber-900 dark:text-amber-200">
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <Target className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <span className="font-mono-num truncate">
+                          Țintă reală · {nextTargetDraw.date}
+                        </span>
+                      </span>
+                      <span className="text-[11px] font-semibold text-amber-700/80 dark:text-amber-300/80 whitespace-nowrap shrink-0">
+                        Simulare
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 min-h-[32px]">
+                      {onStartTargetHunt && onStopTargetHunt && (
+                        <button
+                          type="button"
+                          disabled={
+                            !isHuntingTarget &&
+                            targetCompatibility?.reachableTargets.length === 0
+                          }
+                          onClick={() => {
+                            if (isHuntingTarget) {
+                              onStopTargetHunt();
+                            } else {
+                              if (!autoStopOnTarget && onToggleAutoStopOnTarget) {
+                                onToggleAutoStopOnTarget(true);
+                              }
+                              onStartTargetHunt();
+                            }
+                          }}
+                          className={`h-[32px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                            isHuntingTarget
+                              ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                              : 'border border-amber-500/60 bg-amber-600 hover:bg-amber-700 text-white'
+                          }`}
+                        >
+                          {isHuntingTarget ? (
+                            <>
+                              <Square className="w-3 h-3 fill-current shrink-0" />
+                              <span>Oprește</span>
+                            </>
+                          ) : (
+                            <>
+                              <Target className="w-3.5 h-3.5 shrink-0" />
+                              <span>Caută țintă</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={onToggleRevealTarget}
+                        aria-expanded={revealTarget}
+                        aria-label={revealTarget ? 'Ascunde numerele țintei' : 'Arată numerele țintei'}
+                        title={revealTarget ? 'Ascunde numerele țintei' : 'Arată numerele țintei și compară'}
+                        className="h-[32px] px-2.5 rounded-lg border border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                      >
+                        {revealTarget ? (
+                          <>
+                            <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                            <span>Ascunde</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="w-3.5 h-3.5 shrink-0" />
+                            <span>Arată</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2 min-h-[34px]">
                     <div className="flex items-center gap-1.5 text-[13px] sm:text-sm font-bold text-amber-900 dark:text-amber-200">
                       <Target className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
                       <span>
@@ -3360,8 +3534,19 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         <span className="font-mono-num">{nextTargetDraw.date}</span>
                       </span>
                     </div>
-                  ) : (
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {!hasUnifiedVerifyPanel && (
+                        <button
+                          type="button"
+                          onClick={() => openLiveModalAt()}
+                          aria-label="Verificare extragere în direct"
+                          title="Deschide Verificare extragere în direct"
+                          className="h-[32px] px-2.5 rounded-lg border border-emerald-500/45 bg-emerald-50/90 dark:bg-emerald-950/45 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 text-xs font-bold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                        >
+                          <Radio className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>Verificare live</span>
+                        </button>
+                      )}
                       {onStartTargetHunt && onStopTargetHunt && (
                         <button
                           type="button"
@@ -3401,91 +3586,26 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       <button
                         type="button"
                         onClick={onToggleRevealTarget}
-                        className="h-[32px] px-2.5 rounded-lg border border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                        aria-expanded={revealTarget}
+                        aria-label={revealTarget ? 'Ascunde numerele țintei' : 'Arată numerele țintei'}
+                        title={revealTarget ? 'Ascunde numerele țintei' : 'Arată numerele țintei și compară'}
+                        className="h-[32px] px-2.5 rounded-lg border border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                       >
                         {revealTarget ? (
                           <>
                             <EyeOff className="w-3.5 h-3.5 shrink-0" />
-                            <span>Ascunde ținta</span>
+                            <span>Ascunde</span>
                           </>
                         ) : (
                           <>
                             <Eye className="w-3.5 h-3.5 shrink-0" />
-                            <span>Arată &amp; Compară</span>
+                            <span>Arată</span>
                           </>
                         )}
                       </button>
                     </div>
-                  )}
-
-                  {!hasUnifiedVerifyPanel && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openLiveModalAt()}
-                        aria-label="Verificare extragere în direct"
-                        title="Deschide Verificare extragere în direct"
-                        className="h-[32px] px-2.5 rounded-lg border border-emerald-500/45 bg-emerald-50/90 dark:bg-emerald-950/45 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 text-xs font-bold text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-                      >
-                        <Radio className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        <span>Verificare live</span>
-                      </button>
-                      {onStartTargetHunt && onStopTargetHunt && (
-                        <button
-                          type="button"
-                          disabled={
-                            !isHuntingTarget &&
-                            targetCompatibility?.reachableTargets.length === 0
-                          }
-                          onClick={() => {
-                            if (isHuntingTarget) {
-                              onStopTargetHunt();
-                            } else {
-                              if (!autoStopOnTarget && onToggleAutoStopOnTarget) {
-                                onToggleAutoStopOnTarget(true);
-                              }
-                              onStartTargetHunt();
-                            }
-                          }}
-                          className={`h-[32px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
-                            isHuntingTarget
-                              ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                              : 'border border-amber-500/60 bg-amber-600 hover:bg-amber-700 text-white'
-                          }`}
-                        >
-                          {isHuntingTarget ? (
-                            <>
-                              <Square className="w-3 h-3 fill-current shrink-0" />
-                              <span>Oprește</span>
-                            </>
-                          ) : (
-                            <>
-                              <Target className="w-3.5 h-3.5 shrink-0" />
-                              <span>Caută țintă</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={onToggleRevealTarget}
-                        className="h-[32px] px-2.5 rounded-lg border border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        {revealTarget ? (
-                          <>
-                            <EyeOff className="w-3.5 h-3.5 shrink-0" />
-                            <span>Ascunde ținta</span>
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="w-3.5 h-3.5 shrink-0" />
-                            <span>Arată &amp; Compară</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 {huntStats &&
                   (isHuntingTarget ||
@@ -3542,38 +3662,104 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
                 {revealTarget &&
                   (isBothLayout ? (
-                    <div className="space-y-2.5">
-                      {/* Row 2: Matches Live summary row height so both DrawCards sit at the exact same vertical level */}
-                      <div className="min-h-[24px] flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-                        {bestTargetEval ? (
-                          <span>
-                            Cel mai bun scor din lot:{' '}
-                            <strong
-                              className={`font-mono-num font-bold ${
-                                bestTargetEval.mainMatches === 5
-                                  ? 'text-emerald-700 dark:text-emerald-300'
-                                  : bestTargetEval.tier !== null
-                                    ? 'text-sky-700 dark:text-sky-300'
-                                    : 'text-slate-700 dark:text-slate-200'
-                              }`}
-                            >
-                              {bestTargetEval.pattern}
-                              {bestTargetEval.tier !== null
-                                ? ` · Cat. ${bestTargetEval.tier}`
-                                : ' (fără premiu)'}
-                            </strong>
-                          </span>
+                    <div className="flex flex-col flex-1 gap-2.5">
+                      {/* Row 3: Identical summary format to Live ("Cel mai bun: ... · Premii: X/Y") */}
+                      <div className="min-h-[24px] flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[12.5px] text-slate-700 dark:text-slate-200">
+                        {generatedCombos.length > 0 && targetEvalResult ? (
+                          <>
+                            <span>
+                              Cel mai bun:{' '}
+                              <strong
+                                className={`font-mono-num tabular-nums ${
+                                  targetEvalResult.bestTier !== null
+                                    ? 'text-emerald-700 dark:text-emerald-400'
+                                    : 'text-sky-600 dark:text-sky-400'
+                                }`}
+                              >
+                                {targetEvalResult.bestPattern}
+                                {targetEvalResult.isCompleteDraw && targetEvalResult.bestTier !== null
+                                  ? ` · Cat. ${targetEvalResult.bestTier}`
+                                  : ''}
+                              </strong>{' '}
+                              <span className="text-xs text-slate-500 dark:text-slate-400">
+                                ({targetEvalResult.bestCount} var.)
+                              </span>
+                            </span>
+                            {targetEvalResult.isCompleteDraw && (
+                              <span className="text-slate-600 dark:text-slate-300 font-mono-num tabular-nums whitespace-nowrap">
+                                Premii:{' '}
+                                <strong className="text-slate-900 dark:text-white">
+                                  {targetEvalResult.winningCount}
+                                </strong>
+                                /{generatedCombos.length}
+                              </span>
+                            )}
+                          </>
                         ) : (
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                          <span className="text-xs text-slate-500 dark:text-slate-400 font-mono-num">
                             Generează variante pentru scor
                           </span>
                         )}
                       </div>
 
-                      {/* Row 3: Target DrawCard (aligned horizontally with Live DrawCard) */}
+                      {/* Row 4: Target DrawCard (aligned horizontally with Live DrawCard) */}
                       <div className="max-w-[440px] w-full">
                         {renderInteractiveDrawCard(nextTargetDraw)}
                       </div>
+
+                      {/* Row 5 + 6: Identical Categorii + Sort bar pinned to bottom flush with Live */}
+                      {generatedCombos.length > 0 && targetEvalResult && (
+                        <div className="mt-auto pt-1 space-y-2">
+                          {targetEvalResult.isCompleteDraw &&
+                            targetEvalResult.tierBreakdown.length > 0 && (
+                              <p className="text-xs font-mono-num tabular-nums text-slate-600 dark:text-slate-400">
+                                Categorii:{' '}
+                                {targetEvalResult.tierBreakdown
+                                  .map((tb) => `${tb.pattern} (${tb.count})`)
+                                  .join(' · ')}
+                              </p>
+                            )}
+                          <div
+                            role="group"
+                            aria-label="Sortare și filtrare după extragerea țintă"
+                            className="grid grid-cols-3 p-1 rounded-xl border border-amber-500/25 dark:border-[#26354f] bg-white/80 dark:bg-[#131c2e] w-full"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleSelectSort('target', 'default')}
+                              className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                                liveViewFilter === 'default'
+                                  ? 'bg-blue-600 text-white shadow-xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                              }`}
+                            >
+                              Ordine
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSelectSort('target', 'best')}
+                              className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                                effectiveSortSource === 'target' && liveViewFilter === 'best'
+                                  ? 'bg-blue-600 text-white shadow-xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                              }`}
+                            >
+                              Cele mai bune
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSelectSort('target', 'winners')}
+                              className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                                effectiveSortSource === 'target' && liveViewFilter === 'winners'
+                                  ? 'bg-blue-600 text-white shadow-xs'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                              }`}
+                            >
+                              Doar premii
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="pt-2 border-t border-amber-400/30 grid grid-cols-1 xl:grid-cols-[minmax(0,410px)_1fr] gap-3 items-start">
@@ -3581,26 +3767,88 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         {renderInteractiveDrawCard(nextTargetDraw)}
                       </div>
                       <div className="rounded-xl border border-amber-400/35 bg-white/75 dark:bg-[#131c2e]/85 p-3 space-y-2.5">
-                        {bestTargetEval && (
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                            <span className="font-semibold text-amber-900 dark:text-amber-200">
-                              Cel mai bun scor din lotul generat:
-                            </span>
-                            <span
-                              className={`font-mono-num font-bold ${
-                                bestTargetEval.mainMatches === 5
-                                  ? 'text-emerald-700 dark:text-emerald-300'
-                                  : bestTargetEval.tier !== null
-                                    ? 'text-sky-700 dark:text-sky-300'
-                                    : 'text-slate-700 dark:text-slate-200'
-                              }`}
+                        {generatedCombos.length > 0 && targetEvalResult && (
+                          <>
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12.5px] sm:text-[13px] text-slate-700 dark:text-slate-200">
+                              <span>
+                                Cel mai bun:{' '}
+                                <strong
+                                  className={`font-mono-num tabular-nums ${
+                                    targetEvalResult.bestTier !== null
+                                      ? 'text-emerald-700 dark:text-emerald-400'
+                                      : 'text-sky-600 dark:text-sky-400'
+                                  }`}
+                                >
+                                  {targetEvalResult.bestPattern}
+                                  {targetEvalResult.isCompleteDraw && targetEvalResult.bestTier !== null
+                                    ? ` · Cat. ${targetEvalResult.bestTier}`
+                                    : ''}
+                                </strong>{' '}
+                                <span className="text-xs text-slate-500 dark:text-slate-400">
+                                  ({targetEvalResult.bestCount} var.)
+                                </span>
+                              </span>
+                              {targetEvalResult.isCompleteDraw && (
+                                <span className="text-slate-600 dark:text-slate-300 font-mono-num tabular-nums whitespace-nowrap">
+                                  Premii:{' '}
+                                  <strong className="text-slate-900 dark:text-white">
+                                    {targetEvalResult.winningCount}
+                                  </strong>
+                                  /{generatedCombos.length}
+                                </span>
+                              )}
+                            </div>
+
+                            {targetEvalResult.isCompleteDraw &&
+                              targetEvalResult.tierBreakdown.length > 0 && (
+                                <p className="text-xs font-mono-num tabular-nums text-slate-600 dark:text-slate-400">
+                                  Categorii:{' '}
+                                  {targetEvalResult.tierBreakdown
+                                    .map((tb) => `${tb.pattern} (${tb.count})`)
+                                    .join(' · ')}
+                                </p>
+                              )}
+
+                            <div
+                              role="group"
+                              aria-label="Sortare și filtrare după extragerea țintă"
+                              className="grid grid-cols-3 p-1 rounded-xl border border-amber-500/25 dark:border-[#26354f] bg-white/80 dark:bg-[#131c2e] w-full"
                             >
-                              {bestTargetEval.pattern}
-                              {bestTargetEval.tier !== null
-                                ? ` · Cat. ${bestTargetEval.tier}`
-                                : ' (fără premiu)'}
-                            </span>
-                          </div>
+                              <button
+                                type="button"
+                                onClick={() => handleSelectSort('target', 'default')}
+                                className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                                  liveViewFilter === 'default'
+                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                                }`}
+                              >
+                                Ordine
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSelectSort('target', 'best')}
+                                className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                                  effectiveSortSource === 'target' && liveViewFilter === 'best'
+                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                                }`}
+                              >
+                                Cele mai bune
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSelectSort('target', 'winners')}
+                                className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                                  effectiveSortSource === 'target' && liveViewFilter === 'winners'
+                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                                }`}
+                              >
+                                Doar premii
+                              </button>
+                            </div>
+                          </>
                         )}
                         {!hasUnifiedVerifyPanel && (
                           <>
@@ -3611,7 +3859,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                               <button
                                 type="button"
                                 onClick={onOpenNumbersModal}
-                                className="min-h-[32px] px-2.5 rounded-lg border border-amber-500/40 bg-white/90 dark:bg-[#131c2e] hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-semibold text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="lg:hidden min-h-[32px] px-2.5 rounded-lg border border-amber-500/40 bg-white/90 dark:bg-[#131c2e] hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-semibold text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <Wand2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
                                 <span>Liste &amp; Selecție</span>
@@ -3744,7 +3992,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     <button
                       type="button"
                       onClick={onOpenNumbersModal}
-                      className="min-h-[32px] px-2.5 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#1b273d] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="lg:hidden min-h-[32px] px-2.5 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#1b273d] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Wand2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
                       <span>Liste &amp; Selecție</span>
@@ -3975,18 +4223,22 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     <DrawCard
                       draw={combo}
                       highlightedNumbers={
-                        hasLiveSelection
-                          ? liveMain
-                          : revealTarget && nextTargetDraw
-                            ? nextTargetDraw.mainNumbers
-                            : undefined
+                        effectiveSortSource === 'target' && revealTarget && nextTargetDraw
+                          ? nextTargetDraw.mainNumbers
+                          : hasLiveSelection
+                            ? liveMain
+                            : revealTarget && nextTargetDraw
+                              ? nextTargetDraw.mainNumbers
+                              : undefined
                       }
                       highlightedEuroNumbers={
-                        hasLiveSelection
-                          ? liveEuro
-                          : revealTarget && nextTargetDraw
-                            ? nextTargetDraw.euroNumbers
-                            : undefined
+                        effectiveSortSource === 'target' && revealTarget && nextTargetDraw
+                          ? nextTargetDraw.euroNumbers
+                          : hasLiveSelection
+                            ? liveEuro
+                            : revealTarget && nextTargetDraw
+                              ? nextTargetDraw.euroNumbers
+                              : undefined
                       }
                       highlightedL1Sums={config.headerFilters.l1Sums}
                       highlightedL2Sums={config.headerFilters.l2Sums}
