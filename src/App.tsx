@@ -48,6 +48,7 @@ import {
 } from './utils/eurojackpotMath';
 import {
   checkSimulationTargetCompatibility,
+  createDefaultGenerator2Config,
   DEFAULT_GENERATOR2_CONFIG,
   DEFAULT_SIMULATION_STOP_TARGETS,
   enumerateAllCombinationsV2,
@@ -749,6 +750,43 @@ export default function App() {
     },
     [generator2Config.generateMode]
   );
+
+  const handleClearGeneratorLocks = useCallback(() => {
+    setLockedCombos2({});
+  }, []);
+
+  const handleResetGeneratorAll = useCallback(() => {
+    huntCancelRef.current = true;
+    if (huntTimerRef.current !== null) {
+      window.clearTimeout(huntTimerRef.current);
+      huntTimerRef.current = null;
+    }
+    setIsHuntingTarget(false);
+    huntBestRef.current = { combos: [], score: -1, pattern: '', tier: null };
+    setHuntStats({
+      attempts: 0,
+      variantsChecked: 0,
+      bestScore: -1,
+      bestPattern: '',
+      bestTier: null,
+      matchedPattern: null,
+      matchedTier: null,
+      statusNote: null,
+    });
+    setAutoStopOnTarget(false);
+    setStopTargets(DEFAULT_SIMULATION_STOP_TARGETS);
+    setGenRevealTarget(false);
+    setLockedCombos2({});
+    setGeneratedCombos2([]);
+    setGen2StatusMessage('');
+    setGen2Impossible(false);
+    setGen2UnfilledCount(0);
+    setGenerator2Config(createDefaultGenerator2Config());
+    setLiveMain([]);
+    setLiveEuro([]);
+    setLivePasteText('');
+    setLiveViewFilter('default');
+  }, []);
 
   useEffect(() => {
     setBacktestResult(null);
@@ -1761,6 +1799,8 @@ export default function App() {
               unfilledCount={gen2UnfilledCount}
               hasActiveExtrageriFilters={hasActiveExtrageriFilters}
               onChangeConfig={handleChangeGenerator2Config}
+              onClearLocks={handleClearGeneratorLocks}
+              onResetAll={handleResetGeneratorAll}
               fixMode={fixMode}
               onOpenNumbersModal={handleOpenGen2NumbersModal}
               onOpenAdvancedModal={handleOpenGen2AdvancedModal}

@@ -84,6 +84,20 @@ export const DEFAULT_GENERATOR2_CONFIG: Generator2Config = {
   advancedRules: { ...DEFAULT_ADVANCED_RULES },
 };
 
+export function createDefaultGenerator2Config(
+  keep?: Partial<Pick<Generator2Config, 'count' | 'generateMode' | 'maxAllVariants'>>
+): Generator2Config {
+  return {
+    ...DEFAULT_GENERATOR2_CONFIG,
+    count: keep?.count ?? DEFAULT_GENERATOR2_CONFIG.count,
+    generateMode: keep?.generateMode ?? DEFAULT_GENERATOR2_CONFIG.generateMode,
+    maxAllVariants: keep?.maxAllVariants ?? DEFAULT_GENERATOR2_CONFIG.maxAllVariants,
+    posFilters: normalizePositionalFilters(null),
+    headerFilters: normalizeHeaderQuickFilters(null),
+    advancedRules: normalizeAdvancedRules(DEFAULT_ADVANCED_RULES),
+  };
+}
+
 export function normalizeGenerator2Config(
   raw?: Partial<Generator2Config> | null
 ): Generator2Config {
@@ -2108,6 +2122,7 @@ export function isGenerator2Modified(cfg: Generator2Config): boolean {
     cfg.searchEuroLine2.trim() !== '' ||
     cfg.searchLine3.trim() !== '' ||
     cfg.searchLine4.trim() !== '' ||
+    Boolean(cfg.line4Exact) ||
     hasActivePositionalFilters(cfg.posFilters) ||
     hasActiveHeaderQuickFilters(cfg.headerFilters) ||
     getActiveRuleEntries(cfg.advancedRules).length > 0

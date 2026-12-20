@@ -67,7 +67,9 @@ import {
   applyGenerator2QuickPreset,
   checkSimulationTargetCompatibility,
   countGenerator2HistoricalMatches,
+  createDefaultGenerator2Config,
   DEFAULT_GENERATOR2_CONFIG,
+  DEFAULT_SIMULATION_STOP_TARGETS,
   GENERATOR2_QUICK_PRESETS,
   getGenerator2ActiveChips,
   hasGenerator2ExtrageriSyncableRules,
@@ -92,6 +94,8 @@ interface Generator2TabProps {
   hasActiveExtrageriFilters: boolean;
   fixMode?: boolean;
   onChangeConfig: (next: Generator2Config) => void;
+  onClearLocks?: () => void;
+  onResetAll?: () => void;
   onOpenNumbersModal: () => void;
   onOpenAdvancedModal: () => void;
   onOpenAdvisor?: () => void;
@@ -148,6 +152,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   hasActiveExtrageriFilters,
   fixMode = false,
   onChangeConfig,
+  onClearLocks,
+  onResetAll,
   onOpenNumbersModal,
   onOpenAdvancedModal,
   onOpenAdvisor,
@@ -883,27 +889,50 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     [toggleTargetHeaderCount]
   );
 
+  const lockedCount = Object.keys(lockedIndices).length;
   const isModified = useMemo(() => isGenerator2Modified(config), [config]);
-  const showConfirmReset = confirmResetOpen && isModified;
+  const canResetRules = isModified || lockedCount > 0;
+  const showConfirmReset = confirmResetOpen && canResetRules;
   const hasAnyLiveData =
     liveMain.length > 0 ||
     liveEuro.length > 0 ||
     livePasteText.trim() !== '' ||
     liveViewFilter !== 'default';
-  const canQuickReset = isModified || hasAnyLiveData;
+  const hasCustomStopTargets =
+    stopTargets.length !== DEFAULT_SIMULATION_STOP_TARGETS.length ||
+    stopTargets.some((t) => !DEFAULT_SIMULATION_STOP_TARGETS.includes(t));
+  const hasNonDefaultBatch =
+    config.generateMode === 'all' ||
+    config.count !== DEFAULT_GENERATOR2_CONFIG.count ||
+    (config.maxAllVariants ?? 1000) !== 1000;
+  const hasHuntActivity =
+    isHuntingTarget ||
+    Boolean(huntStats && (huntStats.attempts > 0 || huntStats.statusNote));
+  const hasGeneratedOutput =
+    generatedCombos.length > 0 || isImpossible || statusMessage.trim() !== '';
+  const hasSimulationState =
+    autoStopOnTarget || hasCustomStopTargets || revealTarget || hasHuntActivity;
+  const canQuickReset =
+    isModified ||
+    hasAnyLiveData ||
+    lockedCount > 0 ||
+    hasNonDefaultBatch ||
+    hasGeneratedOutput ||
+    hasSimulationState;
   const showConfirmQuickReset = confirmQuickResetOpen && canQuickReset;
   const handleQuickResetAll = () => {
     setConfirmQuickResetOpen(false);
     setConfirmResetOpen(false);
-    handleClearLive();
-    onChangeConfig({
-      ...DEFAULT_GENERATOR2_CONFIG,
-      count: config.count,
-      generateMode: config.generateMode ?? 'batch',
-      maxAllVariants: config.maxAllVariants ?? 1000,
-    });
+    setShowBatchDetails(false);
+    rememberedPosRef.current = normalizePositionalFilters(null);
+    if (onResetAll) {
+      onResetAll();
+    } else {
+      handleClearLive();
+      onClearLocks?.();
+      onChangeConfig(createDefaultGenerator2Config());
+    }
   };
-  const lockedCount = Object.keys(lockedIndices).length;
 
   const formattedExportText = useMemo(
     () => formatCombosExportText(generatedCombos, exportFormat),
@@ -985,12 +1014,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const totalActiveFilterCount = advancedActiveCount + selectorActiveCount;
 
   const handleResetAllRules = () => {
-    onChangeConfig({
-      ...DEFAULT_GENERATOR2_CONFIG,
-      count: config.count,
-      generateMode: config.generateMode ?? 'batch',
-      maxAllVariants: config.maxAllVariants ?? 1000,
-    });
+    rememberedPosRef.current = normalizePositionalFilters(null);
+    onClearLocks?.();
+    onChangeConfig(
+      createDefaultGenerator2Config({
+        count: config.count,
+        generateMode: config.generateMode ?? 'batch',
+        maxAllVariants: config.maxAllVariants ?? 1000,
+      })
+    );
   };
 
   const generatorFilterBody = (
@@ -1727,11 +1759,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              disabled={!isModified}
+              disabled={!canResetRules}
               onClick={() => setConfirmResetOpen((v) => !v)}
               aria-expanded={showConfirmReset}
               title={
-                isModified
+                canResetRules
                   ? 'Resetează toate regulile la Oricare (libere)'
                   : 'Toate regulile sunt deja libere'
               }
@@ -1784,12 +1816,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 type="button"
                 onClick={() => {
                   setConfirmResetOpen(false);
-                  onChangeConfig({
-                    ...DEFAULT_GENERATOR2_CONFIG,
-                    count: config.count,
-                    generateMode: config.generateMode ?? 'batch',
-                    maxAllVariants: config.maxAllVariants ?? 1000,
-                  });
+                  handleResetAllRules();
                 }}
                 className="min-h-[34px] px-3 rounded-lg bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400 text-white dark:text-slate-950 font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
@@ -2160,11 +2187,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-rose-500/25 text-xs"
               >
                 <span className="font-medium text-rose-800 dark:text-rose-200 leading-snug">
-                  {isModified && hasAnyLiveData
-                    ? 'Resetezi Filtre & Reguli și Verificarea live?'
-                    : isModified
-                      ? 'Resetezi toate regulile Generator?'
-                      : 'Ștergi numerele din Verificarea live?'}
+                  {hasAnyLiveData && !isModified && !hasGeneratedOutput && !hasNonDefaultBatch && !hasSimulationState && lockedCount === 0
+                    ? 'Ștergi numerele din Verificarea live?'
+                    : 'Resetezi tot din Generator (reguli, variante, Live și setări)?'}
                 </span>
                 <div className="flex items-center gap-1.5 ml-auto shrink-0">
                   <button
@@ -3328,7 +3353,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             : 'font-mono-num tabular-nums font-bold text-emerald-600 dark:text-emerald-400'
         }
         activeCount={totalActiveFilterCount}
-        canReset={isModified}
+        canReset={canResetRules}
         resetLabel="Reset"
         resetIcon={<RotateCcw className="w-4 h-4 shrink-0" />}
         onReset={handleResetAllRules}
