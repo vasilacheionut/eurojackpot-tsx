@@ -331,7 +331,7 @@ export function buildAdvisorStrategies(
       'revenire_absente',
       'Revenire Absente + 4/4 Culori',
       `Min 2 din Top 6 Absente (${stats.top10Due.slice(0, 6).join(', ')}) · Culori 4/4`,
-      'Combină numerele cu cea mai mare întârziere din Matrice cu toate cele 4 clase cromatice și minim 5 cifre distincte pe Linia 4.',
+      'Combină numerele cu cea mai mare întârziere din Matrice cu toate cele 4 clase cromatice și cel puțin 5 cifre distincte pe Linia 4.',
       dueChromCfg,
       draws
     ),
@@ -339,7 +339,7 @@ export function buildAdvisorStrategies(
       'dispersie_l2',
       'Dispersie L2 ≥ 3 + Cifre L4 Fierbinți',
       `Pas L2 ≥ 3 · Cifre L4: ${stats.top3DigitsHot.slice(0, 2).join(', ')}`,
-      'Evită aglomerările de numere consecutive (pas minim 3 între bile alăturate) și include cele mai active 2 cifre din Linia 4.',
+      'Evită aglomerările de numere consecutive (pas de cel puțin 3 între bile alăturate) și include cele mai active 2 cifre din Linia 4.',
       dispersionCfg,
       draws
     ),
@@ -905,7 +905,7 @@ export function buildShortFixCodes(
             'sniper',
             'Sniper (țintit)',
             `B1: ${finalB1}${anchorB5 !== null ? ` · B5: ${anchorB5}` : ''} · L3: ${formatPosLabel4([l30, null, null, null])} · L2 Euro: ${finalED} · Culori 3–4`,
-            `Țintă îngustă pe Bila 1=${finalB1}, tranziția L3=${l30} și pasul Euro=${finalED} — comprimă maxim căutarea păstrând tipar istoric real.`,
+            `Țintă îngustă pe Bila 1=${finalB1}, tranziția L3=${l30} și pasul Euro=${finalED} — comprimă la maximum căutarea păstrând tipar istoric real.`,
             cfgSniper
           )
         );
@@ -1475,7 +1475,7 @@ export function answerAdvisorPrompt(
   // 4. L3 / L1 / L2 / L4 / PP PI IP II rules
   if (/(l3|linia 3|tranzit|cifre marginale|01|04)/.test(norm)) {
     return {
-      text: 'Linia 3 (bilele portocalii) măsoară diferența dintre ultima cifră a unui număr și prima cifră REALĂ a numărului următor, FĂRĂ 0 în față la 1–9 (ex: între 1 și 4 este |1 − 4| = 3). Scrierea cu 0 în față (01–09) rămâne activă doar pentru culorile PP/PI/IP/II și pentru Linia 1 (bilele violet).',
+      text: 'Linia 3 (bilele portocalii) măsoară diferența dintre ultima cifră a unui număr și prima cifră REALĂ a numărului următor, FĂRĂ 0 în față la 1–9 (ex. între 1 și 4 este |1 − 4| = 3). Scrierea cu 0 în față (01–09) rămâne activă doar pentru culorile PP/PI/IP/II și pentru Linia 1 (bilele violet).',
     };
   }
 
@@ -1496,7 +1496,7 @@ export function answerAdvisorPrompt(
   if (/(5\+2|5\+1|4\+2|oprest|opreasca|auto-stop|autostop|cauta tinta)/.test(norm)) {
     return {
       text: ctx.nextTargetDraw
-        ? `Când ești în simulare (acum ținta ascunsă este ${ctx.nextTargetDraw.date}), activează opțiunea „Auto-stop pe țintă” deasupra butonului Generează și bifează pragurile dorite (ex: 5+2, 5+1, 5+0, 4+2). Apoi apasă Generează: generatorul rulează continuu fără să blocheze ecranul și se oprește automat la prima potrivire (sau când apeși Oprește), avertizându-te din start dacă regulile curente exclud 5/5.`
+        ? `Când ești în simulare (acum ținta ascunsă este ${ctx.nextTargetDraw.date}), activează opțiunea „Auto-stop pe țintă” deasupra butonului Generează și bifează pragurile dorite (ex. 5+2, 5+1, 5+0, 4+2). Apoi apasă Generează: generatorul rulează continuu fără să blocheze ecranul și se oprește automat la prima potrivire (sau când apeși Oprește), avertizându-te din start dacă regulile curente exclud 5/5.`
         : 'Opțiunea „Auto-stop pe țintă” (5+2, 5+1, 5+0, 4+2) devine activă imediat ce alegi o dată din trecut în bara „Istoric până la”, ca să existe o extragere următoare ascunsă pe care să o testezi.',
     };
   }
@@ -1505,21 +1505,21 @@ export function answerAdvisorPrompt(
     return {
       text: ctx.nextTargetDraw
         ? `Istoricul este oprit acum la ${ctx.cutoffDraw?.date} (${ctx.scopedDraws.length} extrageri). Extragerea următoare (${ctx.nextTargetDraw.date}) este ascunsă pentru Matrice și Generator. Mergi în Matrice sau Generator și apasă „Arată & Compară” ca să vezi câte numere din Top 10 Fierbinți/Absente sau din biletele generate au ieșit real.`
-        : 'Bara „Istoric până la” din stânga îți permite să dai timpul înapoi la orice extragere (ex: #1000). Toate calculele din Extrageri, Matrice și Generator se limitează strict la trecutul până la acea dată, apoi butonul „Arată & Compară” dezvăluie extragerea următoare (#1001) ca să verifici rezultatul.',
+        : 'Bara „Istoric până la” din stânga îți permite să dai timpul înapoi la orice extragere (ex. #1000). Toate calculele din Extrageri, Matrice și Generator se limitează strict la trecutul până la acea dată, apoi butonul „Arată & Compară” dezvăluie extragerea următoare (#1001) ca să verifici rezultatul.',
     };
   }
 
   // 7. Matrice
   if (/(matrice|fierbint|absent|top 10)/.test(norm)) {
     return {
-      text: `În Matrice vezi frecvența și absența fiecărui număr 1–50, Euro 1–12 și cifră 0–9 strict pe ${scopeLabel}. Acum Top 10 Fierbinți sunt [${stats.top10Hot.join(', ')}], iar Top 10 Absente sunt [${stats.top10Due.join(', ')}]. Poți da click pe orice număr să îl filtrezi în Extrageri sau să îl trimiți în Generator.`,
+      text: `În Matrice vezi frecvența și absența fiecărui număr 1–50, fiecărui Euro 1–12 și fiecărei cifre 0–9 strict pe ${scopeLabel}. Acum Top 10 Fierbinți sunt [${stats.top10Hot.join(', ')}], iar Top 10 Absente sunt [${stats.top10Due.join(', ')}]. Poți da clic pe orice număr ca să îl filtrezi în Extrageri sau să îl trimiți în Generator.`,
     };
   }
 
   // 8. Backtest
   if (/(backtest|simulare premii|cat)/.test(norm)) {
     return {
-      text: 'Backtest-ul simulează cronologic (walk-forward) ce premii Cat. 1–12 ar fi obținut regulile curente din Generator în trecut. La fiecare extragere t folosește doar istoricul t−1 (fără trișare cu viitorul). Folosește-l ca să compari filtrele între ele, nu ca să joci biletele vechi simulate.',
+      text: 'Backtest-ul simulează cronologic (walk-forward) ce premii Cat. 1–12 ar fi obținut regulile curente din Generator în trecut. La fiecare extragere t folosește doar istoricul t−1 (fără acces la extragerile viitoare). Folosește-l ca să compari filtrele între ele, nu ca să joci biletele vechi simulate.',
     };
   }
 

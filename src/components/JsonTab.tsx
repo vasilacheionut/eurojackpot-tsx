@@ -263,7 +263,7 @@ export const JsonTab: React.FC<JsonTabProps> = ({
     if (!isValidCalendarDate(dt)) {
       setAddFeedback({
         type: 'error',
-        message: 'Data trebuie să fie validă în formatul ZZ.LL.AAAA (ex: 08.12.2026).',
+        message: 'Data trebuie să fie validă în formatul ZZ.LL.AAAA (ex. 08.12.2026).',
       });
       return;
     }

@@ -941,7 +941,7 @@ export default function App() {
 
     const skippedNote =
       compat.blockedTargets.length > 0
-        ? `Ţinte posibile: ${compat.reachableTargets.join(', ')} (excluse de reguli: ${compat.blockedTargets.join(', ')}).`
+        ? `Ținte posibile: ${compat.reachableTargets.join(', ')} (excluse de reguli: ${compat.blockedTargets.join(', ')}).`
         : null;
 
     setHuntStats({
@@ -1720,7 +1720,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setZoomOn((z) => !z)}
-                  aria-label={zoomOn ? 'Dezactivează zoom și revino la minim' : 'Activează zoom pe mobil'}
+                  aria-label={zoomOn ? 'Dezactivează zoom și revino la minimum' : 'Activează zoom pe mobil'}
                   title={zoomOn ? 'Zoom ON' : 'Zoom OFF'}
                   className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
                     zoomOn

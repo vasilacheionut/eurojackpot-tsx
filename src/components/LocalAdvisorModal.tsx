@@ -176,7 +176,7 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
     return {
       id: 'welcome',
       role: 'assistant',
-      text: `Salut! Lucrez 100% local și offline pe istoricul ${scopeText}. Poți să mă întrebi cum funcționează orice regulă (L1–L4, Fix ON/OFF, Cutoff, Backtest) sau să îmi ceri o configurație (ex: „Fă-mi 8 variante cu culori 4/4 și fără ultima extragere”).`,
+      text: `Salut! Lucrez 100% local și offline pe istoricul ${scopeText}. Poți să mă întrebi cum funcționează orice regulă (L1–L4, Fix ON/OFF, Cutoff, Backtest) sau să îmi ceri o configurație (ex. „Fă-mi 8 variante cu culori 4/4 și fără ultima extragere”).`,
       statsLine:
         scopedDraws.length > 0
           ? `Fierbinți: ${historySummary.top10Hot.slice(0, 5).join(', ')} · Absente: ${historySummary.top10Due.slice(0, 5).join(', ')}`
@@ -850,7 +850,7 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                 type="text"
                 value={promptInput}
                 onChange={(e) => setPromptInput(e.target.value)}
-                placeholder="Ex: Fă-mi 10 variante cu culori 4/4 · sau întreabă de L3, Matrice, Cutoff..."
+                placeholder="Ex. Fă-mi 10 variante cu culori 4/4 · sau întreabă de L3, Matrice, Cutoff..."
                 aria-label="Întrebare sau comandă pentru Asistentul Local"
                 className="flex-1 min-w-0 min-h-[42px] rounded-xl bg-white dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               />

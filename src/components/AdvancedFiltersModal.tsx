@@ -841,8 +841,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 P · I
               </span>
             </div>
-            {renderRow('p', 'P (Pare, 0–5)', 0, 5, 'ex: 3')}
-            {renderRow('i', 'I (Impare, 0–5)', 0, 5, 'ex: 2')}
+            {renderRow('p', 'P (Pare, 0–5)', 0, 5, 'ex. 3')}
+            {renderRow('i', 'I (Impare, 0–5)', 0, 5, 'ex. 2')}
           </section>
 
           {/* Group 1b: Jumătăți (1–25 / 26–50) */}
@@ -855,8 +855,8 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 1–25 / 26–50
               </span>
             </div>
-            {renderRow('low', '1–25 (Mici, 0–5)', 0, 5, 'ex: 3')}
-            {renderRow('high', '26–50 (Mari, 0–5)', 0, 5, 'ex: 2')}
+            {renderRow('low', '1–25 (Mici, 0–5)', 0, 5, 'ex. 3')}
+            {renderRow('high', '26–50 (Mari, 0–5)', 0, 5, 'ex. 2')}
           </section>
 
           {/* Group 2: Culori & Clase cifre 2D (DrawCard row 2) */}
@@ -873,7 +873,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               </span>
             </div>
 
-            {renderRow('culori', 'Culori (1–4)', 1, 4, 'ex: 3')}
+            {renderRow('culori', 'Culori (1–4)', 1, 4, 'ex. 3')}
             {renderRow(
               'pp',
               <span className="inline-flex items-center gap-2">
@@ -882,7 +882,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               </span>,
               0,
               5,
-              'ex: 2'
+              'ex. 2'
             )}
             {renderRow(
               'pi',
@@ -892,7 +892,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               </span>,
               0,
               5,
-              'ex: 2'
+              'ex. 2'
             )}
             {renderRow(
               'ip',
@@ -902,7 +902,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               </span>,
               0,
               5,
-              'ex: 1'
+              'ex. 1'
             )}
             {renderRow(
               'ii',
@@ -912,7 +912,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               </span>,
               0,
               5,
-              'ex: 1'
+              'ex. 1'
             )}
           </section>
 
@@ -951,7 +951,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               </span>,
               1,
               50,
-              'ex: 1'
+              'ex. 1'
             )}
             {renderRow(
               'bila2',
@@ -961,7 +961,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               </span>,
               1,
               50,
-              'ex: 10'
+              'ex. 10'
             )}
             {renderRow(
               'bila3',
@@ -971,7 +971,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               </span>,
               1,
               50,
-              'ex: 20'
+              'ex. 20'
             )}
             {renderRow(
               'bila4',
@@ -981,7 +981,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               </span>,
               1,
               50,
-              'ex: 30'
+              'ex. 30'
             )}
             {renderRow(
               'bila5',
@@ -991,7 +991,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               </span>,
               1,
               50,
-              'ex: 40'
+              'ex. 40'
             )}
 
             <div className="pt-2.5 border-t border-slate-200/80 dark:border-[#22304a] space-y-2.5">
@@ -1003,7 +1003,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 </span>,
                 1,
                 12,
-                'ex: 1'
+                'ex. 1'
               )}
               {renderRow(
                 'euro2',
@@ -1013,7 +1013,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 </span>,
                 1,
                 12,
-                'ex: 10'
+                'ex. 10'
               )}
               <div className="pt-2.5 border-t border-slate-200/80 dark:border-[#22304a]">
                 {renderRow(
@@ -1224,7 +1224,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                     </div>
 
                     <div className="pt-2.5 border-t border-dashed border-violet-200/80 dark:border-violet-800/50 space-y-2.5">
-                      {renderRow('l1Sum', <span className="font-mono-num">Σ Suma L1 (0–45)</span>, 0, 45, 'ex: 19')}
+                      {renderRow('l1Sum', <span className="font-mono-num">Σ Suma L1 (0–45)</span>, 0, 45, 'ex. 19')}
                       {renderRow('l1Distinct', <span className="font-mono-num">U Unice L1 (1–5)</span>, 1, 5, '1–5')}
                     </div>
                   </section>
@@ -1275,7 +1275,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                     </div>
 
                     <div className="pt-2.5 border-t border-dashed border-blue-200/80 dark:border-blue-800/50 space-y-2.5">
-                      {renderRow('l2Sum', <span className="font-mono-num">Σ Suma L2 (b5−b1)</span>, 4, 49, 'ex: 35')}
+                      {renderRow('l2Sum', <span className="font-mono-num">Σ Suma L2 (b5−b1)</span>, 4, 49, 'ex. 35')}
                       {renderRow('l2Distinct', <span className="font-mono-num">U Unice L2 (1–4)</span>, 1, 4, '1–4')}
                     </div>
                   </section>
@@ -1314,7 +1314,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                     </div>
 
                     <div className="pt-2.5 border-t border-dashed border-orange-200/80 dark:border-orange-800/50 space-y-2.5">
-                      {renderRow('l3Sum', <span className="font-mono-num">Σ Suma L3 (0–36)</span>, 0, 36, 'ex: 12')}
+                      {renderRow('l3Sum', <span className="font-mono-num">Σ Suma L3 (0–36)</span>, 0, 36, 'ex. 12')}
                       {renderRow('l3Distinct', <span className="font-mono-num">U Unice L3 (1–4)</span>, 1, 4, '1–4')}
                     </div>
                   </section>
@@ -1354,7 +1354,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               )}
             </div>
 
-            {renderRow('distinctDigits', 'Prezente (1–10)', 1, 10, 'ex: 6')}
+            {renderRow('distinctDigits', 'Prezente (1–10)', 1, 10, 'ex. 6')}
 
             <div className="space-y-2">
               <span className="block text-[13px] font-medium text-slate-500 dark:text-slate-400">
@@ -1378,7 +1378,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                       onClick={() => toggleDigitFilter(digit)}
                       title={
                         isSelected
-                          ? `Cifra ${digit} (${opSymbol}${valTrim}) — click pentru eliminare`
+                          ? `Cifra ${digit} (${opSymbol}${valTrim}) — clic pentru eliminare`
                           : `Filtrează extragerile după aparițiile cifrei ${digit}`
                       }
                       className={`rounded-lg py-1.5 font-mono-num select-none transition-colors cursor-pointer ${

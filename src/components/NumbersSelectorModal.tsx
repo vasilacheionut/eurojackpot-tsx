@@ -2244,7 +2244,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 type="text"
                 inputMode="text"
                 aria-label="Caută unul sau mai multe numere principale 1–50 separate prin virgulă"
-                placeholder="Caută nr. 1–50 (ex: 7, 23)"
+                placeholder="Caută nr. 1–50 (ex. 7, 23)"
                 value={draftNumber}
                 onChange={(e) => handleDraftNumberChange(e.target.value)}
                 className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
@@ -2371,7 +2371,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 type="text"
                 inputMode="text"
                 aria-label="Caută unul sau mai multe numere Euro 1–12 separate prin virgulă"
-                placeholder="Caută Euro 1–12 (ex: 3, 7)"
+                placeholder="Caută Euro 1–12 (ex. 3, 7)"
                 value={draftEuro}
                 onChange={(e) => handleDraftEuroChange(e.target.value)}
                 className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-8 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
@@ -2519,7 +2519,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 type="text"
                 inputMode="text"
                 aria-label="Caută distanțe cifre |c1−c2| 0–9 pentru numerele principale separate prin virgulă"
-                placeholder="Distanțe L1 principale 0–9 (ex: 1, 4, 6)"
+                placeholder="Distanțe L1 principale 0–9 (ex. 1, 4, 6)"
                 value={draftLine1}
                 onChange={(e) => handleDraftLine1Change(e.target.value)}
                 className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
@@ -2650,7 +2650,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 type="text"
                 inputMode="text"
                 aria-label="Caută distanțe cifre |c1−c2| 0–9 pentru numerele Euro separate prin virgulă"
-                placeholder="Distanțe L1 Euro 0–9 (ex: 7, 8)"
+                placeholder="Distanțe L1 Euro 0–9 (ex. 7, 8)"
                 value={draftEuroLine1}
                 onChange={(e) => handleDraftEuroLine1Change(e.target.value)}
                 className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-12 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
@@ -2742,7 +2742,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             uniqKey: 'l1Uniques',
             sumMin: 0,
             sumMax: 45,
-            sumPlaceholder: 'ex: 19 sau 15-25 (0–45)',
+            sumPlaceholder: 'ex. 19 sau 15-25 (0–45)',
             uniqValues: [1, 2, 3, 4, 5],
             activeBtnCls: 'bg-violet-600 text-white hover:bg-violet-500',
             chipCls:
@@ -2812,7 +2812,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 type="text"
                 inputMode="text"
                 aria-label="Caută distanțe alăturate |nᵢ₊₁−nᵢ| 1–49 pentru numerele principale separate prin virgulă"
-                placeholder="Distanțe L2 principale 1–49 (ex: 3, 7, 13, 23)"
+                placeholder="Distanțe L2 principale 1–49 (ex. 3, 7, 13, 23)"
                 value={draftLine2}
                 onChange={(e) => handleDraftLine2Change(e.target.value)}
                 className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
@@ -2943,7 +2943,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 type="text"
                 inputMode="text"
                 aria-label="Caută distanță alăturată Euro |e2−e1| 1–11 separată prin virgulă"
-                placeholder="Distanță L2 Euro 1–11 (ex: 1, 3)"
+                placeholder="Distanță L2 Euro 1–11 (ex. 1, 3)"
                 value={draftEuroLine2}
                 onChange={(e) => handleDraftEuroLine2Change(e.target.value)}
                 className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-12 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
@@ -3010,7 +3010,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             uniqKey: 'l2Uniques',
             sumMin: 4,
             sumMax: 49,
-            sumPlaceholder: 'ex: 48 sau 25-40 (4–49)',
+            sumPlaceholder: 'ex. 48 sau 25-40 (4–49)',
             uniqValues: [1, 2, 3, 4],
             activeBtnCls: 'bg-blue-600 text-white hover:bg-blue-500',
             chipCls:
@@ -3080,7 +3080,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 type="text"
                 inputMode="text"
                 aria-label="Caută tranziții marginale |c2ᵢ−c1ᵢ₊₁| 0–9 separate prin virgulă"
-                placeholder="Tranziții L3 0–9 (ex: 1, 3, 5, 8)"
+                placeholder="Tranziții L3 0–9 (ex. 1, 3, 5, 8)"
                 value={draftLine3}
                 onChange={(e) => handleDraftLine3Change(e.target.value)}
                 className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
@@ -3172,7 +3172,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             uniqKey: 'l3Uniques',
             sumMin: 0,
             sumMax: 36,
-            sumPlaceholder: 'ex: 9 sau 8-16 (0–36)',
+            sumPlaceholder: 'ex. 9 sau 8-16 (0–36)',
             uniqValues: [1, 2, 3, 4],
             activeBtnCls: 'bg-orange-600 text-white hover:bg-orange-500',
             chipCls:
@@ -3241,7 +3241,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 type="text"
                 inputMode="text"
                 aria-label="Caută cifre prezente pe Linia 4 0–9 separate prin virgulă"
-                placeholder="Cifre L4 0–9 (ex: 1, 2, 4, 7)"
+                placeholder="Cifre L4 0–9 (ex. 1, 2, 4, 7)"
                 value={draftLine4}
                 onChange={(e) => handleDraftLine4Change(e.target.value)}
                 className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
