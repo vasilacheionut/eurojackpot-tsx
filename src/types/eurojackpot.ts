@@ -99,6 +99,12 @@ export interface HeaderQuickFilters {
   piCounts: number[];
   ipCounts: number[];
   iiCounts: number[];
+  l1Sums: number[];
+  l2Sums: number[];
+  l3Sums: number[];
+  l1Uniques: number[];
+  l2Uniques: number[];
+  l3Uniques: number[];
 }
 
 export interface PositionalFilters {

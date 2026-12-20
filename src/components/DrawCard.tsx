@@ -30,6 +30,12 @@ interface DrawCardProps {
   highlightedHalvesLowCounts?: number[];
   highlightedCuloriCounts?: number[];
   highlightedParityCategoryCounts?: Partial<Record<ParityCategory, number[]>>;
+  highlightedL1Sums?: number[];
+  highlightedL2Sums?: number[];
+  highlightedL3Sums?: number[];
+  highlightedL1Uniques?: number[];
+  highlightedL2Uniques?: number[];
+  highlightedL3Uniques?: number[];
   onSelectNumber?: (num: number, idx: number) => void;
   onSelectEuroNumber?: (num: number, idx: number) => void;
   onSelectLine1Diff?: (diff: number, idx: number) => void;
@@ -42,6 +48,12 @@ interface DrawCardProps {
   onSelectHalvesLowCount?: (lowCount: number) => void;
   onSelectCuloriCount?: (culoriCount: number) => void;
   onSelectParityCategoryCount?: (category: ParityCategory, count: number) => void;
+  onSelectL1Sum?: (sum: number) => void;
+  onSelectL2Sum?: (sum: number) => void;
+  onSelectL3Sum?: (sum: number) => void;
+  onSelectL1Unique?: (uniq: number) => void;
+  onSelectL2Unique?: (uniq: number) => void;
+  onSelectL3Unique?: (uniq: number) => void;
 }
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
@@ -69,6 +81,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   highlightedHalvesLowCounts,
   highlightedCuloriCounts,
   highlightedParityCategoryCounts,
+  highlightedL1Sums,
+  highlightedL2Sums,
+  highlightedL3Sums,
+  highlightedL1Uniques,
+  highlightedL2Uniques,
+  highlightedL3Uniques,
   onSelectNumber,
   onSelectEuroNumber,
   onSelectLine1Diff,
@@ -81,6 +99,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   onSelectHalvesLowCount,
   onSelectCuloriCount,
   onSelectParityCategoryCount,
+  onSelectL1Sum,
+  onSelectL2Sum,
+  onSelectL3Sum,
+  onSelectL1Unique,
+  onSelectL2Unique,
+  onSelectL3Unique,
 }) => {
   const m = getDrawMetrics(draw);
   const countsMap: Record<ParityCategory, number> = {
@@ -580,22 +604,46 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             label: 'L1',
             sum: l1Sum,
             uniq: l1Uniq,
+            sumActive: highlightedL1Sums?.includes(l1Sum) ?? false,
+            uniqActive: highlightedL1Uniques?.includes(l1Uniq) ?? false,
+            onSum: onSelectL1Sum,
+            onUniq: onSelectL1Unique,
+            activeCls:
+              'bg-violet-600 text-white ring-1 ring-amber-400 shadow-xs',
             cls: 'bg-violet-50/75 border-violet-200/80 text-violet-900 dark:bg-[#1f2236]/80 dark:border-violet-800/60 dark:text-violet-300',
-            title: `Linia 1 (principale) — Suma Σ = ${l1Sum} · Valori unice U = ${l1Uniq} din 5`,
+            hoverCls: 'hover:bg-violet-200/70 dark:hover:bg-violet-900/50',
+            sumTitle: `Filtrează după Suma L1 = ${l1Sum}`,
+            uniqTitle: `Filtrează după Unice L1 = ${l1Uniq}`,
           },
           {
             label: 'L2',
             sum: l2Sum,
             uniq: l2Uniq,
+            sumActive: highlightedL2Sums?.includes(l2Sum) ?? false,
+            uniqActive: highlightedL2Uniques?.includes(l2Uniq) ?? false,
+            onSum: onSelectL2Sum,
+            onUniq: onSelectL2Unique,
+            activeCls:
+              'bg-blue-600 text-white ring-1 ring-amber-400 shadow-xs',
             cls: 'bg-blue-50/75 border-blue-200/80 text-blue-900 dark:bg-[#13203d]/80 dark:border-blue-800/60 dark:text-blue-300',
-            title: `Linia 2 (principale) — Suma Σ = ${l2Sum} (anvergură b5−b1) · Valori unice U = ${l2Uniq} din 4`,
+            hoverCls: 'hover:bg-blue-200/70 dark:hover:bg-blue-900/50',
+            sumTitle: `Filtrează după Suma L2 = ${l2Sum} (anvergură b5−b1)`,
+            uniqTitle: `Filtrează după Unice L2 = ${l2Uniq}`,
           },
           {
             label: 'L3',
             sum: l3Sum,
             uniq: l3Uniq,
+            sumActive: highlightedL3Sums?.includes(l3Sum) ?? false,
+            uniqActive: highlightedL3Uniques?.includes(l3Uniq) ?? false,
+            onSum: onSelectL3Sum,
+            onUniq: onSelectL3Unique,
+            activeCls:
+              'bg-orange-600 text-white ring-1 ring-amber-400 shadow-xs',
             cls: 'bg-orange-50/75 border-orange-200/80 text-orange-900 dark:bg-[#2c190d]/80 dark:border-orange-800/60 dark:text-orange-300',
-            title: `Linia 3 (tranziții) — Suma Σ = ${l3Sum} · Valori unice U = ${l3Uniq} din 4`,
+            hoverCls: 'hover:bg-orange-200/70 dark:hover:bg-orange-900/50',
+            sumTitle: `Filtrează după Suma L3 = ${l3Sum}`,
+            uniqTitle: `Filtrează după Unice L3 = ${l3Uniq}`,
           },
         ];
 
@@ -604,19 +652,46 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             {items.map((item) => (
               <div
                 key={item.label}
-                title={item.title}
-                className={`flex items-center justify-center gap-1 min-[380px]:gap-1.5 px-1 py-1 rounded-lg border text-[10.5px] min-[380px]:text-[11.5px] leading-none whitespace-nowrap select-none ${item.cls}`}
+                className={`flex items-center justify-center gap-0.5 min-[380px]:gap-1 px-1 py-0.5 rounded-lg border text-[10.5px] min-[380px]:text-[11.5px] leading-none whitespace-nowrap select-none ${item.cls}`}
               >
-                <span className="font-bold opacity-85">{item.label}</span>
-                <span>
-                  Σ<strong className="font-bold">{item.sum}</strong>
-                </span>
-                <span className="opacity-40" aria-hidden="true">
+                <span className="font-bold opacity-85 pr-0.5">{item.label}</span>
+                {item.onSum ? (
+                  <button
+                    type="button"
+                    aria-pressed={item.sumActive}
+                    title={item.sumTitle}
+                    onClick={() => item.onSum?.(item.sum)}
+                    className={`px-1 py-0.5 rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                      item.sumActive ? item.activeCls : item.hoverCls
+                    }`}
+                  >
+                    Σ<strong className="font-bold">{item.sum}</strong>
+                  </button>
+                ) : (
+                  <span className="px-0.5 py-0.5">
+                    Σ<strong className="font-bold">{item.sum}</strong>
+                  </span>
+                )}
+                <span className="opacity-35" aria-hidden="true">
                   ·
                 </span>
-                <span>
-                  U<strong className="font-bold">{item.uniq}</strong>
-                </span>
+                {item.onUniq ? (
+                  <button
+                    type="button"
+                    aria-pressed={item.uniqActive}
+                    title={item.uniqTitle}
+                    onClick={() => item.onUniq?.(item.uniq)}
+                    className={`px-1 py-0.5 rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                      item.uniqActive ? item.activeCls : item.hoverCls
+                    }`}
+                  >
+                    U<strong className="font-bold">{item.uniq}</strong>
+                  </button>
+                ) : (
+                  <span className="px-0.5 py-0.5">
+                    U<strong className="font-bold">{item.uniq}</strong>
+                  </span>
+                )}
               </div>
             ))}
           </div>

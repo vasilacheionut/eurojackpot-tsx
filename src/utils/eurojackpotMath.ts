@@ -942,6 +942,12 @@ export const DEFAULT_HEADER_QUICK_FILTERS: HeaderQuickFilters = {
   piCounts: [],
   ipCounts: [],
   iiCounts: [],
+  l1Sums: [],
+  l2Sums: [],
+  l3Sums: [],
+  l1Uniques: [],
+  l2Uniques: [],
+  l3Uniques: [],
 };
 
 function normalizeCountArray(raw: unknown, min: number, max: number): number[] {
@@ -968,6 +974,12 @@ export function normalizeHeaderQuickFilters(
       piCounts: [],
       ipCounts: [],
       iiCounts: [],
+      l1Sums: [],
+      l2Sums: [],
+      l3Sums: [],
+      l1Uniques: [],
+      l2Uniques: [],
+      l3Uniques: [],
     };
   }
   return {
@@ -978,6 +990,12 @@ export function normalizeHeaderQuickFilters(
     piCounts: normalizeCountArray(raw.piCounts, 0, 5),
     ipCounts: normalizeCountArray(raw.ipCounts, 0, 5),
     iiCounts: normalizeCountArray(raw.iiCounts, 0, 5),
+    l1Sums: normalizeCountArray(raw.l1Sums, 0, 45),
+    l2Sums: normalizeCountArray(raw.l2Sums, 4, 49),
+    l3Sums: normalizeCountArray(raw.l3Sums, 0, 36),
+    l1Uniques: normalizeCountArray(raw.l1Uniques, 1, 5),
+    l2Uniques: normalizeCountArray(raw.l2Uniques, 1, 4),
+    l3Uniques: normalizeCountArray(raw.l3Uniques, 1, 4),
   };
 }
 
@@ -992,7 +1010,13 @@ export function hasActiveHeaderQuickFilters(
     (filters.ppCounts?.length ?? 0) > 0 ||
     (filters.piCounts?.length ?? 0) > 0 ||
     (filters.ipCounts?.length ?? 0) > 0 ||
-    (filters.iiCounts?.length ?? 0) > 0
+    (filters.iiCounts?.length ?? 0) > 0 ||
+    (filters.l1Sums?.length ?? 0) > 0 ||
+    (filters.l2Sums?.length ?? 0) > 0 ||
+    (filters.l3Sums?.length ?? 0) > 0 ||
+    (filters.l1Uniques?.length ?? 0) > 0 ||
+    (filters.l2Uniques?.length ?? 0) > 0 ||
+    (filters.l3Uniques?.length ?? 0) > 0
   );
 }
 
@@ -1027,6 +1051,27 @@ export function matchesHeaderQuickFilters(
   }
   if (norm.iiCounts.length > 0 && !norm.iiCounts.includes(m.ii)) {
     return false;
+  }
+  if (norm.l1Sums.length > 0) {
+    const l1Sum = m.line1.reduce((acc, v) => acc + v, 0);
+    if (!norm.l1Sums.includes(l1Sum)) return false;
+  }
+  if (norm.l2Sums.length > 0) {
+    const l2Sum = m.line2.reduce((acc, v) => acc + v, 0);
+    if (!norm.l2Sums.includes(l2Sum)) return false;
+  }
+  if (norm.l3Sums.length > 0) {
+    const l3Sum = m.line3.reduce((acc, v) => acc + v, 0);
+    if (!norm.l3Sums.includes(l3Sum)) return false;
+  }
+  if (norm.l1Uniques.length > 0) {
+    if (!norm.l1Uniques.includes(new Set(m.line1).size)) return false;
+  }
+  if (norm.l2Uniques.length > 0) {
+    if (!norm.l2Uniques.includes(new Set(m.line2).size)) return false;
+  }
+  if (norm.l3Uniques.length > 0) {
+    if (!norm.l3Uniques.includes(new Set(m.line3).size)) return false;
   }
   return true;
 }
@@ -1715,6 +1760,12 @@ export function areNumberListsEqual(
     'piCounts',
     'ipCounts',
     'iiCounts',
+    'l1Sums',
+    'l2Sums',
+    'l3Sums',
+    'l1Uniques',
+    'l2Uniques',
+    'l3Uniques',
   ];
   for (const hk of headerKeys) {
     if (ha[hk].length !== hb[hk].length) return false;

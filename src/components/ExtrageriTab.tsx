@@ -386,6 +386,30 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     (c: number) => toggleHeaderCount('culoriCounts', c),
     [toggleHeaderCount]
   );
+  const handleSelectL1Sum = useCallback(
+    (s: number) => toggleHeaderCount('l1Sums', s),
+    [toggleHeaderCount]
+  );
+  const handleSelectL2Sum = useCallback(
+    (s: number) => toggleHeaderCount('l2Sums', s),
+    [toggleHeaderCount]
+  );
+  const handleSelectL3Sum = useCallback(
+    (s: number) => toggleHeaderCount('l3Sums', s),
+    [toggleHeaderCount]
+  );
+  const handleSelectL1Unique = useCallback(
+    (u: number) => toggleHeaderCount('l1Uniques', u),
+    [toggleHeaderCount]
+  );
+  const handleSelectL2Unique = useCallback(
+    (u: number) => toggleHeaderCount('l2Uniques', u),
+    [toggleHeaderCount]
+  );
+  const handleSelectL3Unique = useCallback(
+    (u: number) => toggleHeaderCount('l3Uniques', u),
+    [toggleHeaderCount]
+  );
 
   const toggleParityCategoryCount = useCallback(
     (cat: ParityCategory, count: number) => {
@@ -638,6 +662,24 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   if (headerFilters.iiCounts.length > 0) {
     collapsedActiveParts.push(`II: ${headerFilters.iiCounts.join(',')}`);
   }
+  if (headerFilters.l1Sums.length > 0) {
+    collapsedActiveParts.push(`L1 Σ: ${headerFilters.l1Sums.join(',')}`);
+  }
+  if (headerFilters.l1Uniques.length > 0) {
+    collapsedActiveParts.push(`L1 U: ${headerFilters.l1Uniques.join(',')}`);
+  }
+  if (headerFilters.l2Sums.length > 0) {
+    collapsedActiveParts.push(`L2 Σ: ${headerFilters.l2Sums.join(',')}`);
+  }
+  if (headerFilters.l2Uniques.length > 0) {
+    collapsedActiveParts.push(`L2 U: ${headerFilters.l2Uniques.join(',')}`);
+  }
+  if (headerFilters.l3Sums.length > 0) {
+    collapsedActiveParts.push(`L3 Σ: ${headerFilters.l3Sums.join(',')}`);
+  }
+  if (headerFilters.l3Uniques.length > 0) {
+    collapsedActiveParts.push(`L3 U: ${headerFilters.l3Uniques.join(',')}`);
+  }
   if (selectedYear !== 'all') {
     collapsedActiveParts.push(`An ${selectedYear}`);
   }
@@ -646,6 +688,14 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
       activeAdvCount === 1 ? '1 filtru' : `${activeAdvCount} filtre`
     );
   }
+
+  const lineSummaryFilterCount =
+    (headerFilters.l1Sums.length > 0 ? 1 : 0) +
+    (headerFilters.l1Uniques.length > 0 ? 1 : 0) +
+    (headerFilters.l2Sums.length > 0 ? 1 : 0) +
+    (headerFilters.l2Uniques.length > 0 ? 1 : 0) +
+    (headerFilters.l3Sums.length > 0 ? 1 : 0) +
+    (headerFilters.l3Uniques.length > 0 ? 1 : 0);
 
   const totalActiveFilterCount =
     activeAdvCount +
@@ -665,7 +715,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     (headerFilters.ppCounts.length > 0 ? 1 : 0) +
     (headerFilters.piCounts.length > 0 ? 1 : 0) +
     (headerFilters.ipCounts.length > 0 ? 1 : 0) +
-    (headerFilters.iiCounts.length > 0 ? 1 : 0);
+    (headerFilters.iiCounts.length > 0 ? 1 : 0) +
+    lineSummaryFilterCount;
 
   const mobileActiveRowCount =
     activeAdvCount +
@@ -684,7 +735,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     (headerFilters.ppCounts.length > 0 ? 1 : 0) +
     (headerFilters.piCounts.length > 0 ? 1 : 0) +
     (headerFilters.ipCounts.length > 0 ? 1 : 0) +
-    (headerFilters.iiCounts.length > 0 ? 1 : 0);
+    (headerFilters.iiCounts.length > 0 ? 1 : 0) +
+    lineSummaryFilterCount;
 
   const activeSelectionCount = mobileActiveRowCount - activeAdvCount;
 
@@ -1216,6 +1268,63 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       );
     }
+    const lineSummaryChipDefs: Array<{
+      key: keyof HeaderQuickFilters;
+      label: string;
+      cls: string;
+    }> = [
+      {
+        key: 'l1Sums',
+        label: 'L1 Σ',
+        cls: 'border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50',
+      },
+      {
+        key: 'l1Uniques',
+        label: 'L1 U',
+        cls: 'border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50',
+      },
+      {
+        key: 'l2Sums',
+        label: 'L2 Σ',
+        cls: 'border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50',
+      },
+      {
+        key: 'l2Uniques',
+        label: 'L2 U',
+        cls: 'border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50',
+      },
+      {
+        key: 'l3Sums',
+        label: 'L3 Σ',
+        cls: 'border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50',
+      },
+      {
+        key: 'l3Uniques',
+        label: 'L3 U',
+        cls: 'border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50',
+      },
+    ];
+    for (const def of lineSummaryChipDefs) {
+      if (headerFilters[def.key].length > 0) {
+        otherRows.push(
+          <div key={`hf-${def.key}`} className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() =>
+                onHeaderFiltersChange({ ...headerFilters, [def.key]: [] })
+              }
+              title={`Elimină filtrul ${def.label}`}
+              className={`max-w-full ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer ${def.cls}`}
+            >
+              <span className="truncate">
+                {def.label}: {headerFilters[def.key].join(',')}
+              </span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        );
+      }
+    }
     if (otherRows.length > 0) {
       otherRows.forEach((row, rIdx) => {
         groups.push({ key: `header-quick-${rIdx}`, rows: [row] });
@@ -1645,6 +1754,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 highlightedHalvesLowCounts={headerFilters.halvesLowCounts}
                 highlightedCuloriCounts={headerFilters.culoriCounts}
                 highlightedParityCategoryCounts={highlightedParityCategoryCounts}
+                highlightedL1Sums={headerFilters.l1Sums}
+                highlightedL2Sums={headerFilters.l2Sums}
+                highlightedL3Sums={headerFilters.l3Sums}
+                highlightedL1Uniques={headerFilters.l1Uniques}
+                highlightedL2Uniques={headerFilters.l2Uniques}
+                highlightedL3Uniques={headerFilters.l3Uniques}
                 onSelectNumber={toggleMainBall}
                 onSelectEuroNumber={toggleEuroBall}
                 onSelectLine1Diff={toggleMainLine1Ball}
@@ -1657,6 +1772,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onSelectHalvesLowCount={handleSelectHalvesLowCount}
                 onSelectCuloriCount={handleSelectCuloriCount}
                 onSelectParityCategoryCount={toggleParityCategoryCount}
+                onSelectL1Sum={handleSelectL1Sum}
+                onSelectL2Sum={handleSelectL2Sum}
+                onSelectL3Sum={handleSelectL3Sum}
+                onSelectL1Unique={handleSelectL1Unique}
+                onSelectL2Unique={handleSelectL2Unique}
+                onSelectL3Unique={handleSelectL3Unique}
               />
             ))}
           </div>

@@ -546,6 +546,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       if (hf.piCounts.length > 0) count++;
       if (hf.ipCounts.length > 0) count++;
       if (hf.iiCounts.length > 0) count++;
+      if (hf.l1Sums.length > 0) count++;
+      if (hf.l2Sums.length > 0) count++;
+      if (hf.l3Sums.length > 0) count++;
+      if (hf.l1Uniques.length > 0) count++;
+      if (hf.l2Uniques.length > 0) count++;
+      if (hf.l3Uniques.length > 0) count++;
     }
     if (hasActivePositionalFilters(config.posFilters)) {
       const pf = config.posFilters;
@@ -850,6 +856,30 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       };
       toggleTargetHeaderCount(keyMap[cat], count);
     },
+    [toggleTargetHeaderCount]
+  );
+  const handleTargetSelectL1Sum = useCallback(
+    (s: number) => toggleTargetHeaderCount('l1Sums', s),
+    [toggleTargetHeaderCount]
+  );
+  const handleTargetSelectL2Sum = useCallback(
+    (s: number) => toggleTargetHeaderCount('l2Sums', s),
+    [toggleTargetHeaderCount]
+  );
+  const handleTargetSelectL3Sum = useCallback(
+    (s: number) => toggleTargetHeaderCount('l3Sums', s),
+    [toggleTargetHeaderCount]
+  );
+  const handleTargetSelectL1Unique = useCallback(
+    (u: number) => toggleTargetHeaderCount('l1Uniques', u),
+    [toggleTargetHeaderCount]
+  );
+  const handleTargetSelectL2Unique = useCallback(
+    (u: number) => toggleTargetHeaderCount('l2Uniques', u),
+    [toggleTargetHeaderCount]
+  );
+  const handleTargetSelectL3Unique = useCallback(
+    (u: number) => toggleTargetHeaderCount('l3Uniques', u),
     [toggleTargetHeaderCount]
   );
 
@@ -2970,6 +3000,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     highlightedHalvesLowCounts={config.headerFilters.halvesLowCounts}
                     highlightedCuloriCounts={config.headerFilters.culoriCounts}
                     highlightedParityCategoryCounts={targetParityCategoryCounts}
+                    highlightedL1Sums={config.headerFilters.l1Sums}
+                    highlightedL2Sums={config.headerFilters.l2Sums}
+                    highlightedL3Sums={config.headerFilters.l3Sums}
+                    highlightedL1Uniques={config.headerFilters.l1Uniques}
+                    highlightedL2Uniques={config.headerFilters.l2Uniques}
+                    highlightedL3Uniques={config.headerFilters.l3Uniques}
                     onSelectNumber={handleTargetSelectNumber}
                     onSelectEuroNumber={handleTargetSelectEuroNumber}
                     onSelectLine1Diff={handleTargetSelectLine1Diff}
@@ -2982,6 +3018,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     onSelectHalvesLowCount={handleTargetSelectHalvesLowCount}
                     onSelectCuloriCount={handleTargetSelectCuloriCount}
                     onSelectParityCategoryCount={handleTargetSelectParityCategoryCount}
+                    onSelectL1Sum={handleTargetSelectL1Sum}
+                    onSelectL2Sum={handleTargetSelectL2Sum}
+                    onSelectL3Sum={handleTargetSelectL3Sum}
+                    onSelectL1Unique={handleTargetSelectL1Unique}
+                    onSelectL2Unique={handleTargetSelectL2Unique}
+                    onSelectL3Unique={handleTargetSelectL3Unique}
                   />
                 </div>
               </div>

@@ -278,6 +278,11 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     useState<HeaderQuickFilters>(() =>
       normalizeHeaderQuickFilters(initialHeaderFilters)
     );
+  const [draftLineSumInputs, setDraftLineSumInputs] = useState<{
+    l1: string;
+    l2: string;
+    l3: string;
+  }>({ l1: '', l2: '', l3: '' });
 
   const [showSavedLists, setShowSavedLists] = useState(false);
   const [presetNameInput, setPresetNameInput] = useState('');
@@ -344,6 +349,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       );
       setActivePosTarget(null);
       setDraftHeaderFilters(normalizeHeaderQuickFilters(initialHeaderFilters));
+      setDraftLineSumInputs({ l1: '', l2: '', l3: '' });
       setShowSavedLists(savedNumberPresets.length > 0);
       setPresetNameInput('');
       setEditingPresetId(null);
@@ -411,11 +417,18 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         (draftEuros.length > 0 || posCount(draftPosFilters.euro) > 0 ? 1 : 0),
       l1:
         (draftLine1Diffs.length > 0 || posCount(draftPosFilters.line1) > 0 ? 1 : 0) +
-        (draftEuroLine1Diffs.length > 0 || posCount(draftPosFilters.euroLine1) > 0 ? 1 : 0),
+        (draftEuroLine1Diffs.length > 0 || posCount(draftPosFilters.euroLine1) > 0 ? 1 : 0) +
+        (hf.l1Sums.length > 0 ? 1 : 0) +
+        (hf.l1Uniques.length > 0 ? 1 : 0),
       l2:
         (draftLine2Diffs.length > 0 || posCount(draftPosFilters.line2) > 0 ? 1 : 0) +
-        (draftEuroLine2Diffs.length > 0 || posCount(draftPosFilters.euroLine2) > 0 ? 1 : 0),
-      l3: draftLine3Diffs.length > 0 || posCount(draftPosFilters.line3) > 0 ? 1 : 0,
+        (draftEuroLine2Diffs.length > 0 || posCount(draftPosFilters.euroLine2) > 0 ? 1 : 0) +
+        (hf.l2Sums.length > 0 ? 1 : 0) +
+        (hf.l2Uniques.length > 0 ? 1 : 0),
+      l3:
+        (draftLine3Diffs.length > 0 || posCount(draftPosFilters.line3) > 0 ? 1 : 0) +
+        (hf.l3Sums.length > 0 ? 1 : 0) +
+        (hf.l3Uniques.length > 0 ? 1 : 0),
       l4: draftLine4Digits.length > 0 ? 1 : 0,
       tipare:
         (hf.piEvenCounts.length > 0 ? 1 : 0) +
@@ -1023,6 +1036,165 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         : [...cur, value].sort((a, b) => a - b);
       return { ...prev, [key]: next };
     });
+  };
+
+  const applyLineSumInput = (
+    inputKey: 'l1' | 'l2' | 'l3',
+    filterKey: 'l1Sums' | 'l2Sums' | 'l3Sums',
+    min: number,
+    max: number
+  ) => {
+    const raw = draftLineSumInputs[inputKey].trim();
+    if (!raw) return;
+    const added: number[] = [];
+    const tokens = raw.split(/[\s,;]+/).filter(Boolean);
+    for (const token of tokens) {
+      const rangeMatch = token.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+      if (rangeMatch) {
+        let start = Number(rangeMatch[1]);
+        let end = Number(rangeMatch[2]);
+        if (Number.isFinite(start) && Number.isFinite(end)) {
+          if (start > end) [start, end] = [end, start];
+          const lo = Math.max(min, Math.floor(start));
+          const hi = Math.min(max, Math.floor(end));
+          for (let v = lo; v <= hi; v++) added.push(v);
+        }
+      } else if (/^\d+$/.test(token)) {
+        const val = Number(token);
+        if (val >= min && val <= max) added.push(val);
+      }
+    }
+    if (added.length > 0) {
+      setDraftHeaderFilters((prev) => ({
+        ...prev,
+        [filterKey]: Array.from(new Set([...prev[filterKey], ...added])).sort((a, b) => a - b),
+      }));
+      setDraftLineSumInputs((prev) => ({ ...prev, [inputKey]: '' }));
+    }
+  };
+
+  const renderLineSumUniquePanel = (cfg: {
+    id: 'l1' | 'l2' | 'l3';
+    label: string;
+    sumKey: 'l1Sums' | 'l2Sums' | 'l3Sums';
+    uniqKey: 'l1Uniques' | 'l2Uniques' | 'l3Uniques';
+    sumMin: number;
+    sumMax: number;
+    sumPlaceholder: string;
+    uniqValues: number[];
+    activeBtnCls: string;
+    chipCls: string;
+    ringCls: string;
+  }) => {
+    const selectedSums = draftHeaderFilters[cfg.sumKey];
+    const selectedUniqs = draftHeaderFilters[cfg.uniqKey];
+    const inputVal = draftLineSumInputs[cfg.id];
+    const hasAny = selectedSums.length > 0 || selectedUniqs.length > 0;
+
+    return (
+      <section className="rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3 py-3 sm:px-3.5 sm:py-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12.5px] sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200">
+            {cfg.label} · Sumă (Σ) &amp; Unice (U)
+          </span>
+          {hasAny && (
+            <button
+              type="button"
+              onClick={() =>
+                setDraftHeaderFilters((prev) => ({
+                  ...prev,
+                  [cfg.sumKey]: [],
+                  [cfg.uniqKey]: [],
+                }))
+              }
+              className="text-[11.5px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+
+        {/* Unice (U) direct pills */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400 pr-0.5 whitespace-nowrap">
+            Unice (U):
+          </span>
+          {cfg.uniqValues.map((u) => {
+            const active = selectedUniqs.includes(u);
+            return (
+              <button
+                key={`${cfg.id}-u-${u}`}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleHeaderCount(cfg.uniqKey, u)}
+                className={`min-w-[34px] h-8 px-2 rounded-lg font-mono-num text-[12.5px] font-bold transition-all cursor-pointer ${
+                  active
+                    ? `${cfg.activeBtnCls} ring-2 ${cfg.ringCls}`
+                    : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
+                }`}
+              >
+                U{u}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sumă (Σ) single / range input + chips */}
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
+              Sumă (Σ):
+            </span>
+            <input
+              type="text"
+              inputMode="text"
+              value={inputVal}
+              onChange={(e) =>
+                setDraftLineSumInputs((prev) => ({
+                  ...prev,
+                  [cfg.id]: e.target.value,
+                }))
+              }
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  applyLineSumInput(cfg.id, cfg.sumKey, cfg.sumMin, cfg.sumMax);
+                }
+              }}
+              placeholder={cfg.sumPlaceholder}
+              aria-label={`Sumă ${cfg.label}`}
+              className="flex-1 min-w-0 h-8 rounded-lg bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] px-2.5 text-[12.5px] font-mono-num text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                applyLineSumInput(cfg.id, cfg.sumKey, cfg.sumMin, cfg.sumMax)
+              }
+              disabled={!inputVal.trim()}
+              className={`h-8 px-3 rounded-lg text-[12px] font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:pointer-events-none shrink-0 ${cfg.activeBtnCls}`}
+            >
+              Adaugă
+            </button>
+          </div>
+          {selectedSums.length > 0 && (
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {selectedSums.map((s) => (
+                <button
+                  key={`${cfg.id}-s-${s}`}
+                  type="button"
+                  onClick={() => toggleHeaderCount(cfg.sumKey, s)}
+                  title={`Elimină Σ${s}`}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11.5px] font-mono-num font-semibold cursor-pointer ${cfg.chipCls}`}
+                >
+                  <span>Σ{s}</span>
+                  <X className="w-3 h-3 opacity-75" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    );
   };
 
   const getMainMatchModeOptions = (
@@ -2545,6 +2717,21 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             )}
           </section>
 
+          {renderLineSumUniquePanel({
+            id: 'l1',
+            label: 'Linia 1',
+            sumKey: 'l1Sums',
+            uniqKey: 'l1Uniques',
+            sumMin: 0,
+            sumMax: 45,
+            sumPlaceholder: 'ex: 19 sau 15-25 (0–45)',
+            uniqValues: [1, 2, 3, 4, 5],
+            activeBtnCls: 'bg-violet-600 text-white hover:bg-violet-500',
+            chipCls:
+              'bg-violet-100/90 border-violet-300 text-violet-900 dark:bg-violet-950/50 dark:border-violet-700/70 dark:text-violet-200',
+            ringCls: 'ring-amber-400',
+          })}
+
           </div>
 
           <div
@@ -2798,6 +2985,21 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
             )}
           </section>
 
+          {renderLineSumUniquePanel({
+            id: 'l2',
+            label: 'Linia 2',
+            sumKey: 'l2Sums',
+            uniqKey: 'l2Uniques',
+            sumMin: 4,
+            sumMax: 49,
+            sumPlaceholder: 'ex: 48 sau 25-40 (4–49)',
+            uniqValues: [1, 2, 3, 4],
+            activeBtnCls: 'bg-blue-600 text-white hover:bg-blue-500',
+            chipCls:
+              'bg-blue-100/90 border-blue-300 text-blue-900 dark:bg-blue-950/50 dark:border-blue-700/70 dark:text-blue-200',
+            ringCls: 'ring-amber-400',
+          })}
+
           </div>
 
           <div
@@ -2944,6 +3146,21 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               </div>
             )}
           </section>
+
+          {renderLineSumUniquePanel({
+            id: 'l3',
+            label: 'Linia 3',
+            sumKey: 'l3Sums',
+            uniqKey: 'l3Uniques',
+            sumMin: 0,
+            sumMax: 36,
+            sumPlaceholder: 'ex: 9 sau 8-16 (0–36)',
+            uniqValues: [1, 2, 3, 4],
+            activeBtnCls: 'bg-orange-600 text-white hover:bg-orange-500',
+            chipCls:
+              'bg-orange-100/90 border-orange-300 text-orange-900 dark:bg-orange-950/50 dark:border-orange-700/70 dark:text-orange-200',
+            ringCls: 'ring-amber-400',
+          })}
 
           </div>
 

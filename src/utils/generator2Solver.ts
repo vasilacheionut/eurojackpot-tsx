@@ -424,6 +424,12 @@ interface CompiledMainSolverSpec {
   l1DistinctRule: { op: FilterOperator; num: number } | null;
   l2DistinctRule: { op: FilterOperator; num: number } | null;
   l3DistinctRule: { op: FilterOperator; num: number } | null;
+  l1SumAllowed: Set<number> | null;
+  l2SumAllowed: Set<number> | null;
+  l3SumAllowed: Set<number> | null;
+  l1UniqAllowed: Set<number> | null;
+  l2UniqAllowed: Set<number> | null;
+  l3UniqAllowed: Set<number> | null;
 }
 
 function getNumberDigits(n: number): [number] | [number, number] {
@@ -597,6 +603,12 @@ function compileMainSolverSpec(
   const l1DistinctRule = parseSingleRule(adv.l1Distinct);
   const l2DistinctRule = parseSingleRule(adv.l2Distinct);
   const l3DistinctRule = parseSingleRule(adv.l3Distinct);
+  const l1SumAllowed = header.l1Sums.length > 0 ? new Set(header.l1Sums) : null;
+  const l2SumAllowed = header.l2Sums.length > 0 ? new Set(header.l2Sums) : null;
+  const l3SumAllowed = header.l3Sums.length > 0 ? new Set(header.l3Sums) : null;
+  const l1UniqAllowed = header.l1Uniques.length > 0 ? new Set(header.l1Uniques) : null;
+  const l2UniqAllowed = header.l2Uniques.length > 0 ? new Set(header.l2Uniques) : null;
+  const l3UniqAllowed = header.l3Uniques.length > 0 ? new Set(header.l3Uniques) : null;
 
   const onlyLowHalf = allowedLow.size === 1 && allowedLow.has(5);
   const onlyHighHalf = allowedLow.size === 1 && allowedLow.has(0);
@@ -774,6 +786,12 @@ function compileMainSolverSpec(
     l1DistinctRule,
     l2DistinctRule,
     l3DistinctRule,
+    l1SumAllowed,
+    l2SumAllowed,
+    l3SumAllowed,
+    l1UniqAllowed,
+    l2UniqAllowed,
+    l3UniqAllowed,
   };
 }
 
@@ -870,7 +888,13 @@ function runBacktrackPass(
         spec.l3SumRule ||
         spec.l1DistinctRule ||
         spec.l2DistinctRule ||
-        spec.l3DistinctRule
+        spec.l3DistinctRule ||
+        spec.l1SumAllowed ||
+        spec.l2SumAllowed ||
+        spec.l3SumAllowed ||
+        spec.l1UniqAllowed ||
+        spec.l2UniqAllowed ||
+        spec.l3UniqAllowed
       ) {
         const l1Vals = [
           analyzeNumber(chosen[0]).digitDiff,
@@ -879,45 +903,60 @@ function runBacktrackPass(
           analyzeNumber(chosen[3]).digitDiff,
           analyzeNumber(chosen[4]).digitDiff,
         ];
-        if (spec.l1SumRule) {
+        if (spec.l1SumRule || spec.l1SumAllowed) {
           const s1 = l1Vals[0] + l1Vals[1] + l1Vals[2] + l1Vals[3] + l1Vals[4];
-          if (!compareOp(s1, spec.l1SumRule.op, spec.l1SumRule.num)) return null;
-        }
-        if (spec.l1DistinctRule) {
-          if (!compareOp(new Set(l1Vals).size, spec.l1DistinctRule.op, spec.l1DistinctRule.num)) {
+          if (spec.l1SumRule && !compareOp(s1, spec.l1SumRule.op, spec.l1SumRule.num)) {
             return null;
           }
+          if (spec.l1SumAllowed && !spec.l1SumAllowed.has(s1)) return null;
         }
-        if (spec.l2SumRule) {
+        if (spec.l1DistinctRule || spec.l1UniqAllowed) {
+          const u1 = new Set(l1Vals).size;
+          if (spec.l1DistinctRule && !compareOp(u1, spec.l1DistinctRule.op, spec.l1DistinctRule.num)) {
+            return null;
+          }
+          if (spec.l1UniqAllowed && !spec.l1UniqAllowed.has(u1)) return null;
+        }
+        if (spec.l2SumRule || spec.l2SumAllowed) {
           const s2 = chosen[4] - chosen[0];
-          if (!compareOp(s2, spec.l2SumRule.op, spec.l2SumRule.num)) return null;
+          if (spec.l2SumRule && !compareOp(s2, spec.l2SumRule.op, spec.l2SumRule.num)) {
+            return null;
+          }
+          if (spec.l2SumAllowed && !spec.l2SumAllowed.has(s2)) return null;
         }
-        if (spec.l2DistinctRule) {
+        if (spec.l2DistinctRule || spec.l2UniqAllowed) {
           const l2Vals = [
             chosen[1] - chosen[0],
             chosen[2] - chosen[1],
             chosen[3] - chosen[2],
             chosen[4] - chosen[3],
           ];
-          if (!compareOp(new Set(l2Vals).size, spec.l2DistinctRule.op, spec.l2DistinctRule.num)) {
+          const u2 = new Set(l2Vals).size;
+          if (spec.l2DistinctRule && !compareOp(u2, spec.l2DistinctRule.op, spec.l2DistinctRule.num)) {
             return null;
           }
+          if (spec.l2UniqAllowed && !spec.l2UniqAllowed.has(u2)) return null;
         }
-        if (spec.l3SumRule || spec.l3DistinctRule) {
+        if (spec.l3SumRule || spec.l3DistinctRule || spec.l3SumAllowed || spec.l3UniqAllowed) {
           const l3Vals = [
             getLine3Transition(chosen[0], chosen[1]),
             getLine3Transition(chosen[1], chosen[2]),
             getLine3Transition(chosen[2], chosen[3]),
             getLine3Transition(chosen[3], chosen[4]),
           ];
-          if (spec.l3SumRule) {
+          if (spec.l3SumRule || spec.l3SumAllowed) {
             const s3 = l3Vals[0] + l3Vals[1] + l3Vals[2] + l3Vals[3];
-            if (!compareOp(s3, spec.l3SumRule.op, spec.l3SumRule.num)) return null;
-          }
-          if (spec.l3DistinctRule) {
-            if (!compareOp(new Set(l3Vals).size, spec.l3DistinctRule.op, spec.l3DistinctRule.num)) {
+            if (spec.l3SumRule && !compareOp(s3, spec.l3SumRule.op, spec.l3SumRule.num)) {
               return null;
             }
+            if (spec.l3SumAllowed && !spec.l3SumAllowed.has(s3)) return null;
+          }
+          if (spec.l3DistinctRule || spec.l3UniqAllowed) {
+            const u3 = new Set(l3Vals).size;
+            if (spec.l3DistinctRule && !compareOp(u3, spec.l3DistinctRule.op, spec.l3DistinctRule.num)) {
+              return null;
+            }
+            if (spec.l3UniqAllowed && !spec.l3UniqAllowed.has(u3)) return null;
           }
         }
       }
@@ -1459,7 +1498,13 @@ export function generateCombinationsV2(
     !spec.l3SumRule &&
     !spec.l1DistinctRule &&
     !spec.l2DistinctRule &&
-    !spec.l3DistinctRule;
+    !spec.l3DistinctRule &&
+    !spec.l1SumAllowed &&
+    !spec.l2SumAllowed &&
+    !spec.l3SumAllowed &&
+    !spec.l1UniqAllowed &&
+    !spec.l2UniqAllowed &&
+    !spec.l3UniqAllowed;
 
   for (let i = 0; i < norm.count; i++) {
     if (lockedMap && lockedMap[i]) {
@@ -1987,6 +2032,27 @@ export function getGenerator2ActiveChips(
     }
   }
 
+  const lineSummaryChipDefs: Array<{ field: keyof HeaderQuickFilters; label: string }> = [
+    { field: 'l1Sums', label: 'L1 Σ' },
+    { field: 'l1Uniques', label: 'L1 U' },
+    { field: 'l2Sums', label: 'L2 Σ' },
+    { field: 'l2Uniques', label: 'L2 U' },
+    { field: 'l3Sums', label: 'L3 Σ' },
+    { field: 'l3Uniques', label: 'L3 U' },
+  ];
+  for (const { field, label } of lineSummaryChipDefs) {
+    if (hf[field].length > 0) {
+      chips.push({
+        id: `hf_${field}`,
+        label: `${label}: ${hf[field].join(', ')}`,
+        clear: (c) => ({
+          ...c,
+          headerFilters: { ...c.headerFilters, [field]: [] },
+        }),
+      });
+    }
+  }
+
   for (const [key] of getActiveRuleEntries(cfg.advancedRules)) {
     chips.push({
       id: `adv_${key}`,
@@ -2425,6 +2491,30 @@ export function checkSimulationTargetCompatibility(
       reasons.push(
         `Regula Culori cere ${hf.culoriCounts.map((c) => `${c}/4`).join('/')}, dar ${targetDraw.date} are Culori ${tm.culori}/4.`
       );
+    }
+    const targetL1Sum = tm.line1.reduce((acc, v) => acc + v, 0);
+    const targetL2Sum = tm.line2.reduce((acc, v) => acc + v, 0);
+    const targetL3Sum = tm.line3.reduce((acc, v) => acc + v, 0);
+    const targetL1Uniq = new Set(tm.line1).size;
+    const targetL2Uniq = new Set(tm.line2).size;
+    const targetL3Uniq = new Set(tm.line3).size;
+    if (hf.l1Sums.length > 0 && !hf.l1Sums.includes(targetL1Sum)) {
+      reasons.push(`Regula L1 Σ cere ${hf.l1Sums.join('/')}, dar ${targetDraw.date} are Σ${targetL1Sum}.`);
+    }
+    if (hf.l2Sums.length > 0 && !hf.l2Sums.includes(targetL2Sum)) {
+      reasons.push(`Regula L2 Σ cere ${hf.l2Sums.join('/')}, dar ${targetDraw.date} are Σ${targetL2Sum}.`);
+    }
+    if (hf.l3Sums.length > 0 && !hf.l3Sums.includes(targetL3Sum)) {
+      reasons.push(`Regula L3 Σ cere ${hf.l3Sums.join('/')}, dar ${targetDraw.date} are Σ${targetL3Sum}.`);
+    }
+    if (hf.l1Uniques.length > 0 && !hf.l1Uniques.includes(targetL1Uniq)) {
+      reasons.push(`Regula L1 U cere ${hf.l1Uniques.join('/')}, dar ${targetDraw.date} are U${targetL1Uniq}.`);
+    }
+    if (hf.l2Uniques.length > 0 && !hf.l2Uniques.includes(targetL2Uniq)) {
+      reasons.push(`Regula L2 U cere ${hf.l2Uniques.join('/')}, dar ${targetDraw.date} are U${targetL2Uniq}.`);
+    }
+    if (hf.l3Uniques.length > 0 && !hf.l3Uniques.includes(targetL3Uniq)) {
+      reasons.push(`Regula L3 U cere ${hf.l3Uniques.join('/')}, dar ${targetDraw.date} are U${targetL3Uniq}.`);
     }
     if (reasons.length === 0) {
       reasons.push(
