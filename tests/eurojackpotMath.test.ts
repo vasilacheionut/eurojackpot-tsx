@@ -817,6 +817,12 @@ describe('Saved Preset & Filter Helpers', () => {
       piCounts: [1, 2],
       ipCounts: [0],
       iiCounts: [1],
+      l1Sums: [],
+      l2Sums: [],
+      l3Sums: [],
+      l1Uniques: [],
+      l2Uniques: [],
+      l3Uniques: [],
     });
     assert.equal(hasActiveHeaderQuickFilters(normalized), true);
     assert.equal(matchesHeaderQuickFilters(draw, normalized), true);
@@ -1596,13 +1602,15 @@ describe('Global Historical Cutoff & Target Comparison', () => {
     assert.equal(unknownSlice.cutoffIndex, 0);
     assert.equal(unknownSlice.scopedDraws.length, realDraws.length);
 
-    // Cutoff at 08.12.2026 hides 11.12.2026 as nextTargetDraw
+    // Cutoff at 08.12.2026 hides 11.12.2026 as nextTargetDraw (works as newer draws are appended)
+    const dec08Index = realDraws.findIndex((d) => d.date === '08.12.2026');
+    assert.ok(dec08Index >= 1);
     const dec08Slice = sliceDrawsUpToCutoff(realDraws, '08.12.2026');
-    assert.equal(dec08Slice.cutoffIndex, 1);
+    assert.equal(dec08Slice.cutoffIndex, dec08Index);
     assert.equal(dec08Slice.cutoffDraw?.date, '08.12.2026');
     assert.equal(dec08Slice.nextTargetDraw?.date, '11.12.2026');
-    assert.equal(dec08Slice.scopedDraws.length, realDraws.length - 1);
-    assert.equal(dec08Slice.cutoffDrawNumber, realDraws.length - 1);
+    assert.equal(dec08Slice.scopedDraws.length, realDraws.length - dec08Index);
+    assert.equal(dec08Slice.cutoffDrawNumber, realDraws.length - dec08Index);
     assert.equal(
       dec08Slice.scopedDraws.some((d) => d.date === '11.12.2026'),
       false
