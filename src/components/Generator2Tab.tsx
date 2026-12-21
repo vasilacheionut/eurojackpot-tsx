@@ -208,6 +208,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [verifyView, setVerifyView] = useState<'live' | 'target' | 'both'>('live');
   const [selectedVerifyPanel, setSelectedVerifyPanel] = useState<'live' | 'target'>('live');
   const [sortSource, setSortSource] = useState<'live' | 'target'>('live');
+  const [liveSortMode, setLiveSortMode] = useState<'default' | 'best' | 'winners'>(
+    liveViewFilter
+  );
+  const [targetSortMode, setTargetSortMode] = useState<'default' | 'best' | 'winners'>(
+    'default'
+  );
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
   const copyCardTimerRef = useRef<number | null>(null);
@@ -235,10 +241,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     }
   };
 
-  // Reset to page 1 when generated batch or live/target sort filter changes
+  // Reset to page 1 when generated batch or active panel's sort filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [generatedCombos, liveViewFilter, sortSource]);
+  }, [generatedCombos, sortSource, liveSortMode, targetSortMode]);
 
   useEffect(() => {
     return () => {
@@ -349,6 +355,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     onChangeLiveMain([]);
     onChangeLiveEuro([]);
     onChangeLivePasteText('');
+    setLiveSortMode('default');
     onChangeLiveViewFilter('default');
     setIsLivePaneCollapsed(false);
     setIsVerifyPanelCollapsed(false);
@@ -650,6 +657,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const handleSelectVerifyPanel = useCallback(
     (panel: 'live' | 'target') => {
       setSelectedVerifyPanel(panel);
+      if (sortSource !== panel) {
+        setSortSource(panel);
+        onChangeLiveViewFilter(panel === 'target' ? targetSortMode : liveSortMode);
+      }
       if (panel === 'target' && nextTargetDraw) {
         if (!isHuntingTarget && !autoStopOnTarget && onToggleAutoStopOnTarget) {
           onToggleAutoStopOnTarget(true);
@@ -660,7 +671,16 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         }
       }
     },
-    [nextTargetDraw, autoStopOnTarget, onToggleAutoStopOnTarget, isHuntingTarget]
+    [
+      sortSource,
+      targetSortMode,
+      liveSortMode,
+      onChangeLiveViewFilter,
+      nextTargetDraw,
+      autoStopOnTarget,
+      onToggleAutoStopOnTarget,
+      isHuntingTarget,
+    ]
   );
 
   const handlePrimaryGenerate = useCallback(() => {
@@ -680,6 +700,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     onChangeLiveMain(mains);
     onChangeLiveEuro(euros);
     onChangeLivePasteText(formatLiveText(mains, euros));
+    setLiveSortMode('default');
+    setSortSource('live');
     onChangeLiveViewFilter('default');
     setVerifyView((prev) => (prev === 'both' ? 'both' : 'live'));
     setSelectedVerifyPanel('live');
@@ -738,12 +760,54 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           ? 'target'
           : 'live';
 
+  const activeViewFilter: 'default' | 'best' | 'winners' =
+    effectiveSortSource === 'target' ? targetSortMode : liveSortMode;
+
+  const getSortBtnClass = (
+    panel: 'live' | 'target',
+    mode: 'default' | 'best' | 'winners',
+    size: 'sm' | 'md' = 'sm'
+  ) => {
+    const savedMode = panel === 'target' ? targetSortMode : liveSortMode;
+    const isSelected = savedMode === mode;
+    const isPanelActive = effectiveSortSource === panel;
+    const base =
+      size === 'sm'
+        ? 'min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer'
+        : 'min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer';
+    if (!isSelected) {
+      return `${base} text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200`;
+    }
+    if (isPanelActive) {
+      return panel === 'target'
+        ? `${base} bg-amber-600 text-white shadow-xs`
+        : `${base} bg-emerald-600 text-white shadow-xs`;
+    }
+    return panel === 'target'
+      ? `${base} border border-amber-500/55 bg-amber-500/15 text-amber-800 dark:text-amber-300`
+      : `${base} border border-emerald-500/55 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300`;
+  };
+
   const handleSelectSort = (
     source: 'live' | 'target',
     mode: 'default' | 'best' | 'winners'
   ) => {
+    if (source === 'target') {
+      setTargetSortMode(mode);
+    } else {
+      setLiveSortMode(mode);
+    }
     setSortSource(source);
-    handleSelectVerifyPanel(source);
+    setSelectedVerifyPanel(source);
+    if (source === 'target' && nextTargetDraw) {
+      if (!isHuntingTarget && !autoStopOnTarget && onToggleAutoStopOnTarget) {
+        onToggleAutoStopOnTarget(true);
+      }
+    } else if (source === 'live') {
+      if (!isHuntingTarget && autoStopOnTarget && onToggleAutoStopOnTarget) {
+        onToggleAutoStopOnTarget(false);
+      }
+    }
     onChangeLiveViewFilter(mode);
   };
 
@@ -756,13 +820,13 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     }));
     const activeResult =
       effectiveSortSource === 'target' ? targetEvalResult : liveEvalResult;
-    if (!activeResult || liveViewFilter === 'default') {
+    if (!activeResult || activeViewFilter === 'default') {
       return base;
     }
     const getEval = (item: (typeof base)[number]) =>
       effectiveSortSource === 'target' ? item.targetEval : item.liveEval;
     const filtered =
-      liveViewFilter === 'winners'
+      activeViewFilter === 'winners'
         ? base.filter((item) => {
             const ev = getEval(item);
             if (!ev) return false;
@@ -777,7 +841,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       const sb = eb ? eb.mainMatches * 10 + eb.euroMatches : 0;
       return sb - sa || a.originalIdx - b.originalIdx;
     });
-  }, [generatedCombos, liveEvalResult, targetEvalResult, effectiveSortSource, liveViewFilter]);
+  }, [generatedCombos, liveEvalResult, targetEvalResult, effectiveSortSource, activeViewFilter]);
 
   const totalPages = Math.max(1, Math.ceil(displayItems.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -1263,7 +1327,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     liveMain.length > 0 ||
     liveEuro.length > 0 ||
     livePasteText.trim() !== '' ||
-    liveViewFilter !== 'default';
+    liveSortMode !== 'default' ||
+    targetSortMode !== 'default';
   const hasCustomStopTargets =
     stopTargets.length !== DEFAULT_SIMULATION_STOP_TARGETS.length ||
     stopTargets.some((t) => !DEFAULT_SIMULATION_STOP_TARGETS.includes(t));
@@ -2212,11 +2277,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 onToggleAutoStopOnTarget(enabled);
                 if (enabled) {
                   setSelectedVerifyPanel('target');
+                  setSortSource('target');
+                  onChangeLiveViewFilter(targetSortMode);
                   if (hasUnifiedVerifyPanel && verifyView === 'live') {
                     setVerifyView('target');
                   }
                 } else if (hasLiveSelection) {
                   setSelectedVerifyPanel('live');
+                  setSortSource('live');
+                  onChangeLiveViewFilter(liveSortMode);
                   if (hasUnifiedVerifyPanel && verifyView === 'target') {
                     setVerifyView('live');
                   }
@@ -3395,35 +3464,21 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleSelectSort('live', 'default')}
-                          className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            liveViewFilter === 'default' || effectiveSortSource === 'live'
-                              ? liveViewFilter === 'default'
-                                ? 'bg-emerald-600 text-white shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                          }`}
+                          className={getSortBtnClass('live', 'default', 'sm')}
                         >
                           Ordine
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSelectSort('live', 'best')}
-                          className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            effectiveSortSource === 'live' && liveViewFilter === 'best'
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                          }`}
+                          className={getSortBtnClass('live', 'best', 'sm')}
                         >
                           Cele mai bune
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSelectSort('live', 'winners')}
-                          className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            effectiveSortSource === 'live' && liveViewFilter === 'winners'
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                          }`}
+                          className={getSortBtnClass('live', 'winners', 'sm')}
                         >
                           {liveEvalResult.isCompleteDraw ? 'Doar premii' : 'Cu potriviri'}
                         </button>
@@ -3504,33 +3559,21 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleSelectSort('live', 'default')}
-                          className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            liveViewFilter === 'default'
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                          }`}
+                          className={getSortBtnClass('live', 'default', 'md')}
                         >
                           Ordine
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSelectSort('live', 'best')}
-                          className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            effectiveSortSource === 'live' && liveViewFilter === 'best'
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                          }`}
+                          className={getSortBtnClass('live', 'best', 'md')}
                         >
                           Cele mai bune
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSelectSort('live', 'winners')}
-                          className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            effectiveSortSource === 'live' && liveViewFilter === 'winners'
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                          }`}
+                          className={getSortBtnClass('live', 'winners', 'md')}
                         >
                           {liveEvalResult.isCompleteDraw ? 'Doar premii' : 'Cu potriviri'}
                         </button>
@@ -3608,33 +3651,21 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleSelectSort('live', 'default')}
-                          className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            liveViewFilter === 'default'
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                          }`}
+                          className={getSortBtnClass('live', 'default', 'md')}
                         >
                           Ordine
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSelectSort('live', 'best')}
-                          className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            effectiveSortSource === 'live' && liveViewFilter === 'best'
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                          }`}
+                          className={getSortBtnClass('live', 'best', 'md')}
                         >
                           Cele mai bune
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSelectSort('live', 'winners')}
-                          className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                            effectiveSortSource === 'live' && liveViewFilter === 'winners'
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                          }`}
+                          className={getSortBtnClass('live', 'winners', 'md')}
                         >
                           {liveEvalResult.isCompleteDraw ? 'Doar premii' : 'Cu potriviri'}
                         </button>
@@ -3848,33 +3879,21 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           <button
                             type="button"
                             onClick={() => handleSelectSort('target', 'default')}
-                            className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                              liveViewFilter === 'default'
-                                ? 'bg-amber-600 text-white shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                            }`}
+                            className={getSortBtnClass('target', 'default', 'sm')}
                           >
                             Ordine
                           </button>
                           <button
                             type="button"
                             onClick={() => handleSelectSort('target', 'best')}
-                            className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                              effectiveSortSource === 'target' && liveViewFilter === 'best'
-                                ? 'bg-amber-600 text-white shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                            }`}
+                            className={getSortBtnClass('target', 'best', 'sm')}
                           >
                             Cele mai bune
                           </button>
                           <button
                             type="button"
                             onClick={() => handleSelectSort('target', 'winners')}
-                            className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                              effectiveSortSource === 'target' && liveViewFilter === 'winners'
-                                ? 'bg-amber-600 text-white shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                            }`}
+                            className={getSortBtnClass('target', 'winners', 'sm')}
                           >
                             Doar premii
                           </button>
@@ -3952,33 +3971,21 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                             <button
                               type="button"
                               onClick={() => handleSelectSort('target', 'default')}
-                              className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                                liveViewFilter === 'default'
-                                  ? 'bg-amber-600 text-white shadow-xs'
-                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                              }`}
+                              className={getSortBtnClass('target', 'default', 'md')}
                             >
                               Ordine
                             </button>
                             <button
                               type="button"
                               onClick={() => handleSelectSort('target', 'best')}
-                              className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                                effectiveSortSource === 'target' && liveViewFilter === 'best'
-                                  ? 'bg-amber-600 text-white shadow-xs'
-                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                              }`}
+                              className={getSortBtnClass('target', 'best', 'md')}
                             >
                               Cele mai bune
                             </button>
                             <button
                               type="button"
                               onClick={() => handleSelectSort('target', 'winners')}
-                              className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                                effectiveSortSource === 'target' && liveViewFilter === 'winners'
-                                  ? 'bg-amber-600 text-white shadow-xs'
-                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                              }`}
+                              className={getSortBtnClass('target', 'winners', 'md')}
                             >
                               Doar premii
                             </button>
@@ -4042,33 +4049,21 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleSelectSort('target', 'default')}
-                                className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                                  liveViewFilter === 'default'
-                                    ? 'bg-amber-600 text-white shadow-xs'
-                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                                }`}
+                                className={getSortBtnClass('target', 'default', 'md')}
                               >
                                 Ordine
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleSelectSort('target', 'best')}
-                                className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                                  effectiveSortSource === 'target' && liveViewFilter === 'best'
-                                    ? 'bg-amber-600 text-white shadow-xs'
-                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                                }`}
+                                className={getSortBtnClass('target', 'best', 'md')}
                               >
                                 Cele mai bune
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleSelectSort('target', 'winners')}
-                                className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                                  effectiveSortSource === 'target' && liveViewFilter === 'winners'
-                                    ? 'bg-amber-600 text-white shadow-xs'
-                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                                }`}
+                                className={getSortBtnClass('target', 'winners', 'md')}
                               >
                                 Doar premii
                               </button>
@@ -4537,7 +4532,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </p>
             <button
               type="button"
-              onClick={() => onChangeLiveViewFilter('best')}
+              onClick={() => handleSelectSort(effectiveSortSource, 'best')}
               className="min-h-[38px] px-4 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
             >
               Arată cele mai apropiate variante
