@@ -361,6 +361,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     const line1Freq = Array<number>(10).fill(0);
     const euroLine1Freq = Array<number>(10).fill(0);
     const euroLine3Freq = Array<number>(10).fill(0);
+    const posSums = [0, 0, 0, 0, 0];
     let leftMarginSum = 0;
     let rightMarginSum = 0;
     let spreadSum = 0;
@@ -402,6 +403,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
       if (d.mainNumbers.length === 5) {
         const sortedMain = [...d.mainNumbers].sort((a, b) => a - b);
+        for (let i = 0; i < 5; i++) posSums[i] += sortedMain[i];
         leftMarginSum += sortedMain[0] - 1;
         rightMarginSum += 50 - sortedMain[4];
         spreadSum += sortedMain[4] - sortedMain[0];
@@ -545,6 +547,25 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
     const drawsDenom = Math.max(1, activeDraws.length);
     const totalEuroBalls = Math.max(1, activeDraws.length * 2);
+    const latestDraw = activeDraws[0];
+    const sampleDraw =
+      latestDraw && latestDraw.mainNumbers.length === 5
+        ? (() => {
+            const balls = [...latestDraw.mainNumbers].sort((a, b) => a - b);
+            const gaps = balls.slice(1).map((b, i) => b - balls[i]);
+            return {
+              date: latestDraw.date,
+              balls,
+              gaps,
+              leftGap: balls[0] - 1,
+              rightGap: 50 - balls[4],
+              spread: balls[4] - balls[0],
+              minGap: Math.min(...gaps),
+              maxGap: Math.max(...gaps),
+              hasConsecutive: gaps.some((g) => g === 1),
+            };
+          })()
+        : null;
 
     return {
       freq,
@@ -569,6 +590,8 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
         consecutiveDraws,
         consecutivePct:
           activeDraws.length > 0 ? (consecutiveDraws / drawsDenom) * 100 : 0,
+        posAvg: posSums.map((s) => (activeDraws.length > 0 ? s / drawsDenom : 0)),
+        sampleDraw,
       },
       totalMainBalls,
       top10Hot,
@@ -2082,81 +2105,266 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             </section>
 
             {/* Margini & Anvergură (1–50) */}
-            <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
+            <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3.5">
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2">
                 <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                   Margini &amp; Anvergură (1–50)
                 </h2>
-                <span className="text-xs sm:text-[13px] font-mono-num text-slate-500 dark:text-slate-400">
-                  Medii pe {activeDraws.length} extrageri
+                <span className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
+                  Unde cad de obicei cele 5 bile pe rigla 1–50
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2">
-                  <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Stânga (B1−1)
-                  </span>
-                  <strong className="font-mono-num text-base font-bold text-slate-900 dark:text-white">
-                    {stats.marginStats.leftAvg.toFixed(1)}
-                  </strong>
-                </div>
-                <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2">
-                  <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Dreapta (50−B5)
-                  </span>
-                  <strong className="font-mono-num text-base font-bold text-slate-900 dark:text-white">
-                    {stats.marginStats.rightAvg.toFixed(1)}
-                  </strong>
-                </div>
-                <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2">
-                  <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Anvergură (ΣL2)
-                  </span>
-                  <strong className="font-mono-num text-base font-bold text-blue-600 dark:text-blue-400">
-                    {stats.marginStats.spreadAvg.toFixed(1)}
-                  </strong>
-                </div>
-                <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2">
-                  <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Consecutive (L2=1)
-                  </span>
-                  <strong className="font-mono-num text-base font-bold text-emerald-600 dark:text-emerald-400">
-                    {stats.marginStats.consecutivePct.toFixed(1)}%
-                  </strong>
-                </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-2 rounded-full bg-slate-300 dark:bg-slate-600 inline-block" />
+                  Gol (fără bile la capete)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-2 rounded-full bg-blue-500 dark:bg-sky-400 inline-block" />
+                  Lățimea ocupată de bile (B5 − B1)
+                </span>
               </div>
 
-              <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2.5 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-num text-slate-600 dark:text-slate-300">
-                  <span>
-                    Balans mediu <strong className="text-slate-900 dark:text-white">1 → 50</strong>
+              {(() => {
+                const { posAvg, leftAvg, rightAvg, spreadAvg, sampleDraw } = stats.marginStats;
+                const toPct = (v: number) => Math.max(0, Math.min(100, ((v - 1) / 49) * 100));
+                const ticks = [1, 10, 20, 30, 40, 50];
+                const avgStartPct = toPct(posAvg[0] || 1);
+                const avgWidthPct = Math.max(0, toPct(posAvg[4] || 1) - avgStartPct);
+
+                return (
+                  <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-200/70 dark:border-[#2a3a57] px-3 py-3 sm:px-4 space-y-4">
+                    {/* Rigla 1: Media istorica */}
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
+                        <span className="font-semibold text-slate-800 dark:text-slate-100">
+                          Media ({activeDraws.length} extrageri)
+                        </span>
+                        <span className="font-mono-num text-[11px] text-slate-600 dark:text-slate-300">
+                          Gol stânga: <strong className="text-slate-900 dark:text-white">{leftAvg.toFixed(1)}</strong>
+                          {' · '}
+                          <span className="text-blue-600 dark:text-sky-400">
+                            Lățime: <strong>{spreadAvg.toFixed(1)}</strong>
+                          </span>
+                          {' · '}
+                          Gol dreapta: <strong className="text-slate-900 dark:text-white">{rightAvg.toFixed(1)}</strong>
+                        </span>
+                      </div>
+
+                      <div className="px-3 sm:px-3.5">
+                        <div className="relative h-8 flex items-center">
+                          {/* Linii ghidaj verticale pe repere */}
+                          {ticks.map((t) => (
+                            <span
+                              key={`avg-tick-${t}`}
+                              aria-hidden="true"
+                              className="absolute top-0 bottom-0 w-px bg-slate-200/90 dark:bg-slate-600/35"
+                              style={{ left: `${toPct(t)}%` }}
+                            />
+                          ))}
+                          {/* Bara de fundal 1-50 */}
+                          <div className="relative w-full h-2.5 rounded-full bg-slate-300/75 dark:bg-slate-600/60 overflow-hidden">
+                            <div
+                              className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85"
+                              style={{
+                                left: `${avgStartPct}%`,
+                                width: `${avgWidthPct}%`,
+                              }}
+                            />
+                          </div>
+                          {/* Cele 5 pozitii medii B1-B5 */}
+                          {activeDraws.length > 0 &&
+                            posAvg.map((pos, idx) => (
+                              <div
+                                key={`avg-ball-${idx}`}
+                                title={`Bila ${idx + 1} (B${idx + 1}): în medie ${pos.toFixed(1)}`}
+                                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white dark:bg-[#0f172a] border-2 border-blue-500 dark:border-sky-400 shadow-xs flex items-center justify-center font-mono-num text-[10px] sm:text-xs font-bold text-slate-900 dark:text-white hover:z-20 transition-transform hover:scale-110 cursor-default"
+                                style={{ left: `${toPct(pos)}%`, zIndex: idx + 1 }}
+                              >
+                                {Math.round(pos)}
+                              </div>
+                            ))}
+                        </div>
+
+                        {activeDraws.length > 0 && (
+                          <div className="relative h-4 mt-0.5">
+                            {posAvg.map((pos, idx) => (
+                              <span
+                                key={`avg-lbl-${idx}`}
+                                className="absolute top-0 -translate-x-1/2 text-[9px] sm:text-[10px] font-mono-num font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap"
+                                style={{ left: `${toPct(pos)}%` }}
+                              >
+                                {pos.toFixed(1)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Rigla 2: Ultima extragere vizibila */}
+                    {sampleDraw && (
+                      <div className="space-y-2 pt-3 border-t border-slate-200/80 dark:border-slate-700/60">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
+                          <span className="font-semibold text-slate-800 dark:text-slate-100">
+                            Ultima extragere ({sampleDraw.date})
+                          </span>
+                          <span className="font-mono-num text-[11px] text-slate-600 dark:text-slate-300">
+                            Gol stânga: <strong className="text-slate-900 dark:text-white">{sampleDraw.leftGap}</strong>
+                            {' · '}
+                            <span className="text-blue-600 dark:text-sky-400">
+                              Lățime: <strong>{sampleDraw.spread}</strong>
+                            </span>
+                            {' · '}
+                            Gol dreapta: <strong className="text-slate-900 dark:text-white">{sampleDraw.rightGap}</strong>
+                          </span>
+                        </div>
+
+                        <div className="px-3 sm:px-3.5">
+                          <div className="relative h-8 flex items-center">
+                            {ticks.map((t) => (
+                              <span
+                                key={`last-tick-${t}`}
+                                aria-hidden="true"
+                                className="absolute top-0 bottom-0 w-px bg-slate-200/90 dark:bg-slate-600/35"
+                                style={{ left: `${toPct(t)}%` }}
+                              />
+                            ))}
+                            <div className="relative w-full h-2.5 rounded-full bg-slate-300/75 dark:bg-slate-600/60 overflow-hidden">
+                              <div
+                                className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85"
+                                style={{
+                                  left: `${toPct(sampleDraw.balls[0])}%`,
+                                  width: `${Math.max(0, toPct(sampleDraw.balls[4]) - toPct(sampleDraw.balls[0]))}%`,
+                                }}
+                              />
+                            </div>
+                            {sampleDraw.balls.map((n, idx) => {
+                              const cat = analyzeNumber(n).category;
+                              const meta = PARITY_META[cat];
+                              const prevGap = idx > 0 ? sampleDraw.gaps[idx - 1] : null;
+                              const nextGap = idx < 4 ? sampleDraw.gaps[idx] : null;
+                              const tip = [
+                                `Bila ${n} (${cat})`,
+                                prevGap !== null ? `pas din stânga: ${prevGap}` : `gol stânga: ${sampleDraw.leftGap}`,
+                                nextGap !== null ? `pas spre dreapta: ${nextGap}` : `gol dreapta: ${sampleDraw.rightGap}`,
+                              ].join(' · ');
+                              return (
+                                <div
+                                  key={`last-ball-${n}`}
+                                  title={tip}
+                                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 sm:w-7 sm:h-7 rounded-full ${meta.bgClass} ring-2 ring-white dark:ring-[#1b273d] shadow-sm flex items-center justify-center font-mono-num text-[10px] sm:text-xs font-bold text-white hover:z-30 transition-transform hover:scale-110 cursor-default`}
+                                  style={{ left: `${toPct(n)}%`, zIndex: idx + 1 }}
+                                >
+                                  {n}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Distanta pas cu pas (L2) pentru ultima extragere */}
+                        <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 text-[11px] font-mono-num text-slate-600 dark:text-slate-300 pt-0.5">
+                          {sampleDraw.balls.map((n, idx) => (
+                            <React.Fragment key={`chain-${n}`}>
+                              <strong className="text-slate-900 dark:text-white">{n}</strong>
+                              {idx < 4 && (
+                                <span
+                                  className={`px-1 rounded text-[10px] ${
+                                    sampleDraw.gaps[idx] === 1
+                                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold'
+                                      : 'text-blue-600 dark:text-sky-400'
+                                  }`}
+                                >
+                                  +{sampleDraw.gaps[idx]}
+                                </span>
+                              )}
+                            </React.Fragment>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Scala comuna 1 - 50 */}
+                    <div className="px-3 sm:px-3.5 pt-1">
+                      <div className="relative h-4 border-t border-slate-300/80 dark:border-slate-600/70">
+                        {ticks.map((t) => (
+                          <span
+                            key={`scale-${t}`}
+                            className={`absolute top-1 text-[10px] font-mono-num font-semibold text-slate-500 dark:text-slate-400 ${
+                              t === 1
+                                ? 'left-0'
+                                : t === 50
+                                  ? 'right-0'
+                                  : '-translate-x-1/2'
+                            }`}
+                            style={t === 1 || t === 50 ? undefined : { left: `${toPct(t)}%` }}
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* 3 indicatori simpli */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2.5">
+                  <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Bile lipite (L2 = 1)
                   </span>
-                  <span>
-                    Pas min L2: <strong className="text-slate-900 dark:text-white">{stats.marginStats.minGapAvg.toFixed(1)}</strong> · Gol max L2: <strong className="text-slate-900 dark:text-white">{stats.marginStats.maxGapAvg.toFixed(1)}</strong>
+                  <div className="flex items-baseline justify-between gap-2 mt-0.5">
+                    <strong className="font-mono-num text-base font-bold text-emerald-600 dark:text-emerald-400">
+                      {stats.marginStats.consecutivePct.toFixed(1)}%
+                    </strong>
+                    {stats.marginStats.sampleDraw && (
+                      <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+                        Ult.:{' '}
+                        <strong
+                          className={
+                            stats.marginStats.sampleDraw.hasConsecutive
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-slate-700 dark:text-slate-300'
+                          }
+                        >
+                          {stats.marginStats.sampleDraw.hasConsecutive ? 'Da' : 'Nu'}
+                        </strong>
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2.5">
+                  <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Cel mai mic pas
                   </span>
+                  <div className="flex items-baseline justify-between gap-2 mt-0.5">
+                    <strong className="font-mono-num text-base font-bold text-slate-900 dark:text-white">
+                      {stats.marginStats.minGapAvg.toFixed(1)}
+                    </strong>
+                    {stats.marginStats.sampleDraw && (
+                      <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+                        Ult.: <strong className="text-slate-800 dark:text-slate-200">{stats.marginStats.sampleDraw.minGap}</strong>
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div
-                  aria-hidden="true"
-                  className="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-700/70"
-                >
-                  <div
-                    className="h-full bg-slate-400/70 dark:bg-slate-500/70"
-                    style={{ width: `${(stats.marginStats.leftAvg / 49) * 100}%` }}
-                  />
-                  <div
-                    className="h-full bg-blue-500/85 dark:bg-sky-400/80"
-                    style={{ width: `${(stats.marginStats.spreadAvg / 49) * 100}%` }}
-                  />
-                  <div
-                    className="h-full bg-slate-400/70 dark:bg-slate-500/70 flex-1"
-                  />
-                </div>
-                <div className="flex items-center justify-between text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
-                  <span>1</span>
-                  <span>B1 ≈ {(1 + stats.marginStats.leftAvg).toFixed(1)}</span>
-                  <span>B5 ≈ {(50 - stats.marginStats.rightAvg).toFixed(1)}</span>
-                  <span>50</span>
+                <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2.5">
+                  <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Cel mai mare gol
+                  </span>
+                  <div className="flex items-baseline justify-between gap-2 mt-0.5">
+                    <strong className="font-mono-num text-base font-bold text-slate-900 dark:text-white">
+                      {stats.marginStats.maxGapAvg.toFixed(1)}
+                    </strong>
+                    {stats.marginStats.sampleDraw && (
+                      <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+                        Ult.: <strong className="text-slate-800 dark:text-slate-200">{stats.marginStats.sampleDraw.maxGap}</strong>
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </section>
