@@ -1,6 +1,6 @@
 # CONSTRUIESTE_PARTEA_3.md — Finalizarea proiectului (Scraper Playwright, Modale, Mobil UX, Tipare, Optimizator Local, PWA & Despre)
 
-Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**33 de fișiere / 36.838 de linii de cod**, **1.014 extrageri** din `23.03.2012 – 18.12.2026`):
+Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**33 de fișiere / 36.968 de linii de cod**, **1.014 extrageri** din `23.03.2012 – 18.12.2026`):
 
 1. **Etapa 18:** Scraper-ul real cu **Python + Playwright** (`scraper.py`)
 2. **Etapa 19:** Ferestrele modale (`AdvancedFiltersModal.tsx` și `NumbersSelectorModal.tsx`)
@@ -1295,10 +1295,10 @@ export function diagnoseGeneratorConfig(draws: Draw[], config: GeneratorConfig):
 }
 ```
 
-> **Notă (repository-ul complet):** `src/utils/localAdvisor.ts` (**2.745 linii**) și interfața sa `src/components/LocalAdvisorModal.tsx` (**1.601 linii**) oferă **3 sub-tab-uri** complete:
+> **Notă (repository-ul complet):** `src/utils/localAdvisor.ts` (**2.867 linii**) și interfața sa `src/components/LocalAdvisorModal.tsx` (**1.609 linii**) oferă **3 sub-tab-uri** complete:
 > 1. **`Strategii & Diagnostic`** — sfaturi adaptate tab-ului deschis, diagnostic reguli + **lot activ & Live / Țintă**, **strângere automată spre `≤ 1.000 / 2.000` variante**, recomandări **`Σ & U` pe `L1–L3`**, **comparare Top 3 strategii** (`50 / 100` extrageri vs. `~2.85%` aleator), profiluri presetate (cu aplicare 1-click în `Generator`) și scor de acoperire istorică;
 > 2. **`Coduri Fix`** — **Amprenta L1 (`5+2` poziții fixe + `E1/E2` fixe)** cu constructor interactiv, calcul exact al reducerii din `139.838.160`, amprente repetate din istoric și aplicare în modul *Toate* (sau *Doar L1*), plus propuneri de sloturi fixe pe **4 niveluri de risc** (`lejer`, `hibrid`, `mediu`, `sniper`) și **auto-relaxare** din `0%`;
-> 3. **`Întreabă Asistentul`** — motor local de întrebări/răspunsuri determinist pe statisticile ferestrei active (comenzi `Amprentă L1 (5+2)`, `Σ/U L1–L3`, `Sub 2.000 var.`, `Compară Top 3`, `Analiză lot`, fără server, fără model extern).
+> 3. **`Întreabă Asistentul`** — motor local de întrebări/răspunsuri determinist pe statisticile ferestrei active (comenzi **`Lipite (L2 = 1)`**, **`Rigla L2 & Centrate`**, `Amprentă L1 (5+2)`, `Σ/U L1–L3`, `Sub 2.000 var.`, `Compară Top 3`, `Analiză lot`, cu aplicare 1-click `0 bile lipite` / `Centrate ±5`, fără server și fără model extern).
 
 ---
 
@@ -1619,18 +1619,18 @@ npm run build
 
 *(Dacă configurezi aplicația pentru un subpath diferit de `/`, setează `VITE_BASE_PATH` folosind `.env.example` ca model.)*
 
-### Harta completă a celor 33 de fișiere din repository (36.838 linii)
+### Harta completă a celor 33 de fișiere din repository (36.968 linii)
 
 | Categorie | Fișiere (linii) |
 | :--- | :--- |
 | **Core & Config** | `vite.config.ts` (143), `src/index.css` (172), `index.html` (28), `src/main.tsx` (21), `src/App.tsx` (2.350) |
 | **Tipuri & Hook-uri** | `src/types/eurojackpot.ts` (231), `src/hooks/useExtrageriFilters.ts` (698), `src/hooks/usePWAInstall.ts` (59), `src/hooks/useOnlineStatus.ts` (22) |
-| **Matematică, Solver & Optimizator Local** | `src/utils/generator2Solver.ts` (2.686), `src/utils/eurojackpotMath.ts` (2.315), `src/utils/localAdvisor.ts` (2.745), `src/utils/presetStorage.ts` (109) |
+| **Matematică, Solver & Optimizator Local** | `src/utils/generator2Solver.ts` (2.686), `src/utils/eurojackpotMath.ts` (2.315), `src/utils/localAdvisor.ts` (2.867), `src/utils/presetStorage.ts` (109) |
 | **Tab-uri principale** | `src/components/Generator2Tab.tsx` (4.851), `src/components/MatriceTab.tsx` (2.606), `src/components/ExtrageriTab.tsx` (2.028), `src/components/DespreTab.tsx` (1.485), `src/components/JsonTab.tsx` (633), `src/components/BacktestTab.tsx` (301) |
-| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx` (3.709), `src/components/MatricePatternDistributions.tsx` (1.611), `src/components/AdvancedFiltersModal.tsx` (1.596), `src/components/LocalAdvisorModal.tsx` (1.601), `src/components/DrawCard.tsx` (1.157), `src/components/BacktestPanel.tsx` (273), `src/components/CutoffSelectorBar.tsx` (232), `src/components/MobileFilterSheet.tsx` (174), `src/components/PWAInstallButton.tsx` (83), `src/components/OfflineIndicator.tsx` (20) |
+| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx` (3.709), `src/components/MatricePatternDistributions.tsx` (1.611), `src/components/AdvancedFiltersModal.tsx` (1.596), `src/components/LocalAdvisorModal.tsx` (1.609), `src/components/DrawCard.tsx` (1.157), `src/components/BacktestPanel.tsx` (273), `src/components/CutoffSelectorBar.tsx` (232), `src/components/MobileFilterSheet.tsx` (174), `src/components/PWAInstallButton.tsx` (83), `src/components/OfflineIndicator.tsx` (20) |
 | **Python & Teste** | `scraper.py` (326), `validate_draws.py` (84), `generate_icons.py` (165), `tests/eurojackpotMath.test.ts` (2.324) |
 
-*(Total verificat: **33 fișiere / 36.838 linii**; la acestea se adaugă datele din `public/draws.json` — **1.014 extrageri**, `23.03.2012 – 18.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
+*(Total verificat: **33 fișiere / 36.968 linii**; la acestea se adaugă datele din `public/draws.json` — **1.014 extrageri**, `23.03.2012 – 18.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
 
 ### Cum urci pe GitHub și îl publici live gratuit:
 ```bash
@@ -1651,4 +1651,4 @@ git push -u origin main
 1. **`STUDIAZA.md`** — teoria, arhitectura, algoritmii și 10 întrebări de interviu IT cu răspunsuri;
 2. **`CONSTRUIESTE.md`** — fundația completă de la 0 (Etapele 1–10: Vite 8, Tailwind v4, Tipuri, Matematică 2D, Teste, Solver CSP, `DrawCard`, `Cutoff`, `Matrice`, `Generator`);
 3. **`CONSTRUIESTE_PARTEA_2.md`** — extensia de nivel avansat (Etapele 11–17: `Fix ON/OFF`, `useExtrageriFilters`, `Walk-Forward Backtest`, `JsonTab`, GitHub Actions);
-4. **`CONSTRUIESTE_PARTEA_3.md`** — finalizarea completă (Etapele 18–24: `scraper.py` Playwright, Modale cu **47 de reguli** & `Σ/U`, Mobil UX & panouri desktop deschise implicit, `BacktestTab`, `MatricePatternDistributions`, `localAdvisor` cu **Amprenta L1 (5+2)**, PWA Offline `registerSW` exclusiv în producție, `React.lazy`, `DrawCard` cu etichete `B/L1–L4` & `[L2] Riglă 1–50` + mini-bile `(1)/(50)`, cipuri grupate `L1/L2/L3`, `DespreTab` cu **16 secțiuni**, harta celor 33 de fișiere / **36.838 linii**).
+4. **`CONSTRUIESTE_PARTEA_3.md`** — finalizarea completă (Etapele 18–24: `scraper.py` Playwright, Modale cu **47 de reguli** & `Σ/U`, Mobil UX & panouri desktop deschise implicit, `BacktestTab`, `MatricePatternDistributions`, `localAdvisor` cu **Amprenta L1 (5+2)** + statistici/diagnostice **`[L2] Riglă 1–50` & `lipite`**, PWA Offline `registerSW` exclusiv în producție, `React.lazy`, `DrawCard` cu etichete `B/L1–L4` & `[L2] Riglă 1–50` + mini-bile `(1)/(50)`, cipuri grupate `L1/L2/L3`, `DespreTab` cu **16 secțiuni**, harta celor 33 de fișiere / **36.968 linii**).

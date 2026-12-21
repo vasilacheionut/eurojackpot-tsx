@@ -101,6 +101,14 @@ const QUICK_PROMPTS: Array<{ label: string; prompt: string }> = [
     prompt: 'Explică pe scurt regula L3 și de ce diferă de L1',
   },
   {
+    label: 'Lipite (L2 = 1)',
+    prompt: 'Ce înseamnă lipite [N] și câte extrageri au 0, 1 sau 2+ bile lipite?',
+  },
+  {
+    label: 'Rigla L2 & Centrate',
+    prompt: 'Explică panoul [L2] Riglă 1–50 · B1–B5 și recomandă filtrul Centrate ±5',
+  },
+  {
     label: 'Simulare Cutoff',
     prompt: 'Cum verific eficiența în trecut cu Istoric până la?',
   },

@@ -51,9 +51,9 @@
 
 ### 5. Optimizator Local (`LocalAdvisorModal` + `localAdvisor.ts`)
 - Rulează **100% local și offline** (fără apeluri externe), strict pe istoricul vizibil până la data activă:
-  - **Strategii & Diagnostic**: afișează **sfaturi adaptate tab-ului deschis** (`Matrice`, `Extrageri`, `Backtest`, `Generator`, `Arhivă`, `Despre`), analizează regulile și **lotul activ** (acoperire `X/50 · Y/12`, scor **Live** și **Țintă**), propune **strângeri automate spre `≤ 1.000 / 2.000`** variante pentru modul *Toate*, recomandă **intervale `Σ & U` pe `L1–L3`**, compară **Top 3 strategii față-n față** (`50 / 100` extrageri vs. `~2.85%` aleator) și oferă mini-backtest rapid cu aplicare dintr-un click.
+  - **Strategii & Diagnostic**: afișează **sfaturi adaptate tab-ului deschis** (`Matrice`, `Extrageri`, `Backtest`, `Generator`, `Arhivă`, `Despre`, incl. statistici live pentru `[L2] Riglă 1–50`, `lipite` și `Centrate ±5`), analizează regulile (avertizând la praguri rare precum `lipite ≥ 2` sau `±echilibru ≤ 1`) și **lotul activ** (acoperire `X/50 · Y/12`, scor **Live** și **Țintă**), propune **strângeri automate spre `≤ 1.000 / 2.000`** variante pentru modul *Toate*, recomandă **intervale `Σ & U` pe `L1–L3`**, compară **Top 3 strategii față-n față** (`50 / 100` extrageri vs. `~2.85%` aleator) și oferă mini-backtest rapid cu aplicare dintr-un click.
   - **Coduri Fix & Amprenta L1 (5+2)**: constructor interactiv pentru **Amprenta L1** (toate 5 pozițiile `L1` + `E1/E2` fixe), cu calcul exact al volumului (`principale × perechi Euro`), reducere procentuală din `139.838.160`, frecvență istorică, preseturi repetate din arhivă și aplicare directă în modul *Toate* (sau *Doar L1*). Include și codurile scurte pe **4 niveluri de risc** (`Lejer`, `Hibrid`, `Mediu`, `Sniper`), comparația cu codul utilizatorului și **relaxarea automată** din `0%`.
-  - **Întreabă Asistentul**: răspunsuri deterministe în română și comenzi rapide (`Amprentă L1 (5+2)`, `Σ/U L1–L3`, `Sub 2.000 var.`, `Compară Top 3`, `Analiză lot`, regula L3, simulare Cutoff) cu acțiuni directe de aplicare a configurației recomandate.
+  - **Întreabă Asistentul**: răspunsuri deterministe în română și comenzi rapide (**`Lipite (L2 = 1)`**, **`Rigla L2 & Centrate`**, `Amprentă L1 (5+2)`, `Σ/U L1–L3`, `Sub 2.000 var.`, `Compară Top 3`, `Analiză lot`, regula L3, simulare Cutoff) cu aplicare directă într-un click (`0 bile lipite`, `Centrate ±5` sau strategia recomandată).
 
 ### 6. Matrice & Distribuția Tiparelor în Istoric
 - **Bară fixă rotunjită** (card aliniat exact la lățimea cardurilor de sus și de jos, fără linie de separație) cu două benzi segmentate:
@@ -148,7 +148,7 @@
 └── CONSTRUIESTE_PARTEA_3.md                 # Modale, Mobil, Tipare, Advisor & PWA (Partea 3)
 ```
 
-*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **36.838 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
+*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **36.968 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
 
 ---
 

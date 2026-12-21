@@ -35,6 +35,16 @@ export interface ScopedHistorySummary {
   pctBalancedHalves: number;
   avgDistinctDigits: number;
   avgL2: number;
+  avgSpan: number;
+  avgLeftGap: number;
+  avgRightGap: number;
+  avgMarginBalance: number;
+  avgL2Min: number;
+  avgL2Max: number;
+  pctLipite0: number;
+  pctLipite1: number;
+  pctLipite2Plus: number;
+  pctCentered5: number;
 }
 
 export interface AdvisorStrategy {
@@ -126,6 +136,16 @@ export function analyzeScopedHistory(draws: Draw[]): ScopedHistorySummary {
   let sumDistinctDigits = 0;
   let sumL2 = 0;
   let countL2 = 0;
+  let sumSpan = 0;
+  let sumLeftGap = 0;
+  let sumRightGap = 0;
+  let sumMarginBalance = 0;
+  let sumL2Min = 0;
+  let sumL2Max = 0;
+  let lipite0 = 0;
+  let lipite1 = 0;
+  let lipite2Plus = 0;
+  let centered5 = 0;
 
   draws.forEach((draw, idx) => {
     draw.mainNumbers.forEach((n) => {
@@ -146,10 +166,32 @@ export function analyzeScopedHistory(draws: Draw[]): ScopedHistorySummary {
     if (m.p === 2 || m.p === 3) balancedPI++;
     if (m.lowCount === 2 || m.lowCount === 3) balancedHalves++;
     sumDistinctDigits += m.distinctDigits;
+
+    const sorted = [...draw.mainNumbers].sort((a, b) => a - b);
+    const leftGap = sorted[0] - 1;
+    const rightGap = 50 - sorted[4];
+    const span = sorted[4] - sorted[0];
+    const marginBalance = Math.abs(leftGap - rightGap);
+    let drawMin = Infinity;
+    let drawMax = 0;
+    let consec = 0;
     for (const step of m.line2) {
       sumL2 += step;
       countL2++;
+      if (step < drawMin) drawMin = step;
+      if (step > drawMax) drawMax = step;
+      if (step === 1) consec++;
     }
+    sumSpan += span;
+    sumLeftGap += leftGap;
+    sumRightGap += rightGap;
+    sumMarginBalance += marginBalance;
+    if (drawMin !== Infinity) sumL2Min += drawMin;
+    sumL2Max += drawMax;
+    if (consec === 0) lipite0++;
+    else if (consec === 1) lipite1++;
+    else lipite2Plus++;
+    if (marginBalance <= 5) centered5++;
 
     const { digitCounts } = getSingularDigitCounts(draw.mainNumbers);
     for (let d = 0; d <= 9; d++) {
@@ -210,6 +252,16 @@ export function analyzeScopedHistory(draws: Draw[]): ScopedHistorySummary {
     pctBalancedHalves: Math.round((balancedHalves / denom) * 1000) / 10,
     avgDistinctDigits: Math.round((sumDistinctDigits / denom) * 10) / 10,
     avgL2: Math.round((sumL2 / Math.max(1, countL2)) * 10) / 10,
+    avgSpan: Math.round((sumSpan / denom) * 10) / 10,
+    avgLeftGap: Math.round((sumLeftGap / denom) * 10) / 10,
+    avgRightGap: Math.round((sumRightGap / denom) * 10) / 10,
+    avgMarginBalance: Math.round((sumMarginBalance / denom) * 10) / 10,
+    avgL2Min: Math.round((sumL2Min / denom) * 10) / 10,
+    avgL2Max: Math.round((sumL2Max / denom) * 10) / 10,
+    pctLipite0: Math.round((lipite0 / denom) * 1000) / 10,
+    pctLipite1: Math.round((lipite1 / denom) * 1000) / 10,
+    pctLipite2Plus: Math.round((lipite2Plus / denom) * 1000) / 10,
+    pctCentered5: Math.round((centered5 / denom) * 1000) / 10,
   };
 }
 
@@ -1248,6 +1300,33 @@ export function diagnoseGeneratorConfig(
       '„Diversitate maximă” este oprită — biletele pot repeta aceleași numere în lot. Recomand activarea ei pentru acoperire mai bună.'
     );
   }
+  const rulerStats = draws.length > 0 ? analyzeScopedHistory(draws) : null;
+  const consecVal = cfg.advancedRules.consecutivePairs.val.trim();
+  if (rulerStats && consecVal !== '') {
+    const parsedConsec = Number(consecVal);
+    if (
+      Number.isFinite(parsedConsec) &&
+      ((cfg.advancedRules.consecutivePairs.op === '=' && parsedConsec >= 2) ||
+        (cfg.advancedRules.consecutivePairs.op === '>=' && parsedConsec >= 2))
+    ) {
+      details.push(
+        `Atenție: „lipite” ${cfg.advancedRules.consecutivePairs.op} ${parsedConsec} numără pașii L2 = 1 și apare doar în ${rulerStats.pctLipite2Plus}% din extrageri (față de ${rulerStats.pctLipite0}% fără bile lipite și ${rulerStats.pctLipite1}% cu exact 1 pas).`
+      );
+    }
+  }
+  const mbVal = cfg.advancedRules.marginBalance.val.trim();
+  if (rulerStats && mbVal !== '') {
+    const parsedMb = Number(mbVal);
+    if (
+      Number.isFinite(parsedMb) &&
+      parsedMb <= 1 &&
+      cfg.advancedRules.marginBalance.op !== '>='
+    ) {
+      details.push(
+        `Echilibrul marginilor ±${parsedMb} este foarte îngust; în istoric media este ±${rulerStats.avgMarginBalance}, iar Centrate ±5 acoperă ${rulerStats.pctCentered5}% din extrageri.`
+      );
+    }
+  }
   if (draws.length > 0 && matches === 0) {
     const relaxed = relaxZeroPercentFixConfig(cfg, draws);
     details.push(
@@ -1967,7 +2046,7 @@ export function buildTabContextualInsight(
         tabLabel: 'Extrageri',
         badge: `${filtered}/${scopedDraws.length}`,
         title: 'Filtru activ în Extrageri',
-        summary: `Vezi un eșantion de ${filtered} din ${scopedDraws.length} extrageri (${pct}%). Poți sincroniza acest tipar direct în Generator folosind „Preia din Extrageri” sau îl poți compara cu strategiile recomandate mai jos.`,
+        summary: `Vezi un eșantion de ${filtered} din ${scopedDraws.length} extrageri (${pct}%). Cipurile active sunt grupate pe culori L1 (violet) · L2 (albastru) · L3 (portocaliu), iar pe card panoul [L2] Riglă 1–50 arată anvergura, marginile și lipite [N]. Poți trimite tiparul direct în Generator cu „Preia din Extrageri”.`,
       };
     }
     const latest = scopedDraws[0];
@@ -1976,7 +2055,7 @@ export function buildTabContextualInsight(
       badge: latest ? latest.date : undefined,
       title: 'Pulsul istoricului curent',
       summary: latest
-        ? `Ultima extragere vizibilă este ${latest.date} (${latest.mainNumbers.join(', ')} + ${latest.euroNumbers.join(', ')}). În ultimele ${recent10.length} extrageri, ${recentC34}/${recent10.length} au avut Culori 3–4/4 și ${recentPI}/${recent10.length} au avut 2–3 Pare.`
+        ? `Ultima extragere vizibilă este ${latest.date} (${latest.mainNumbers.join(', ')} + ${latest.euroNumbers.join(', ')}). În istoric: lipite = 0 (${stats.pctLipite0}%), lipite = 1 (${stats.pctLipite1}%), anvergură medie ↔ ${stats.avgSpan}. Pe card apasă orice bilă, etichetă [L2] Riglă 1–50 sau Σ/U pentru filtrare instant.`
         : 'Încarcă arhiva JSON pentru a activa analiza locală.',
     };
   }
@@ -2003,8 +2082,8 @@ export function buildTabContextualInsight(
       title: 'Optimizare activă pentru Generator',
       summary:
         batchLen > 0
-          ? `Ai ${batchLen.toLocaleString('ro-RO')} variante generate și ${chips} reguli active.${simNote} Verifică mai jos diagnosticul lotului, intervalele Σ/U și strângerea spre ≤ ${(extra?.currentConfig?.maxAllVariants ?? 2000).toLocaleString('ro-RO')}.`
-          : `Ai ${chips} reguli active în Generator.${simNote} Poți aplica o strategie structurată sau intervalele Σ/U recomandate pe L1–L3 cu un singur clic.`,
+          ? `Ai ${batchLen.toLocaleString('ro-RO')} variante generate și ${chips} reguli active (grupate L1/L2/L3 în panoul FILTRE).${simNote} Verifică mai jos diagnosticul lotului, intervalele Σ/U și strângerea spre ≤ ${(extra?.currentConfig?.maxAllVariants ?? 2000).toLocaleString('ro-RO')}.`
+          : `Ai ${chips} reguli active în Generator.${simNote} Poți aplica o strategie structurată, intervalele Σ/U pe L1–L3 sau filtrele rapide „0 bile lipite” (${stats.pctLipite0}%) și „Centrate ±5” (${stats.pctCentered5}%).`,
     };
   }
 
@@ -2029,7 +2108,7 @@ export function buildTabContextualInsight(
     tabLabel: 'Despre',
     badge: '100% Offline',
     title: 'Asistent local disponibil din orice tab',
-    summary: `Analizează instant ${scopedDraws.length} extrageri locale fără internet și fără API extern. Deschide tab-ul „Întreabă Asistentul” pentru comenzi rapide de tip „Σ/U L1–L3”, „strânge sub 2.000” sau „compară Top 3”.`,
+    summary: `Analizează instant ${scopedDraws.length} extrageri locale fără internet și fără API extern. Deschide tab-ul „Întreabă Asistentul” pentru comenzi rapide de tip „Lipite (L2 = 1)”, „Rigla L2 & Centrate”, „Amprentă L1 (5+2)”, „Σ/U L1–L3” sau „Compară Top 3”.`,
   };
 }
 
@@ -2684,16 +2763,59 @@ export function answerAdvisorPrompt(
     };
   }
 
-  // 4. L3 / L1 / L2 / L4 / PP PI IP II rules
-  if (/(l3|linia 3|tranzit|cifre marginale|01|04)/.test(norm)) {
+  // 4. Lipite (consecutive L2 = 1 steps) & [L2] Riglă 1–50 panel
+  if (/(lipit|consecutiv|l2\s*=\s*1|adiacent)/.test(norm)) {
+    const noLipiteCfg = normalizeGenerator2Config({
+      ...ctx.currentConfig,
+      advancedRules: {
+        ...ctx.currentConfig.advancedRules,
+        consecutivePairs: { op: '=', val: '0' },
+      },
+    });
+    const matchesNoLipite = countGenerator2HistoricalMatches(noLipiteCfg, ctx.scopedDraws);
+    const pctNoLipite =
+      ctx.scopedDraws.length > 0
+        ? ((matchesNoLipite / ctx.scopedDraws.length) * 100).toFixed(1)
+        : '0.0';
     return {
-      text: 'Linia 3 (bilele portocalii) măsoară diferența dintre ultima cifră a unui număr și prima cifră REALĂ a numărului următor, FĂRĂ 0 în față la 1–9 (ex. între 1 și 4 este |1 − 4| = 3). Scrierea cu 0 în față (01–09) rămâne activă doar pentru culorile PP/PI/IP/II și pentru Linia 1 (bilele violet).',
+      text: `„lipite [N]” din subsolul panoului [L2] Riglă 1–50 · B1–B5 numără de câte ori apare pasul L2 = 1 între două bile vecine (nu numărul total de bile dintr-un grup). Exemplu: 31·32·33·34 are 3 pași de 1 → lipite [3]; la fel, 4·5 + 20·21·22 dau tot 1 + 2 = 3 pași (lipite [3]). Pe ${scopeLabel}: 0 bile lipite = ${stats.pctLipite0}%, exact 1 = ${stats.pctLipite1}%, ≥ 2 = ${stats.pctLipite2Plus}%. Butonul „lipite” rămâne mereu vizibil și clicabil pe card, inclusiv când valoarea este 0.`,
+      recommendedConfig: noLipiteCfg,
+      actionLabel: `Aplică „0 bile lipite” (${matchesNoLipite}/${ctx.scopedDraws.length} · ${pctNoLipite}%)`,
+      statsLine: `lipite 0: ${stats.pctLipite0}% · 1: ${stats.pctLipite1}% · ≥2: ${stats.pctLipite2Plus}%`,
     };
   }
 
-  if (/(l1|l2|l4|culori|paritate|pp|pi|ip|ii|linia 1|linia 2|linia 4)/.test(norm)) {
+  if (/(rigl|anvergur|echilibru|margin|gol stang|gol dreapt|centrat|mini-bil|b1-b5|b1–b5)/.test(norm)) {
+    const centeredCfg = normalizeGenerator2Config({
+      ...ctx.currentConfig,
+      advancedRules: {
+        ...ctx.currentConfig.advancedRules,
+        marginBalance: { op: '<=', val: '5' },
+      },
+    });
+    const matchesCentered = countGenerator2HistoricalMatches(centeredCfg, ctx.scopedDraws);
+    const pctCentered =
+      ctx.scopedDraws.length > 0
+        ? ((matchesCentered / ctx.scopedDraws.length) * 100).toFixed(1)
+        : '0.0';
     return {
-      text: `Fiecare extragere are 4 straturi sub bile: Rândul 1 = culorile 2D (PP bleumarin, PI verde, IP violet, II roșu, cu 01–09); Linia 1 (violet) = |c1 − c2|; Linia 2 (albastru) = pasul |nᵢ₊₁ − nᵢ|; Linia 3 (portocaliu) = tranziția marginală fără 0 la 1–9; Linia 4 (verde) = frecvența cifrelor 0–9 pe cele 5 bile principale (media istorică este ${stats.avgDistinctDigits} cifre distincte).`,
+      text: `Chenarul albastru [L2] Riglă 1–50 · B1–B5 aparține liniei L2 și are 3 rânduri clare: 1) Antet cu [L2] Riglă 1–50 · B1–B5 și butoanele ↔ anvergură (B5−B1) / ±echilibru (|st−dr|); 2) Rigla cu golurile ← stânga / dreapta → și pozițiile celor 5 bile; 3) Subsolul cu mini-bilele neutre conturate (1) și (50) + butoanele clicabile min, max și lipite [N]. Medii pe ${scopeLabel}: anvergură ↔ ${stats.avgSpan}, gol ← ${stats.avgLeftGap} / ${stats.avgRightGap} →, echilibru ±${stats.avgMarginBalance}, pas min ${stats.avgL2Min}, gol max ${stats.avgL2Max}. Centrate ±5 acoperă ${stats.pctCentered5}% din extrageri.`,
+      recommendedConfig: centeredCfg,
+      actionLabel: `Aplică „Centrate ±5” (${matchesCentered}/${ctx.scopedDraws.length} · ${pctCentered}%)`,
+      statsLine: `↔ ${stats.avgSpan} · ← ${stats.avgLeftGap} / ${stats.avgRightGap} → · ±${stats.avgMarginBalance} · Centrate ±5: ${stats.pctCentered5}%`,
+    };
+  }
+
+  // 5. L3 / L1 / L2 / L4 / PP PI IP II rules
+  if (/(l3|linia 3|tranzit|cifre marginale|01|04)/.test(norm)) {
+    return {
+      text: 'Linia 3 (eticheta portocalie L3) măsoară diferența dintre ultima cifră a unui număr și prima cifră REALĂ a numărului următor, FĂRĂ 0 în față la 1–9 (ex. între 1 și 4 este |1 − 4| = 3). Scrierea cu 0 în față (01–09) rămâne activă doar pentru culorile PP/PI/IP/II și pentru Linia 1 (violet). Sub bila aurie Euro L2 apare puntea portocalie Euro L3 doar când E2 ∈ {10, 11, 12} și diferă de L2.',
+    };
+  }
+
+  if (/(l1|l2|l4|culori|paritate|pp|pi|ip|ii|linia 1|linia 2|linia 4|card|etichet)/.test(norm)) {
+    return {
+      text: `Fiecare card începe la stânga cu etichete scurte aliniate (fără „:”): B = bilele 5+2 (culori 2D PP/PI/IP/II cu 01–09); L1 (violet) = |c1 − c2|; L2 (albastru) = pasul |nᵢ₊₁ − nᵢ| (verde la L2 = 1); L3 (portocaliu) = tranziția marginală fără 0 la 1–9; sub ele stă panoul albastru [L2] Riglă 1–50 · B1–B5 cu (1) · min · max · lipite · (50); apoi casetele Σ/U; și L4 (verde) = frecvența cifrelor 0–9 pe cele 5 bile principale (media istorică: ${stats.avgDistinctDigits} cifre distincte). Filtrele active de pe linii sunt grupate automat pe culori L1 / L2 / L3 în Extrageri și Generator.`,
     };
   }
 
