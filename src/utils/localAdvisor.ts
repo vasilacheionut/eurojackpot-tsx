@@ -2033,6 +2033,348 @@ export function buildTabContextualInsight(
   };
 }
 
+export const EUROJACKPOT_TOTAL_COMBINATIONS = 139_838_160;
+
+export type L1Tuple5 = [number, number, number, number, number];
+export type EuroL1Tuple2 = [number, number];
+
+export interface L1FingerprintStats {
+  totalDraws: number;
+  uniqueL1Count: number;
+  repeatedL1Count: number;
+  uniqueEuroL1Count: number;
+  repeatedEuroL1Count: number;
+  uniqueFullCount: number;
+  repeatedFullCount: number;
+  topEuroL1: Array<{ el1: EuroL1Tuple2; key: string; count: number; euroPairs: number }>;
+}
+
+export interface L1FingerprintEvaluation {
+  id: string;
+  title: string;
+  badge: string;
+  l1: L1Tuple5;
+  el1: EuroL1Tuple2;
+  codeSignature: string;
+  mainComboCount: number;
+  euroPairCount: number;
+  totalVariants: number;
+  reductionPctText: string;
+  fitsMax2000: boolean;
+  fitsMax1000: boolean;
+  l1HistMatches: number;
+  euroL1HistMatches: number;
+  fullHistMatches: number;
+  lastSeenL1Date: string | null;
+  lastSeenFullDate: string | null;
+  fullConfig: Generator2Config;
+  mainOnlyConfig: Generator2Config;
+}
+
+export interface L1FingerprintsResult {
+  stats: L1FingerprintStats;
+  presets: L1FingerprintEvaluation[];
+}
+
+export function getL1Digit(n: number): number {
+  const padded = String(n).padStart(2, '0');
+  return Math.abs(Number(padded[0]) - Number(padded[1]));
+}
+
+const MAIN_NUMS_BY_L1: number[][] = (() => {
+  const groups: number[][] = Array.from({ length: 10 }, () => []);
+  for (let n = 1; n <= 50; n++) groups[getL1Digit(n)].push(n);
+  return groups;
+})();
+
+const EURO_NUMS_BY_L1: number[][] = (() => {
+  const groups: number[][] = Array.from({ length: 10 }, () => []);
+  for (let n = 1; n <= 12; n++) groups[getL1Digit(n)].push(n);
+  return groups;
+})();
+
+export function countExactMainCombosForL1(l1: L1Tuple5): number {
+  const g0 = MAIN_NUMS_BY_L1[l1[0]] ?? [];
+  const g1 = MAIN_NUMS_BY_L1[l1[1]] ?? [];
+  const g2 = MAIN_NUMS_BY_L1[l1[2]] ?? [];
+  const g3 = MAIN_NUMS_BY_L1[l1[3]] ?? [];
+  const g4 = MAIN_NUMS_BY_L1[l1[4]] ?? [];
+  let cnt = 0;
+  for (const a of g0) {
+    for (const b of g1) {
+      if (b <= a) continue;
+      for (const c of g2) {
+        if (c <= b) continue;
+        for (const d of g3) {
+          if (d <= c) continue;
+          for (const e of g4) {
+            if (e <= d) continue;
+            cnt++;
+          }
+        }
+      }
+    }
+  }
+  return cnt;
+}
+
+export function countExactEuroPairsForL1(el1: EuroL1Tuple2): number {
+  const g0 = EURO_NUMS_BY_L1[el1[0]] ?? [];
+  const g1 = EURO_NUMS_BY_L1[el1[1]] ?? [];
+  let cnt = 0;
+  for (const a of g0) {
+    for (const b of g1) {
+      if (b <= a) continue;
+      cnt++;
+    }
+  }
+  return cnt;
+}
+
+function buildL1FingerprintConfig(
+  baseConfig: Generator2Config,
+  l1: L1Tuple5,
+  el1: EuroL1Tuple2 | null,
+  totalVariants: number
+): Generator2Config {
+  const maxLimit = totalVariants > 0 && totalVariants <= 1000 ? 1000 : 2000;
+  return normalizeGenerator2Config({
+    ...DEFAULT_GENERATOR2_CONFIG,
+    count: baseConfig.count,
+    generateMode: 'all',
+    maxAllVariants: maxLimit,
+    diverseSpread: true,
+    excludeLatest: false,
+    posFilters: {
+      ...DEFAULT_POSITIONAL_FILTERS,
+      line1: [...l1],
+      euroLine1: el1 ? [...el1] : [null, null],
+    },
+    headerFilters: { ...DEFAULT_HEADER_QUICK_FILTERS },
+    advancedRules: { ...DEFAULT_ADVANCED_RULES },
+  });
+}
+
+export function evaluateL1Fingerprint(
+  l1: L1Tuple5,
+  el1: EuroL1Tuple2,
+  draws: Draw[],
+  currentConfig: Generator2Config,
+  meta?: { id?: string; title?: string; badge?: string }
+): L1FingerprintEvaluation {
+  const l1Key = l1.join('-');
+  const el1Key = el1.join('-');
+  const mainComboCount = countExactMainCombosForL1(l1);
+  const euroPairCount = countExactEuroPairsForL1(el1);
+  const totalVariants = mainComboCount * euroPairCount;
+  const reductionRaw =
+    totalVariants > 0
+      ? ((EUROJACKPOT_TOTAL_COMBINATIONS - totalVariants) / EUROJACKPOT_TOTAL_COMBINATIONS) * 100
+      : 100;
+  const reductionPctText =
+    totalVariants === 0
+      ? '100%'
+      : reductionRaw >= 99.999
+        ? reductionRaw.toFixed(4)
+        : reductionRaw.toFixed(3);
+
+  let l1HistMatches = 0;
+  let euroL1HistMatches = 0;
+  let fullHistMatches = 0;
+  let lastSeenL1Date: string | null = null;
+  let lastSeenFullDate: string | null = null;
+
+  for (const d of draws) {
+    const dL1 = d.mainNumbers.map(getL1Digit).join('-');
+    const dEl1 = d.euroNumbers.map(getL1Digit).join('-');
+    const l1Ok = dL1 === l1Key;
+    const el1Ok = dEl1 === el1Key;
+    if (l1Ok) {
+      l1HistMatches++;
+      if (!lastSeenL1Date) lastSeenL1Date = d.date;
+    }
+    if (el1Ok) {
+      euroL1HistMatches++;
+    }
+    if (l1Ok && el1Ok) {
+      fullHistMatches++;
+      if (!lastSeenFullDate) lastSeenFullDate = d.date;
+    }
+  }
+
+  return {
+    id: meta?.id ?? `amp-${l1Key}-${el1Key}`,
+    title: meta?.title ?? `Amprentă ${l1Key} + ${el1Key}`,
+    badge: meta?.badge ?? (fullHistMatches >= 2 ? `Repetată ${fullHistMatches}×` : fullHistMatches === 1 ? 'Istoric 1×' : 'Personalizată'),
+    l1: [...l1] as L1Tuple5,
+    el1: [...el1] as EuroL1Tuple2,
+    codeSignature: `L1 ${l1Key} + E ${el1Key}`,
+    mainComboCount,
+    euroPairCount,
+    totalVariants,
+    reductionPctText,
+    fitsMax2000: totalVariants > 0 && totalVariants <= 2000,
+    fitsMax1000: totalVariants > 0 && totalVariants <= 1000,
+    l1HistMatches,
+    euroL1HistMatches,
+    fullHistMatches,
+    lastSeenL1Date,
+    lastSeenFullDate,
+    fullConfig: buildL1FingerprintConfig(currentConfig, l1, el1, totalVariants),
+    mainOnlyConfig: buildL1FingerprintConfig(currentConfig, l1, null, mainComboCount),
+  };
+}
+
+export function buildL1Fingerprints(
+  draws: Draw[],
+  currentConfig: Generator2Config,
+  batchIndex = 0
+): L1FingerprintsResult {
+  const l1Map = new Map<string, { l1: L1Tuple5; count: number; lastDate: string }>();
+  const el1Map = new Map<string, { el1: EuroL1Tuple2; count: number }>();
+  const fullMap = new Map<string, { l1: L1Tuple5; el1: EuroL1Tuple2; count: number; lastDate: string }>();
+
+  for (const d of draws) {
+    if (d.mainNumbers.length !== 5 || d.euroNumbers.length !== 2) continue;
+    const l1 = d.mainNumbers.map(getL1Digit) as L1Tuple5;
+    const el1 = d.euroNumbers.map(getL1Digit) as EuroL1Tuple2;
+    const l1Key = l1.join('-');
+    const el1Key = el1.join('-');
+    const fullKey = `${l1Key}|${el1Key}`;
+
+    const prevL1 = l1Map.get(l1Key);
+    if (prevL1) {
+      prevL1.count++;
+    } else {
+      l1Map.set(l1Key, { l1, count: 1, lastDate: d.date });
+    }
+
+    const prevEl1 = el1Map.get(el1Key);
+    if (prevEl1) {
+      prevEl1.count++;
+    } else {
+      el1Map.set(el1Key, { el1, count: 1 });
+    }
+
+    const prevFull = fullMap.get(fullKey);
+    if (prevFull) {
+      prevFull.count++;
+    } else {
+      fullMap.set(fullKey, { l1, el1, count: 1, lastDate: d.date });
+    }
+  }
+
+  const repeatedL1Entries = Array.from(l1Map.values())
+    .filter((x) => x.count > 1)
+    .sort((a, b) => b.count - a.count || countExactMainCombosForL1(a.l1) - countExactMainCombosForL1(b.l1));
+  const topEuroEntries = Array.from(el1Map.entries())
+    .map(([key, v]) => ({
+      el1: v.el1,
+      key,
+      count: v.count,
+      euroPairs: countExactEuroPairsForL1(v.el1),
+    }))
+    .sort((a, b) => b.count - a.count || a.euroPairs - b.euroPairs);
+  const repeatedFullEntries = Array.from(fullMap.values())
+    .filter((x) => x.count > 1)
+    .sort((a, b) => b.count - a.count);
+
+  const stats: L1FingerprintStats = {
+    totalDraws: draws.length,
+    uniqueL1Count: l1Map.size,
+    repeatedL1Count: repeatedL1Entries.length,
+    uniqueEuroL1Count: el1Map.size,
+    repeatedEuroL1Count: topEuroEntries.filter((x) => x.count > 1).length,
+    uniqueFullCount: fullMap.size,
+    repeatedFullCount: repeatedFullEntries.length,
+    topEuroL1: topEuroEntries.slice(0, 6),
+  };
+
+  if (draws.length === 0) {
+    return { stats, presets: [] };
+  }
+
+  const presets: L1FingerprintEvaluation[] = [];
+  const seen = new Set<string>();
+  const addPreset = (
+    id: string,
+    title: string,
+    badge: string,
+    l1: L1Tuple5,
+    el1: EuroL1Tuple2
+  ) => {
+    const key = `${l1.join('-')}|${el1.join('-')}`;
+    if (seen.has(key)) return;
+    const ev = evaluateL1Fingerprint(l1, el1, draws, currentConfig, { id, title, badge });
+    if (ev.totalVariants <= 0) return;
+    seen.add(key);
+    presets.push(ev);
+  };
+
+  const primaryEuro = topEuroEntries[batchIndex % Math.max(1, Math.min(5, topEuroEntries.length))]?.el1 ?? [5, 1];
+  const altEuro = topEuroEntries[(batchIndex + 1) % Math.max(1, Math.min(5, topEuroEntries.length))]?.el1 ?? [7, 8];
+
+  // 1. Repeated full 5+2 fingerprint (if any exists in scopedDraws)
+  if (repeatedFullEntries.length > 0) {
+    const pick = repeatedFullEntries[batchIndex % repeatedFullEntries.length];
+    addPreset(
+      'amp-full-repeat',
+      'Repetată complet în istoric (5+2)',
+      `Apărută ${pick.count}×`,
+      pick.l1,
+      pick.el1
+    );
+  }
+
+  // 2. Repeated L1 (5 pos) × top Euro L1
+  if (repeatedL1Entries.length > 0) {
+    const pick = repeatedL1Entries[batchIndex % repeatedL1Entries.length];
+    addPreset(
+      'amp-l1-repeat-top-e',
+      'L1 repetată + Top Euro L1',
+      `L1 ${pick.count}×`,
+      pick.l1,
+      primaryEuro
+    );
+  }
+
+  // 3. Compact bucket (≤ 500 exact variants) from real historical draws
+  const allL1WithSize = Array.from(l1Map.values()).map((x) => ({
+    ...x,
+    mainCount: countExactMainCombosForL1(x.l1),
+  }));
+  const compactPool = allL1WithSize
+    .filter((x) => x.mainCount >= 60 && x.mainCount <= 300)
+    .sort((a, b) => b.count - a.count || a.mainCount - b.mainCount);
+  if (compactPool.length > 0) {
+    const pick = compactPool[batchIndex % Math.min(24, compactPool.length)];
+    addPreset(
+      'amp-compact',
+      'Compactă (Toate ≤ 500 var.)',
+      'Spațiu mic',
+      pick.l1,
+      altEuro
+    );
+  }
+
+  // 4. Balanced wider bucket (500–1.500 exact variants) from real historical draws
+  const widePool = allL1WithSize
+    .filter((x) => x.mainCount >= 350 && x.mainCount <= 1200)
+    .sort((a, b) => b.count - a.count || b.mainCount - a.mainCount);
+  if (widePool.length > 0) {
+    const pick = widePool[batchIndex % Math.min(24, widePool.length)];
+    addPreset(
+      'amp-wide',
+      'Acoperire mai largă (≤ 2.000 var.)',
+      'Echilibrată',
+      pick.l1,
+      topEuroEntries[0]?.el1 ?? [5, 1]
+    );
+  }
+
+  return { stats, presets };
+}
+
 export function evaluateQuickBacktestSummary(
   cfg: Generator2Config,
   draws: Draw[],
@@ -2079,6 +2421,24 @@ export function answerAdvisorPrompt(
   const scopeLabel = ctx.cutoffDraw
     ? `până la ${ctx.cutoffDraw.date} (${ctx.scopedDraws.length} extrageri)`
     : `${ctx.scopedDraws.length} extrageri`;
+
+  // 00-extra. Amprenta L1 (5 fixed positions + E1/E2 fixed) intent
+  if (
+    /(amprent|l1\s*(?:5|toate|fix|complet)|5\s*pozitii\s*fixe|e1\s*e2\s*fix|toate\s*5\s*poz|euro\s*l1\s*fix)/.test(
+      norm
+    )
+  ) {
+    const fp = buildL1Fingerprints(ctx.scopedDraws, ctx.currentConfig, 0);
+    const chosen = fp.presets[0];
+    if (chosen) {
+      return {
+        text: `Pe ${scopeLabel} există ${fp.stats.uniqueL1Count} amprente L1 unice (${fp.stats.repeatedL1Count} repetate) și ${fp.stats.uniqueFullCount} amprente complete 5+2 (${fp.stats.repeatedFullCount} repetate). Exemplu recomandat: „${chosen.title}” (${chosen.codeSignature}) — reduce spațiul de la 139.838.160 la exact ${chosen.totalVariants.toLocaleString('ro-RO')} variante (${chosen.reductionPctText}% reducere, ${chosen.mainComboCount} principale × ${chosen.euroPairCount} perechi Euro). Notă onestă: reducerea este uriașă pentru acoperire completă în „Toate”, dar probabilitatea matematică per bilet rămâne 1/139.838.160.`,
+        recommendedConfig: chosen.fullConfig,
+        actionLabel: `Aplică ${chosen.codeSignature} (${chosen.totalVariants} var.)`,
+        statsLine: `În sub-tab-ul „Coduri Fix” găsești constructorul interactiv 5+2 și amprentele repetate din istoric.`,
+      };
+    }
+  }
 
   // 0a-extra. Σ / U L1–L3 recommendation intent
   if (

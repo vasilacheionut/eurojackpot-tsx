@@ -4,6 +4,8 @@ import {
   BarChart3,
   Bot,
   CheckCircle2,
+  ChevronDown,
+  Fingerprint,
   FlaskConical,
   Layers,
   Pin,
@@ -22,6 +24,7 @@ import {
   analyzeScopedHistory,
   answerAdvisorPrompt,
   buildAdvisorStrategies,
+  buildL1Fingerprints,
   buildShortFixCodes,
   buildTabContextualInsight,
   buildTightenToLimitSuggestions,
@@ -30,8 +33,12 @@ import {
   computeSumUniqueRecommendations,
   diagnoseGeneratorConfig,
   EUROJACKPOT_RANDOM_BASELINE_PCT,
+  EUROJACKPOT_TOTAL_COMBINATIONS,
+  evaluateL1Fingerprint,
   evaluateQuickBacktestSummary,
+  type EuroL1Tuple2,
   type FixRiskLevel,
+  type L1Tuple5,
   type StrategyComparisonRow,
   type TightenAnalysisResult,
 } from '../utils/localAdvisor';
@@ -122,6 +129,10 @@ const QUICK_PROMPTS: Array<{ label: string; prompt: string }> = [
     prompt: 'Analizează lotul meu generat și scorul față de Live/Țintă',
   },
   {
+    label: 'Amprentă L1 (5+2)',
+    prompt: 'Arată o Amprentă L1 cu toate 5 pozițiile și E1/E2 fixe din istoric',
+  },
+  {
     label: 'Relaxează coșul 0%',
     prompt: 'Relaxează coșul meu activ din 0% păstrând ancorele principale',
   },
@@ -163,6 +174,9 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
   const [compareWindow, setCompareWindow] = useState<50 | 100>(50);
   const [comparisonRows, setComparisonRows] = useState<StrategyComparisonRow[] | null>(null);
   const [isComparingTop3, setIsComparingTop3] = useState(false);
+  const [ampBatchIndex, setAmpBatchIndex] = useState(0);
+  const [customL1, setCustomL1] = useState<L1Tuple5>([3, 1, 2, 4, 5]);
+  const [customEL1, setCustomEL1] = useState<EuroL1Tuple2>([5, 1]);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   const parseOptInt = (raw: string, min: number, max: number): number | null => {
@@ -220,6 +234,20 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
   const sumUniqueRec = useMemo(
     () => computeSumUniqueRecommendations(scopedDraws, currentConfig),
     [scopedDraws, currentConfig]
+  );
+
+  const l1Fingerprints = useMemo(
+    () => buildL1Fingerprints(scopedDraws, currentConfig, ampBatchIndex),
+    [scopedDraws, currentConfig, ampBatchIndex]
+  );
+
+  const customFingerprintEval = useMemo(
+    () =>
+      evaluateL1Fingerprint(customL1, customEL1, scopedDraws, currentConfig, {
+        id: 'amp-custom',
+        title: 'Amprenta ta L1 (5+2)',
+      }),
+    [customL1, customEL1, scopedDraws, currentConfig]
   );
 
   const batchDiagnosis = useMemo(
@@ -992,6 +1020,221 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
             </>
           ) : subTab === 'fixcodes' ? (
             <section className="space-y-3">
+              {/* Amprenta L1 (5 fixed positions + E1/E2 fixed) */}
+              <div className="rounded-xl border border-violet-300/70 dark:border-violet-500/40 bg-violet-50/55 dark:bg-violet-950/20 p-3.5 space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <Fingerprint className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-violet-800 dark:text-violet-300">
+                        Amprenta L1 (5 poziții fixe + E1/E2 fix)
+                      </h3>
+                      <p className="text-[12px] text-slate-600 dark:text-slate-300 leading-relaxed mt-0.5">
+                        Pe <strong>{l1Fingerprints.stats.totalDraws}</strong> extrageri:{' '}
+                        <strong className="font-mono-num">
+                          {l1Fingerprints.stats.uniqueL1Count}
+                        </strong>{' '}
+                        L1 unice ({l1Fingerprints.stats.repeatedL1Count} repetate) ·{' '}
+                        <strong className="font-mono-num">
+                          {l1Fingerprints.stats.uniqueEuroL1Count}
+                        </strong>{' '}
+                        Euro L1 ·{' '}
+                        <strong className="font-mono-num">
+                          {l1Fingerprints.stats.uniqueFullCount}
+                        </strong>{' '}
+                        amprente 5+2 ({l1Fingerprints.stats.repeatedFullCount} repetate).
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAmpBatchIndex((v) => v + 1)}
+                    className="min-h-[32px] px-2.5 rounded-lg border border-violet-400/50 bg-white dark:bg-[#131c2e] hover:bg-violet-100/70 dark:hover:bg-violet-950/50 text-violet-700 dark:text-violet-300 text-[11.5px] font-bold inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                    <span>Alte amprente</span>
+                  </button>
+                </div>
+
+                {/* Interactive 5+2 L1 Builder */}
+                <div className="rounded-lg border border-violet-200 dark:border-violet-500/30 bg-white dark:bg-[#131c2e] p-3 space-y-2.5">
+                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                    {([0, 1, 2, 3, 4] as const).map((idx) => (
+                      <label key={`l1-${idx}`} className="block">
+                        <span className="block text-[10.5px] font-bold text-violet-700 dark:text-violet-300 mb-1">
+                          L1 · P{idx + 1}
+                        </span>
+                        <div className="relative">
+                          <select
+                            value={customL1[idx]}
+                            onChange={(e) => {
+                              const nextVal = Number(e.target.value);
+                              setCustomL1((prev) => {
+                                const copy = [...prev] as L1Tuple5;
+                                copy[idx] = nextVal;
+                                return copy;
+                              });
+                            }}
+                            aria-label={`L1 Poziția ${idx + 1}`}
+                            className="w-full min-h-[34px] appearance-none rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] pl-2.5 pr-6 text-xs font-mono-num font-bold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 cursor-pointer"
+                          >
+                            {Array.from({ length: 10 }, (_, d) => (
+                              <option key={d} value={d}>
+                                {d}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                        </div>
+                      </label>
+                    ))}
+                    {([0, 1] as const).map((idx) => (
+                      <label key={`el1-${idx}`} className="block">
+                        <span className="block text-[10.5px] font-bold text-emerald-700 dark:text-emerald-400 mb-1">
+                          E{idx + 1} L1
+                        </span>
+                        <div className="relative">
+                          <select
+                            value={customEL1[idx]}
+                            onChange={(e) => {
+                              const nextVal = Number(e.target.value);
+                              setCustomEL1((prev) => {
+                                const copy = [...prev] as EuroL1Tuple2;
+                                copy[idx] = nextVal;
+                                return copy;
+                              });
+                            }}
+                            aria-label={`Euro L1 Poziția ${idx + 1}`}
+                            className="w-full min-h-[34px] appearance-none rounded-lg border border-emerald-300/80 dark:border-emerald-500/40 bg-emerald-50/50 dark:bg-emerald-950/25 pl-2.5 pr-6 text-xs font-mono-num font-bold text-slate-900 dark:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer"
+                          >
+                            {Array.from({ length: 10 }, (_, d) => (
+                              <option key={d} value={d}>
+                                {d}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-mono-num text-slate-700 dark:text-slate-200">
+                    <span>
+                      Principale: <strong>{customFingerprintEval.mainComboCount.toLocaleString('ro-RO')}</strong>
+                    </span>
+                    <span>
+                      Euro: <strong>{customFingerprintEval.euroPairCount}</strong>
+                    </span>
+                    <span
+                      className={
+                        customFingerprintEval.totalVariants === 0
+                          ? 'text-rose-600 dark:text-rose-400 font-bold'
+                          : customFingerprintEval.fitsMax2000
+                            ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                            : 'text-amber-700 dark:text-amber-400 font-bold'
+                      }
+                    >
+                      Total: {customFingerprintEval.totalVariants.toLocaleString('ro-RO')} var.
+                      {customFingerprintEval.fitsMax2000 && ' (complet în Toate)'}
+                    </span>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      −{customFingerprintEval.reductionPctText}% din{' '}
+                      {EUROJACKPOT_TOTAL_COMBINATIONS.toLocaleString('ro-RO')}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-mono-num text-slate-500 dark:text-slate-400">
+                    <span>
+                      Istoric: L1 <strong>{customFingerprintEval.l1HistMatches}×</strong> · E L1{' '}
+                      <strong>{customFingerprintEval.euroL1HistMatches}×</strong> · Complet 5+2{' '}
+                      <strong>{customFingerprintEval.fullHistMatches}×</strong>
+                      {customFingerprintEval.lastSeenFullDate
+                        ? ` (ultima: ${customFingerprintEval.lastSeenFullDate})`
+                        : ''}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      disabled={customFingerprintEval.totalVariants === 0}
+                      onClick={() => onApplyConfig(customFingerprintEval.fullConfig)}
+                      className="flex-1 sm:flex-none min-h-[36px] px-3.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-45 cursor-pointer"
+                    >
+                      <Fingerprint className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        Aplică 5+2 în Generator (Toate)
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={customFingerprintEval.mainComboCount === 0}
+                      onClick={() => onApplyConfig(customFingerprintEval.mainOnlyConfig)}
+                      className="flex-1 sm:flex-none min-h-[36px] px-3 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors disabled:opacity-45 cursor-pointer"
+                    >
+                      Doar L1 (Euro liber)
+                    </button>
+                  </div>
+                </div>
+
+                {/* Curated Historical L1 (5+2) Fingerprints */}
+                {l1Fingerprints.presets.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {l1Fingerprints.presets.map((fp) => (
+                      <div
+                        key={fp.id}
+                        className="rounded-lg border border-violet-200/80 dark:border-violet-500/30 bg-white dark:bg-[#131c2e] p-2.5 flex flex-col justify-between gap-2"
+                      >
+                        <div className="space-y-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[12px] font-bold text-slate-900 dark:text-slate-100 truncate">
+                              {fp.title}
+                            </span>
+                            <span className="text-[10.5px] font-mono-num font-semibold text-violet-700 dark:text-violet-300 whitespace-nowrap shrink-0">
+                              {fp.badge}
+                            </span>
+                          </div>
+                          <div className="text-[12px] font-mono-num font-bold text-sky-700 dark:text-sky-400">
+                            {fp.codeSignature}
+                          </div>
+                          <div className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+                            {fp.mainComboCount} × {fp.euroPairCount} ={' '}
+                            <strong className="text-emerald-700 dark:text-emerald-400">
+                              {fp.totalVariants.toLocaleString('ro-RO')} var.
+                            </strong>{' '}
+                            · 5+2: {fp.fullHistMatches}×
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onApplyConfig(fp.fullConfig)}
+                            className="flex-1 min-h-[30px] px-2.5 rounded-md bg-violet-600 hover:bg-violet-500 text-white text-[11.5px] font-bold whitespace-nowrap cursor-pointer"
+                          >
+                            Aplică (Toate)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCustomL1(fp.l1);
+                              setCustomEL1(fp.el1);
+                            }}
+                            className="min-h-[30px] px-2.5 rounded-md border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 text-[11.5px] font-semibold whitespace-nowrap cursor-pointer"
+                          >
+                            Editează
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <p className="text-[11.5px] text-slate-600 dark:text-slate-400 leading-snug">
+                  <strong>Notă onestă:</strong> Amprenta L1 (5+2) reduce dramatic volumul (de la 139,8M la zeci–sute de variante complete în <em>Toate</em>), dar matematic nu crește șansa per bilet la Cat. 1 (rămâne 1/139.838.160) — funcționează ca o partiție compactă ușor de testat în Backtest și Simulare.
+                </p>
+              </div>
+
               {/* Controls: Risk intro + Optional user anchor + Rotate button */}
               <div className="rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#182338] p-3.5 space-y-3">
                 <div className="text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">

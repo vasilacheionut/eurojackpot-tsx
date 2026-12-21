@@ -1295,10 +1295,10 @@ export function diagnoseGeneratorConfig(draws: Draw[], config: GeneratorConfig):
 }
 ```
 
-> **Notă (repository-ul complet):** `src/utils/localAdvisor.ts` (**2.385 linii**) și interfața sa `src/components/LocalAdvisorModal.tsx` (**1.358 linii**) oferă **3 sub-tab-uri** complete:
+> **Notă (repository-ul complet):** `src/utils/localAdvisor.ts` (**2.745 linii**) și interfața sa `src/components/LocalAdvisorModal.tsx` (**1.601 linii**) oferă **3 sub-tab-uri** complete:
 > 1. **`Strategii & Diagnostic`** — sfaturi adaptate tab-ului deschis, diagnostic reguli + **lot activ & Live / Țintă**, **strângere automată spre `≤ 1.000 / 2.000` variante**, recomandări **`Σ & U` pe `L1–L3`**, **comparare Top 3 strategii** (`50 / 100` extrageri vs. `~2.85%` aleator), profiluri presetate (cu aplicare 1-click în `Generator`) și scor de acoperire istorică;
-> 2. **`Coduri Fix`** — propuneri de sloturi fixe pe **4 niveluri de risc** (`lejer`, `hibrid`, `mediu`, `sniper`) + **auto-relaxare** când combinația dă `0%`;
-> 3. **`Întreabă Asistentul`** — motor local de întrebări/răspunsuri determinist pe statisticile ferestrei active (comenzi `Σ/U L1–L3`, `Sub 2.000 var.`, `Compară Top 3`, `Analiză lot`, fără server, fără model extern).
+> 2. **`Coduri Fix`** — **Amprenta L1 (`5+2` poziții fixe + `E1/E2` fixe)** cu constructor interactiv, calcul exact al reducerii din `139.838.160`, amprente repetate din istoric și aplicare în modul *Toate* (sau *Doar L1*), plus propuneri de sloturi fixe pe **4 niveluri de risc** (`lejer`, `hibrid`, `mediu`, `sniper`) și **auto-relaxare** din `0%`;
+> 3. **`Întreabă Asistentul`** — motor local de întrebări/răspunsuri determinist pe statisticile ferestrei active (comenzi `Amprentă L1 (5+2)`, `Σ/U L1–L3`, `Sub 2.000 var.`, `Compară Top 3`, `Analiză lot`, fără server, fără model extern).
 
 ---
 
@@ -1619,18 +1619,18 @@ npm run build
 
 *(Dacă configurezi aplicația pentru un subpath diferit de `/`, setează `VITE_BASE_PATH` folosind `.env.example` ca model.)*
 
-### Harta completă a celor 33 de fișiere din repository (33.963 linii)
+### Harta completă a celor 33 de fișiere din repository (34.566 linii)
 
 | Categorie | Fișiere (linii) |
 | :--- | :--- |
 | **Core & Config** | `vite.config.ts` (132), `src/index.css` (172), `index.html` (28), `src/main.tsx` (13), `src/App.tsx` (2.344) |
 | **Tipuri & Hook-uri** | `src/types/eurojackpot.ts` (224), `src/hooks/useExtrageriFilters.ts` (698), `src/hooks/usePWAInstall.ts` (59), `src/hooks/useOnlineStatus.ts` (22) |
-| **Matematică, Solver & Optimizator Local** | `src/utils/generator2Solver.ts` (2.580), `src/utils/eurojackpotMath.ts` (2.279), `src/utils/localAdvisor.ts` (2.385), `src/utils/presetStorage.ts` (109) |
+| **Matematică, Solver & Optimizator Local** | `src/utils/generator2Solver.ts` (2.580), `src/utils/eurojackpotMath.ts` (2.279), `src/utils/localAdvisor.ts` (2.745), `src/utils/presetStorage.ts` (109) |
 | **Tab-uri principale** | `src/components/Generator2Tab.tsx` (4.708), `src/components/MatriceTab.tsx` (2.146), `src/components/ExtrageriTab.tsx` (1.825), `src/components/DespreTab.tsx` (734), `src/components/JsonTab.tsx` (633), `src/components/BacktestTab.tsx` (301) |
-| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx` (3.709), `src/components/MatricePatternDistributions.tsx` (1.611), `src/components/AdvancedFiltersModal.tsx` (1.506), `src/components/LocalAdvisorModal.tsx` (1.358), `src/components/DrawCard.tsx` (787), `src/components/BacktestPanel.tsx` (273), `src/components/CutoffSelectorBar.tsx` (232), `src/components/MobileFilterSheet.tsx` (174), `src/components/PWAInstallButton.tsx` (83), `src/components/OfflineIndicator.tsx` (20) |
+| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx` (3.709), `src/components/MatricePatternDistributions.tsx` (1.611), `src/components/AdvancedFiltersModal.tsx` (1.506), `src/components/LocalAdvisorModal.tsx` (1.601), `src/components/DrawCard.tsx` (787), `src/components/BacktestPanel.tsx` (273), `src/components/CutoffSelectorBar.tsx` (232), `src/components/MobileFilterSheet.tsx` (174), `src/components/PWAInstallButton.tsx` (83), `src/components/OfflineIndicator.tsx` (20) |
 | **Python & Teste** | `scraper.py` (326), `validate_draws.py` (84), `generate_icons.py` (165), `tests/eurojackpotMath.test.ts` (2.243) |
 
-*(Total verificat: **33 fișiere / 33.963 linii**; la acestea se adaugă datele din `public/draws.json` — **1.014 extrageri**, `23.03.2012 – 18.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
+*(Total verificat: **33 fișiere / 34.566 linii**; la acestea se adaugă datele din `public/draws.json` — **1.014 extrageri**, `23.03.2012 – 18.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
 
 ### Cum urci pe GitHub și îl publici live gratuit:
 ```bash
