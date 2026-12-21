@@ -730,11 +730,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   }, [nextTargetDraw, generatedCombos]);
 
   const effectiveSortSource: 'live' | 'target' =
-    sortSource === 'target' && nextTargetDraw && revealTarget && targetEvalResult
+    sortSource === 'target' && nextTargetDraw && targetEvalResult
       ? 'target'
       : hasLiveSelection && liveEvalResult
         ? 'live'
-        : nextTargetDraw && revealTarget && targetEvalResult
+        : nextTargetDraw && targetEvalResult
           ? 'target'
           : 'live';
 
@@ -3807,8 +3807,86 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   </div>
                 )}
 
-                {revealTarget &&
-                  (isBothLayout ? (
+                {!revealTarget ? (
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[12.5px] sm:text-[13px] text-slate-700 dark:text-slate-200">
+                    {generatedCombos.length > 0 && targetEvalResult ? (
+                      <>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span>
+                            Cel mai bun:{' '}
+                            <strong
+                              className={`font-mono-num tabular-nums ${
+                                targetEvalResult.bestTier !== null
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-sky-600 dark:text-sky-400'
+                              }`}
+                            >
+                              {targetEvalResult.bestPattern}
+                              {targetEvalResult.isCompleteDraw && targetEvalResult.bestTier !== null
+                                ? ` · Cat. ${targetEvalResult.bestTier}`
+                                : ''}
+                            </strong>{' '}
+                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                              ({targetEvalResult.bestCount} var.)
+                            </span>
+                          </span>
+                          {targetEvalResult.isCompleteDraw && (
+                            <span className="text-slate-600 dark:text-slate-300 font-mono-num tabular-nums whitespace-nowrap">
+                              Premii:{' '}
+                              <strong className="text-slate-900 dark:text-white">
+                                {targetEvalResult.winningCount}
+                              </strong>
+                              /{generatedCombos.length}
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          role="group"
+                          aria-label="Sortare și filtrare după extragerea țintă"
+                          className="inline-grid grid-cols-3 p-0.5 rounded-xl border border-amber-500/25 dark:border-[#26354f] bg-white/80 dark:bg-[#131c2e] w-full sm:w-auto sm:min-w-[270px]"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleSelectSort('target', 'default')}
+                            className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                              liveViewFilter === 'default'
+                                ? 'bg-amber-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                            }`}
+                          >
+                            Ordine
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectSort('target', 'best')}
+                            className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                              effectiveSortSource === 'target' && liveViewFilter === 'best'
+                                ? 'bg-amber-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                            }`}
+                          >
+                            Cele mai bune
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectSort('target', 'winners')}
+                            className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
+                              effectiveSortSource === 'target' && liveViewFilter === 'winners'
+                                ? 'bg-amber-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                            }`}
+                          >
+                            Doar premii
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <span className="text-xs text-slate-500 dark:text-slate-400 font-mono-num">
+                        {`Țintă${targetShortDate ? ` ${targetShortDate}` : ''} activă · Generează variante pentru scor`}
+                      </span>
+                    )}
+                  </div>
+                ) : isBothLayout ? (
                     <div className="flex flex-col flex-1 gap-2.5">
                       {/* Row 3: Identical summary format to Live ("Cel mai bun: ... · Premii: X/Y") */}
                       <div className="min-h-[24px] flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[12.5px] text-slate-700 dark:text-slate-200">
@@ -4030,7 +4108,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         )}
                       </div>
                     </div>
-                  ))}
+                  )}
               </div>
             ) : null;
 
@@ -4103,7 +4181,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       <span>
                         Țintă{targetShortDate ? ` ${targetShortDate}` : ''}
                       </span>
-                      {revealTarget && bestTargetEval && (
+                      {bestTargetEval && (
                         <span
                           className={`font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md leading-none ${
                             effectiveVerifyView === 'target'
@@ -4134,23 +4212,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <span className="hidden xl:inline text-[11.5px] text-slate-500 dark:text-slate-400">
                       Click pe bile / L1–L4 ({fixMode ? 'Fix ON' : 'Fix OFF'})
                     </span>
-                    <button
-                      type="button"
-                      onClick={onOpenNumbersModal}
-                      className="lg:hidden min-h-[32px] px-2.5 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#1b273d] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <Wand2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
-                      <span>Liste &amp; Selecție</span>
-                      {selectorActiveCount > 0 && (
-                        <span className="font-mono-num text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-sky-600 text-white leading-none">
-                          {selectorActiveCount}
-                        </span>
-                      )}
-                    </button>
                     <button
                       type="button"
                       onClick={() => setIsVerifyPanelCollapsed((v) => !v)}
