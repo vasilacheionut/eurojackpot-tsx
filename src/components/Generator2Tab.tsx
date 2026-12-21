@@ -4048,136 +4048,135 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           );
         })()}
 
-        {/* Desktop Sticky Primary Actions (Generează / Copiază) + Pagination (Pag.) */}
+        {/* Standalone Desktop Primary Actions Panel (right above Pag.) */}
+        <div className="hidden lg:flex rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2.5 shadow-xs items-center gap-2.5">
+          <button
+            type="button"
+            disabled={
+              !isHuntingTarget &&
+              autoStopOnTarget &&
+              Boolean(nextTargetDraw) &&
+              targetCompatibility?.reachableTargets.length === 0
+            }
+            onClick={onGenerate}
+            className={`min-h-[42px] flex-1 px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+              isHuntingTarget
+                ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                : 'bg-blue-600 hover:bg-blue-700 text-white'
+            }`}
+          >
+            {isHuntingTarget ? (
+              <>
+                <Square className="w-4 h-4 fill-current shrink-0" />
+                <span>Oprește căutarea</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-[18px] h-[18px] shrink-0" />
+                <span>
+                  {autoStopOnTarget && nextTargetDraw
+                    ? 'Generează până la țintă'
+                    : config.generateMode === 'all'
+                      ? 'Generează toate'
+                      : lockedCount > 0
+                        ? `Regenerează (${config.count - lockedCount} libere)`
+                        : 'Generează'}
+                </span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            disabled={generatedCombos.length === 0}
+            title={
+              exportFormat === 'simple'
+                ? 'Copiază variantele în format simplu (doar numere)'
+                : 'Copiază variantele în format detaliat'
+            }
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {copied ? (
+              <>
+                <Check className="w-[18px] h-[18px] text-emerald-500 shrink-0" />
+                <span>Copiat</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-[18px] h-[18px] shrink-0" />
+                <span>Copiază</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Desktop Sticky Pagination (Pag.) + Variant Cards */}
         <div
           ref={variantsTopRef}
           className="lg:space-y-4 scroll-mt-[238px] md:scroll-mt-[260px] lg:scroll-mt-[136px]"
         >
-          <div className="hidden lg:flex lg:flex-col lg:sticky lg:top-[136px] z-[12] rounded-2xl bg-white/95 dark:bg-[#131c2e]/95 backdrop-blur-md border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2 shadow-sm gap-2">
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                disabled={
-                  !isHuntingTarget &&
-                  autoStopOnTarget &&
-                  Boolean(nextTargetDraw) &&
-                  targetCompatibility?.reachableTargets.length === 0
-                }
-                onClick={onGenerate}
-                className={`min-h-[42px] flex-1 px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
-                  isHuntingTarget
-                    ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                    : 'bg-blue-600 hover:bg-blue-700 text-white'
-                }`}
-              >
-                {isHuntingTarget ? (
-                  <>
-                    <Square className="w-4 h-4 fill-current shrink-0" />
-                    <span>Oprește căutarea</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-[18px] h-[18px] shrink-0" />
-                    <span>
-                      {autoStopOnTarget && nextTargetDraw
-                        ? 'Generează până la țintă'
-                        : config.generateMode === 'all'
-                          ? 'Generează toate'
-                          : lockedCount > 0
-                            ? `Regenerează (${config.count - lockedCount} libere)`
-                            : 'Generează'}
-                    </span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopy}
-                disabled={generatedCombos.length === 0}
-                title={
-                  exportFormat === 'simple'
-                    ? 'Copiază variantele în format simplu (doar numere)'
-                    : 'Copiază variantele în format detaliat'
-                }
-                className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-[18px] h-[18px] text-emerald-500 shrink-0" />
-                    <span>Copiat</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-[18px] h-[18px] shrink-0" />
-                    <span>Copiază</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            {generatedCombos.length > 0 && displayItems.length > 0 && totalPages > 1 && (
-              <div className="pt-2 border-t border-slate-200/80 dark:border-[#22304a] flex items-center justify-between gap-2">
-                <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
-                    Pag.{' '}
-                    <strong className="font-mono-num text-slate-900 dark:text-white">
-                      {safePage}
-                    </strong>
-                    /
-                    <strong className="font-mono-num text-slate-900 dark:text-white">
-                      {totalPages}
-                    </strong>
-                  </span>
-                  <span className="text-xs font-mono-num text-slate-400 dark:text-slate-500 whitespace-nowrap">
-                    ({pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, displayItems.length)} /{' '}
-                    {displayItems.length.toLocaleString('ro-RO')})
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-                  {totalPages > 2 && (
-                    <div className="relative shrink-0">
-                      <select
-                        aria-label="Sari la pagina"
-                        value={safePage}
-                        onChange={(e) => handleChangePage(Number(e.target.value))}
-                        className="min-h-[34px] appearance-none rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] pl-2.5 pr-7 text-xs font-mono-num font-semibold text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
-                      >
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                          <option key={`top-pg-${p}`} value={p}>
-                            Pag. {p}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        aria-hidden="true"
-                        className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-slate-400"
-                      />
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    disabled={safePage <= 1}
-                    onClick={() => handleChangePage(Math.max(1, safePage - 1))}
-                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    <span className="hidden min-[390px]:inline">Înapoi</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={safePage >= totalPages}
-                    onClick={() => handleChangePage(Math.min(totalPages, safePage + 1))}
-                    className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                  >
-                    <span className="hidden min-[390px]:inline">Înainte</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
+          {generatedCombos.length > 0 && displayItems.length > 0 && totalPages > 1 && (
+            <div className="hidden lg:flex lg:sticky lg:top-[136px] z-[12] rounded-2xl bg-white/95 dark:bg-[#131c2e]/95 backdrop-blur-md border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2 shadow-sm items-center justify-between gap-2">
+              <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
+                  Pag.{' '}
+                  <strong className="font-mono-num text-slate-900 dark:text-white">
+                    {safePage}
+                  </strong>
+                  /
+                  <strong className="font-mono-num text-slate-900 dark:text-white">
+                    {totalPages}
+                  </strong>
+                </span>
+                <span className="text-xs font-mono-num text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                  ({pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, displayItems.length)} /{' '}
+                  {displayItems.length.toLocaleString('ro-RO')})
+                </span>
               </div>
-            )}
-          </div>
+
+              <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                {totalPages > 2 && (
+                  <div className="relative shrink-0">
+                    <select
+                      aria-label="Sari la pagina"
+                      value={safePage}
+                      onChange={(e) => handleChangePage(Number(e.target.value))}
+                      className="min-h-[34px] appearance-none rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] pl-2.5 pr-7 text-xs font-mono-num font-semibold text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 cursor-pointer"
+                    >
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                        <option key={`top-pg-${p}`} value={p}>
+                          Pag. {p}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-slate-400"
+                    />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => handleChangePage(Math.max(1, safePage - 1))}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span className="hidden min-[390px]:inline">Înapoi</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => handleChangePage(Math.min(totalPages, safePage + 1))}
+                  className="min-h-[34px] px-2.5 rounded-lg border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                >
+                  <span className="hidden min-[390px]:inline">Înainte</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
 
         {generatedCombos.length === 0 ? (
           <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-6 text-center space-y-2 shadow-xs">
