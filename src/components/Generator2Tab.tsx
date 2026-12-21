@@ -4322,8 +4322,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         {/* Standalone Target Hunt Status Panel (separated above Generate / Copy bar) */}
         {huntStats &&
           (isHuntingTarget ||
-            huntStats.attempts > 0 ||
-            huntStats.statusNote) && (
+            (isTargetGenerateMode &&
+              (huntStats.attempts > 0 || Boolean(huntStats.statusNote)))) && (
             <div
               role="status"
               aria-live="polite"
