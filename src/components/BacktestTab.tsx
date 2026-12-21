@@ -1,7 +1,9 @@
 import React, { useMemo } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
+  ChevronRight,
   RotateCcw,
   SlidersHorizontal,
   Wand2,
@@ -26,6 +28,7 @@ import { SimulationJournalPanel } from './SimulationJournalPanel';
 interface BacktestTabProps {
   allDraws: Draw[];
   cutoffDraw?: Draw | null;
+  nextTargetDraw?: Draw | null;
   config: Generator2Config;
   isImpossible: boolean;
   btWindow: number;
@@ -44,11 +47,13 @@ interface BacktestTabProps {
   onJumpToCutoffDate?: (cutoffDate: string) => void;
   onDeleteJournalEntry?: (id: string) => void;
   onClearSimulationJournal?: () => void;
+  onIncludeNextTarget?: () => void;
 }
 
 export const BacktestTab: React.FC<BacktestTabProps> = ({
   allDraws,
   cutoffDraw = null,
+  nextTargetDraw = null,
   config,
   isImpossible,
   btWindow,
@@ -67,6 +72,7 @@ export const BacktestTab: React.FC<BacktestTabProps> = ({
   onJumpToCutoffDate,
   onDeleteJournalEntry,
   onClearSimulationJournal,
+  onIncludeNextTarget,
 }) => {
   const activeChips = useMemo(() => getGenerator2ActiveChips(config), [config]);
   const advancedActiveCount = useMemo(
@@ -271,6 +277,33 @@ export const BacktestTab: React.FC<BacktestTabProps> = ({
 
           {activeChips.length > 0 && <div className="pt-0.5">{renderActiveChips()}</div>}
         </div>
+
+        {nextTargetDraw && (
+          <div
+            role="status"
+            className="rounded-2xl border border-amber-500/45 dark:border-amber-400/40 bg-amber-50/90 dark:bg-amber-950/35 px-3.5 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[12.5px] sm:text-[13px] text-amber-950 dark:text-amber-100"
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+              <p className="leading-snug min-w-0">
+                <strong>Simulare activă:</strong> Backtest testează doar până la{' '}
+                <strong className="font-mono-num">{cutoffDraw?.date}</strong>. Extragerea țintă{' '}
+                <strong className="font-mono-num">{nextTargetDraw.date}</strong> nu intră în
+                fereastra testată până nu avansezi cu <strong className="font-mono-num">&gt;</strong>.
+              </p>
+            </div>
+            {onIncludeNextTarget && (
+              <button
+                type="button"
+                onClick={onIncludeNextTarget}
+                className="min-h-[34px] px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                <span>Include ținta ({nextTargetDraw.date})</span>
+                <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Immediate Backtest Panel */}
         <BacktestPanel

@@ -189,6 +189,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [isMobileRulesCollapsed, setIsMobileRulesCollapsed] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [activeDrawDate, setActiveDrawDate] = useState<string | null>(null);
+
+  const handleActivateDraw = useCallback((date: string) => {
+    setActiveDrawDate(date);
+  }, []);
 
   useEffect(() => {
     const handleWindowScroll = () => {
@@ -1997,6 +2002,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onSelectL2Unique={handleSelectL2Unique}
                 onSelectL3Unique={handleSelectL3Unique}
                 onToggleAdvancedExactRule={onToggleAdvancedExactRule}
+                isActive={activeDrawDate === draw.date}
+                onActivate={handleActivateDraw}
+                stickyMainRow
               />
             ))}
           </div>

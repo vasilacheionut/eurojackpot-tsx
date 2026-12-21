@@ -1964,6 +1964,7 @@ export default function App() {
             <BacktestTab
               allDraws={scopedDraws}
               cutoffDraw={cutoffSlice.cutoffDraw}
+              nextTargetDraw={cutoffSlice.nextTargetDraw}
               config={generator2Config}
               isImpossible={gen2Impossible}
               btWindow={btWindow}
@@ -1982,6 +1983,16 @@ export default function App() {
               onJumpToCutoffDate={handleSelectCutoffDate}
               onDeleteJournalEntry={handleDeleteJournalEntry}
               onClearSimulationJournal={handleClearSimulationJournal}
+              onIncludeNextTarget={
+                cutoffSlice.nextTargetDraw
+                  ? () =>
+                      handleSelectCutoffDate(
+                        cutoffSlice.cutoffIndex <= 1
+                          ? 'latest'
+                          : cutoffSlice.nextTargetDraw!.date
+                      )
+                  : undefined
+              }
             />
           </Suspense>
         )}

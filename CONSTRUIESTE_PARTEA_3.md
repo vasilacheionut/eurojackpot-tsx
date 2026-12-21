@@ -1,6 +1,6 @@
 # CONSTRUIESTE_PARTEA_3.md — Finalizarea proiectului (Scraper Playwright, Modale, Mobil UX, Tipare, Optimizator Local, PWA & Despre)
 
-Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**34 de fișiere / 37.730 de linii de cod**, **1.014 extrageri** din `23.03.2012 – 18.12.2026`):
+Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**34 de fișiere / 37.817 de linii de cod**, **1.014 extrageri** din `23.03.2012 – 18.12.2026`):
 
 1. **Etapa 18:** Scraper-ul real cu **Python + Playwright** (`scraper.py`)
 2. **Etapa 19:** Ferestrele modale (`AdvancedFiltersModal.tsx` și `NumbersSelectorModal.tsx`)
@@ -1619,18 +1619,18 @@ npm run build
 
 *(Dacă configurezi aplicația pentru un subpath diferit de `/`, setează `VITE_BASE_PATH` folosind `.env.example` ca model.)*
 
-### Harta completă a celor 34 de fișiere din repository (37.730 linii)
+### Harta completă a celor 34 de fișiere din repository (37.817 linii)
 
 | Categorie | Fișiere (linii) |
 | :--- | :--- |
-| **Core & Config** | `vite.config.ts` (143), `src/index.css` (172), `index.html` (28), `src/main.tsx` (21), `src/App.tsx` (2.401) |
+| **Core & Config** | `vite.config.ts` (143), `src/index.css` (172), `index.html` (28), `src/main.tsx` (21), `src/App.tsx` (2.412) |
 | **Tipuri & Hook-uri** | `src/types/eurojackpot.ts` (247), `src/hooks/useExtrageriFilters.ts` (698), `src/hooks/usePWAInstall.ts` (59), `src/hooks/useOnlineStatus.ts` (22) |
 | **Matematică, Solver & Optimizator Local** | `src/utils/generator2Solver.ts` (2.686), `src/utils/eurojackpotMath.ts` (2.315), `src/utils/localAdvisor.ts` (2.902), `src/utils/presetStorage.ts` (109) |
-| **Tab-uri principale** | `src/components/Generator2Tab.tsx` (4.975), `src/components/MatriceTab.tsx` (2.606), `src/components/ExtrageriTab.tsx` (2.028), `src/components/DespreTab.tsx` (1.488), `src/components/JsonTab.tsx` (633), `src/components/BacktestTab.tsx` (324) |
-| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx` (3.709), `src/components/MatricePatternDistributions.tsx` (1.611), `src/components/AdvancedFiltersModal.tsx` (1.636), `src/components/LocalAdvisorModal.tsx` (1.734), `src/components/DrawCard.tsx` (1.157), `src/components/BacktestPanel.tsx` (298), `src/components/SimulationJournalPanel.tsx` (274), `src/components/CutoffSelectorBar.tsx` (278), `src/components/MobileFilterSheet.tsx` (174), `src/components/PWAInstallButton.tsx` (83), `src/components/OfflineIndicator.tsx` (20) |
+| **Tab-uri principale** | `src/components/Generator2Tab.tsx` (4.975), `src/components/MatriceTab.tsx` (2.606), `src/components/ExtrageriTab.tsx` (2.036), `src/components/DespreTab.tsx` (1.488), `src/components/JsonTab.tsx` (633), `src/components/BacktestTab.tsx` (357) |
+| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx` (3.709), `src/components/MatricePatternDistributions.tsx` (1.611), `src/components/AdvancedFiltersModal.tsx` (1.636), `src/components/LocalAdvisorModal.tsx` (1.734), `src/components/DrawCard.tsx` (1.192), `src/components/BacktestPanel.tsx` (298), `src/components/SimulationJournalPanel.tsx` (274), `src/components/CutoffSelectorBar.tsx` (278), `src/components/MobileFilterSheet.tsx` (174), `src/components/PWAInstallButton.tsx` (83), `src/components/OfflineIndicator.tsx` (20) |
 | **Python & Teste** | `scraper.py` (326), `validate_draws.py` (84), `generate_icons.py` (165), `tests/eurojackpotMath.test.ts` (2.324) |
 
-*(Total verificat: **34 fișiere / 37.730 linii**; la acestea se adaugă datele din `public/draws.json` — **1.014 extrageri**, `23.03.2012 – 18.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
+*(Total verificat: **34 fișiere / 37.817 linii**; la acestea se adaugă datele din `public/draws.json` — **1.014 extrageri**, `23.03.2012 – 18.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
 
 ### Cum urci pe GitHub și îl publici live gratuit:
 ```bash
@@ -1651,4 +1651,4 @@ git push -u origin main
 1. **`STUDIAZA.md`** — teoria, arhitectura, algoritmii și 10 întrebări de interviu IT cu răspunsuri;
 2. **`CONSTRUIESTE.md`** — fundația completă de la 0 (Etapele 1–10: Vite 8, Tailwind v4, Tipuri, Matematică 2D, Teste, Solver CSP, `DrawCard`, `Cutoff`, `Matrice`, `Generator`);
 3. **`CONSTRUIESTE_PARTEA_2.md`** — extensia de nivel avansat (Etapele 11–17: `Fix ON/OFF`, `useExtrageriFilters`, `Walk-Forward Backtest`, `JsonTab`, GitHub Actions);
-4. **`CONSTRUIESTE_PARTEA_3.md`** — finalizarea completă (Etapele 18–24: `scraper.py` Playwright, Modale cu **47 de reguli**, **`Tipare · Bile · L1 · L2 · L3 · L4`** & `Σ/U`, Mobil UX & panouri desktop deschise implicit, `BacktestTab` + **`SimulationJournalPanel`**, **`−10 / +10 / Prezent`**, `MatricePatternDistributions`, `localAdvisor` cu **Amprenta L1 (5+2)** + **19 comenzi rapide** grupate, PWA Offline `registerSW` exclusiv în producție, `React.lazy`, `DrawCard` cu etichete `B/L1–L4` & `[L2] Riglă 1–50` + mini-bile `(1)/(50)`, cipuri grupate `L1/L2/L3`, `DespreTab` cu **16 secțiuni**, harta celor 34 de fișiere / **37.730 linii**).
+4. **`CONSTRUIESTE_PARTEA_3.md`** — finalizarea completă (Etapele 18–24: `scraper.py` Playwright, Modale cu **47 de reguli**, **`Tipare · Bile · L1 · L2 · L3 · L4`** & `Σ/U`, Mobil UX & panouri desktop deschise implicit, `BacktestTab` + **`SimulationJournalPanel`** + atenționare `Simulare activă`, **`−10 / +10 / Prezent`**, `MatricePatternDistributions`, `localAdvisor` cu **Amprenta L1 (5+2)** + **19 comenzi rapide** grupate, PWA Offline `registerSW` exclusiv în producție, `React.lazy`, `DrawCard` cu etichete `B/L1–L4`, evidențiere **`Activ`**, rând **`B` sticky** pe mobil/tabletă & `[L2] Riglă 1–50` + mini-bile `(1)/(50)`, cipuri grupate `L1/L2/L3`, `DespreTab` cu **16 secțiuni**, harta celor 34 de fișiere / **37.817 linii**).

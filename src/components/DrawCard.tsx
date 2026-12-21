@@ -61,6 +61,9 @@ interface DrawCardProps {
   onSelectL2Unique?: (uniq: number) => void;
   onSelectL3Unique?: (uniq: number) => void;
   onToggleAdvancedExactRule?: (key: AdvancedFilterRuleKey, value: number) => void;
+  isActive?: boolean;
+  onActivate?: (date: string) => void;
+  stickyMainRow?: boolean;
 }
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
@@ -114,6 +117,9 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   onSelectL2Unique,
   onSelectL3Unique,
   onToggleAdvancedExactRule,
+  isActive = false,
+  onActivate,
+  stickyMainRow = false,
 }) => {
   const isAdvExactActive = (key: AdvancedFilterRuleKey, value: number): boolean => {
     const r = highlightedAdvancedRules?.[key];
@@ -373,7 +379,15 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   };
 
   return (
-    <article className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-2.5 py-3.5 sm:p-4 lg:p-3.5 shadow-sm dark:shadow-xs transition-colors overflow-hidden">
+    <article
+      onClickCapture={onActivate ? () => onActivate(draw.date) : undefined}
+      data-active-card={isActive ? 'true' : undefined}
+      className={`rounded-2xl border px-2.5 py-3.5 sm:p-4 lg:p-3.5 transition-[background-color,border-color,box-shadow] duration-150 overflow-x-clip ${
+        isActive
+          ? 'bg-sky-50/75 dark:bg-[#15243e] border-sky-500 dark:border-sky-400 ring-2 ring-sky-500/30 dark:ring-sky-400/35 shadow-md shadow-sky-500/15 dark:shadow-sky-950/50'
+          : 'bg-white dark:bg-[#131c2e] border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs'
+      }`}
+    >
       {/* Line 1: Date · #draw · P/I · Interval halves (single consistent row) */}
       <div className="flex items-center justify-between gap-1 min-[390px]:gap-1.5 py-0.5 whitespace-nowrap">
         <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 min-w-0 shrink-0">
@@ -383,6 +397,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           {drawNumber !== undefined && (
             <span className="font-mono-num text-[9.5px] min-[390px]:text-[10.5px] 2xl:text-[10px] font-semibold px-1 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-[#1a253a] dark:text-slate-400 dark:border-[#26354f] leading-none">
               #{drawNumber}
+            </span>
+          )}
+          {isActive && (
+            <span className="font-sans text-[9.5px] min-[390px]:text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950 leading-none uppercase tracking-wide">
+              Activ
             </span>
           )}
         </div>
@@ -545,15 +564,22 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         </div>
       </div>
 
-      {/* 14-Column Centered Analytical Ball Matrix (with leading B, L1, L2, L3 badges) */}
+      {/* Sticky Row B (5 Main Balls + '+' + 2 Euro Balls) on mobile/tablet until next draw card */}
       <div
-        className="grid w-full items-center justify-items-center gap-y-3"
+        className={`grid items-center justify-items-center ${
+          stickyMainRow
+            ? `sticky top-[145px] md:top-[167px] z-[10] lg:static lg:w-full -mx-2.5 px-2.5 py-2 mb-1.5 sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0 lg:py-0 lg:mb-3 backdrop-blur-md border-b border-slate-200/60 dark:border-[#22304a]/70 lg:border-b-0 ${
+                isActive
+                  ? 'bg-sky-50/95 dark:bg-[#15243e]/95'
+                  : 'bg-white/95 dark:bg-[#131c2e]/95'
+              }`
+            : 'w-full mb-3'
+        }`}
         style={{
           gridTemplateColumns:
             '22px minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.42fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr)',
         }}
       >
-        {/* Row 1: 5 Main Balls + '+' + 2 Euro Balls */}
         <span
           title="Bile extrase (5 principale + 2 Euro)"
           className="justify-self-start w-[21px] h-[20px] rounded-md border border-slate-300/90 bg-slate-100 text-slate-700 dark:border-slate-600/80 dark:bg-[#1b273d] dark:text-slate-200 font-mono-num text-[10.5px] font-bold leading-none inline-flex items-center justify-center select-none"
@@ -572,7 +598,16 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         {renderEuroBall(draw.euroNumbers[0], 0)}
         <span />
         {renderEuroBall(draw.euroNumbers[1], 1)}
+      </div>
 
+      {/* 14-Column Centered Analytical Ball Matrix (L1, L2, L3) */}
+      <div
+        className="grid w-full items-center justify-items-center gap-y-3"
+        style={{
+          gridTemplateColumns:
+            '22px minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.42fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr)',
+        }}
+      >
         {/* Row 2: Digit differences |c1 - c2| */}
         <span
           title="Linia 1 — diferența între cifrele fiecărui număr |c1 − c2|"
