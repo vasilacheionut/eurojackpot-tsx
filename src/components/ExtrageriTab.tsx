@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   SlidersHorizontal,
   RotateCcw,
@@ -190,19 +190,127 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   const [isMobileRulesCollapsed, setIsMobileRulesCollapsed] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeDrawDate, setActiveDrawDate] = useState<string | null>(null);
+  const pinnedClickRef = useRef<{
+    date: string;
+    scrollY: number;
+    rowTopDate: string | null;
+  } | null>(null);
+  const cardsGridRef = useRef<HTMLDivElement | null>(null);
 
-  const handleActivateDraw = useCallback((date: string) => {
-    setActiveDrawDate(date);
+  const getStickyRowDates = useCallback((): string[] => {
+    const grid = cardsGridRef.current;
+    if (!grid) return [];
+    const stickyLine = window.innerWidth >= 768 ? 167 : 145;
+    const minBottom = stickyLine + 44;
+    const articles = grid.querySelectorAll<HTMLElement>('[data-draw-date]');
+    let bestTop = Infinity;
+    let bestDist = Infinity;
+    const spanningDates: string[] = [];
+
+    articles.forEach((el) => {
+      const date = el.dataset.drawDate;
+      if (!date) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom < minBottom) return;
+      if (rect.top <= stickyLine + 24) {
+        spanningDates.push(date);
+        return;
+      }
+      const dist = rect.top - stickyLine;
+      if (dist < bestDist - 8) {
+        bestDist = dist;
+        bestTop = rect.top;
+      }
+    });
+
+    if (spanningDates.length > 0) return spanningDates;
+
+    // At the very top before the first card crosses the sticky line, pick the top row
+    if (bestTop !== Infinity) {
+      const topRowDates: string[] = [];
+      articles.forEach((el) => {
+        const date = el.dataset.drawDate;
+        if (!date) return;
+        const rect = el.getBoundingClientRect();
+        if (Math.abs(rect.top - bestTop) <= 12) {
+          topRowDates.push(date);
+        }
+      });
+      return topRowDates;
+    }
+
+    return [];
   }, []);
+
+  const handleActivateDraw = useCallback(
+    (date: string) => {
+      setActiveDrawDate(date);
+      const rowDates = getStickyRowDates();
+      pinnedClickRef.current = {
+        date,
+        scrollY: window.scrollY,
+        rowTopDate: rowDates[0] ?? null,
+      };
+    },
+    [getStickyRowDates]
+  );
 
   useEffect(() => {
-    const handleWindowScroll = () => {
+    let rafId: number | null = null;
+
+    const syncActiveCardOnScroll = () => {
       setIsScrolled(window.scrollY > 6);
+      if (window.innerWidth >= 1024) return;
+      const rowDates = getStickyRowDates();
+      if (rowDates.length === 0) return;
+
+      const pinned = pinnedClickRef.current;
+      if (pinned) {
+        const stillInRow = rowDates.includes(pinned.date);
+        const scrollDelta = Math.abs(window.scrollY - pinned.scrollY);
+        const sameTopRow = rowDates[0] === pinned.rowTopDate;
+        if (stillInRow || scrollDelta < 90 || sameTopRow) {
+          return;
+        }
+        pinnedClickRef.current = null;
+      }
+
+      const nextDate = rowDates[0];
+      setActiveDrawDate((prev) => (prev === nextDate ? prev : nextDate));
     };
-    handleWindowScroll();
-    window.addEventListener('scroll', handleWindowScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleWindowScroll);
-  }, []);
+
+    const handleScrollOrResize = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        syncActiveCardOnScroll();
+      });
+    };
+
+    syncActiveCardOnScroll();
+    window.addEventListener('scroll', handleScrollOrResize, { passive: true });
+    window.addEventListener('resize', handleScrollOrResize, { passive: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', handleScrollOrResize);
+      window.removeEventListener('resize', handleScrollOrResize);
+    };
+  }, [getStickyRowDates, filteredDraws]);
+
+  useEffect(() => {
+    if (
+      activeDrawDate &&
+      !filteredDraws.slice(0, visibleCount).some((d) => d.date === activeDrawDate)
+    ) {
+      pinnedClickRef.current = null;
+      if (window.innerWidth < 1024) {
+        const rowDates = getStickyRowDates();
+        setActiveDrawDate(rowDates[0] ?? null);
+      } else {
+        setActiveDrawDate(null);
+      }
+    }
+  }, [activeDrawDate, filteredDraws, visibleCount, getStickyRowDates]);
 
   const drawNumberByDate = useMemo(() => {
     const map = new Map<string, number>();
@@ -1951,7 +2059,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-2.5">
+          <div
+            ref={cardsGridRef}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-2.5"
+          >
             {visibleDraws.map((draw) => (
               <DrawCard
                 key={draw.date}

@@ -2390,6 +2390,8 @@ export default function App() {
           <LocalAdvisorModal
             isOpen={isAdvisorOpen}
             activeTab={activeTab}
+            allDraws={allDraws}
+            cutoffIndex={cutoffSlice.cutoffIndex}
             scopedDraws={scopedDraws}
             currentConfig={generator2Config}
             isImpossible={gen2Impossible}
@@ -2404,6 +2406,20 @@ export default function App() {
             simulationJournal={simulationJournal}
             onClose={() => setIsAdvisorOpen(false)}
             onApplyConfig={handleApplyAdvisorConfig}
+            onSelectCutoffDate={handleSelectCutoffDate}
+            onNavigateTab={handleTabChange}
+            onOpenGeneratorFilters={handleOpenGen2AdvancedModal}
+            onOpenGeneratorNumbers={handleOpenGen2NumbersModal}
+            onUpdateConfigKeepOpen={(nextCfg) => {
+              const normalized = normalizeGenerator2Config(nextCfg);
+              if (hasActivePositionalFilters(normalized.posFilters)) {
+                setFixMode(true);
+              }
+              setGenerator2Config(normalized);
+              setLockedCombos2({});
+              setGen2Impossible(false);
+            }}
+            onSaveSimulationStep={handleSaveSimulationStep}
           />
         </Suspense>
       )}

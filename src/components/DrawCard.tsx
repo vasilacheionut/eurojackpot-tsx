@@ -381,6 +381,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   return (
     <article
       onClickCapture={onActivate ? () => onActivate(draw.date) : undefined}
+      data-draw-date={draw.date}
       data-active-card={isActive ? 'true' : undefined}
       className={`rounded-2xl border px-2.5 py-3.5 sm:p-4 lg:p-3.5 transition-[background-color,border-color,box-shadow] duration-150 overflow-x-clip ${
         isActive
