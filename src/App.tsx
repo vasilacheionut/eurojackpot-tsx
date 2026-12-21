@@ -131,8 +131,8 @@ const DESKTOP_NAV_ITEMS: Array<{
   Icon: React.FC<{ className?: string }>;
 }> = [
   { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
-  { id: 'generator', label: 'Generator', Icon: Sparkles },
   { id: 'comparatie', label: 'Comparație', Icon: Columns2 },
+  { id: 'generator', label: 'Generator', Icon: Sparkles },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'backtest', label: 'Backtest', Icon: FlaskConical },
   { id: 'despre', label: 'Despre', Icon: BookOpen },
@@ -145,8 +145,8 @@ const BOTTOM_NAV_ITEMS: Array<{
   Icon: React.FC<{ className?: string }>;
 }> = [
   { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
-  { id: 'generator', label: 'Generator', Icon: Sparkles },
   { id: 'comparatie', label: 'Compar.', Icon: Columns2 },
+  { id: 'generator', label: 'Generator', Icon: Sparkles },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'despre', label: 'Despre', Icon: BookOpen },
   { id: 'json', label: 'Arhivă', Icon: Database },
@@ -1959,8 +1959,6 @@ export default function App() {
               allDraws={allDraws}
               cutoffDraw={cutoffSlice.cutoffDraw}
               nextTargetDraw={cutoffSlice.nextTargetDraw}
-              liveMain={liveMain}
-              liveEuro={liveEuro}
             />
           </Suspense>
         )}
