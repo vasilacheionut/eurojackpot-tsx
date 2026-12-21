@@ -2385,7 +2385,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 className={`min-h-[40px] flex-1 min-w-0 px-2 min-[390px]:px-2.5 sm:px-3 rounded-xl text-[12.5px] min-[390px]:text-[13px] font-bold inline-flex items-center justify-center gap-1 min-[390px]:gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                   isHuntingTarget
                     ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    : autoStopOnTarget && nextTargetDraw
+                      ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                      : 'bg-blue-600 hover:bg-blue-700 text-white'
                 }`}
               >
                 {isHuntingTarget ? (
@@ -2395,10 +2397,14 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4 shrink-0" />
+                    {autoStopOnTarget && nextTargetDraw ? (
+                      <Target className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <Sparkles className="w-4 h-4 shrink-0" />
+                    )}
                     <span className="truncate">
                       {autoStopOnTarget && nextTargetDraw ? (
-                        'Caută țintă'
+                        'Generează'
                       ) : config.generateMode === 'all' ? (
                         <>
                           <span className="min-[400px]:hidden">Gen. toate</span>
@@ -3636,7 +3642,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           ) : (
                             <>
                               <Target className="w-3.5 h-3.5 shrink-0" />
-                              <span>Caută țintă</span>
+                              <span>Generează</span>
                             </>
                           )}
                         </button>
@@ -3745,7 +3751,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           ) : (
                             <>
                               <Target className="w-3.5 h-3.5 shrink-0" />
-                              <span>Caută țintă</span>
+                              <span>Generează</span>
                             </>
                           )}
                         </button>
@@ -3802,59 +3808,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     </div>
                   </div>
                 )}
-
-                {huntStats &&
-                  (isHuntingTarget ||
-                    huntStats.attempts > 0 ||
-                    huntStats.statusNote) && (
-                    <div className="rounded-xl border border-amber-400/40 bg-white/80 dark:bg-[#131c2e]/90 px-3 py-2 text-xs space-y-1">
-                      {huntStats.attempts > 0 && (
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono-num text-slate-700 dark:text-slate-200">
-                          <span>
-                            Încercări:{' '}
-                            <strong>{huntStats.attempts.toLocaleString('ro-RO')}</strong>
-                          </span>
-                          <span>
-                            Variante:{' '}
-                            <strong>
-                              {huntStats.variantsChecked.toLocaleString('ro-RO')}
-                            </strong>
-                          </span>
-                          {huntStats.bestPattern && (
-                            <span>
-                              Cel mai bun:{' '}
-                              <strong
-                                className={
-                                  huntStats.matchedPattern
-                                    ? 'text-emerald-600 dark:text-emerald-400'
-                                    : 'text-sky-600 dark:text-sky-400'
-                                }
-                              >
-                                {huntStats.bestPattern}
-                                {huntStats.bestTier !== null
-                                  ? ` (Cat. ${huntStats.bestTier})`
-                                  : ''}
-                              </strong>
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      {huntStats.matchedPattern && (
-                        <p className="font-bold text-emerald-700 dark:text-emerald-300">
-                          Țintă atinsă: {huntStats.matchedPattern}
-                          {huntStats.matchedTier !== null
-                            ? ` · Cat. ${huntStats.matchedTier}`
-                            : ''}{' '}
-                          — căutarea s-a oprit automat.
-                        </p>
-                      )}
-                      {huntStats.statusNote && (
-                        <p className="text-amber-800 dark:text-amber-300 leading-snug">
-                          {huntStats.statusNote}
-                        </p>
-                      )}
-                    </div>
-                  )}
 
                 {revealTarget &&
                   (isBothLayout ? (
@@ -4306,6 +4259,64 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           );
         })()}
 
+        {/* Standalone Target Hunt Status Panel (separated above Generate / Copy bar) */}
+        {huntStats &&
+          (isHuntingTarget ||
+            huntStats.attempts > 0 ||
+            huntStats.statusNote) && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-2xl border border-amber-400/50 dark:border-amber-400/40 bg-amber-50/75 dark:bg-[#131c2e] px-3.5 py-2.5 text-xs space-y-1 shadow-xs"
+            >
+              {huntStats.attempts > 0 && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono-num text-slate-700 dark:text-slate-200">
+                  <span>
+                    Încercări:{' '}
+                    <strong>{huntStats.attempts.toLocaleString('ro-RO')}</strong>
+                  </span>
+                  <span>
+                    Variante:{' '}
+                    <strong>
+                      {huntStats.variantsChecked.toLocaleString('ro-RO')}
+                    </strong>
+                  </span>
+                  {huntStats.bestPattern && (
+                    <span>
+                      Cel mai bun:{' '}
+                      <strong
+                        className={
+                          huntStats.matchedPattern
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-sky-600 dark:text-sky-400'
+                        }
+                      >
+                        {huntStats.bestPattern}
+                        {huntStats.bestTier !== null
+                          ? ` (Cat. ${huntStats.bestTier})`
+                          : ''}
+                      </strong>
+                    </span>
+                  )}
+                </div>
+              )}
+              {huntStats.matchedPattern && (
+                <p className="font-bold text-emerald-700 dark:text-emerald-300">
+                  Țintă atinsă: {huntStats.matchedPattern}
+                  {huntStats.matchedTier !== null
+                    ? ` · Cat. ${huntStats.matchedTier}`
+                    : ''}{' '}
+                  — căutarea s-a oprit automat.
+                </p>
+              )}
+              {huntStats.statusNote && (
+                <p className="text-amber-800 dark:text-amber-300 leading-snug">
+                  {huntStats.statusNote}
+                </p>
+              )}
+            </div>
+          )}
+
         {/* Standalone Desktop Primary Actions Panel (right above Pag.) */}
         <div className="hidden lg:flex rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2.5 shadow-xs items-center gap-2.5">
           <button
@@ -4320,20 +4331,26 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             className={`min-h-[42px] flex-1 px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
               isHuntingTarget
                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                : 'bg-blue-600 hover:bg-blue-700 text-white'
+                : autoStopOnTarget && nextTargetDraw
+                  ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                  : 'bg-blue-600 hover:bg-blue-700 text-white'
             }`}
           >
             {isHuntingTarget ? (
               <>
                 <Square className="w-4 h-4 fill-current shrink-0" />
-                <span>Oprește căutarea</span>
+                <span>Oprește</span>
               </>
             ) : (
               <>
-                <Sparkles className="w-[18px] h-[18px] shrink-0" />
+                {autoStopOnTarget && nextTargetDraw ? (
+                  <Target className="w-[18px] h-[18px] shrink-0" />
+                ) : (
+                  <Sparkles className="w-[18px] h-[18px] shrink-0" />
+                )}
                 <span>
                   {autoStopOnTarget && nextTargetDraw
-                    ? 'Generează până la țintă'
+                    ? 'Generează'
                     : config.generateMode === 'all'
                       ? 'Generează toate'
                       : lockedCount > 0
@@ -4655,13 +4672,19 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         resetIcon={<RotateCcw className="w-4 h-4 shrink-0" />}
         onReset={handleResetAllRules}
         primaryActionIcon={
-          !isHuntingTarget ? <Sparkles className="w-4 h-4 shrink-0" /> : undefined
+          !isHuntingTarget ? (
+            autoStopOnTarget && nextTargetDraw ? (
+              <Target className="w-4 h-4 shrink-0" />
+            ) : (
+              <Sparkles className="w-4 h-4 shrink-0" />
+            )
+          ) : undefined
         }
         primaryActionLabel={
           isHuntingTarget
             ? 'Închide'
             : autoStopOnTarget && nextTargetDraw
-              ? 'Caută țintă & Vezi variante'
+              ? 'Generează & Vezi variante'
               : config.generateMode === 'all'
                 ? 'Generează toate'
                 : 'Generează & Vezi variante'
