@@ -103,8 +103,8 @@ proiect/
         ├── BacktestPanel.tsx         # [UI PROIECT] Panoul de simulare premii Cat. 1–12 pe istoric
         ├── MatriceTab.tsx            # [UI PROIECT] Matrice 1–50, Euro 1–12, Cifre 0–9, L1–L3, Top 10
         ├── DespreTab.tsx             # [UI PROIECT] Ghid interactiv sincronizat cu DrawCard live
-        ├── JsonTab.tsx               # [UI PROIECT] Import/Export JSON/CSV, adăugare manuală extragere
-        ├── AdvancedFiltersModal.tsx  # [UI PROIECT] Fereastră filtre avansate (32 reguli) + liste salvate
+        ├── JsonTab.tsx               # [UI PROIECT] Tab Arhivă: Import/Export JSON/CSV, adăugare manuală extragere
+        ├── AdvancedFiltersModal.tsx  # [UI PROIECT] Fereastră filtre avansate (40 reguli) + liste salvate
         ├── NumbersSelectorModal.tsx  # [UI PROIECT] Fereastră selecție vizuală bile, L1–L4, P/I, sloturi Fix
         ├── OfflineIndicator.tsx      # [UI PROIECT] Indicator stare offline
         └── PWAInstallButton.tsx      # [UI PROIECT] Buton instalare aplicație
@@ -220,7 +220,7 @@ allDraws (1012 extrageri, sortate descrescător [0]=cea mai nouă ... [1011]=cea
    └──► nextTargetDraw  = allDraws[idx - 1] ?? null  // ex. #1001 (ascunsă până la "Arată & Compară")
 ```
 * Dacă utilizatorul alege `#1000`, atunci **Extrageri**, **Generator**, **Backtest**, **Matrice** și **Despre** primesc **doar `scopedDraws`** (de la `#1` la `#1000`).
-* Nicio componentă de calcul nu are acces la `#1001..#1012`, cu excepția verificării finale (`nextTargetDraw`) atunci când apeși explicit **Arată & Compară**.
+* Nicio componentă de calcul nu are acces la `#1001..#1014`, cu excepția verificării finale (`nextTargetDraw`) atunci când apeși explicit **Arată**.
 
 ### 3. Performanța UI (Lazy Loading & Memoization)
 * Doar `ExtrageriTab` (tab-ul de start) se încarcă imediat.
@@ -369,9 +369,9 @@ Ordinea logică de construcție a componentelor:
 2. **`CutoffSelectorBar.tsx`** — bara de simulare temporală (`< [dropdown] >` + `Prezent`).
 3. **`NumbersSelectorModal.tsx` & `AdvancedFiltersModal.tsx`** — ferestrele de selecție + management liste salvate.
 4. **`ExtrageriTab.tsx`** — sidebar sticky stânga (84px offset pe desktop) + grilă responsive (1/2/3 carduri pe rând).
-5. **`BacktestPanel.tsx` & `Generator2Tab.tsx`** — configurator + rezultate generate + comparare `Arată & Compară` cu `nextTargetDraw`.
+5. **`BacktestPanel.tsx` & `Generator2Tab.tsx`** — configurator + rezultate generate + panou unificat **`Live | Țintă | Ambele`** (coloane paralele, borduri/sortare emerald pentru Live și amber pentru Țintă).
 6. **`MatriceTab.tsx`** — tabele/grile pentru `1–50`, `Euro 1–12`, `0–9`, distribuții `L1–L3`, comutator `Tot istoricul` vs. `Filtrat`.
-7. **`DespreTab.tsx` & `JsonTab.tsx`** — documentația interactivă live + management bază de date locală/import CSV/JSON.
+7. **`DespreTab.tsx` & `JsonTab.tsx`** — documentația interactivă live + tab-ul **Arhivă** (management bază de date locală/import CSV/JSON).
 8. **`App.tsx`** — leagă totul: fetch inițial `draws.json`, lazy-loading tab-uri (`React.lazy`), bară de navigare sus pe desktop / jos pe mobil, comunicare între tab-uri.
 
 ### Pasul 9 — Verificare și automatizare GitHub
@@ -400,9 +400,9 @@ Ordinea logică de construcție a componentelor:
 > *Răspuns:* Când sunt active filtre multi-strat (poziții fixe `Bila 1..5`, tranziții adiacente `L2`/`L3`, set exact de cifre `L4`), probabilitatea ca un bilet pur aleator să respecte toate regulile poate fi sub $0.0001\%$ sau chiar $0\%$ (reguli contradictorii). Solver-ul din `generator2Solver.ts` reduce mai întâi domeniile per poziție, aplică **Arc Consistency** pe perechile adiacente pentru a detecta imediat imposibilitățile, apoi alege în backtracking poziția cea mai constrânsă (**MRV**), tăind ramurile invalide din fașă. Păstrez un *Random Fast-Path* doar când nu există constrângeri poziționale/adiacente stricte.
 
 #### 2. „Cum te asiguri că Backtest-ul pe istoric nu trișează (nu are *look-ahead bias*)?”
-> *Răspuns:* În `runHistoricalBacktestV2`, simularea este strict cronologică (*walk-forward*): la evaluarea extragerii de la momentul $t$, motorul primește exclusiv felia de istoric anterioară ($t-1$ și mai veche). În plus, avem o funcție globală `sliceDrawsUpToCutoff` care taie întreg istoricul aplicației la orice dată aleasă de utilizator (`#1..#1012`), astfel încât nici Matricea, nici Generatorul nu văd extragerile viitoare până când utilizatorul nu apasă explicit *Arată & Compară*.
+> *Răspuns:* În `runHistoricalBacktestV2`, simularea este strict cronologică (*walk-forward*): la evaluarea extragerii de la momentul $t$, motorul primește exclusiv felia de istoric anterioară ($t-1$ și mai veche). În plus, avem o funcție globală `sliceDrawsUpToCutoff` care taie întreg istoricul aplicației la orice dată aleasă de utilizator (`#1..#1014`), astfel încât nici Matricea, nici Generatorul nu văd extragerile viitoare până când utilizatorul nu apasă explicit *Arată*.
 
-#### 3. „Ai avut probleme de performanță randând și recalculând metrici pe 1012 extrageri?”
+#### 3. „Ai avut probleme de performanță randând și recalculând metrici pe 1014 extrageri?”
 > *Răspuns:* Da, calculul repetat al metricilor 2D (`L1..L4`, parități) la fiecare filtrare ar fi încetinit interfața. Am rezolvat asta în două locuri:
 > 1. Un **Lookup Table static** (`NUMBER_ANALYSIS_LUT`) pentru numerele `0..50`, care transformă analiza cifrelor în acces $O(1)$.
 > 2. Un cache bazat pe **`WeakMap`** (`DRAW_METRICS_CACHE`) indexat pe obiectul `Draw`, care previne recalcularea metricilor fără să rețină obiecte inutile în memorie.

@@ -13,8 +13,8 @@
   - **`Fix ON` (Pozițional pe coloane)**: blochează exact pe coloana selectată (`Poz 1–5` pe bilele principale și `L1`, `Poz 1–2` pe Euro și `Euro L1`, `Poz 1–4` pe `L2` și `L3`, `Euro L2`), iar pe **Linia 4** permite activarea modului **`Fix exact`** (doar cifrele selectate, fără cifre suplimentare în cele 5 numere principale).
   - La comutarea bidirecțională `Fix ON ↔ Fix OFF`, selecțiile active se convertesc automat și își păstrează coloanele memorate.
 - **Navigare adaptivă**:
-  - **Desktop (`md+`)**: 6 tab-uri în antet — `Extrageri`, `Generator`, `Matrice`, `Backtest`, `Despre`, `JSON`.
-  - **Mobil (`< md`)**: bară fixă în zona de jos (5 tab-uri: `Extrageri`, `Generator`, `Matrice`, `Despre`, `JSON`), iar `Backtest` este accesibil direct din Generator.
+  - **Desktop (`md+`)**: 6 tab-uri în antet — `Extrageri`, `Generator`, `Matrice`, `Backtest`, `Despre`, `Arhivă`.
+  - **Mobil (`< md`)**: bară fixă în zona de jos (5 tab-uri: `Extrageri`, `Generator`, `Matrice`, `Despre`, `Arhivă`), iar `Backtest` este accesibil direct din Generator.
   - **Antet compact**: buton **Acasă**, **Optimizator local** (pictograma robot), `Sim. ON / OFF`, `Fix ON / OFF`, `Zoom ON / OFF` (revine automat la scara `1.0` pe `OFF`), **Instalare PWA**, indicator **Offline** și temă **Luminos / Întunecat**.
 
 ### 2. Extrageri, Filtre Avansate & Liste Salvate
@@ -41,8 +41,8 @@
   5. **Opțiuni generare** cu comutatoare pe toată lățimea (**Fără ultima extragere** cu data ultimei trageri, **Diversitate maximă**);
   6. **Sincronizare Extrageri** (`Preia din Extrageri` / `Trimite în Extrageri`) și **`Reset` complet** (curăță și `L4 Exact`, sloturile `Fix`, variantele blocate și starea căutării).
 - **Solver combinatoric strict CSP (`generator2Solver.ts`)**: backtracking + *Arc Consistency* fără relaxare silențioasă (raportează clar combinațiile matematic imposibile), plus **enumerare completă** (`enumerateAllCombinationsV2`) pentru modul `Toate posibile`. Exclude automat combinațiile identice din istoricul vizibil, evidențiază filtrele active **`Σ/U`** pe variantele generate, afișează **`Max istoric: X/5`**, oferă **Păstrează / Regenerează / Copiază** individual, acoperire lot (`X/50` · `Y/12`) și export `.txt` (`Detaliat` / `Doar nr.`).
-- **Verificare extragere în direct & sincronizare cu Istoricul**: selectare, lipire (`5 + 2`) sau încărcare cu un click via **`Ultima (ZZ.LL)`**, evidențiere bile nimerite, filtrare după *Ordine*, *Cele mai bune* sau *Doar premii*, panou interactiv **`Card & Selecție (L1–L4, Σ/U)`** și actualizare automată a numerelor **Live** la navigarea în `Istoric` / `Simulare ON / OFF` (când Live deține o extragere reală completă 5+2).
-- **Simulare în trecut (`Arată & Compară` & `Oprește automat la țintă`)**: dezvăluie extragerea următoare ascunsă cu categoria exactă (`Cat. 1–12`) și permite oprirea automată a căutării la atingerea unei ținte (`5+2`, `5+1`, `5+0`, `4+2`, `4+1`, `4+0`), cu raport prealabil de compatibilitate a regulilor.
+- **Panou unificat `Live | Țintă | Ambele` & sincronizare cu Istoricul**: bară compactă `Verificare extragere în direct` între `Acoperire lot` și `Pag.` când `Simulare OFF` și Live este gol (dropdown cu istoricul, **`Ultima (ZZ.LL)`**, `Alege numere`). Cu `5+2` selectate, cardul interactiv **Live** (bordură și sortare **verde**) se afișează direct în pagină cu **`Ascunde / Arată`**, `Editează` și **`Reset`** roșu uniform, iar fereastra modală rămâne dedicată strict selecției numerelor (text rapid `5 + 2`, dropdown istoric și matricile `1–50` / `1–12`). Numerele **Live** se sincronizează automat la schimbarea `Istoric` / `Simulare ON / OFF` dacă aveau deja o extragere reală completă.
+- **Simulare în trecut (`Țintă`, `Ambele` & `Oprește automat la țintă`)**: panoul **Țintă reală** are bordură și sortare independentă **galben/chihlimbar** (`Ordine / Cele mai bune / Doar premii`), **`Ascunde / Arată`**, acces rapid **`Verificare live`** și **`Trimite în Live`** (când Live este gol), plus `Auto-Stop` (`5+2`, `5+1`, `5+0`, `4+2`, `4+1`, `4+0`). În modul **`Ambele`**, cele două panouri sunt aliniate paralel pe 6 rânduri (`Cel mai bun`, `Premii`, cardurile `5+2`, `Categorii` și sortarea jos), cu restrângere rapidă din antet.
 
 ### 4. Backtest pe Istoric (Tab dedicat `BacktestTab`)
 - **Simulare cronologică *walk-forward* fără acces la viitor**: rulează pe `50`, `100`, `250` sau `Tot istoricul` vizibil până la data activă din *Istoric până la*. La fiecare pas `t`, folosește strict doar extragerile anterioare (`t−1` și mai vechi).
@@ -70,9 +70,9 @@
   6. `Linia 3` (cu `Σ/U`);
   7. `Linia 4` (cifre distincte și distribuția `0–9`).
 
-### 7. Despre, JSON, PWA & Confort Vizual
+### 7. Despre, Arhivă, PWA & Confort Vizual
 - **Despre (`DespreTab.tsx`)**: ghid complet în 13 secțiuni cu bară **sticky** de cuprins (8 capitole) cu *scroll-spy* și centrare automată — pe un singur rând glisabil orizontal sub `lg` și pe rânduri complete pe desktop — plus legendă vizuală a cardului, statistici live ale intervalului activ și exemplu interactiv sincronizat (`Ultima` / `Clasic 12.12.2025`).
-- **JSON (`JsonTab.tsx`)**: adăugare manuală cu previzualizare card și inserare cronologică automată, statistici integritate și detecție duplicate, import `.json` validat, export `JSON` și `CSV (Excel)`, copiere, previzualizare compactă JSON (ultimele 3 extrageri — **deschisă implicit pe desktop**) și reîncărcare din `/draws.json`.
+- **Arhivă (`JsonTab.tsx`)**: adăugare manuală cu previzualizare card și inserare cronologică automată, statistici integritate și detecție duplicate, import `.json` validat, export `JSON` și `CSV (Excel)`, copiere, previzualizare compactă JSON (ultimele 3 extrageri — **deschisă implicit pe desktop**) și reîncărcare din `/draws.json`.
 - **Confort vizual cross-device**: toate cele **9 dropdown-uri `<select>`** păstrează meniul nativ pe mobil/desktop cu săgeată `ChevronDown` uniformă și spațiere echilibrată, panourile sticky desktop sunt aliniate stabil la `lg:top-[136px]`, iar barele de scroll `.thin-scrollbar` respectă automat tema deschisă/întunecată.
 - **PWA (`vite-plugin-pwa` 2 + Workbox)**: instalabilă pe mobil și desktop, precaching complet pentru asset-uri și `draws.json`, caching `CacheFirst` pentru fonturile Google și persistență offline în `localStorage`.
 
@@ -108,8 +108,8 @@
 │   │   ├── DespreTab.tsx                    # Ghid interactiv complet (13 secțiuni + cuprins sticky)
 │   │   ├── DrawCard.tsx                     # Card interactiv 2D (5+2, L1–L4, Σ/U)
 │   │   ├── ExtrageriTab.tsx                 # Istoric filtrabil + panou desktop deschis implicit
-│   │   ├── Generator2Tab.tsx                # Generator CSP, paginare sus, CTA jos, Live sync
-│   │   ├── JsonTab.tsx                      # Administrare JSON/CSV & previzualizare compactă
+│   │   ├── Generator2Tab.tsx                # Generator CSP, paginare sus, panou Live | Țintă | Ambele
+│   │   ├── JsonTab.tsx                      # Tab Arhivă: administrare JSON/CSV & previzualizare compactă
 │   │   ├── LocalAdvisorModal.tsx            # Interfață Optimizator Local (3 sub-tab-uri)
 │   │   ├── MatricePatternDistributions.tsx  # Distribuția Tiparelor în Istoric (1:1 cu cardul)
 │   │   ├── MatriceTab.tsx                   # Grile 1–50, L4, Euro 1–12 + bandă sticky rotunjită
@@ -147,7 +147,7 @@
 └── CONSTRUIESTE_PARTEA_3.md                 # Modale, Mobil, Tipare, Advisor & PWA (Partea 3)
 ```
 
-*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **31.820 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
+*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **32.621 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
 
 ---
 
