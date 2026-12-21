@@ -1251,7 +1251,7 @@ export default function App() {
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                {id === 'json' ? 'JSON' : id}
+                {id === 'json' ? 'Arhivă' : id}
               </button>
             ))}
           </nav>
