@@ -19,7 +19,7 @@
 
 ### 2. Extrageri, Filtre Avansate & Liste Salvate
 - Consultarea completă a istoricului (`public/draws.json`) sortat cronologic descrescător, cu **bară mobilă fixă** sub antet (selector de an, filtre, reset) și panou desktop **deschis implicit** (pliabil manual, fixat stabil cu `lg:top-[136px]`, rezumat pe o linie când există filtre active și `Reset` protejat prin confirmare inline).
-- **Interacțiune directă cu cardul (`DrawCard`)**: click pe bilele principale (`1–50`), bilele Euro (`1–12`), **`L1` (`|c1 − c2|` cu `01–09`)**, **`L2` (`|nᵢ₊₁ − nᵢ|`)**, **`L3`** (tranziția între ultima cifră a unui număr și prima cifră reală a următorului, **fără `0` în față pentru `1–9`**, de ex. `1 → 4` = `|1 − 4| = 3`; formatul `01–09` rămâne valabil doar pentru `PP/PI/IP/II` și `L1`), pastilele **`Σ` (Sumă)** & **`U` (Valori unice)** de pe **`L1 / L2 / L3`**, **`L4` (`0–9`, fără `0` în față, strict pe cele 5 principale)** sau badge-urile din antet (`P/I`, `1–25 / 26–50`, `Culori`, `PP/PI/IP/II`).
+- **Interacțiune directă cu cardul (`DrawCard`)**: click pe bilele principale (`1–50`), bilele Euro (`1–12`), **`L1` (`|c1 − c2|` cu `01–09`)**, **`L2` (`|nᵢ₊₁ − nᵢ|`, evidențiat verde la `L2 = 1` bile lipite)**, **`L3`** (tranziția între ultima cifră a unui număr și prima cifră reală a următorului, **fără `0` în față pentru `1–9`**, de ex. `1 → 4` = `|1 − 4| = 3`, plus puntea portocalie **`L3 Euro`** sub `L2 Euro` când `E2 ∈ {10, 11, 12}` și diferă de `L2`; formatul `01–09` rămâne valabil doar pentru `PP/PI/IP/II` și `L1`), **mini-rigla `1–50`** cu golurile de la capete (`← B1−1`, `50−B5 →`) și intervalul **`L2: min · max`**, pastilele **`Σ` (Sumă)** & **`U` (Valori unice)** de pe **`L1 / L2 / L3`**, **`L4` (`0–9`, fără `0` în față, strict pe cele 5 principale)** sau badge-urile din antet (`P/I`, `1–25 / 26–50`, `Culori`, `PP/PI/IP/II`).
 - **Liste & Selecție (`NumbersSelectorModal`)**: fereastră pe tot ecranul cu previzualizare live `Se potrivesc: X din Y`, grilă `1–50`, `Euro 1–12`, `L1–L4`, selecție directă **`Σ` / `U`** pe fiecare linie, sloturi poziționale `Fix ON / OFF`, badge-uri rapide de antet și **Liste numere salvate** (salvare, încărcare instant, redenumire, ștergere în `localStorage`).
 - **40 de Filtre Avansate (`AdvancedFiltersModal`)** cu previzualizare în timp real, operatori (`=`, `<=`, `>=`) cu săgeată `ChevronDown` uniformă și **Liste filtre salvate**:
   - **Paritate & Jumătăți**: `Pare (P)` / `Impare (I)`, `1–25` / `26–50`, `Euro Pare (0–2)`;
@@ -32,7 +32,7 @@
 - Pornește curat cu toate regulile libere (**`Oricare`**) și afișează în timp real rata **`Tipar istoric`** (`X/Y`, `%`, evidențiată verde când există potriviri sau roșu la `0` / configurație imposibilă).
 - **Bară fixă & paginare (`Pag.`)**:
   - Pe mobil, un singur panou fix reunește butonul principal (`Generează` / `Generează toate` / `Caută țintă`), **`FILTRE`**, copierea rapidă, selectorul rapid **`Var: 1 · 3 · 5 · 10 · 15 · 20 · Toate`** și — atunci când există peste `20` de variante (`PAGE_SIZE = 20`) — o **bară compactă `Pag.` pe un singur rând** cu selector de pagină și butoane `◀ / ▶`.
-  - Pe desktop, panoul stâng rămâne fixat stabil la `lg:top-[136px]` cu butoanele **`Generează toate / Copiază`** ancorate jos și scroll intern sincronizat cu tema, iar bara **`Pag.`** apare exclusiv în zona fixă de sus (fără bară duplicat în josul listei).
+  - Pe desktop, panoul stâng rămâne fixat stabil la `lg:top-[136px]` cu scroll intern sincronizat cu tema, butoanele **`Generează toate / Copiază`** stau într-un panou propriu separat direct deasupra barei sticky **`Pag.`**, iar paginarea apare exclusiv în zona de sus (fără bară duplicat în josul listei).
 - **Panoul / sertarul `FILTRE` (`MobileFilterSheet` pe mobil, coloană stângă pe desktop)**:
   1. **Reguli active** afișate primele (când există cel puțin o regulă), cu ștergere dintr-o atingere și comutator inline `Fix ON / OFF` / `L4 Exact`;
   2. Două carduri principale **Reguli & Filtre** și **Liste & Selecție** (cu contor activ);
@@ -60,7 +60,8 @@
   - **Extrageri**: `Toate / 100 / 50 / 25 / 10`;
   - **Secțiuni**: `1–50`, `L4`, `Euro`, `Tipare`, `Paritate`, `L1` — *scroll-spy* adaptat pentru desktop (`xl+`), care evidențiază întâi **`Paritate`**, apoi **`Linia 1 (L1)`** la derularea în jos și păstrează selecția la click.
 - Comutator explicit **Tot istoricul / Filtrat Extrageri** când există filtre active în Extrageri.
-- Grile **`1–50`**, **`Cifre 0–9 (Linia 4)`** și **`Euro 1–12`** cu frecvență (`×`), absență reală (`-N`), evidențiere **Top 10 Fierbinți** / **Top 10 Absente**, **Arată & Compară** (când ești în trecut, incluzând potrivirile în Top 10 / Top 3 Cifre) și modurile **Filtrează** / **Pt. Generator**.
+- Grile **`1–50`**, **`Cifre 0–9 (Linia 4)`** și **`Euro 1–12`** cu frecvență (`×`), absență reală (`-N`), evidențiere **Top 10 Fierbinți** / **Top 10 Absente**, panou **`Extragerea următoare reală`** strâns implicit în simulare în trecut (la **`Arată & Compară`** afișează cardul și cele 3 casete alăturate pe desktop, incluzând potrivirile în Top 10 / Top 3 Cifre) și modurile **Filtrează** / **Pt. Generator**.
+- **`Margini & Anvergură (1–50)` & `Euro · Distanța L1 & Punte L3`**: sub `Clase Paritate Cifre`, două rigle grafice aliniate compară pozițiile medii **`B1–B5`** cu ultima extragere vizibilă (gol stânga/dreapta, lățimea `B5 − B1`, lanțul real de pași `L2` și 3 indicatori simpli: bile lipite `L2=1`, cel mai mic pas și cel mai mare gol), urmate de distribuția distanței `L1` și a punții `L3` pentru bilele **Euro 1–12**.
 - **`Distribuția Tiparelor în Istoric` (`MatricePatternDistributions.tsx`)** — ordonată 1:1 cu cardul de extragere:
   1. `Paritate (P · I)` și `Jumătăți (1–25 · 26–50)`;
   2. `Culori distincte (X/4)`, matricea **`Clase PP / PI / IP / II pe extragere (0×–5×)`** (`% din extrageri`, fiecare rând însumând `100%`) și combinațiile exacte;
@@ -106,13 +107,13 @@
 │   │   ├── BacktestTab.tsx                  # Tab dedicat Backtest walk-forward
 │   │   ├── CutoffSelectorBar.tsx            # Bara globală „Istoric până la” (Sim. ON/OFF)
 │   │   ├── DespreTab.tsx                    # Ghid interactiv complet (13 secțiuni + cuprins sticky)
-│   │   ├── DrawCard.tsx                     # Card interactiv 2D (5+2, L1–L4, Σ/U)
+│   │   ├── DrawCard.tsx                     # Card interactiv 2D (5+2, L1–L4, Euro L3, mini-riglă 1–50, Σ/U)
 │   │   ├── ExtrageriTab.tsx                 # Istoric filtrabil + panou desktop deschis implicit
-│   │   ├── Generator2Tab.tsx                # Generator CSP, paginare sus, panou Live | Țintă | Ambele
+│   │   ├── Generator2Tab.tsx                # Generator CSP, panou acțiuni deasupra Pag., Live | Țintă | Ambele
 │   │   ├── JsonTab.tsx                      # Tab Arhivă: administrare JSON/CSV & previzualizare compactă
 │   │   ├── LocalAdvisorModal.tsx            # Interfață Optimizator Local (3 sub-tab-uri)
 │   │   ├── MatricePatternDistributions.tsx  # Distribuția Tiparelor în Istoric (1:1 cu cardul)
-│   │   ├── MatriceTab.tsx                   # Grile 1–50, L4, Euro 1–12 + bandă sticky rotunjită
+│   │   ├── MatriceTab.tsx                   # Grile 1–50, L4, Euro 1–12, Margini grafice & bandă sticky
 │   │   ├── MobileFilterSheet.tsx            # Sertar mobil reutilizabil pentru filtre (90dvh)
 │   │   ├── NumbersSelectorModal.tsx         # Selector vizual full-screen + liste salvate
 │   │   ├── OfflineIndicator.tsx             # Indicator stare offline

@@ -21,13 +21,13 @@ Acest document este manualul tău complet pentru a înțelege din temelii cum fu
 
 ## 1. Ce este proiectul și ce problemă rezolvă (Pe scurt)
 
-**Lotto 5/50 Eurojackpot** este o aplicație web **PWA (Progressive Web App)**, 100% client-side (rulează direct în browser și funcționează și offline), care analizează istoricul complet al extragerilor Eurojackpot (**1012 extrageri**, din `23.03.2012` până în `11.12.2026`).
+**Lotto 5/50 Eurojackpot** este o aplicație web **PWA (Progressive Web App)**, 100% client-side (rulează direct în browser și funcționează și offline), care analizează istoricul complet al extragerilor Eurojackpot (**1014 extrageri**, din `23.03.2012` până în `18.12.2026`).
 
 În loc să privească numerele doar ca valori izolate (`1..50` și `Euro 1..12`), aplicația transformă fiecare extragere într-o **amprentă geometrică multi-strat** (paritate pe ambele cifre, distanțe interne, pași între numere, tranziții între cifrele marginale și spectru al cifrelor `0–9`) și oferă:
-1. **Explorare și filtrare în timp real** pe toate cele 1012 extrageri (`Extrageri`), inclusiv căutare neordonată (`Fix OFF`) sau strict pe poziții/coloane (`Fix ON`).
-2. **Generator combinatoric bazat pe constrângeri (CSP Solver)** cu Backtesting cronologic *walk-forward* fără scurgere de informații din viitor (`Generator`).
-3. **Analiză statistică de frecvență, absență și tranziții** (`Matrice`) cu verificare directă pe extragerea următoare atunci când „oprești timpul” în trecut.
-4. **Simulare temporală globală („Istoric până la”)** care taie simultan istoricul la orice dată din trecut (`#1 .. #1012`) în toate tab-urile.
+1. **Explorare și filtrare în timp real** pe toate cele 1014 extrageri (`Extrageri`), inclusiv căutare neordonată (`Fix OFF`) sau strict pe poziții/coloane (`Fix ON`).
+2. **Generator combinatoric bazat pe constrângeri (CSP Solver)** cu Backtesting cronologic *walk-forward* fără scurgere de informații din viitor (`Generator` / `Backtest`).
+3. **Analiză statistică de frecvență, absență, tranziții și riglă `Margini & Anvergură (1–50)`** (`Matrice`) cu verificare directă pe extragerea următoare atunci când „oprești timpul” în trecut.
+4. **Simulare temporală globală („Istoric până la”)** care taie simultan istoricul la orice dată din trecut (`#1 .. #1014`) în toate tab-urile.
 5. **Actualizare automată a bazei JSON** prin scraper Python + validare automată + publicare pe GitHub Pages.
 
 ---
@@ -43,7 +43,7 @@ Acest document este manualul tău complet pentru a înțelege din temelii cum fu
 | **Tailwind CSS v4** (`tailwindcss`, `@tailwindcss/vite`) | Stilizare utility-first + Dark/Light mode | Design responsive rapid (1 coloană pe mobil, 2–3 coloane + sidebar sticky pe desktop), zero CSS mort în producție. |
 | **Lucide React** (`lucide-react`) | Iconițe SVG ușoare | Tree-shaking bun (se includ în bundle doar iconițele importate). |
 | **Vite PWA + Workbox** (`vite-plugin-pwa`) | Instalare pe telefon/desktop + mod Offline | Cache automat al fișierelor și al lui `draws.json`, astfel încât aplicația merge și fără internet. |
-| **Node Test Runner + `tsx`** (`node --test`) | Teste unitare automate (`npm test`) | Rulează fișiere `.test.ts` direct fără configurări greoaie (29 teste în 7 suite). |
+| **Node Test Runner + `tsx`** (`node --test`) | Teste unitare automate (`npm test`) | Rulează fișiere `.test.ts` direct fără configurări greoaie (40 teste automate). |
 
 ### Stack-ul de automatizare a datelor (Backend / CI-CD)
 | Tehnologie | Rol în proiect | De ce a fost aleasă |
@@ -68,7 +68,7 @@ proiect/
 ├── vite.config.ts                    # [STANDARD + PWA] Configurare Vite, Tailwind, PWA Workbox
 ├── metadata.json                     # [PLATFORMĂ] Nume și descriere aplicație
 ├── public/
-│   ├── draws.json                    # [DATE PROIECT] Baza completă cu 1012 extrageri Eurojackpot
+│   ├── draws.json                    # [DATE PROIECT] Baza completă cu 1014 extrageri Eurojackpot
 │   ├── years-dates.json              # [DATE PROIECT] Evidența datelor extragerilor pe ani (pt. scraper)
 │   ├── pwa-192x192.png               # [ASSET PWA] Iconițe aplicație instalabilă
 │   ├── pwa-512x512.png               # [ASSET PWA]
@@ -80,7 +80,7 @@ proiect/
 │   ├── eurojackpot.yml               # [CI/CD PROIECT] Cron marți & vineri pentru scraper + commit
 │   └── deploy.yml                    # [CI/CD PROIECT] Build Vite + Deploy pe GitHub Pages
 ├── tests/
-│   └── eurojackpotMath.test.ts       # [COD PROIECT - TESTE] 29 teste automate (math, filtre, solver, cutoff)
+│   └── eurojackpotMath.test.ts       # [COD PROIECT - TESTE] 40 teste automate (math, filtre, solver, cutoff)
 └── src/
     ├── main.tsx                      # [STANDARD + PWA] Montează <App /> și înregistrează Service Worker
     ├── index.css                     # [STANDARD + TEMĂ] Tailwind v4, fonturi, dark mode, scrollbar custom
@@ -169,7 +169,7 @@ Pe `[1, 4, 17, 24, 47]`:
 * `17 - 4 = 13`
 * `24 - 17 = 7`
 * `47 - 24 = 23`
-Rezultat: `L2 = [3, 13, 7, 23]` (4 valori, plasate între bile). La Euro: `|8 - 7| = 1`.
+Rezultat: `L2 = [3, 13, 7, 23]` (4 valori, plasate între bile; când `L2 = 1`, bila se evidențiază cu verde pe `DrawCard`). La Euro: `|8 - 7| = 1`. Pe card apare direct și **mini-rigla `1–50`** cu golurile de la capete (`← B1−1`, `50−B5 →`) și intervalul `L2: min · max`.
 
 ### Stratul 4 — Linia 3 (`L3`): Tranziția între cifrele marginale (**fără `0` în față pentru `1–9`**)
 Aici leagă **ultima cifră** a numărului din stânga cu **prima cifră reală** a numărului din dreapta:
@@ -183,7 +183,7 @@ Inițial, programul folosea `c1 = 0` și pentru `L3`, așa că între `1` și `4
 * `4 → 17`: `|4 - 1| = 3`
 * `17 → 24`: `|7 - 2| = 5`
 * `24 → 47`: `|4 - 4| = 0`
-Rezultat: `L3 = [3, 3, 5, 0]`, în timp ce `01–09` rămâne intact pentru culorile `PP/PI/IP/II` și `L1`!
+Rezultat: `L3 = [3, 3, 5, 0]`, în timp ce `01–09` rămâne intact pentru culorile `PP/PI/IP/II` și `L1`! Pe `DrawCard`, aceeași regulă afișează și **puntea portocalie `L3 Euro`** sub `L2 Euro` ori de câte ori `E2 ∈ {10, 11, 12}` și valoarea diferă de `L2` (ex. `4 → 12`: `L2 = 8`, dar `L3 = |4 - 1| = 3`).
 
 ### Stratul 5 — Linia 4 (`L4`): Spectrul cifrelor singulare `0–9`
 Numără de câte ori apare fiecare cifră `0..9` în **cele 5 numere principale**, tot fără `0` în față pentru `1–9` (și fără numerele Euro).
@@ -191,7 +191,7 @@ Pe `[1, 4, 17, 24, 47]`: cifrele extrase sunt `1`, `4`, `1`, `7`, `2`, `4`, `4`,
 
 ### Optimizări de performanță în `eurojackpotMath.ts`
 1. **Lookup Table (`NUMBER_ANALYSIS_LUT`):** Valorile `c1`, `c2`, `category`, `digitDiff` pentru numerele `0..50` se calculează o singură dată la pornirea aplicației. `analyzeNumber(n)` face o citire dintr-un array în timp $O(1)$.
-2. **`WeakMap` Cache (`DRAW_METRICS_CACHE`):** Când filtrăm sau randăm 1012 carduri, `getDrawMetrics(draw)` returnează rezultatul calculat din `WeakMap` dacă referințele `mainNumbers` și `euroNumbers` nu s-au schimbat — zero recalculări inutile și zero *memory leaks* (când un obiect `Draw` dispare din memorie, *Garbage Collector*-ul curăță automat intrarea din `WeakMap`).
+2. **`WeakMap` Cache (`DRAW_METRICS_CACHE`):** Când filtrăm sau randăm 1014 carduri, `getDrawMetrics(draw)` returnează rezultatul calculat din `WeakMap` dacă referințele `mainNumbers` și `euroNumbers` nu s-au schimbat — zero recalculări inutile și zero *memory leaks* (când un obiect `Draw` dispare din memorie, *Garbage Collector*-ul curăță automat intrarea din `WeakMap`).
 
 ---
 
@@ -211,7 +211,7 @@ Componenta rădăcină `src/App.tsx` coordonează toată aplicația:
 ### 2. Fluxul cronologic al „Simulării în timp” (`Istoric până la`)
 Acesta este unul dintre cele mai curate fluxuri din aplicație:
 ```text
-allDraws (1012 extrageri, sortate descrescător [0]=cea mai nouă ... [1011]=cea mai veche)
+allDraws (1014 extrageri, sortate descrescător [0]=cea mai nouă ... [1013]=cea mai veche)
    │
    ▼  sliceDrawsUpToCutoff(allDraws, cutoffDate)
    │
@@ -378,7 +378,7 @@ Ordinea logică de construcție a componentelor:
 1. Rulezi local verificările complete:
    ```bash
    npm run lint    # 0 erori TypeScript
-   npm test        # 29/29 teste trecute
+   npm test        # 40/40 teste trecute
    npm run build   # generează dist/ + Service Worker PWA
    ```
 2. Adaugi `.github/workflows/eurojackpot.yml` și `.github/workflows/deploy.yml` și urci codul pe GitHub.
@@ -445,4 +445,4 @@ Ordinea logică de construcție a componentelor:
 | **Ce structuri de date optimizează viteza?** | Lookup Table static (`0..50`), `WeakMap` pentru cache pe `Draw`, `Set<string>` pentru duplicate istorice în $O(1)$. |
 | **Ce algoritm folosește Generatorul?** | Compilare domenii + Arc Consistency pe `L2`/`L3` + Backtracking cu Forward Checking și MRV (plus Fast-Path aleator). |
 | **Cum se actualizează datele?** | GitHub Actions rulează `scraper.py` (Playwright) marți/vineri -> `validate_draws.py` -> commit -> deploy pe GitHub Pages. |
-| **Cum verifici că nu ai stricat nimic?** | `npm run lint` (TypeScript strict), `npm test` (29 teste unitare), `npm run build` (bundle producție + PWA). |
+| **Cum verifici că nu ai stricat nimic?** | `npm run lint` (TypeScript strict), `npm test` (40 teste unitare), `npm run build` (bundle producție + PWA). |

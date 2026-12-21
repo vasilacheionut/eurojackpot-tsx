@@ -2,6 +2,7 @@ import React from 'react';
 import type { Draw } from '../types/eurojackpot';
 import {
   getDrawMetrics,
+  getLine3Transition,
   getMarginalStartDigit,
   PARITY_META,
 } from '../utils/eurojackpotMath';
@@ -261,12 +262,15 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     const isHighlighted =
       (highlightedLine2Diffs ? highlightedLine2Diffs.includes(diff) : false) ||
       (highlightedLine2Positions ? highlightedLine2Positions[idx] === diff : false);
+    const isConsecutive = diff === 1;
     const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
         ? 'bg-blue-600 text-white border-blue-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-blue-600 dark:text-white dark:border-blue-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
-        : 'bg-blue-100/90 text-blue-900 border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800'
+        : isConsecutive
+          ? 'bg-emerald-100/95 text-emerald-900 border-emerald-400/90 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/55'
+          : 'bg-blue-100/90 text-blue-900 border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800'
     }`;
-    const title = `Distanță alăturată: |${draw.mainNumbers[idx + 1]} − ${draw.mainNumbers[idx]}| = ${diff}`;
+    const title = `Distanță alăturată: |${draw.mainNumbers[idx + 1]} − ${draw.mainNumbers[idx]}| = ${diff}${isConsecutive ? ' (bile lipite)' : ''}`;
 
     if (onSelectLine2Diff) {
       return (
@@ -576,7 +580,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         {renderEuroLine2Ball(Math.abs(draw.euroNumbers[1] - draw.euroNumbers[0]))}
         <span />
 
-        {/* Row 4: Marginal digit transitions |c2_i - c1_{i+1}| */}
+        {/* Row 4: Marginal digit transitions |c2_i - c1_{i+1}| (+ Euro L3 bridge when distinct from L2) */}
         {m.line3.map((edgeDiff, idx) => (
           <React.Fragment key={`r4-${idx}`}>
             <span />
@@ -586,9 +590,102 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         <span />
         <span />
         <span />
-        <span />
+        {(() => {
+          const e1 = draw.euroNumbers[0];
+          const e2 = draw.euroNumbers[1];
+          if (e1 === undefined || e2 === undefined) return <span />;
+          const euroL2 = Math.abs(e2 - e1);
+          const euroL3 = getLine3Transition(e1, e2);
+          if (euroL3 === euroL2) return <span />;
+          const leftDigit = m.euroInfo[0].c2;
+          const rightDigit = getMarginalStartDigit(e2);
+          return (
+            <span
+              title={`Punte marginală Euro: |${leftDigit} − ${rightDigit}| = ${euroL3} (diferă de L2 = ${euroL2})`}
+              className="w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none bg-orange-100/90 text-orange-900 border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800"
+            >
+              {euroL3}
+            </span>
+          );
+        })()}
         <span />
       </div>
+
+      {/* Compact 1–50 Mini-Ruler with Left/Right Margins & L2 min/max */}
+      {draw.mainNumbers.length === 5 &&
+        (() => {
+          const sortedMain = [...draw.mainNumbers].sort((a, b) => a - b);
+          const leftGap = sortedMain[0] - 1;
+          const rightGap = 50 - sortedMain[4];
+          const gaps = sortedMain.slice(1).map((n, i) => n - sortedMain[i]);
+          const l2Min = Math.min(...gaps);
+          const l2Max = Math.max(...gaps);
+          const hasConsecutive = l2Min === 1;
+          const toPct = (v: number) => Math.max(0, Math.min(100, ((v - 1) / 49) * 100));
+          const spanLeft = toPct(sortedMain[0]);
+          const spanWidth = Math.max(0, toPct(sortedMain[4]) - spanLeft);
+
+          return (
+            <div className="mt-3 pt-2.5 border-t border-slate-200/65 dark:border-[#22304a]/80 space-y-1">
+              <div className="flex items-center gap-2">
+                <span
+                  title={`Gol stânga: ${sortedMain[0]} − 1 = ${leftGap}`}
+                  className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
+                >
+                  ← {leftGap}
+                </span>
+                <div className="relative flex-1 h-3.5 flex items-center">
+                  <div className="relative w-full h-1.5 rounded-full bg-slate-200/90 dark:bg-slate-700/75 overflow-hidden">
+                    <div
+                      className="absolute top-0 bottom-0 bg-blue-500/80 dark:bg-sky-400/80 rounded-full"
+                      style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
+                    />
+                  </div>
+                  {sortedMain.map((n, idx) => {
+                    const origIdx = draw.mainNumbers.indexOf(n);
+                    const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
+                    const meta = PARITY_META[info.category];
+                    const prevGap = idx > 0 ? gaps[idx - 1] : null;
+                    const nextGap = idx < 4 ? gaps[idx] : null;
+                    const tip = [
+                      `Bila ${n} (${info.category})`,
+                      prevGap !== null ? `pas ← ${prevGap}` : `gol stânga ${leftGap}`,
+                      nextGap !== null ? `pas → ${nextGap}` : `gol dreapta ${rightGap}`,
+                    ].join(' · ');
+                    return (
+                      <span
+                        key={`mini-${n}-${idx}`}
+                        title={tip}
+                        className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
+                        style={{ left: `${toPct(n)}%`, zIndex: idx + 1 }}
+                      />
+                    );
+                  })}
+                </div>
+                <span
+                  title={`Gol dreapta: 50 − ${sortedMain[4]} = ${rightGap}`}
+                  className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
+                >
+                  {rightGap} →
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[10px] font-mono-num text-slate-500 dark:text-slate-400 leading-none">
+                <span>1</span>
+                <span className="truncate">
+                  L2: min <strong className="text-slate-700 dark:text-slate-200">{l2Min}</strong>
+                  {' · '}
+                  max <strong className="text-slate-700 dark:text-slate-200">{l2Max}</strong>
+                  {hasConsecutive && (
+                    <span className="ml-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
+                      · lipite
+                    </span>
+                  )}
+                </span>
+                <span>50</span>
+              </div>
+            </div>
+          );
+        })()}
 
       {/* Compact L1–L3 summary strip: Sum (Σ) & Distinct values (U) */}
       {(() => {
