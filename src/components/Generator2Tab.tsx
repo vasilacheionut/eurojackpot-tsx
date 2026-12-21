@@ -4207,10 +4207,74 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="hidden xl:inline text-[11.5px] text-slate-500 dark:text-slate-400">
-                      Click pe bile / L1–L4 ({fixMode ? 'Fix ON' : 'Fix OFF'})
-                    </span>
+                  <div className="flex items-center gap-2 shrink-0 ml-auto">
+                    <button
+                      type="button"
+                      disabled={
+                        !isHuntingTarget &&
+                        isTargetGenerateMode &&
+                        targetCompatibility?.reachableTargets.length === 0
+                      }
+                      onClick={handlePrimaryGenerate}
+                      className={`hidden lg:inline-flex h-[34px] px-4 rounded-xl text-[13px] font-bold items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                        isHuntingTarget
+                          ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                          : isTargetGenerateMode
+                            ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                            : isLiveGenerateMode
+                              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                              : 'bg-blue-600 hover:bg-blue-700 text-white'
+                      }`}
+                    >
+                      {isHuntingTarget ? (
+                        <>
+                          <Square className="w-3.5 h-3.5 fill-current shrink-0" />
+                          <span>Oprește</span>
+                        </>
+                      ) : (
+                        <>
+                          {isTargetGenerateMode ? (
+                            <Target className="w-4 h-4 shrink-0" />
+                          ) : (
+                            <Sparkles className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>
+                            {isTargetGenerateMode
+                              ? 'Generează'
+                              : config.generateMode === 'all'
+                                ? 'Generează toate'
+                                : lockedCount > 0
+                                  ? `Regenerează (${config.count - lockedCount} libere)`
+                                  : 'Generează'}
+                          </span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopy}
+                      disabled={generatedCombos.length === 0}
+                      title={
+                        exportFormat === 'simple'
+                          ? 'Copiază variantele în format simplu (doar numere)'
+                          : 'Copiază variantele în format detaliat'
+                      }
+                      className="hidden lg:inline-flex h-[34px] px-3 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] font-semibold text-slate-800 dark:text-slate-100 items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {copied ? (
+                        <>
+                          <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <span>Copiat</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-4 h-4 shrink-0" />
+                          <span>Copiază</span>
+                        </>
+                      )}
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => setIsVerifyPanelCollapsed((v) => !v)}
@@ -4225,7 +4289,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           ? 'Arată panourile Live și Țintă'
                           : 'Restrânge panourile Live și Țintă'
                       }
-                      className="h-[32px] w-[32px] rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#1b273d] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                      className="h-[34px] w-[34px] rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#1b273d] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                     >
                       {isVerifyPanelCollapsed ? (
                         <ChevronDown className="w-4 h-4 shrink-0" />
@@ -4377,75 +4441,77 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </div>
           )}
 
-        {/* Standalone Desktop Primary Actions Panel (right above Pag.) */}
-        <div className="hidden lg:flex rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2.5 shadow-xs items-center gap-2.5">
-          <button
-            type="button"
-            disabled={
-              !isHuntingTarget &&
-              isTargetGenerateMode &&
-              targetCompatibility?.reachableTargets.length === 0
-            }
-            onClick={handlePrimaryGenerate}
-            className={`min-h-[42px] flex-1 px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
-              isHuntingTarget
-                ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                : isTargetGenerateMode
-                  ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                  : isLiveGenerateMode
-                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                    : 'bg-blue-600 hover:bg-blue-700 text-white'
-            }`}
-          >
-            {isHuntingTarget ? (
-              <>
-                <Square className="w-4 h-4 fill-current shrink-0" />
-                <span>Oprește</span>
-              </>
-            ) : (
-              <>
-                {isTargetGenerateMode ? (
-                  <Target className="w-[18px] h-[18px] shrink-0" />
-                ) : (
-                  <Sparkles className="w-[18px] h-[18px] shrink-0" />
-                )}
-                <span>
-                  {isTargetGenerateMode
-                    ? 'Generează'
-                    : config.generateMode === 'all'
-                      ? 'Generează toate'
-                      : lockedCount > 0
-                        ? `Regenerează (${config.count - lockedCount} libere)`
-                        : 'Generează'}
-                </span>
-              </>
-            )}
-          </button>
+        {/* Standalone Desktop Primary Actions Panel (shown only when unified Live/Țintă header is absent) */}
+        {!hasUnifiedVerifyPanel && (
+          <div className="hidden lg:flex rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2.5 shadow-xs items-center gap-2.5">
+            <button
+              type="button"
+              disabled={
+                !isHuntingTarget &&
+                isTargetGenerateMode &&
+                targetCompatibility?.reachableTargets.length === 0
+              }
+              onClick={handlePrimaryGenerate}
+              className={`min-h-[42px] flex-1 px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                isHuntingTarget
+                  ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                  : isTargetGenerateMode
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                    : isLiveGenerateMode
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      : 'bg-blue-600 hover:bg-blue-700 text-white'
+              }`}
+            >
+              {isHuntingTarget ? (
+                <>
+                  <Square className="w-4 h-4 fill-current shrink-0" />
+                  <span>Oprește</span>
+                </>
+              ) : (
+                <>
+                  {isTargetGenerateMode ? (
+                    <Target className="w-[18px] h-[18px] shrink-0" />
+                  ) : (
+                    <Sparkles className="w-[18px] h-[18px] shrink-0" />
+                  )}
+                  <span>
+                    {isTargetGenerateMode
+                      ? 'Generează'
+                      : config.generateMode === 'all'
+                        ? 'Generează toate'
+                        : lockedCount > 0
+                          ? `Regenerează (${config.count - lockedCount} libere)`
+                          : 'Generează'}
+                  </span>
+                </>
+              )}
+            </button>
 
-          <button
-            type="button"
-            onClick={handleCopy}
-            disabled={generatedCombos.length === 0}
-            title={
-              exportFormat === 'simple'
-                ? 'Copiază variantele în format simplu (doar numere)'
-                : 'Copiază variantele în format detaliat'
-            }
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {copied ? (
-              <>
-                <Check className="w-[18px] h-[18px] text-emerald-500 shrink-0" />
-                <span>Copiat</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-[18px] h-[18px] shrink-0" />
-                <span>Copiază</span>
-              </>
-            )}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={handleCopy}
+              disabled={generatedCombos.length === 0}
+              title={
+                exportFormat === 'simple'
+                  ? 'Copiază variantele în format simplu (doar numere)'
+                  : 'Copiază variantele în format detaliat'
+              }
+              className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-[18px] h-[18px] text-emerald-500 shrink-0" />
+                  <span>Copiat</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-[18px] h-[18px] shrink-0" />
+                  <span>Copiază</span>
+                </>
+              )}
+            </button>
+          </div>
+        )}
 
         {/* Desktop Sticky Pagination (Pag.) + Variant Cards */}
         <div
