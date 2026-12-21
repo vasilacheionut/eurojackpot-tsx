@@ -229,3 +229,19 @@ export interface BacktestResult {
   windowEndDate: string;
 }
 
+export interface SimulationJournalEntry {
+  id: string;
+  cutoffDate: string;
+  cutoffDrawNo: number;
+  targetDate: string;
+  targetDrawNo: number;
+  variantCount: number;
+  filterMatchedTarget: boolean;
+  bestPattern: string | null;
+  bestTier: BacktestTier | null;
+  bestCount: number;
+  prizesCount: number;
+  rulesSummary: string;
+  savedAt: string;
+}
+

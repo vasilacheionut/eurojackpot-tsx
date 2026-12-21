@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   ArrowDownToLine,
   ArrowUpRight,
+  BookmarkCheck,
+  BookmarkPlus,
   Bot,
   Check,
   ChevronDown,
@@ -35,6 +37,7 @@ import type {
   HeaderQuickFilters,
   ParityCategory,
   PositionalFilters,
+  SimulationJournalEntry,
 } from '../types/eurojackpot';
 import {
   adjustEuroModeForCount,
@@ -136,6 +139,8 @@ interface Generator2TabProps {
   onChangeLivePasteText: (next: string) => void;
   onChangeLiveViewFilter: (next: 'default' | 'best' | 'winners') => void;
   onOpenBacktest?: () => void;
+  savedJournalEntryForTarget?: SimulationJournalEntry | null;
+  onSaveSimulationStep?: (entry: SimulationJournalEntry) => void;
 }
 
 const PAGE_SIZE = 20;
@@ -185,8 +190,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   onChangeLivePasteText,
   onChangeLiveViewFilter,
   onOpenBacktest,
+  savedJournalEntryForTarget = null,
+  onSaveSimulationStep,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [stepSavedFlash, setStepSavedFlash] = useState(false);
+  const stepSavedTimerRef = useRef<number | null>(null);
   const [copiedCardIdx, setCopiedCardIdx] = useState<number | null>(null);
   const [exportFormat, setExportFormat] = useState<ComboExportFormat>('detailed');
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
@@ -229,6 +238,14 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   useEffect(() => {
     setCurrentPage(1);
   }, [generatedCombos, liveViewFilter, sortSource]);
+
+  useEffect(() => {
+    return () => {
+      if (stepSavedTimerRef.current !== null) {
+        window.clearTimeout(stepSavedTimerRef.current);
+      }
+    };
+  }, []);
 
   const updateVarScrollEdges = useCallback(() => {
     const el = varScrollRef.current;
@@ -746,6 +763,55 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     () => getGenerator2ActiveChips(config),
     [config]
   );
+
+  const handleSaveCurrentSimulationStep = useCallback(() => {
+    if (!onSaveSimulationStep || !cutoffDraw || !nextTargetDraw) return;
+    const filterMatchedTarget =
+      countGenerator2HistoricalMatches(config, [nextTargetDraw]) > 0;
+    const cutoffDrawNo = allDraws.length;
+    const targetDrawNo = cutoffDrawNo + 1;
+    const rulesSummary =
+      activeChips.length > 0
+        ? activeChips
+            .slice(0, 6)
+            .map((c) => c.label)
+            .join(' · ') + (activeChips.length > 6 ? ` (+${activeChips.length - 6})` : '')
+        : 'Fără filtre active';
+
+    const entry: SimulationJournalEntry = {
+      id: `sim-${nextTargetDraw.date}`,
+      cutoffDate: cutoffDraw.date,
+      cutoffDrawNo,
+      targetDate: nextTargetDraw.date,
+      targetDrawNo,
+      variantCount: generatedCombos.length,
+      filterMatchedTarget,
+      bestPattern: targetEvalResult ? targetEvalResult.bestPattern : null,
+      bestTier: targetEvalResult ? targetEvalResult.bestTier : null,
+      bestCount: targetEvalResult ? targetEvalResult.bestCount : 0,
+      prizesCount: targetEvalResult ? targetEvalResult.winningCount : 0,
+      rulesSummary,
+      savedAt: new Date().toISOString(),
+    };
+
+    onSaveSimulationStep(entry);
+    setStepSavedFlash(true);
+    if (stepSavedTimerRef.current !== null) {
+      window.clearTimeout(stepSavedTimerRef.current);
+    }
+    stepSavedTimerRef.current = window.setTimeout(() => {
+      setStepSavedFlash(false);
+    }, 2200);
+  }, [
+    activeChips,
+    allDraws.length,
+    config,
+    cutoffDraw,
+    generatedCombos.length,
+    nextTargetDraw,
+    onSaveSimulationStep,
+    targetEvalResult,
+  ]);
 
   const canInlineToggleLine4Exact = useMemo(
     () => parseDigitDiffs(config.searchLine4).length >= 2,
@@ -3595,6 +3661,35 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           </>
                         )}
                       </button>
+                      {onSaveSimulationStep && cutoffDraw && (
+                        <button
+                          type="button"
+                          onClick={handleSaveCurrentSimulationStep}
+                          title={
+                            savedJournalEntryForTarget
+                              ? 'Actualizează acest pas în Jurnalul de simulare'
+                              : 'Salvează rezultatul acestui pas în Jurnalul de simulare'
+                          }
+                          className={`h-[32px] px-2.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                            stepSavedFlash || savedJournalEntryForTarget
+                              ? 'border-emerald-500/55 bg-emerald-50 dark:bg-emerald-950/45 text-emerald-700 dark:text-emerald-300'
+                              : 'border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60'
+                          }`}
+                        >
+                          {stepSavedFlash || savedJournalEntryForTarget ? (
+                            <BookmarkCheck className="w-3.5 h-3.5 shrink-0" />
+                          ) : (
+                            <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span>
+                            {stepSavedFlash
+                              ? 'Salvat!'
+                              : savedJournalEntryForTarget
+                                ? 'Actualizează'
+                                : 'Salvează pasul'}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -3675,6 +3770,35 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           </>
                         )}
                       </button>
+                      {onSaveSimulationStep && cutoffDraw && (
+                        <button
+                          type="button"
+                          onClick={handleSaveCurrentSimulationStep}
+                          title={
+                            savedJournalEntryForTarget
+                              ? 'Actualizează acest pas în Jurnalul de simulare'
+                              : 'Salvează rezultatul acestui pas în Jurnalul de simulare'
+                          }
+                          className={`h-[32px] px-2.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                            stepSavedFlash || savedJournalEntryForTarget
+                              ? 'border-emerald-500/55 bg-emerald-50 dark:bg-emerald-950/45 text-emerald-700 dark:text-emerald-300'
+                              : 'border-amber-500/50 bg-white/90 dark:bg-[#131c2e] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60'
+                          }`}
+                        >
+                          {stepSavedFlash || savedJournalEntryForTarget ? (
+                            <BookmarkCheck className="w-3.5 h-3.5 shrink-0" />
+                          ) : (
+                            <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span>
+                            {stepSavedFlash
+                              ? 'Salvat!'
+                              : savedJournalEntryForTarget
+                                ? 'Actualizează'
+                                : 'Salvează pasul'}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}

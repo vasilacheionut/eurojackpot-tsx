@@ -1,6 +1,7 @@
 import type {
   Draw,
   Generator2Config,
+  SimulationJournalEntry,
   TabId,
 } from '../types/eurojackpot';
 import {
@@ -2493,6 +2494,7 @@ export function answerAdvisorPrompt(
     liveEuro?: number[];
     revealTarget?: boolean;
     statusMessage?: string;
+    simulationJournal?: SimulationJournalEntry[];
   }
 ): AdvisorReply {
   const norm = normalizeRomanianText(promptText);
@@ -2835,6 +2837,46 @@ export function answerAdvisorPrompt(
     };
   }
 
+  // 6a. Step-by-step Cutoff simulation guide (must precede Jurnal & Cutoff branches)
+  if (/(pas-cu-pas|pas cu pas.*simular|simulare pas|navigare rapida|-10|\+10)/.test(norm)) {
+    return {
+      text: 'Fluxul de simulare pas-cu-pas spre Prezent: 1) Din bara „Istoric” apasă −10 / < (sau alege o dată) ca să ascunzi viitorul; 2) Analizează în Extrageri și Matrice strict trecutul vizibil; 3) În Generator generează variante și verifică în „Live | Țintă | Ambele”; 4) Apasă „Salvează pasul” pentru a nota rezultatul real în Jurnal; 5) Avansează cu > (sau +10) până la Prezent (#1014). În tab-ul Backtest vezi Jurnalul complet și comparația automată cu ~2.85% aleator.',
+    };
+  }
+
+  // 6b. Simulation Journal live summary
+  if (/(jurnal|pasi salvati|salveaza pas|progres simulare|rezultate salvate)/.test(norm)) {
+    const journal = ctx.simulationJournal ?? [];
+    if (journal.length === 0) {
+      return {
+        text: 'Jurnalul de simulare este gol momentan. Activează „Simulare” (sau alege o dată din trecut cu −10 / < / lista Istoric), generează variante în Generator, apoi apasă „Salvează pasul” din panoul „Țintă reală”. Vei vedea toate rezultatele adunate și comparate automat cu ~2.85% aleator în tab-ul Backtest.',
+      };
+    }
+    const filterHits = journal.filter((e) => e.filterMatchedTarget).length;
+    const totalVars = journal.reduce((s, e) => s + e.variantCount, 0);
+    const totalPrizes = journal.reduce((s, e) => s + e.prizesCount, 0);
+    const rate = totalVars > 0 ? (totalPrizes / totalVars) * 100 : 0;
+    const delta = rate - EUROJACKPOT_RANDOM_BASELINE_PCT;
+    const sign = delta >= 0 ? '+' : '−';
+    let best: SimulationJournalEntry | null = null;
+    for (const e of journal) {
+      if (e.bestTier === null) continue;
+      if (!best || best.bestTier === null || e.bestTier < best.bestTier) best = e;
+    }
+    return {
+      text: `Ai ${journal.length} pași salvați în Jurnalul de simulare: ${filterHits}/${journal.length} ținte au trecut prin filtru (${((filterHits / journal.length) * 100).toFixed(1)}%), ${totalPrizes}/${totalVars} bilete premiate${totalVars > 0 ? ` (${rate.toFixed(2)}%, ${sign}${Math.abs(delta).toFixed(2)} pp vs ~${EUROJACKPOT_RANDOM_BASELINE_PCT}% aleator)` : ''}. Cel mai bun scor: ${best && best.bestTier !== null ? `Cat. ${best.bestTier} (${best.bestPattern}) la #${best.targetDrawNo} · ${best.targetDate}` : 'niciun premiu încă'}. Găsești lista completă (cu salt direct la fiecare dată) în tab-ul Backtest.`,
+      statsLine: `${journal.length} pași · Tipar: ${filterHits}/${journal.length} · Premii: ${totalPrizes}/${totalVars}`,
+    };
+  }
+
+  // 6c. Backtest & random baseline ~2.85% (must precede broad compara regex)
+  if (/(backtest|simulare premii|cat\.|2\.85|2,85|aleator|baseline)/.test(norm)) {
+    return {
+      text: `Backtest-ul simulează cronologic (walk-forward) ce premii Cat. 1–12 ar fi obținut regulile curente în trecut, folosind la fiecare extragere t doar istoricul t−1 (fără viitor). Lângă rata ta de premiu afișăm reperul aleatoriu Eurojackpot (~${EUROJACKPOT_RANDOM_BASELINE_PCT}%, adică ~1 din 35 bilete). Atenție onestă: pe eșantioane mici (50–100 bilete), variația întâmplătoare poate trece ușor peste sau sub ~${EUROJACKPOT_RANDOM_BASELINE_PCT}% — folosește-l pentru disciplină și comparare corectă, nu ca garanție.`,
+      statsLine: `Reper teoretic Cat. 1–12: ~${EUROJACKPOT_RANDOM_BASELINE_PCT}% / bilet aleatoriu.`,
+    };
+  }
+
   if (/(cutoff|trecut|pana la|1000|compara|arata|verific|simulare in timp)/.test(norm)) {
     return {
       text: ctx.nextTargetDraw
@@ -2847,13 +2889,6 @@ export function answerAdvisorPrompt(
   if (/(matrice|fierbint|absent|top 10)/.test(norm)) {
     return {
       text: `În Matrice vezi frecvența și absența fiecărui număr 1–50, fiecărui Euro 1–12 și fiecărei cifre 0–9 strict pe ${scopeLabel}. Acum Top 10 Fierbinți sunt [${stats.top10Hot.join(', ')}], iar Top 10 Absente sunt [${stats.top10Due.join(', ')}]. Poți da clic pe orice număr ca să îl filtrezi în Extrageri sau să îl trimiți în Generator.`,
-    };
-  }
-
-  // 8. Backtest
-  if (/(backtest|simulare premii|cat)/.test(norm)) {
-    return {
-      text: 'Backtest-ul simulează cronologic (walk-forward) ce premii Cat. 1–12 ar fi obținut regulile curente din Generator în trecut. La fiecare extragere t folosește doar istoricul t−1 (fără acces la extragerile viitoare). Folosește-l ca să compari filtrele între ele, nu ca să joci biletele vechi simulate.',
     };
   }
 

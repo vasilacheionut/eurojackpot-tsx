@@ -15,10 +15,17 @@ import {
   SlidersHorizontal,
   Sparkles,
   Target,
+  Trash2,
   Wrench,
   X,
 } from 'lucide-react';
-import type { BacktestResult, Draw, Generator2Config, TabId } from '../types/eurojackpot';
+import type {
+  BacktestResult,
+  Draw,
+  Generator2Config,
+  SimulationJournalEntry,
+  TabId,
+} from '../types/eurojackpot';
 import {
   analyzeBatchContext,
   analyzeScopedHistory,
@@ -57,6 +64,7 @@ interface LocalAdvisorModalProps {
   revealTarget?: boolean;
   filteredDrawsCount?: number;
   gen2StatusMessage?: string;
+  simulationJournal?: SimulationJournalEntry[];
   onClose: () => void;
   onApplyConfig: (nextCfg: Generator2Config) => void;
 }
@@ -79,72 +87,117 @@ const TAB_LABELS: Record<TabId, string> = {
   json: 'Arhivă',
 };
 
-const QUICK_PROMPTS: Array<{ label: string; prompt: string }> = [
+interface QuickPromptGroup {
+  id: 'analysis' | 'filters' | 'simulation';
+  title: string;
+  badgeClass: string;
+  prompts: Array<{ label: string; prompt: string }>;
+}
+
+const QUICK_PROMPT_GROUPS: QuickPromptGroup[] = [
   {
-    label: 'Ghid în 4 pași',
-    prompt: 'Cum folosesc aplicația pas cu pas pentru a juca mai eficient?',
+    id: 'analysis',
+    title: 'Analiză & Strategii',
+    badgeClass:
+      'border-sky-500/35 bg-sky-50/70 dark:bg-sky-950/35 hover:bg-sky-100/80 dark:hover:bg-sky-950/60 text-sky-800 dark:text-sky-200',
+    prompts: [
+      {
+        label: 'Ghid în 4 pași',
+        prompt: 'Cum folosesc aplicația pas cu pas pentru a juca mai eficient?',
+      },
+      {
+        label: 'Verifică regulile',
+        prompt: 'Analizează configurația mea curentă din Generator',
+      },
+      {
+        label: 'Strategie echilibrată',
+        prompt: 'Propune o strategie echilibrată din Matrice pentru Generator',
+      },
+      {
+        label: 'Compară Top 3',
+        prompt: 'Compară Top 3 strategii pe ultimele 50 de extrageri',
+      },
+      {
+        label: 'Analiză lot',
+        prompt: 'Analizează lotul meu generat și scorul față de Live/Țintă',
+      },
+      {
+        label: 'Cum cresc șansele?',
+        prompt: 'Cum pot avea șanse mai mari cu Generatorul?',
+      },
+    ],
   },
   {
-    label: 'Verifică regulile',
-    prompt: 'Analizează configurația mea curentă din Generator',
+    id: 'filters',
+    title: 'Filtre & Riglă L1–L4',
+    badgeClass:
+      'border-violet-500/35 bg-violet-50/70 dark:bg-violet-950/35 hover:bg-violet-100/80 dark:hover:bg-violet-950/60 text-violet-800 dark:text-violet-200',
+    prompts: [
+      {
+        label: 'Lipite (L2 = 1)',
+        prompt: 'Ce înseamnă lipite [N] și câte extrageri au 0, 1 sau 2+ bile lipite?',
+      },
+      {
+        label: 'Rigla L2 & Centrate',
+        prompt: 'Explică panoul [L2] Riglă 1–50 · B1–B5 și recomandă filtrul Centrate ±5',
+      },
+      {
+        label: 'Regula L3 (1–9)',
+        prompt: 'Explică pe scurt regula L3 și de ce diferă de L1',
+      },
+      {
+        label: 'Σ/U L1–L3',
+        prompt: 'Recomandă intervalele Σ și U optime pentru L1–L3',
+      },
+      {
+        label: 'Sub 2.000 var.',
+        prompt: 'Strânge regulile automat spre ≤ 2.000 variante pentru Toate',
+      },
+      {
+        label: 'Amprentă L1 (5+2)',
+        prompt: 'Arată o Amprentă L1 cu toate 5 pozițiile și E1/E2 fixe din istoric',
+      },
+      {
+        label: 'Cod Fix scurt',
+        prompt: 'Generează un cod Fix scurt și realist din istoric',
+      },
+      {
+        label: 'Coș hibrid B5 ≥ 40',
+        prompt: 'Generează un cod Fix hibrid cu Bila 5 >= 40 din istoric',
+      },
+      {
+        label: 'Relaxează coșul 0%',
+        prompt: 'Relaxează coșul meu activ din 0% păstrând ancorele principale',
+      },
+    ],
   },
   {
-    label: 'Strategie echilibrată',
-    prompt: 'Propune o strategie echilibrată din Matrice pentru Generator',
-  },
-  {
-    label: 'Cum cresc șansele?',
-    prompt: 'Cum pot avea șanse mai mari cu Generatorul?',
-  },
-  {
-    label: 'Regula L3 (1–9)',
-    prompt: 'Explică pe scurt regula L3 și de ce diferă de L1',
-  },
-  {
-    label: 'Lipite (L2 = 1)',
-    prompt: 'Ce înseamnă lipite [N] și câte extrageri au 0, 1 sau 2+ bile lipite?',
-  },
-  {
-    label: 'Rigla L2 & Centrate',
-    prompt: 'Explică panoul [L2] Riglă 1–50 · B1–B5 și recomandă filtrul Centrate ±5',
-  },
-  {
-    label: 'Simulare Cutoff',
-    prompt: 'Cum verific eficiența în trecut cu Istoric până la?',
-  },
-  {
-    label: 'Cod Fix scurt',
-    prompt: 'Generează un cod Fix scurt și realist din istoric',
-  },
-  {
-    label: 'Coș hibrid B5 ≥ 40',
-    prompt: 'Generează un cod Fix hibrid cu Bila 5 >= 40 din istoric',
-  },
-  {
-    label: 'Σ/U L1–L3',
-    prompt: 'Recomandă intervalele Σ și U optime pentru L1–L3',
-  },
-  {
-    label: 'Sub 2.000 var.',
-    prompt: 'Strânge regulile automat spre ≤ 2.000 variante pentru Toate',
-  },
-  {
-    label: 'Compară Top 3',
-    prompt: 'Compară Top 3 strategii pe ultimele 50 de extrageri',
-  },
-  {
-    label: 'Analiză lot',
-    prompt: 'Analizează lotul meu generat și scorul față de Live/Țintă',
-  },
-  {
-    label: 'Amprentă L1 (5+2)',
-    prompt: 'Arată o Amprentă L1 cu toate 5 pozițiile și E1/E2 fixe din istoric',
-  },
-  {
-    label: 'Relaxează coșul 0%',
-    prompt: 'Relaxează coșul meu activ din 0% păstrând ancorele principale',
+    id: 'simulation',
+    title: 'Simulare & Backtest',
+    badgeClass:
+      'border-amber-500/40 bg-amber-50/75 dark:bg-amber-950/35 hover:bg-amber-100/80 dark:hover:bg-amber-950/60 text-amber-900 dark:text-amber-200',
+    prompts: [
+      {
+        label: 'Simulare pas-cu-pas',
+        prompt: 'Explică simularea pas-cu-pas spre Prezent cu −10/+10 și Salvează pasul',
+      },
+      {
+        label: 'Jurnalul meu',
+        prompt: 'Rezumatul din Jurnalul meu de simulare pas-cu-pas',
+      },
+      {
+        label: 'Backtest vs. ~2.85%',
+        prompt: 'Cum interpretez Backtest-ul comparat cu ~2.85% aleator?',
+      },
+      {
+        label: 'Simulare Cutoff',
+        prompt: 'Cum verific eficiența în trecut cu Istoric până la?',
+      },
+    ],
   },
 ];
+
+const ALL_QUICK_PROMPTS = QUICK_PROMPT_GROUPS.flatMap((g) => g.prompts);
 
 export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
   isOpen,
@@ -160,11 +213,13 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
   revealTarget = false,
   filteredDrawsCount,
   gen2StatusMessage = '',
+  simulationJournal = [],
   onClose,
   onApplyConfig,
 }) => {
   const [subTab, setSubTab] = useState<'strategies' | 'fixcodes' | 'chat'>('strategies');
   const [promptInput, setPromptInput] = useState('');
+  const [showQuickCommands, setShowQuickCommands] = useState(true);
   const [fixBatchIndex, setFixBatchIndex] = useState(0);
   const [anchorB1Input, setAnchorB1Input] = useState('');
   const [anchorB5Input, setAnchorB5Input] = useState('');
@@ -434,6 +489,7 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
       liveEuro,
       revealTarget,
       statusMessage: gen2StatusMessage,
+      simulationJournal,
     });
 
     const ts = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -1512,18 +1568,59 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
             </section>
           ) : (
             <div className="flex flex-col gap-3">
-              {/* Quick Prompts */}
-              <div className="flex flex-wrap gap-1.5">
-                {QUICK_PROMPTS.map((qp) => (
+              {/* Grouped Quick Commands */}
+              <div className="rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#141e31] p-2.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
                   <button
-                    key={qp.label}
                     type="button"
-                    onClick={() => handleSubmitPrompt(qp.prompt)}
-                    className="min-h-[32px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    onClick={() => setShowQuickCommands((v) => !v)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
-                    {qp.label}
+                    <Sparkles className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                    <span>Comenzi rapide ({ALL_QUICK_PROMPTS.length})</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                        showQuickCommands ? 'rotate-180' : ''
+                      }`}
+                    />
                   </button>
-                ))}
+
+                  {messages.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setMessages([initialAssistantMessage])}
+                      title="Curăță conversația"
+                      className="min-h-[26px] px-2 rounded-lg border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#243451] text-[11px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3 shrink-0" />
+                      <span>Curăță</span>
+                    </button>
+                  )}
+                </div>
+
+                {showQuickCommands && (
+                  <div className="space-y-2 pt-1 border-t border-slate-200/70 dark:border-[#22304a]">
+                    {QUICK_PROMPT_GROUPS.map((group) => (
+                      <div key={group.id} className="space-y-1">
+                        <span className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          {group.title}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {group.prompts.map((qp) => (
+                            <button
+                              key={qp.label}
+                              type="button"
+                              onClick={() => handleSubmitPrompt(qp.prompt)}
+                              className={`min-h-[30px] px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${group.badgeClass}`}
+                            >
+                              {qp.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Conversation */}
@@ -1574,21 +1671,48 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
         {/* Chat Input + Honest Offline Footer */}
         <div className="border-t border-slate-200 dark:border-[#22304a] bg-slate-50/80 dark:bg-[#101827] px-4 sm:px-5 py-3 space-y-2 shrink-0">
           {subTab === 'chat' && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSubmitPrompt();
-              }}
-              className="flex items-center gap-2"
-            >
-              <input
-                type="text"
-                value={promptInput}
-                onChange={(e) => setPromptInput(e.target.value)}
-                placeholder="Ex. Fă-mi 10 variante cu culori 4/4 · sau întreabă de L3, Matrice, Cutoff..."
-                aria-label="Întrebare sau comandă pentru Asistentul Local"
-                className="flex-1 min-w-0 min-h-[42px] rounded-xl bg-white dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-              />
+            <div className="space-y-1.5">
+              {promptInput.trim().startsWith('/') && (
+                <div className="flex flex-wrap gap-1.5 pb-1">
+                  {ALL_QUICK_PROMPTS.filter((qp) => {
+                    const q = promptInput.trim().slice(1).toLowerCase();
+                    if (!q) return true;
+                    return (
+                      qp.label.toLowerCase().includes(q) ||
+                      qp.prompt.toLowerCase().includes(q)
+                    );
+                  })
+                    .slice(0, 6)
+                    .map((qp) => (
+                      <button
+                        key={`slash-${qp.label}`}
+                        type="button"
+                        onClick={() => {
+                          setPromptInput('');
+                          handleSubmitPrompt(qp.prompt);
+                        }}
+                        className="min-h-[28px] px-2 py-0.5 rounded-lg border border-sky-500/40 bg-sky-50 dark:bg-sky-950/45 text-sky-800 dark:text-sky-200 text-xs font-semibold cursor-pointer"
+                      >
+                        /{qp.label}
+                      </button>
+                    ))}
+                </div>
+              )}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSubmitPrompt();
+                }}
+                className="flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={promptInput}
+                  onChange={(e) => setPromptInput(e.target.value)}
+                  placeholder="Scrie / pentru comenzi rapide · sau întreabă de L3, Rigla L2, Jurnal..."
+                  aria-label="Întrebare sau comandă pentru Asistentul Local"
+                  className="flex-1 min-w-0 min-h-[42px] rounded-xl bg-white dark:bg-[#1b273d] border border-slate-300 dark:border-[#2a3b58] px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                />
               <button
                 type="submit"
                 disabled={!promptInput.trim()}
@@ -1597,7 +1721,8 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                 <Send className="w-4 h-4 shrink-0" />
                 <span>Trimite</span>
               </button>
-            </form>
+              </form>
+            </div>
           )}
           <p className="text-[11.5px] text-slate-500 dark:text-slate-400 leading-snug">
             Rulează 100% local și offline (compatibil GitHub Pages, fără server sau API extern). Loteria este aleatorie; optimizarea vizează echilibrul structural și acoperirea.

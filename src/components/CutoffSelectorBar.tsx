@@ -53,6 +53,13 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
     onSelectCutoffDate(nextIdx === 0 ? 'latest' : allDraws[nextIdx].date);
   };
 
+  const handleStepDelta = (deltaOlder: number) => {
+    const nextIdx = Math.min(totalCount - 1, Math.max(0, cutoffIndex + deltaOlder));
+    if (nextIdx !== cutoffIndex) {
+      onSelectCutoffDate(nextIdx === 0 ? 'latest' : allDraws[nextIdx].date);
+    }
+  };
+
   const mainStatusText = !isSimulating ? (
     <>
       Bază completă{' '}
@@ -83,6 +90,10 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
     )
   );
 
+  const stepBtnClass = isSimulating
+    ? 'border-amber-500/60 dark:border-amber-400/50 bg-amber-50/90 dark:bg-[#241b0d] hover:bg-amber-100/90 dark:hover:bg-[#2f2311] text-amber-800 dark:text-amber-300 focus-visible:ring-amber-500'
+    : 'border-slate-300 dark:border-[#2a3b58] bg-white/90 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 focus-visible:ring-sky-500';
+
   return (
     <>
       <section
@@ -98,7 +109,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
         }`}
       >
         <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto px-2 sm:px-6 h-[45px] md:h-[51px] flex items-center">
-          <div className="w-full flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+          <div className="w-full flex items-center gap-1.5 sm:gap-2 min-w-0">
             <span
               className={`hidden md:inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors duration-[160ms] ease-out ${
                 isSimulating
@@ -113,19 +124,26 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
             <button
               type="button"
               disabled={cutoffIndex >= totalCount - 1}
+              onClick={() => handleStepDelta(10)}
+              title="Coboară cu 10 extrageri spre trecut"
+              aria-label="Înapoi cu 10 extrageri"
+              className={`hidden sm:inline-flex h-[34px] md:h-[36px] px-2 rounded-xl border text-[11.5px] font-mono-num font-bold items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${stepBtnClass}`}
+            >
+              −10
+            </button>
+
+            <button
+              type="button"
+              disabled={cutoffIndex >= totalCount - 1}
               onClick={handleStepOlder}
               title="Coboară cu o extragere spre trecut (mai veche)"
               aria-label="Extragerea anterioară (mai veche)"
-              className={`h-[34px] w-[34px] md:h-[36px] md:w-[36px] rounded-xl border inline-flex items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
-                isSimulating
-                  ? 'border-amber-500/60 dark:border-amber-400/50 bg-amber-50/90 dark:bg-[#241b0d] hover:bg-amber-100/90 dark:hover:bg-[#2f2311] text-amber-800 dark:text-amber-300 focus-visible:ring-amber-500'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-white/90 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 focus-visible:ring-sky-500'
-              }`}
+              className={`h-[34px] w-[34px] md:h-[36px] md:w-[36px] rounded-xl border inline-flex items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${stepBtnClass}`}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            <div className="relative flex-1 min-w-0 md:max-w-[430px]">
+            <div className="relative flex-1 min-w-0 md:max-w-[400px]">
               <select
                 id="global-cutoff-select"
                 aria-label="Alege extragerea maximă inclusă în istoric"
@@ -170,14 +188,33 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
               onClick={handleStepNewer}
               title="Urcă cu o extragere spre prezent (mai nouă)"
               aria-label="Extragerea următoare (spre prezent)"
-              className={`h-[34px] w-[34px] md:h-[36px] md:w-[36px] rounded-xl border inline-flex items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
-                isSimulating
-                  ? 'border-amber-500/60 dark:border-amber-400/50 bg-amber-50/90 dark:bg-[#241b0d] hover:bg-amber-100/90 dark:hover:bg-[#2f2311] text-amber-800 dark:text-amber-300 focus-visible:ring-amber-500'
-                  : 'border-slate-300 dark:border-[#2a3b58] bg-white/90 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200 focus-visible:ring-sky-500'
-              }`}
+              className={`h-[34px] w-[34px] md:h-[36px] md:w-[36px] rounded-xl border inline-flex items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${stepBtnClass}`}
             >
               <ChevronRight className="w-4 h-4" />
             </button>
+
+            <button
+              type="button"
+              disabled={cutoffIndex <= 0}
+              onClick={() => handleStepDelta(-10)}
+              title="Urcă cu 10 extrageri spre prezent"
+              aria-label="Înainte cu 10 extrageri"
+              className={`hidden sm:inline-flex h-[34px] md:h-[36px] px-2 rounded-xl border text-[11.5px] font-mono-num font-bold items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${stepBtnClass}`}
+            >
+              +10
+            </button>
+
+            {isSimulating && (
+              <button
+                type="button"
+                onClick={() => onSelectCutoffDate('latest')}
+                title="Revino instant la ultima extragere (Prezent)"
+                aria-label="Revino la Prezent"
+                className="hidden sm:inline-flex h-[34px] md:h-[36px] px-2.5 rounded-xl border border-emerald-500/55 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-[12px] font-bold items-center justify-center whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                Prezent
+              </button>
+            )}
 
             <div className="hidden lg:flex flex-1 min-w-0 items-center justify-end text-right">
               {isSimulating ? (
@@ -209,11 +246,20 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
               <p className="font-medium min-w-0">{mainStatusText}</p>
             </div>
-            {displayedStats && (
-              <span className="shrink-0 font-mono-num font-bold px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-300 whitespace-nowrap">
-                {displayedStats.shown}/{displayedStats.total}
-              </span>
-            )}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {displayedStats && (
+                <span className="font-mono-num font-bold px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-300 whitespace-nowrap">
+                  {displayedStats.shown}/{displayedStats.total}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => onSelectCutoffDate('latest')}
+                className="sm:hidden px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer"
+              >
+                Prezent
+              </button>
+            </div>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-2 text-[11px] min-[390px]:text-[11.5px] leading-snug text-slate-600 dark:text-slate-400 transition-colors duration-[160ms] ease-out">

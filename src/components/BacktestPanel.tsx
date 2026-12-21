@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronDown, History } from 'lucide-react';
 import type { BacktestResult } from '../types/eurojackpot';
+import { EUROJACKPOT_RANDOM_BASELINE_PCT } from '../utils/localAdvisor';
 
 interface BacktestPanelProps {
   allDrawsLength: number;
@@ -120,12 +121,36 @@ export const BacktestPanel: React.FC<BacktestPanelProps> = ({
               <strong className="font-mono-num text-base font-bold text-emerald-600 dark:text-emerald-400">
                 {backtestResult.winningTickets}
               </strong>
-              <span className="block text-xs text-slate-400 font-mono-num">
-                {backtestResult.totalTickets > 0
-                  ? ((backtestResult.winningTickets / backtestResult.totalTickets) * 100).toFixed(2)
-                  : '0.00'}
-                % rată premiu
-              </span>
+              {(() => {
+                const winRateNum =
+                  backtestResult.totalTickets > 0
+                    ? (backtestResult.winningTickets / backtestResult.totalTickets) * 100
+                    : 0;
+                const delta = winRateNum - EUROJACKPOT_RANDOM_BASELINE_PCT;
+                const sign = delta >= 0 ? '+' : '−';
+                return (
+                  <div className="space-y-0.5">
+                    <span className="block text-xs text-slate-400 font-mono-num">
+                      {winRateNum.toFixed(2)}% rată premiu
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-mono-num font-semibold ${
+                        delta >= 0
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-amber-600 dark:text-amber-400'
+                      }`}
+                    >
+                      <span>
+                        {sign}
+                        {Math.abs(delta).toFixed(2)} pp
+                      </span>
+                      <span className="text-slate-400 font-normal">
+                        vs ~{EUROJACKPOT_RANDOM_BASELINE_PCT}% aleator
+                      </span>
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
 
             <div>

@@ -1,7 +1,7 @@
 # CONSTRUIESTE.md — Ghid de programare de la 0 până la rezultatul final
 
 > **Răspuns sincer înainte de a începe:**  
-> Da, putem construi proiectul de la zero! Totuși, trebuie să știi un lucru important de inginerie: aplicația completă din acest workspace are **37.008 de linii de cod** împărțite în **33 de fișiere** (plus 3 workflow-uri GitHub Actions; doar fereastra de selecție `NumbersSelectorModal.tsx` are 3.709 linii, `Generator2Tab.tsx` are 4.851, `generator2Solver.ts` are 2.686, `localAdvisor.ts` are 2.867, `MatriceTab.tsx` are 2.606, `ExtrageriTab.tsx` are 2.028, `AdvancedFiltersModal.tsx` are 1.636, `MatricePatternDistributions.tsx` are 1.611, `DespreTab.tsx` are 1.485, iar `DrawCard.tsx` are 1.157 linii). Nu încap toate cele 37.008 de linii într-un singur fișier Markdown fără să tăiem codul.
+> Da, putem construi proiectul de la zero! Totuși, trebuie să știi un lucru important de inginerie: aplicația completă din acest workspace are **37.730 de linii de cod** împărțite în **34 de fișiere** (plus 3 workflow-uri GitHub Actions; doar fereastra de selecție `NumbersSelectorModal.tsx` are 3.709 linii, `Generator2Tab.tsx` are 4.975, `generator2Solver.ts` are 2.686, `localAdvisor.ts` are 2.902, `MatriceTab.tsx` are 2.606, `ExtrageriTab.tsx` are 2.028, `LocalAdvisorModal.tsx` are 1.734, `AdvancedFiltersModal.tsx` are 1.636, `MatricePatternDistributions.tsx` are 1.611, `DespreTab.tsx` are 1.488, iar `DrawCard.tsx` are 1.157 linii). Nu încap toate cele 37.730 de linii într-un singur fișier Markdown fără să tăiem codul.
 >
 > Ca să nu îți dau cod incomplet cu `// ... restul codului`, acest fișier **CONSTRUIESTE.md** (**Partea 1**) te duce **linie cu linie de la un folder gol până la o aplicație 100% funcțională, testată și compilabilă**, cu **exact aceeași arhitectură și aceleași formule matematice** (`PP/PI/IP/II`, `L1–L4`, `Cutoff în timp`, `Generator CSP cu Backtracking`, `Matrice Top 10`, `Dark/Light mode`, `Validator Python`, `Teste automate`).
 >
@@ -20,7 +20,7 @@
 7. **Etapa 7:** Scrierea motorului Generator CSP cu Backtracking (`src/utils/generator2Solver.ts`)
 8. **Etapa 8:** Construirea cardului interactiv 2D (`src/components/DrawCard.tsx`)
 9. **Etapa 9:** Construirea barei de timp și a tab-urilor (`CutoffSelectorBar.tsx`, `MatriceTab.tsx`, `GeneratorTab.tsx`, `App.tsx`)
-10. **Etapa 10:** Verificarea finală (`lint`, `test`, `build`) și pașii spre versiunea completă de 37.008 de linii
+10. **Etapa 10:** Verificarea finală (`lint`, `test`, `build`) și pașii spre versiunea completă de 37.730 de linii
 
 ---
 
@@ -1627,7 +1627,7 @@ npm run dev                  # Pornește aplicația pe http://localhost:3000
 
 *(Dacă rulezi pe un mediu cu sub-cale custom, cum ar fi GitHub Pages `/<REPO>/`, definește `VITE_BASE_PATH` după modelul din `.env.example`.)*
 
-### Cum ajungi de la acest nucleu compilabil la toate cele 33 de fișiere / 37.008 de linii din proiectul actual:
+### Cum ajungi de la acest nucleu compilabil la toate cele 34 de fișiere / 37.730 de linii din proiectul actual:
 
 1. **Continuă cu [`CONSTRUIESTE_PARTEA_2.md`](./CONSTRUIESTE_PARTEA_2.md) (Etapele 11–17):**
    * extragi starea filtrelor și filtrarea pozițională **`Fix ON/OFF`** într-un hook dedicat (`src/hooks/useExtrageriFilters.ts`) + liste salvate (`src/utils/presetStorage.ts`);

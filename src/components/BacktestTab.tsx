@@ -7,7 +7,12 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import type { BacktestResult, Draw, Generator2Config } from '../types/eurojackpot';
+import type {
+  BacktestResult,
+  Draw,
+  Generator2Config,
+  SimulationJournalEntry,
+} from '../types/eurojackpot';
 import { getActiveRuleEntries } from '../utils/eurojackpotMath';
 import {
   countGenerator2HistoricalMatches,
@@ -16,6 +21,7 @@ import {
   isGenerator2Modified,
 } from '../utils/generator2Solver';
 import { BacktestPanel } from './BacktestPanel';
+import { SimulationJournalPanel } from './SimulationJournalPanel';
 
 interface BacktestTabProps {
   allDraws: Draw[];
@@ -34,6 +40,10 @@ interface BacktestTabProps {
   onOpenAdvancedModal: () => void;
   onOpenGuide: () => void;
   onOpenGenerator?: () => void;
+  simulationJournal?: SimulationJournalEntry[];
+  onJumpToCutoffDate?: (cutoffDate: string) => void;
+  onDeleteJournalEntry?: (id: string) => void;
+  onClearSimulationJournal?: () => void;
 }
 
 export const BacktestTab: React.FC<BacktestTabProps> = ({
@@ -53,6 +63,10 @@ export const BacktestTab: React.FC<BacktestTabProps> = ({
   onOpenAdvancedModal,
   onOpenGuide,
   onOpenGenerator,
+  simulationJournal = [],
+  onJumpToCutoffDate,
+  onDeleteJournalEntry,
+  onClearSimulationJournal,
 }) => {
   const activeChips = useMemo(() => getGenerator2ActiveChips(config), [config]);
   const advancedActiveCount = useMemo(
@@ -271,6 +285,15 @@ export const BacktestTab: React.FC<BacktestTabProps> = ({
           onTicketsPerDrawChange={onTicketsPerDrawChange}
           onRunBacktest={onRunBacktest}
         />
+
+        {onJumpToCutoffDate && onDeleteJournalEntry && onClearSimulationJournal && (
+          <SimulationJournalPanel
+            entries={simulationJournal}
+            onJumpToCutoffDate={onJumpToCutoffDate}
+            onDeleteEntry={onDeleteJournalEntry}
+            onClearAll={onClearSimulationJournal}
+          />
+        )}
 
         {/* Secondary navigation links */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">

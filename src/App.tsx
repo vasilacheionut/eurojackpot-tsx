@@ -25,6 +25,7 @@ import type {
   PositionalFilters,
   SavedFilterPreset,
   SavedNumberListPreset,
+  SimulationJournalEntry,
   TabId,
 } from './types/eurojackpot';
 import {
@@ -111,6 +112,7 @@ const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
 const STORAGE_KEY_CUTOFF = 'ej_cutoff_date_v14';
 const STORAGE_KEY_LIVE_CHECK = 'ej_live_draw_check_v14';
 const STORAGE_KEY_REVEAL_TARGET = 'ej_reveal_target_v14';
+const STORAGE_KEY_SIM_JOURNAL = 'ej_simulation_journal_v14';
 const DRAWS_URL = `${import.meta.env.BASE_URL}draws.json`;
 const FALLBACK_DRAWS_URL = `${import.meta.env.BASE_URL}assets/aistudio/draws_f5e0ca9e.json`;
 
@@ -174,6 +176,16 @@ export default function App() {
       return localStorage.getItem(STORAGE_KEY_CUTOFF) || 'latest';
     } catch {
       return 'latest';
+    }
+  });
+  const [simulationJournal, setSimulationJournal] = useState<SimulationJournalEntry[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_SIM_JOURNAL);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
     }
   });
   const [isLoading, setIsLoading] = useState(true);
@@ -475,6 +487,32 @@ export default function App() {
       // ignore
     }
   }, [cutoffDate]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_SIM_JOURNAL,
+        JSON.stringify(simulationJournal)
+      );
+    } catch {
+      // ignore
+    }
+  }, [simulationJournal]);
+
+  const handleSaveSimulationStep = useCallback((entry: SimulationJournalEntry) => {
+    setSimulationJournal((prev) => {
+      const filtered = prev.filter((item) => item.targetDate !== entry.targetDate);
+      return [entry, ...filtered].sort((a, b) => b.targetDrawNo - a.targetDrawNo);
+    });
+  }, []);
+
+  const handleDeleteJournalEntry = useCallback((id: string) => {
+    setSimulationJournal((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const handleClearSimulationJournal = useCallback(() => {
+    setSimulationJournal([]);
+  }, []);
 
   // Persist generator config
   useEffect(() => {
@@ -1889,6 +1927,14 @@ export default function App() {
               onChangeLivePasteText={setLivePasteText}
               onChangeLiveViewFilter={setLiveViewFilter}
               onOpenBacktest={() => handleTabChange('backtest')}
+              savedJournalEntryForTarget={
+                cutoffSlice.nextTargetDraw
+                  ? simulationJournal.find(
+                      (e) => e.targetDate === cutoffSlice.nextTargetDraw?.date
+                    ) ?? null
+                  : null
+              }
+              onSaveSimulationStep={handleSaveSimulationStep}
             />
           </Suspense>
         )}
@@ -1932,6 +1978,10 @@ export default function App() {
               onOpenAdvancedModal={handleOpenGen2AdvancedModal}
               onOpenGuide={() => handleTabChange('despre')}
               onOpenGenerator={() => handleTabChange('generator')}
+              simulationJournal={simulationJournal}
+              onJumpToCutoffDate={handleSelectCutoffDate}
+              onDeleteJournalEntry={handleDeleteJournalEntry}
+              onClearSimulationJournal={handleClearSimulationJournal}
             />
           </Suspense>
         )}
@@ -2340,6 +2390,7 @@ export default function App() {
             revealTarget={genRevealTarget}
             filteredDrawsCount={filteredDraws.length}
             gen2StatusMessage={gen2StatusMessage}
+            simulationJournal={simulationJournal}
             onClose={() => setIsAdvisorOpen(false)}
             onApplyConfig={handleApplyAdvisorConfig}
           />
