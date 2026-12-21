@@ -648,6 +648,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           const sortedMain = [...draw.mainNumbers].sort((a, b) => a - b);
           const leftGap = sortedMain[0] - 1;
           const rightGap = 50 - sortedMain[4];
+          const marginBalance = Math.abs(leftGap - rightGap);
+          const span = sortedMain[4] - sortedMain[0];
           const gaps = sortedMain.slice(1).map((n, i) => n - sortedMain[i]);
           const l2Min = Math.min(...gaps);
           const l2Max = Math.max(...gaps);
@@ -659,15 +661,38 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
 
           const leftActive = isAdvExactActive('leftGap', leftGap);
           const rightActive = isAdvExactActive('rightGap', rightGap);
+          const balRule = highlightedAdvancedRules?.marginBalance;
+          const balValStr = balRule?.val.trim() ?? '';
+          const balNum = balValStr !== '' ? Number(balValStr) : NaN;
+          const balanceActive = Boolean(
+            balRule &&
+              Number.isFinite(balNum) &&
+              ((balRule.op === '=' && marginBalance === balNum) ||
+                (balRule.op === '<=' && marginBalance <= balNum) ||
+                (balRule.op === '>=' && marginBalance >= balNum))
+          );
+          const spanActive =
+            (highlightedL2Sums?.includes(span) ?? false) || isAdvExactActive('l2Sum', span);
           const minActive = isAdvExactActive('l2Min', l2Min);
           const maxActive = isAdvExactActive('l2Max', l2Max);
           const consecActive = isAdvExactActive('consecutivePairs', consecPairs);
 
           const capBtnCls = (active: boolean) =>
-            `font-mono-num text-[10.5px] sm:text-[11px] font-semibold shrink-0 tabular-nums px-1 py-0.5 rounded-md border transition-colors ${
+            `font-mono-num text-[10.5px] sm:text-[11px] font-semibold shrink-0 tabular-nums px-1 py-0.5 rounded-md border transition-colors self-end ${
               active
                 ? 'bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400'
                 : 'border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:border-slate-300 dark:hover:bg-[#1a253a] dark:hover:border-slate-600 hover:text-slate-800 dark:hover:text-slate-100'
+            } cursor-pointer`;
+
+          const spanBtnCls = (active: boolean, tone: 'blue' | 'sky' = 'blue') =>
+            `font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md border transition-colors ${
+              active
+                ? tone === 'sky'
+                  ? 'bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400 shadow-2xs'
+                  : 'bg-blue-600 text-white border-blue-600 ring-1 ring-amber-400 shadow-2xs'
+                : tone === 'sky'
+                  ? 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-sky-500/10 hover:border-sky-400/40 dark:hover:bg-sky-400/10'
+                  : 'border-transparent text-blue-700 dark:text-sky-300 hover:bg-blue-500/10 hover:border-blue-400/40 dark:hover:bg-sky-400/10'
             } cursor-pointer`;
 
           const statBtnCls = (active: boolean, tone: 'neutral' | 'emerald' = 'neutral') =>
@@ -682,8 +707,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             }`;
 
           return (
-            <div className="mt-3 pt-2.5 border-t border-slate-200/65 dark:border-[#22304a]/80 space-y-1">
-              <div className="flex items-center gap-1.5">
+            <div className="mt-3 pt-2 border-t border-slate-200/65 dark:border-[#22304a]/80 space-y-1">
+              <div className="flex items-end gap-1.5">
                 {onToggleAdvancedExactRule ? (
                   <button
                     type="button"
@@ -697,38 +722,89 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                 ) : (
                   <span
                     title={`Gol stânga: ${sortedMain[0]} − 1 = ${leftGap}`}
-                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
+                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums self-end pb-0.5"
                   >
                     ← {leftGap}
                   </span>
                 )}
-                <div className="relative flex-1 h-3.5 flex items-center">
-                  <div className="relative w-full h-1.5 rounded-full bg-slate-200/90 dark:bg-slate-700/75 overflow-hidden">
-                    <div
-                      className="absolute top-0 bottom-0 bg-blue-500/80 dark:bg-sky-400/80 rounded-full"
-                      style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
-                    />
-                  </div>
-                  {sortedMain.map((n, idx) => {
-                    const origIdx = draw.mainNumbers.indexOf(n);
-                    const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
-                    const meta = PARITY_META[info.category];
-                    const prevGap = idx > 0 ? gaps[idx - 1] : null;
-                    const nextGap = idx < 4 ? gaps[idx] : null;
-                    const tip = [
-                      `Bila ${n} (${info.category})`,
-                      prevGap !== null ? `pas ← ${prevGap}` : `gol stânga ${leftGap}`,
-                      nextGap !== null ? `pas → ${nextGap}` : `gol dreapta ${rightGap}`,
-                    ].join(' · ');
-                    return (
+                <div className="relative flex-1 flex flex-col items-center gap-0.5 min-w-0">
+                  <div className="inline-flex items-center gap-1 leading-none">
+                    {onSelectL2Sum ? (
+                      <button
+                        type="button"
+                        aria-pressed={spanActive}
+                        onClick={() => onSelectL2Sum(span)}
+                        title={`Filtrează după Anvergură (ΣL2) = ${span} (${sortedMain[4]} − ${sortedMain[0]})`}
+                        className={spanBtnCls(spanActive, 'blue')}
+                      >
+                        ↔ {span}
+                      </button>
+                    ) : (
                       <span
-                        key={`mini-${n}-${idx}`}
-                        title={tip}
-                        className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
-                        style={{ left: `${toPct(n)}%`, zIndex: idx + 1 }}
+                        title={`Anvergură (ΣL2): ${sortedMain[4]} − ${sortedMain[0]} = ${span}`}
+                        className={`font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
+                          spanActive
+                            ? 'bg-blue-600 text-white ring-1 ring-amber-400'
+                            : 'text-blue-700 dark:text-sky-300'
+                        }`}
+                      >
+                        ↔ {span}
+                      </span>
+                    )}
+                    <span className="text-[10px] text-slate-300 dark:text-slate-600 select-none">
+                      ·
+                    </span>
+                    {onToggleAdvancedExactRule ? (
+                      <button
+                        type="button"
+                        aria-pressed={balanceActive}
+                        onClick={() => onToggleAdvancedExactRule('marginBalance', marginBalance)}
+                        title={`Filtrează după Echilibru margini = ${marginBalance} (|${leftGap} − ${rightGap}|)`}
+                        className={spanBtnCls(balanceActive, 'sky')}
+                      >
+                        ±{marginBalance}
+                      </button>
+                    ) : (
+                      <span
+                        title={`Echilibru margini: |${leftGap} − ${rightGap}| = ${marginBalance}`}
+                        className={`font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
+                          balanceActive
+                            ? 'bg-sky-600 text-white ring-1 ring-amber-400'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        ±{marginBalance}
+                      </span>
+                    )}
+                  </div>
+                  <div className="relative w-full h-3.5 flex items-center">
+                    <div className="relative w-full h-1.5 rounded-full bg-slate-200/90 dark:bg-slate-700/75 overflow-hidden">
+                      <div
+                        className="absolute top-0 bottom-0 bg-blue-500/80 dark:bg-sky-400/80 rounded-full"
+                        style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
                       />
-                    );
-                  })}
+                    </div>
+                    {sortedMain.map((n, idx) => {
+                      const origIdx = draw.mainNumbers.indexOf(n);
+                      const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
+                      const meta = PARITY_META[info.category];
+                      const prevGap = idx > 0 ? gaps[idx - 1] : null;
+                      const nextGap = idx < 4 ? gaps[idx] : null;
+                      const tip = [
+                        `Bila ${n} (${info.category})`,
+                        prevGap !== null ? `pas ← ${prevGap}` : `gol stânga ${leftGap}`,
+                        nextGap !== null ? `pas → ${nextGap}` : `gol dreapta ${rightGap}`,
+                      ].join(' · ');
+                      return (
+                        <span
+                          key={`mini-${n}-${idx}`}
+                          title={tip}
+                          className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
+                          style={{ left: `${toPct(n)}%`, zIndex: idx + 1 }}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
                 {onToggleAdvancedExactRule ? (
                   <button
@@ -743,7 +819,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                 ) : (
                   <span
                     title={`Gol dreapta: 50 − ${sortedMain[4]} = ${rightGap}`}
-                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
+                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums self-end pb-0.5"
                   >
                     {rightGap} →
                   </span>

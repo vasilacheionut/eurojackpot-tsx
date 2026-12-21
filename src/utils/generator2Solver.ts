@@ -1109,8 +1109,39 @@ function runBacktrackPass(
       let nextL2AdvMatches = l2AdvMatches;
       let nextL3AdvMatches = l3AdvMatches;
 
+      // Early feasibility pruning for distance & margin rules
+      if (spec.l2MinRule && (spec.l2MinRule.op === '>=' || spec.l2MinRule.op === '=')) {
+        const minGap = spec.l2MinRule.num;
+        if (n + rem * minGap > 50) continue;
+      }
+      if (pos === 4 && spec.marginBalanceRule) {
+        const leftG = chosen[0] - 1;
+        const rightG = 50 - n;
+        if (!compareOp(Math.abs(leftG - rightG), spec.marginBalanceRule.op, spec.marginBalanceRule.num)) {
+          continue;
+        }
+      }
+
       if (pos > 0) {
         const d2 = n - prevNum;
+        if (spec.l2MinRule) {
+          if ((spec.l2MinRule.op === '>=' || spec.l2MinRule.op === '=') && d2 < spec.l2MinRule.num) {
+            continue;
+          }
+        }
+        if (spec.l2MaxRule) {
+          if ((spec.l2MaxRule.op === '<=' || spec.l2MaxRule.op === '=') && d2 > spec.l2MaxRule.num) {
+            continue;
+          }
+        }
+        if (
+          spec.consecutivePairsRule &&
+          spec.consecutivePairsRule.num === 0 &&
+          (spec.consecutivePairsRule.op === '=' || spec.consecutivePairsRule.op === '<=') &&
+          d2 === 1
+        ) {
+          continue;
+        }
         if (
           spec.posFilters.line2[pos - 1] !== null &&
           d2 !== spec.posFilters.line2[pos - 1]

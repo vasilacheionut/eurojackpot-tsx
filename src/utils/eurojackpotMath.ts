@@ -386,7 +386,7 @@ const RULE_LABELS: Record<AdvancedFilterRuleKey, string> = {
   euroL2: 'L2 Euro',
   euroL3: 'L3 Euro',
   l1Sum: 'Suma L1',
-  l2Sum: 'Suma L2',
+  l2Sum: 'Anvergură (ΣL2)',
   l3Sum: 'Suma L3',
   l1Distinct: 'Unice L1',
   l2Distinct: 'Unice L2',

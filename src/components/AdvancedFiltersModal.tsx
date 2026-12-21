@@ -405,7 +405,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     return (
       <div
         key={key}
-        className="grid grid-cols-[minmax(0,1fr)_3.75rem_4.125rem] sm:grid-cols-[minmax(0,1fr)_4rem_4.5rem] items-center gap-x-1.5 sm:gap-x-2 gap-y-1.5"
+        className="grid grid-cols-[minmax(0,1fr)_3.75rem_4.75rem] sm:grid-cols-[minmax(0,1fr)_4rem_5.25rem] items-center gap-x-1.5 sm:gap-x-2 gap-y-1.5"
       >
         <div className="min-w-0 text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-200 leading-snug">
           {label}
@@ -1314,21 +1314,47 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                       )}
                     </div>
 
-                    <div className="pt-2.5 border-t border-dashed border-blue-200/80 dark:border-blue-800/50 space-y-2.5">
-                      {renderRow('l2Sum', <span className="font-mono-num">Σ Suma L2 (b5−b1)</span>, 4, 49, 'ex. 35')}
+                    {/* Sub-group 1: Steps between adjacent balls (L2) */}
+                    <div className="rounded-xl border border-blue-200/80 dark:border-blue-800/55 bg-blue-50/45 dark:bg-[#12203b]/65 p-2.5 space-y-2.5">
+                      <div className="pb-1.5 border-b border-blue-200/70 dark:border-blue-800/45">
+                        <span className="block text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-sky-300">
+                          Pași între bile (L2)
+                        </span>
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                          Distanțele dintre 2 bile vecine și varietatea lor
+                        </span>
+                      </div>
+                      {renderRow('l2Min', <span>Pas min L2 (1–12)</span>, 1, 12, 'ex. 2')}
+                      {renderRow('l2Max', <span>Gol max L2 (1–46)</span>, 1, 46, 'ex. 15')}
+                      {renderRow(
+                        'consecutivePairs',
+                        <span className="block leading-tight">
+                          <span>Bile lipite (L2=1)</span>
+                          <span className="block text-[10.5px] font-normal text-slate-500 dark:text-slate-400">
+                            perechi consecutive, ex. 24–25
+                          </span>
+                        </span>,
+                        0,
+                        4,
+                        '0–4'
+                      )}
                       {renderRow('l2Distinct', <span className="font-mono-num">U Unice L2 (1–4)</span>, 1, 4, '1–4')}
                     </div>
 
-                    <div className="pt-2.5 border-t border-dashed border-blue-200/80 dark:border-blue-800/50 space-y-2.5">
-                      <span className="block text-[11px] font-bold uppercase tracking-wider text-blue-700/80 dark:text-sky-300/80">
-                        Pași &amp; Riglă (1–50)
-                      </span>
-                      {renderRow('l2Min', <span>Pas min L2 (1–12)</span>, 1, 46, 'ex. 2')}
-                      {renderRow('l2Max', <span>Gol max L2 (1–46)</span>, 1, 46, 'ex. 15')}
-                      {renderRow('consecutivePairs', <span>Bile lipite (L2=1)</span>, 0, 4, '0–4')}
-                      {renderRow('leftGap', <span>Gol stânga (B1−1)</span>, 0, 45, 'ex. 5')}
-                      {renderRow('rightGap', <span>Gol dreapta (50−B5)</span>, 0, 45, 'ex. 5')}
-                      {renderRow('marginBalance', <span>Echilibru |st−dr|</span>, 0, 45, 'ex. 5')}
+                    {/* Sub-group 2: 1–50 Ruler margins & span */}
+                    <div className="rounded-xl border border-sky-200/85 dark:border-sky-800/55 bg-sky-50/45 dark:bg-[#0e2036]/70 p-2.5 space-y-2.5">
+                      <div className="pb-1.5 border-b border-sky-200/70 dark:border-sky-800/45">
+                        <span className="block text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                          Rigla 1–50 · Margini &amp; Anvergură
+                        </span>
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                          Unde cad cele 5 bile între capetele 1 și 50
+                        </span>
+                      </div>
+                      {renderRow('leftGap', <span className="font-mono-num">← Gol stânga (B1−1)</span>, 0, 45, 'ex. 5')}
+                      {renderRow('l2Sum', <span className="font-mono-num">↔ Anvergură (ΣL2 · B5−B1)</span>, 4, 49, 'ex. 35')}
+                      {renderRow('rightGap', <span className="font-mono-num">Gol dreapta → (50−B5)</span>, 0, 45, 'ex. 5')}
+                      {renderRow('marginBalance', <span className="font-mono-num">Echilibru |st−dr|</span>, 0, 45, 'ex. 5')}
                     </div>
                   </section>
 
