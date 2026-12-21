@@ -1387,6 +1387,18 @@ export default function App() {
       })),
     [setAdvancedRules]
   );
+  const handleToggleAdvancedExactRule = useCallback(
+    (key: keyof AdvancedFilterRules, value: number) =>
+      setAdvancedRules((prev) => {
+        const cur = prev[key];
+        const strVal = String(value);
+        if (cur && cur.op === '=' && cur.val.trim() === strVal) {
+          return { ...prev, [key]: { ...DEFAULT_ADVANCED_RULES[key] } };
+        }
+        return { ...prev, [key]: { ...DEFAULT_ADVANCED_RULES[key], op: '=', val: strVal } };
+      }),
+    [setAdvancedRules]
+  );
 
   const handleTabChange = (tab: TabId) => {
     setActiveTab(tab);
@@ -1811,6 +1823,7 @@ export default function App() {
             onOpenNumbersModal={handleOpenNumbersModal}
             onOpenAdvancedModal={handleOpenAdvancedModal}
             onRemoveAdvancedRule={handleRemoveAdvancedRule}
+            onToggleAdvancedExactRule={handleToggleAdvancedExactRule}
             onResetFilters={handleResetFilters}
           />
         )}

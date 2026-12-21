@@ -1,12 +1,16 @@
 import React from 'react';
-import type { Draw } from '../types/eurojackpot';
+import type {
+  AdvancedFilterRuleKey,
+  AdvancedFilterRules,
+  Draw,
+  ParityCategory,
+} from '../types/eurojackpot';
 import {
   getDrawMetrics,
   getLine3Transition,
   getMarginalStartDigit,
   PARITY_META,
 } from '../utils/eurojackpotMath';
-import type { ParityCategory } from '../types/eurojackpot';
 
 interface DrawCardProps {
   draw: Draw;
@@ -37,6 +41,7 @@ interface DrawCardProps {
   highlightedL1Uniques?: number[];
   highlightedL2Uniques?: number[];
   highlightedL3Uniques?: number[];
+  highlightedAdvancedRules?: AdvancedFilterRules;
   onSelectNumber?: (num: number, idx: number) => void;
   onSelectEuroNumber?: (num: number, idx: number) => void;
   onSelectLine1Diff?: (diff: number, idx: number) => void;
@@ -55,6 +60,7 @@ interface DrawCardProps {
   onSelectL1Unique?: (uniq: number) => void;
   onSelectL2Unique?: (uniq: number) => void;
   onSelectL3Unique?: (uniq: number) => void;
+  onToggleAdvancedExactRule?: (key: AdvancedFilterRuleKey, value: number) => void;
 }
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
@@ -88,6 +94,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   highlightedL1Uniques,
   highlightedL2Uniques,
   highlightedL3Uniques,
+  highlightedAdvancedRules,
   onSelectNumber,
   onSelectEuroNumber,
   onSelectLine1Diff,
@@ -106,7 +113,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   onSelectL1Unique,
   onSelectL2Unique,
   onSelectL3Unique,
+  onToggleAdvancedExactRule,
 }) => {
+  const isAdvExactActive = (key: AdvancedFilterRuleKey, value: number): boolean => {
+    const r = highlightedAdvancedRules?.[key];
+    return Boolean(r && r.op === '=' && r.val.trim() === String(value));
+  };
   const m = getDrawMetrics(draw);
   const countsMap: Record<ParityCategory, number> = {
     PP: m.pp,
@@ -599,11 +611,30 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           if (euroL3 === euroL2) return <span />;
           const leftDigit = m.euroInfo[0].c2;
           const rightDigit = getMarginalStartDigit(e2);
+          const isActive = isAdvExactActive('euroL3', euroL3);
+          const cls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
+            isActive
+              ? 'bg-orange-600 text-white border-orange-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-orange-600 dark:text-white dark:border-orange-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105'
+              : 'bg-orange-100/90 text-orange-900 border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800'
+          }`;
+          const tip = onToggleAdvancedExactRule
+            ? `Filtrează după L3 Euro = ${euroL3} (|${leftDigit} − ${rightDigit}|, diferă de L2 = ${euroL2})`
+            : `Punte marginală Euro: |${leftDigit} − ${rightDigit}| = ${euroL3} (diferă de L2 = ${euroL2})`;
+          if (onToggleAdvancedExactRule) {
+            return (
+              <button
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => onToggleAdvancedExactRule('euroL3', euroL3)}
+                title={tip}
+                className={`${cls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+              >
+                {euroL3}
+              </button>
+            );
+          }
           return (
-            <span
-              title={`Punte marginală Euro: |${leftDigit} − ${rightDigit}| = ${euroL3} (diferă de L2 = ${euroL2})`}
-              className="w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none bg-orange-100/90 text-orange-900 border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800"
-            >
+            <span title={tip} className={cls}>
               {euroL3}
             </span>
           );
@@ -620,20 +651,57 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           const gaps = sortedMain.slice(1).map((n, i) => n - sortedMain[i]);
           const l2Min = Math.min(...gaps);
           const l2Max = Math.max(...gaps);
-          const hasConsecutive = l2Min === 1;
+          const consecPairs = gaps.filter((g) => g === 1).length;
+          const hasConsecutive = consecPairs > 0;
           const toPct = (v: number) => Math.max(0, Math.min(100, ((v - 1) / 49) * 100));
           const spanLeft = toPct(sortedMain[0]);
           const spanWidth = Math.max(0, toPct(sortedMain[4]) - spanLeft);
 
+          const leftActive = isAdvExactActive('leftGap', leftGap);
+          const rightActive = isAdvExactActive('rightGap', rightGap);
+          const minActive = isAdvExactActive('l2Min', l2Min);
+          const maxActive = isAdvExactActive('l2Max', l2Max);
+          const consecActive = isAdvExactActive('consecutivePairs', consecPairs);
+
+          const capBtnCls = (active: boolean) =>
+            `font-mono-num text-[10.5px] sm:text-[11px] font-semibold shrink-0 tabular-nums px-1 py-0.5 rounded-md border transition-colors ${
+              active
+                ? 'bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400'
+                : 'border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:border-slate-300 dark:hover:bg-[#1a253a] dark:hover:border-slate-600 hover:text-slate-800 dark:hover:text-slate-100'
+            } cursor-pointer`;
+
+          const statBtnCls = (active: boolean, tone: 'neutral' | 'emerald' = 'neutral') =>
+            `px-1 py-0.5 rounded border transition-colors cursor-pointer ${
+              active
+                ? tone === 'emerald'
+                  ? 'bg-emerald-600 text-white border-emerald-600 ring-1 ring-amber-400 font-bold'
+                  : 'bg-blue-600 text-white border-blue-600 ring-1 ring-amber-400 font-bold'
+                : tone === 'emerald'
+                  ? 'border-transparent text-emerald-600 dark:text-emerald-400 font-semibold hover:bg-emerald-500/10'
+                  : 'border-transparent text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#1a253a]'
+            }`;
+
           return (
             <div className="mt-3 pt-2.5 border-t border-slate-200/65 dark:border-[#22304a]/80 space-y-1">
-              <div className="flex items-center gap-2">
-                <span
-                  title={`Gol stânga: ${sortedMain[0]} − 1 = ${leftGap}`}
-                  className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
-                >
-                  ← {leftGap}
-                </span>
+              <div className="flex items-center gap-1.5">
+                {onToggleAdvancedExactRule ? (
+                  <button
+                    type="button"
+                    aria-pressed={leftActive}
+                    onClick={() => onToggleAdvancedExactRule('leftGap', leftGap)}
+                    title={`Filtrează după Gol stânga = ${leftGap} (${sortedMain[0]} − 1)`}
+                    className={capBtnCls(leftActive)}
+                  >
+                    ← {leftGap}
+                  </button>
+                ) : (
+                  <span
+                    title={`Gol stânga: ${sortedMain[0]} − 1 = ${leftGap}`}
+                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
+                  >
+                    ← {leftGap}
+                  </span>
+                )}
                 <div className="relative flex-1 h-3.5 flex items-center">
                   <div className="relative w-full h-1.5 rounded-full bg-slate-200/90 dark:bg-slate-700/75 overflow-hidden">
                     <div
@@ -662,24 +730,72 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                     );
                   })}
                 </div>
-                <span
-                  title={`Gol dreapta: 50 − ${sortedMain[4]} = ${rightGap}`}
-                  className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
-                >
-                  {rightGap} →
-                </span>
+                {onToggleAdvancedExactRule ? (
+                  <button
+                    type="button"
+                    aria-pressed={rightActive}
+                    onClick={() => onToggleAdvancedExactRule('rightGap', rightGap)}
+                    title={`Filtrează după Gol dreapta = ${rightGap} (50 − ${sortedMain[4]})`}
+                    className={capBtnCls(rightActive)}
+                  >
+                    {rightGap} →
+                  </button>
+                ) : (
+                  <span
+                    title={`Gol dreapta: 50 − ${sortedMain[4]} = ${rightGap}`}
+                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
+                  >
+                    {rightGap} →
+                  </span>
+                )}
               </div>
               <div className="flex items-center justify-between gap-2 text-[10px] font-mono-num text-slate-500 dark:text-slate-400 leading-none">
                 <span>1</span>
-                <span className="truncate">
-                  L2: min <strong className="text-slate-700 dark:text-slate-200">{l2Min}</strong>
-                  {' · '}
-                  max <strong className="text-slate-700 dark:text-slate-200">{l2Max}</strong>
-                  {hasConsecutive && (
-                    <span className="ml-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
-                      · lipite
-                    </span>
+                <span className="inline-flex items-center gap-1 flex-wrap justify-center">
+                  <span>L2: min</span>
+                  {onToggleAdvancedExactRule ? (
+                    <button
+                      type="button"
+                      aria-pressed={minActive}
+                      onClick={() => onToggleAdvancedExactRule('l2Min', l2Min)}
+                      title={`Filtrează după Pas min L2 = ${l2Min}`}
+                      className={statBtnCls(minActive)}
+                    >
+                      {l2Min}
+                    </button>
+                  ) : (
+                    <strong className="text-slate-700 dark:text-slate-200">{l2Min}</strong>
                   )}
+                  <span>· max</span>
+                  {onToggleAdvancedExactRule ? (
+                    <button
+                      type="button"
+                      aria-pressed={maxActive}
+                      onClick={() => onToggleAdvancedExactRule('l2Max', l2Max)}
+                      title={`Filtrează după Gol max L2 = ${l2Max}`}
+                      className={statBtnCls(maxActive)}
+                    >
+                      {l2Max}
+                    </button>
+                  ) : (
+                    <strong className="text-slate-700 dark:text-slate-200">{l2Max}</strong>
+                  )}
+                  {hasConsecutive &&
+                    (onToggleAdvancedExactRule ? (
+                      <button
+                        type="button"
+                        aria-pressed={consecActive}
+                        onClick={() => onToggleAdvancedExactRule('consecutivePairs', consecPairs)}
+                        title={`Filtrează după Bile lipite = ${consecPairs}`}
+                        className={statBtnCls(consecActive, 'emerald')}
+                      >
+                        · lipite ({consecPairs})
+                      </button>
+                    ) : (
+                      <span className="ml-0.5 text-emerald-600 dark:text-emerald-400 font-semibold">
+                        · lipite
+                      </span>
+                    ))}
                 </span>
                 <span>50</span>
               </div>

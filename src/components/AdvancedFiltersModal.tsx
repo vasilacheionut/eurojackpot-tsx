@@ -281,12 +281,19 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
         'l3',
         'euroL1',
         'euroL2',
+        'euroL3',
         'l1Sum',
         'l2Sum',
         'l3Sum',
         'l1Distinct',
         'l2Distinct',
         'l3Distinct',
+        'l2Min',
+        'l2Max',
+        'consecutivePairs',
+        'leftGap',
+        'rightGap',
+        'marginBalance',
       ]),
       l4:
         ((draft.distinctDigits?.val ?? '').trim() !== '' ? 1 : 0) +
@@ -1117,6 +1124,28 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                     isActive:
                       draft.l2Sum.val.trim() === '25' && draft.l2Sum.op === '>=',
                   },
+                  {
+                    id: 'no-lipite',
+                    label: '0 bile lipite',
+                    dotCls: 'bg-emerald-500',
+                    activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-xs',
+                    key: 'consecutivePairs' as AdvancedFilterRuleKey,
+                    rule: { op: '=' as FilterOperator, val: '0' },
+                    isActive:
+                      draft.consecutivePairs.val.trim() === '0' &&
+                      draft.consecutivePairs.op === '=',
+                  },
+                  {
+                    id: 'centered-5',
+                    label: 'Centrate ±5',
+                    dotCls: 'bg-sky-500',
+                    activeCls: 'bg-sky-600 text-white border-sky-600 shadow-xs',
+                    key: 'marginBalance' as AdvancedFilterRuleKey,
+                    rule: { op: '<=' as FilterOperator, val: '5' },
+                    isActive:
+                      draft.marginBalance.val.trim() === '5' &&
+                      draft.marginBalance.op === '<=',
+                  },
                 ].map((preset) => (
                   <button
                     key={preset.id}
@@ -1167,8 +1196,19 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               };
 
               const l1Keys: AdvancedFilterRuleKey[] = ['l1', 'euroL1', 'l1Sum', 'l1Distinct'];
-              const l2Keys: AdvancedFilterRuleKey[] = ['l2', 'euroL2', 'l2Sum', 'l2Distinct'];
-              const l3Keys: AdvancedFilterRuleKey[] = ['l3', 'l3Sum', 'l3Distinct'];
+              const l2Keys: AdvancedFilterRuleKey[] = [
+                'l2',
+                'euroL2',
+                'l2Sum',
+                'l2Distinct',
+                'l2Min',
+                'l2Max',
+                'consecutivePairs',
+                'leftGap',
+                'rightGap',
+                'marginBalance',
+              ];
+              const l3Keys: AdvancedFilterRuleKey[] = ['l3', 'euroL3', 'l3Sum', 'l3Distinct'];
 
               const l1Count = countLineKeys(l1Keys);
               const l2Count = countLineKeys(l2Keys);
@@ -1278,6 +1318,18 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                       {renderRow('l2Sum', <span className="font-mono-num">Σ Suma L2 (b5−b1)</span>, 4, 49, 'ex. 35')}
                       {renderRow('l2Distinct', <span className="font-mono-num">U Unice L2 (1–4)</span>, 1, 4, '1–4')}
                     </div>
+
+                    <div className="pt-2.5 border-t border-dashed border-blue-200/80 dark:border-blue-800/50 space-y-2.5">
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-blue-700/80 dark:text-sky-300/80">
+                        Pași &amp; Riglă (1–50)
+                      </span>
+                      {renderRow('l2Min', <span>Pas min L2 (1–12)</span>, 1, 46, 'ex. 2')}
+                      {renderRow('l2Max', <span>Gol max L2 (1–46)</span>, 1, 46, 'ex. 15')}
+                      {renderRow('consecutivePairs', <span>Bile lipite (L2=1)</span>, 0, 4, '0–4')}
+                      {renderRow('leftGap', <span>Gol stânga (B1−1)</span>, 0, 45, 'ex. 5')}
+                      {renderRow('rightGap', <span>Gol dreapta (50−B5)</span>, 0, 45, 'ex. 5')}
+                      {renderRow('marginBalance', <span>Echilibru |st−dr|</span>, 0, 45, 'ex. 5')}
+                    </div>
                   </section>
 
                   {/* Card L3 (orange) */}
@@ -1311,6 +1363,18 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
                     <div className="space-y-3">
                       {renderRow('l3', <span>Valori L3 (0–9)</span>, 0, 9, '0–9', true, 4)}
+                      {renderRow(
+                        'euroL3',
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/70">
+                            Euro
+                          </span>
+                          <span>L3 Euro (0–8)</span>
+                        </span>,
+                        0,
+                        8,
+                        '0–8'
+                      )}
                     </div>
 
                     <div className="pt-2.5 border-t border-dashed border-orange-200/80 dark:border-orange-800/50 space-y-2.5">

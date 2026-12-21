@@ -99,12 +99,19 @@ export const DEFAULT_ADVANCED_RULES: AdvancedFilterRules = {
   l3: { op: '>=', val: '', scope: 'any' },
   euroL1: { op: '>=', val: '', scope: 'any' },
   euroL2: { op: '>=', val: '' },
+  euroL3: { op: '>=', val: '' },
   l1Sum: { op: '>=', val: '' },
   l2Sum: { op: '>=', val: '' },
   l3Sum: { op: '>=', val: '' },
   l1Distinct: { op: '>=', val: '' },
   l2Distinct: { op: '>=', val: '' },
   l3Distinct: { op: '>=', val: '' },
+  l2Min: { op: '>=', val: '' },
+  l2Max: { op: '<=', val: '' },
+  consecutivePairs: { op: '=', val: '' },
+  leftGap: { op: '>=', val: '' },
+  rightGap: { op: '>=', val: '' },
+  marginBalance: { op: '<=', val: '' },
   distinctDigits: { op: '>=', val: '' },
   containsDigit: { op: '=', val: '' },
   digit0: { op: '>=', val: '' },
@@ -377,12 +384,19 @@ const RULE_LABELS: Record<AdvancedFilterRuleKey, string> = {
   l3: 'L3',
   euroL1: 'L1 Euro',
   euroL2: 'L2 Euro',
+  euroL3: 'L3 Euro',
   l1Sum: 'Suma L1',
   l2Sum: 'Suma L2',
   l3Sum: 'Suma L3',
   l1Distinct: 'Unice L1',
   l2Distinct: 'Unice L2',
   l3Distinct: 'Unice L3',
+  l2Min: 'Pas min L2',
+  l2Max: 'Gol max L2',
+  consecutivePairs: 'Bile lipite',
+  leftGap: 'Gol stânga',
+  rightGap: 'Gol dreapta',
+  marginBalance: 'Echilibru margini',
   distinctDigits: 'Cifre 0–9',
   containsDigit: 'Conține cifra',
   digit0: 'Cifra 0',
@@ -452,6 +466,9 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
     } else if (key === 'euroL2') {
       const diff = Math.abs(draw.euroNumbers[1] - draw.euroNumbers[0]);
       if (!compareOp(diff, op, num)) return false;
+    } else if (key === 'euroL3') {
+      const diff = getLine3Transition(draw.euroNumbers[0], draw.euroNumbers[1]);
+      if (!compareOp(diff, op, num)) return false;
     } else if (key === 'l1Sum') {
       const sum = m.line1.reduce((a, b) => a + b, 0);
       if (!compareOp(sum, op, num)) return false;
@@ -467,6 +484,25 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
       if (!compareOp(new Set(m.line2).size, op, num)) return false;
     } else if (key === 'l3Distinct') {
       if (!compareOp(new Set(m.line3).size, op, num)) return false;
+    } else if (key === 'l2Min') {
+      const minGap = m.line2.length > 0 ? Math.min(...m.line2) : 0;
+      if (!compareOp(minGap, op, num)) return false;
+    } else if (key === 'l2Max') {
+      const maxGap = m.line2.length > 0 ? Math.max(...m.line2) : 0;
+      if (!compareOp(maxGap, op, num)) return false;
+    } else if (key === 'consecutivePairs') {
+      const pairs = m.line2.filter((g) => g === 1).length;
+      if (!compareOp(pairs, op, num)) return false;
+    } else if (key === 'leftGap') {
+      const left = draw.mainNumbers[0] - 1;
+      if (!compareOp(left, op, num)) return false;
+    } else if (key === 'rightGap') {
+      const right = 50 - draw.mainNumbers[draw.mainNumbers.length - 1];
+      if (!compareOp(right, op, num)) return false;
+    } else if (key === 'marginBalance') {
+      const left = draw.mainNumbers[0] - 1;
+      const right = 50 - draw.mainNumbers[draw.mainNumbers.length - 1];
+      if (!compareOp(Math.abs(left - right), op, num)) return false;
     } else if (key === 'low') {
       if (!compareOp(m.lowCount, op, num)) return false;
     } else if (key === 'high') {

@@ -2249,3 +2249,76 @@ describe('Live Draw Verification helpers', () => {
   });
 });
 
+describe('Distance, ruler margin, and Euro L3 filters (47 total)', () => {
+  const sample: Draw = {
+    year: 2012,
+    date: '03.08.2012',
+    mainNumbers: [12, 15, 18, 24, 25], // left=11, right=25, bal=14, L2=[3,3,6,1], min=1, max=6, consec=1
+    euroNumbers: [4, 12], // L2=8, L3=|4-1|=3
+  };
+  const centered: Draw = {
+    year: 2026,
+    date: '01.01.2026',
+    mainNumbers: [6, 15, 25, 35, 45], // left=5, right=5, bal=0, L2=[9,10,10,10], min=9, max=10, consec=0
+    euroNumbers: [3, 9], // L2=6, L3=|3-9|=6
+  };
+
+  it('matches l2Min, l2Max, consecutivePairs, leftGap, rightGap, marginBalance, and euroL3 accurately', () => {
+    assert.equal(
+      matchesAdvancedRules(sample, {
+        ...DEFAULT_ADVANCED_RULES,
+        l2Min: { op: '=', val: '1' },
+        l2Max: { op: '=', val: '6' },
+        consecutivePairs: { op: '=', val: '1' },
+        leftGap: { op: '=', val: '11' },
+        rightGap: { op: '=', val: '25' },
+        marginBalance: { op: '=', val: '14' },
+        euroL3: { op: '=', val: '3' },
+      }),
+      true
+    );
+    assert.equal(
+      matchesAdvancedRules(centered, {
+        ...DEFAULT_ADVANCED_RULES,
+        consecutivePairs: { op: '=', val: '0' },
+        marginBalance: { op: '<=', val: '5' },
+        l2Min: { op: '>=', val: '5' },
+        l2Max: { op: '<=', val: '12' },
+        euroL3: { op: '=', val: '6' },
+      }),
+      true
+    );
+    assert.equal(
+      matchesAdvancedRules(sample, {
+        ...DEFAULT_ADVANCED_RULES,
+        consecutivePairs: { op: '=', val: '0' },
+      }),
+      false
+    );
+  });
+
+  it('enforces the new distance, margin, and Euro L3 filters inside the CSP generator solver', () => {
+    const cfg: Generator2Config = {
+      ...DEFAULT_GENERATOR2_CONFIG,
+      count: 5,
+      advancedRules: {
+        ...DEFAULT_ADVANCED_RULES,
+        l2Min: { op: '>=', val: '3' },
+        l2Max: { op: '<=', val: '15' },
+        consecutivePairs: { op: '=', val: '0' },
+        leftGap: { op: '>=', val: '3' },
+        rightGap: { op: '>=', val: '3' },
+        marginBalance: { op: '<=', val: '6' },
+        euroL3: { op: '=', val: '3' },
+      },
+    };
+    const res = generateCombinationsV2(cfg, [sample, centered]);
+    assert.equal(res.impossible, false);
+    assert.equal(res.combos.length, 5);
+    for (const combo of res.combos) {
+      assert.equal(matchesAdvancedRules(combo, cfg.advancedRules), true);
+    }
+  });
+});
+
+

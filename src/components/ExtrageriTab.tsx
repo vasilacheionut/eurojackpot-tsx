@@ -86,6 +86,7 @@ interface ExtrageriTabProps {
   onOpenNumbersModal: () => void;
   onOpenAdvancedModal: () => void;
   onRemoveAdvancedRule: (key: AdvancedFilterRuleKey) => void;
+  onToggleAdvancedExactRule?: (key: AdvancedFilterRuleKey, value: number) => void;
   onResetFilters: () => void;
 }
 
@@ -135,6 +136,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   onOpenNumbersModal,
   onOpenAdvancedModal,
   onRemoveAdvancedRule,
+  onToggleAdvancedExactRule,
   onResetFilters,
 }) => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -1776,6 +1778,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 highlightedL1Uniques={headerFilters.l1Uniques}
                 highlightedL2Uniques={headerFilters.l2Uniques}
                 highlightedL3Uniques={headerFilters.l3Uniques}
+                highlightedAdvancedRules={advancedRules}
                 onSelectNumber={toggleMainBall}
                 onSelectEuroNumber={toggleEuroBall}
                 onSelectLine1Diff={toggleMainLine1Ball}
@@ -1794,6 +1797,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onSelectL1Unique={handleSelectL1Unique}
                 onSelectL2Unique={handleSelectL2Unique}
                 onSelectL3Unique={handleSelectL3Unique}
+                onToggleAdvancedExactRule={onToggleAdvancedExactRule}
               />
             ))}
           </div>

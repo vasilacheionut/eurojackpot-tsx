@@ -1,6 +1,6 @@
 # Lotto 5/50 Eurojackpot
 
-**Lotto 5/50 Eurojackpot** este o aplicație web progresivă (**PWA**) cu suport **offline-first**, construită cu **React 19**, **TypeScript 7**, **Vite 8** și **Tailwind CSS v4**, dedicată analizei statistice a istoricului complet Eurojackpot (**1.014 extrageri**, `23.03.2012 – 18.12.2026`), filtrării multi-criteriu (**40 de filtre avansate**, inclusiv `Σ/U` și poziții fixe `Fix ON / OFF`), vizualizării prin matrice de paritate pe cifre și distribuții de tipare 1:1 cu cardul, generării combinatorice exacte (CSP), backtest-ului *walk-forward* și unui optimizator statistic care rulează 100% local în browser.
+**Lotto 5/50 Eurojackpot** este o aplicație web progresivă (**PWA**) cu suport **offline-first**, construită cu **React 19**, **TypeScript 7**, **Vite 8** și **Tailwind CSS v4**, dedicată analizei statistice a istoricului complet Eurojackpot (**1.014 extrageri**, `23.03.2012 – 18.12.2026`), filtrării multi-criteriu (**47 de filtre avansate**, inclusiv `Σ/U`, `Pași & Riglă 1–50`, `Euro L3` și poziții fixe `Fix ON / OFF`), vizualizării prin matrice de paritate pe cifre și distribuții de tipare 1:1 cu cardul, generării combinatorice exacte (CSP), backtest-ului *walk-forward* și unui optimizator statistic care rulează 100% local în browser.
 
 ---
 
@@ -21,11 +21,11 @@
 - Consultarea completă a istoricului (`public/draws.json`) sortat cronologic descrescător, cu **bară mobilă fixă** sub antet (selector de an, filtre, reset) și panou desktop **deschis implicit** (pliabil manual, fixat stabil cu `lg:top-[136px]`, rezumat pe o linie când există filtre active și `Reset` protejat prin confirmare inline).
 - **Interacțiune directă cu cardul (`DrawCard`)**: click pe bilele principale (`1–50`), bilele Euro (`1–12`), **`L1` (`|c1 − c2|` cu `01–09`)**, **`L2` (`|nᵢ₊₁ − nᵢ|`, evidențiat verde la `L2 = 1` bile lipite)**, **`L3`** (tranziția între ultima cifră a unui număr și prima cifră reală a următorului, **fără `0` în față pentru `1–9`**, de ex. `1 → 4` = `|1 − 4| = 3`, plus puntea portocalie **`L3 Euro`** sub `L2 Euro` când `E2 ∈ {10, 11, 12}` și diferă de `L2`; formatul `01–09` rămâne valabil doar pentru `PP/PI/IP/II` și `L1`), **mini-rigla `1–50`** cu golurile de la capete (`← B1−1`, `50−B5 →`) și intervalul **`L2: min · max`**, pastilele **`Σ` (Sumă)** & **`U` (Valori unice)** de pe **`L1 / L2 / L3`**, **`L4` (`0–9`, fără `0` în față, strict pe cele 5 principale)** sau badge-urile din antet (`P/I`, `1–25 / 26–50`, `Culori`, `PP/PI/IP/II`).
 - **Liste & Selecție (`NumbersSelectorModal`)**: fereastră pe tot ecranul cu previzualizare live `Se potrivesc: X din Y`, grilă `1–50`, `Euro 1–12`, `L1–L4`, selecție directă **`Σ` / `U`** pe fiecare linie, sloturi poziționale `Fix ON / OFF`, badge-uri rapide de antet și **Liste numere salvate** (salvare, încărcare instant, redenumire, ștergere în `localStorage`).
-- **40 de Filtre Avansate (`AdvancedFiltersModal`)** cu previzualizare în timp real, operatori (`=`, `<=`, `>=`) cu săgeată `ChevronDown` uniformă și **Liste filtre salvate**:
+- **47 de Filtre Avansate (`AdvancedFiltersModal`)** cu previzualizare în timp real, operatori (`=`, `<=`, `>=`) cu săgeată `ChevronDown` uniformă și **Liste filtre salvate**:
   - **Paritate & Jumătăți**: `Pare (P)` / `Impare (I)`, `1–25` / `26–50`, `Euro Pare (0–2)`;
   - **Culori & Clase 2D**: acoperire `Culori (1–4)` și clasele `PP`, `PI`, `IP`, `II`;
   - **Poziția bilelor**: limite pe fiecare bilă sortată (`Bila 1–5`, `Euro 1–2`);
-  - **Liniile de distanțe (`L1–L3`)**: organizate pe linii (`L1 violet · L2 albastru · L3 portocaliu`), cu `L1/L2 Euro`, prag `≥1..Toate`, **`Σ` (Sumă)** și **`U` (Valori unice)**;
+  - **Liniile de distanțe (`L1–L3`)**: organizate pe linii (`L1 violet · L2 albastru · L3 portocaliu`), cu `L1/L2/L3 Euro`, prag `≥1..Toate`, **`Σ` (Sumă)**, **`U` (Valori unice)** și sub-secțiunea **`Pași & Riglă (1–50)`** (`Pas min L2`, `Gol max L2`, `Bile lipite`, `Gol stânga`, `Gol dreapta`, `Echilibru |st−dr|`, plus preseturi `0 bile lipite` / `Centrate ±5`);
   - **Linia 4 · Cifre 0–9**: cifre distincte (`1–10`), `Conține cifra` și limite individuale pe repetările fiecărei cifre `0–9` (`digit0–digit9`, strict pe cele 5 numere principale).
 
 ### 3. Generator Combinatoric Exact, Paginare, Verificare Live & Auto-Stop
@@ -102,7 +102,7 @@
 │   └── pwa-*.png                            # Iconițe PWA (192, 512, maskable)
 ├── src/
 │   ├── components/
-│   │   ├── AdvancedFiltersModal.tsx         # Cele 40 de filtre avansate + liste filtre salvate
+│   │   ├── AdvancedFiltersModal.tsx         # Cele 47 de filtre avansate + liste filtre salvate
 │   │   ├── BacktestPanel.tsx                # Panou rezultate & categorii Cat. 1–12
 │   │   ├── BacktestTab.tsx                  # Tab dedicat Backtest walk-forward
 │   │   ├── CutoffSelectorBar.tsx            # Bara globală „Istoric până la” (Sim. ON/OFF)
@@ -133,7 +133,7 @@
 │   ├── index.css                            # Tailwind CSS v4, @custom-variant dark, .thin-scrollbar
 │   └── main.tsx                             # Intrare React + registerSW PWA
 ├── tests/
-│   └── eurojackpotMath.test.ts              # Suită de teste automate (40 teste cu node:test)
+│   └── eurojackpotMath.test.ts              # Suită de teste automate (42 teste cu node:test)
 ├── .env.example                             # Variabile opționale (VITE_BASE_PATH, GEMINI_API_KEY)
 ├── metadata.json                            # Metadate aplicație
 ├── generate_icons.py                        # Generator iconițe PWA

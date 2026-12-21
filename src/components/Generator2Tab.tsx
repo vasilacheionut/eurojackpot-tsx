@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  AdvancedFilterRuleKey,
   Draw,
   Generator2Config,
   HeaderQuickFilters,
@@ -43,6 +44,7 @@ import {
   analyzeNumber,
   type ComboExportFormat,
   convertSingleFieldForFixMode,
+  DEFAULT_ADVANCED_RULES,
   DEFAULT_POSITIONAL_FILTERS,
   evaluateComboAgainstTarget,
   evaluateLiveSelectionAgainstCombos,
@@ -1120,6 +1122,24 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     (u: number) => toggleTargetHeaderCount('l3Uniques', u),
     [toggleTargetHeaderCount]
   );
+  const handleTargetToggleAdvancedExactRule = useCallback(
+    (key: AdvancedFilterRuleKey, value: number) => {
+      const cur = config.advancedRules[key];
+      const strVal = String(value);
+      const nextRule =
+        cur && cur.op === '=' && cur.val.trim() === strVal
+          ? { ...DEFAULT_ADVANCED_RULES[key] }
+          : { ...DEFAULT_ADVANCED_RULES[key], op: '=' as const, val: strVal };
+      onChangeConfig({
+        ...config,
+        advancedRules: {
+          ...config.advancedRules,
+          [key]: nextRule,
+        },
+      });
+    },
+    [config, onChangeConfig]
+  );
 
   const lockedCount = Object.keys(lockedIndices).length;
   const isModified = useMemo(() => isGenerator2Modified(config), [config]);
@@ -1274,6 +1294,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       highlightedL1Uniques={config.headerFilters.l1Uniques}
       highlightedL2Uniques={config.headerFilters.l2Uniques}
       highlightedL3Uniques={config.headerFilters.l3Uniques}
+      highlightedAdvancedRules={config.advancedRules}
       onSelectNumber={handleTargetSelectNumber}
       onSelectEuroNumber={handleTargetSelectEuroNumber}
       onSelectLine1Diff={handleTargetSelectLine1Diff}
@@ -1292,6 +1313,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       onSelectL1Unique={handleTargetSelectL1Unique}
       onSelectL2Unique={handleTargetSelectL2Unique}
       onSelectL3Unique={handleTargetSelectL3Unique}
+      onToggleAdvancedExactRule={handleTargetToggleAdvancedExactRule}
     />
   );
 
@@ -4253,6 +4275,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       highlightedL1Uniques={config.headerFilters.l1Uniques}
                       highlightedL2Uniques={config.headerFilters.l2Uniques}
                       highlightedL3Uniques={config.headerFilters.l3Uniques}
+                      highlightedAdvancedRules={config.advancedRules}
                     />
                     <div className="px-1.5 flex flex-wrap items-center justify-between gap-1 text-[12.5px] sm:text-[13px]">
                       <button

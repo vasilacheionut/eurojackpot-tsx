@@ -277,6 +277,7 @@ export function getValidEuroPairsV2(
   const euroL1Rule = parseSingleRule(adv.euroL1);
   const euroL1MinCount = euroL1Rule ? getNormalizedLineMinCount('euroL1', adv.euroL1) : 0;
   const euroL2Rule = parseSingleRule(adv.euroL2);
+  const euroL3Rule = parseSingleRule(adv.euroL3);
 
   const reqEuroHits = requiredEuroMatchHits(searchEuros.length, cfg.euroMatchMode);
   const reqEuroL1Hits = requiredEuroMatchHits(
@@ -297,6 +298,7 @@ export function getValidEuroPairsV2(
       if (pos.euroLine2[0] !== null && b - a !== pos.euroLine2[0]) continue;
       if (euro2Rule && !compareOp(b, euro2Rule.op, euro2Rule.num)) continue;
       if (euroL2Rule && !compareOp(b - a, euroL2Rule.op, euroL2Rule.num)) continue;
+      if (euroL3Rule && !compareOp(getLine3Transition(a, b), euroL3Rule.op, euroL3Rule.num)) continue;
       if (euroPRule) {
         const pCount = (a % 2 === 0 ? 1 : 0) + (b % 2 === 0 ? 1 : 0);
         if (!compareOp(pCount, euroPRule.op, euroPRule.num)) continue;
@@ -438,6 +440,12 @@ interface CompiledMainSolverSpec {
   l1DistinctRule: { op: FilterOperator; num: number } | null;
   l2DistinctRule: { op: FilterOperator; num: number } | null;
   l3DistinctRule: { op: FilterOperator; num: number } | null;
+  l2MinRule: { op: FilterOperator; num: number } | null;
+  l2MaxRule: { op: FilterOperator; num: number } | null;
+  consecutivePairsRule: { op: FilterOperator; num: number } | null;
+  leftGapRule: { op: FilterOperator; num: number } | null;
+  rightGapRule: { op: FilterOperator; num: number } | null;
+  marginBalanceRule: { op: FilterOperator; num: number } | null;
   l1SumAllowed: Set<number> | null;
   l2SumAllowed: Set<number> | null;
   l3SumAllowed: Set<number> | null;
@@ -617,6 +625,12 @@ function compileMainSolverSpec(
   const l1DistinctRule = parseSingleRule(adv.l1Distinct);
   const l2DistinctRule = parseSingleRule(adv.l2Distinct);
   const l3DistinctRule = parseSingleRule(adv.l3Distinct);
+  const l2MinRule = parseSingleRule(adv.l2Min);
+  const l2MaxRule = parseSingleRule(adv.l2Max);
+  const consecutivePairsRule = parseSingleRule(adv.consecutivePairs);
+  const leftGapRule = parseSingleRule(adv.leftGap);
+  const rightGapRule = parseSingleRule(adv.rightGap);
+  const marginBalanceRule = parseSingleRule(adv.marginBalance);
   const l1SumAllowed = header.l1Sums.length > 0 ? new Set(header.l1Sums) : null;
   const l2SumAllowed = header.l2Sums.length > 0 ? new Set(header.l2Sums) : null;
   const l3SumAllowed = header.l3Sums.length > 0 ? new Set(header.l3Sums) : null;
@@ -646,6 +660,8 @@ function compileMainSolverSpec(
         continue;
       }
       if (bRule && !compareOp(n, bRule.op, bRule.num)) continue;
+      if (pos === 0 && leftGapRule && !compareOp(n - 1, leftGapRule.op, leftGapRule.num)) continue;
+      if (pos === 4 && rightGapRule && !compareOp(50 - n, rightGapRule.op, rightGapRule.num)) continue;
       if (onlyLowHalf && n > 25) continue;
       if (onlyHighHalf && n <= 25) continue;
       if (onlyEvenBalls && n % 2 !== 0) continue;
@@ -800,6 +816,12 @@ function compileMainSolverSpec(
     l1DistinctRule,
     l2DistinctRule,
     l3DistinctRule,
+    l2MinRule,
+    l2MaxRule,
+    consecutivePairsRule,
+    leftGapRule,
+    rightGapRule,
+    marginBalanceRule,
     l1SumAllowed,
     l2SumAllowed,
     l3SumAllowed,
@@ -903,6 +925,12 @@ function runBacktrackPass(
         spec.l1DistinctRule ||
         spec.l2DistinctRule ||
         spec.l3DistinctRule ||
+        spec.l2MinRule ||
+        spec.l2MaxRule ||
+        spec.consecutivePairsRule ||
+        spec.leftGapRule ||
+        spec.rightGapRule ||
+        spec.marginBalanceRule ||
         spec.l1SumAllowed ||
         spec.l2SumAllowed ||
         spec.l3SumAllowed ||
@@ -938,18 +966,59 @@ function runBacktrackPass(
           }
           if (spec.l2SumAllowed && !spec.l2SumAllowed.has(s2)) return null;
         }
-        if (spec.l2DistinctRule || spec.l2UniqAllowed) {
+        if (
+          spec.l2DistinctRule ||
+          spec.l2UniqAllowed ||
+          spec.l2MinRule ||
+          spec.l2MaxRule ||
+          spec.consecutivePairsRule
+        ) {
           const l2Vals = [
             chosen[1] - chosen[0],
             chosen[2] - chosen[1],
             chosen[3] - chosen[2],
             chosen[4] - chosen[3],
           ];
-          const u2 = new Set(l2Vals).size;
-          if (spec.l2DistinctRule && !compareOp(u2, spec.l2DistinctRule.op, spec.l2DistinctRule.num)) {
+          if (spec.l2DistinctRule || spec.l2UniqAllowed) {
+            const u2 = new Set(l2Vals).size;
+            if (spec.l2DistinctRule && !compareOp(u2, spec.l2DistinctRule.op, spec.l2DistinctRule.num)) {
+              return null;
+            }
+            if (spec.l2UniqAllowed && !spec.l2UniqAllowed.has(u2)) return null;
+          }
+          if (spec.l2MinRule) {
+            const minG = Math.min(...l2Vals);
+            if (!compareOp(minG, spec.l2MinRule.op, spec.l2MinRule.num)) return null;
+          }
+          if (spec.l2MaxRule) {
+            const maxG = Math.max(...l2Vals);
+            if (!compareOp(maxG, spec.l2MaxRule.op, spec.l2MaxRule.num)) return null;
+          }
+          if (spec.consecutivePairsRule) {
+            let pairs = 0;
+            for (let gIdx = 0; gIdx < 4; gIdx++) {
+              if (l2Vals[gIdx] === 1) pairs++;
+            }
+            if (!compareOp(pairs, spec.consecutivePairsRule.op, spec.consecutivePairsRule.num)) {
+              return null;
+            }
+          }
+        }
+        if (spec.leftGapRule || spec.rightGapRule || spec.marginBalanceRule) {
+          const leftG = chosen[0] - 1;
+          const rightG = 50 - chosen[4];
+          if (spec.leftGapRule && !compareOp(leftG, spec.leftGapRule.op, spec.leftGapRule.num)) {
             return null;
           }
-          if (spec.l2UniqAllowed && !spec.l2UniqAllowed.has(u2)) return null;
+          if (spec.rightGapRule && !compareOp(rightG, spec.rightGapRule.op, spec.rightGapRule.num)) {
+            return null;
+          }
+          if (
+            spec.marginBalanceRule &&
+            !compareOp(Math.abs(leftG - rightG), spec.marginBalanceRule.op, spec.marginBalanceRule.num)
+          ) {
+            return null;
+          }
         }
         if (spec.l3SumRule || spec.l3DistinctRule || spec.l3SumAllowed || spec.l3UniqAllowed) {
           const l3Vals = [
@@ -1513,6 +1582,12 @@ export function generateCombinationsV2(
     !spec.l1DistinctRule &&
     !spec.l2DistinctRule &&
     !spec.l3DistinctRule &&
+    !spec.l2MinRule &&
+    !spec.l2MaxRule &&
+    !spec.consecutivePairsRule &&
+    !spec.leftGapRule &&
+    !spec.rightGapRule &&
+    !spec.marginBalanceRule &&
     !spec.l1SumAllowed &&
     !spec.l2SumAllowed &&
     !spec.l3SumAllowed &&
