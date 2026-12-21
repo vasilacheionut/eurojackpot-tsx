@@ -17,6 +17,7 @@ import {
   analyzeNumber,
   evaluateMatrixAgainstTarget,
   getDrawMetrics,
+  getLine3Transition,
   getSingularDigitCounts,
   PARITY_META,
 } from '../utils/eurojackpotMath';
@@ -227,7 +228,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   const digitSectionRef = useRef<HTMLElement | null>(null);
   const euroSectionRef = useRef<HTMLElement | null>(null);
   const distSectionRef = useRef<HTMLDivElement | null>(null);
-  const paritySectionRef = useRef<HTMLElement | null>(null);
+  const paritySectionRef = useRef<HTMLDivElement | null>(null);
   const line1SectionRef = useRef<HTMLElement | null>(null);
   const lockSpyUntilRef = useRef<number>(0);
 
@@ -358,6 +359,15 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     const culoriCounts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
     const euroSplit = { p1i1: 0, p2: 0, i2: 0 };
     const line1Freq = Array<number>(10).fill(0);
+    const euroLine1Freq = Array<number>(10).fill(0);
+    const euroLine3Freq = Array<number>(10).fill(0);
+    let leftMarginSum = 0;
+    let rightMarginSum = 0;
+    let spreadSum = 0;
+    let maxGapSum = 0;
+    let minGapSum = 0;
+    let consecutiveDraws = 0;
+    let euroL3DistinctFromL2Draws = 0;
 
     const digitFreq = Array<number>(10).fill(0);
     const digitDrawPresence = Array<number>(10).fill(0);
@@ -390,6 +400,18 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       parityDrawTotals.IP += m.ip;
       parityDrawTotals.II += m.ii;
 
+      if (d.mainNumbers.length === 5) {
+        const sortedMain = [...d.mainNumbers].sort((a, b) => a - b);
+        leftMarginSum += sortedMain[0] - 1;
+        rightMarginSum += 50 - sortedMain[4];
+        spreadSum += sortedMain[4] - sortedMain[0];
+        if (m.line2.length > 0) {
+          maxGapSum += Math.max(...m.line2);
+          minGapSum += Math.min(...m.line2);
+          if (m.line2.some((g) => g === 1)) consecutiveDraws++;
+        }
+      }
+
       d.mainNumbers.forEach((n) => {
         if (n >= 1 && n <= 50) {
           freq[n]++;
@@ -400,9 +422,21 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       d.euroNumbers.forEach((e) => {
         if (e >= 1 && e <= 12) {
           euroFreq[e]++;
+          euroLine1Freq[analyzeNumber(e).digitDiff]++;
           if (euroLastSeen[e] === Infinity) euroLastSeen[e] = idx;
         }
       });
+
+      if (d.euroNumbers.length === 2) {
+        const sortedEuro = [...d.euroNumbers].sort((a, b) => a - b);
+        const l3Bridge = getLine3Transition(sortedEuro[0], sortedEuro[1]);
+        if (l3Bridge >= 0 && l3Bridge <= 9) {
+          euroLine3Freq[l3Bridge]++;
+        }
+        if (sortedEuro[1] >= 10) {
+          euroL3DistinctFromL2Draws++;
+        }
+      }
 
       const euroEvens = d.euroNumbers.filter((e) => e % 2 === 0).length;
       if (euroEvens === 1) euroSplit.p1i1++;
@@ -450,10 +484,17 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     const digitBuckets: Array<Array<{ n: number; category: ParityCategory }>> =
       Array.from({ length: 10 }, () => []);
 
+    const euroDigitBuckets: Array<Array<{ n: number; category: ParityCategory }>> =
+      Array.from({ length: 10 }, () => []);
+
     for (let n = 1; n <= 50; n++) {
       const { category, digitDiff } = analyzeNumber(n);
       parityGroups[category].push(n);
       digitBuckets[digitDiff].push({ n, category });
+    }
+    for (let e = 1; e <= 12; e++) {
+      const { category, digitDiff } = analyzeNumber(e);
+      euroDigitBuckets[digitDiff].push({ n: e, category });
     }
 
     const all10Digits = Array.from({ length: 10 }, (_, i) => i);
@@ -502,6 +543,9 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
     })[0];
     const maxEuroFreq = Math.max(1, ...euroFreq);
 
+    const drawsDenom = Math.max(1, activeDraws.length);
+    const totalEuroBalls = Math.max(1, activeDraws.length * 2);
+
     return {
       freq,
       lastSeen,
@@ -511,6 +555,21 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
       culoriCounts,
       euroSplit,
       line1Freq,
+      euroLine1Freq,
+      euroLine3Freq,
+      euroDigitBuckets,
+      euroL3DistinctFromL2Draws,
+      totalEuroBalls,
+      marginStats: {
+        leftAvg: activeDraws.length > 0 ? leftMarginSum / drawsDenom : 0,
+        rightAvg: activeDraws.length > 0 ? rightMarginSum / drawsDenom : 0,
+        spreadAvg: activeDraws.length > 0 ? spreadSum / drawsDenom : 0,
+        maxGapAvg: activeDraws.length > 0 ? maxGapSum / drawsDenom : 0,
+        minGapAvg: activeDraws.length > 0 ? minGapSum / drawsDenom : 0,
+        consecutiveDraws,
+        consecutivePct:
+          activeDraws.length > 0 ? (consecutiveDraws / drawsDenom) * 100 : 0,
+      },
       totalMainBalls,
       top10Hot,
       top10Due,
@@ -1945,10 +2004,11 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
         {showParitySection && (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 items-start">
-            <section
+            <div
               ref={paritySectionRef}
-              className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px] rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3"
+              className="scroll-mt-[176px] md:scroll-mt-[198px] lg:scroll-mt-[170px] space-y-4 sm:space-y-5"
             >
+            <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2">
                 <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
                   Clase Paritate Cifre (PP / PI / IP / II)
@@ -2020,6 +2080,198 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 })}
               </div>
             </section>
+
+            {/* Margini & Anvergură (1–50) */}
+            <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2">
+                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+                  Margini &amp; Anvergură (1–50)
+                </h2>
+                <span className="text-xs sm:text-[13px] font-mono-num text-slate-500 dark:text-slate-400">
+                  Medii pe {activeDraws.length} extrageri
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2">
+                  <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Stânga (B1−1)
+                  </span>
+                  <strong className="font-mono-num text-base font-bold text-slate-900 dark:text-white">
+                    {stats.marginStats.leftAvg.toFixed(1)}
+                  </strong>
+                </div>
+                <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2">
+                  <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Dreapta (50−B5)
+                  </span>
+                  <strong className="font-mono-num text-base font-bold text-slate-900 dark:text-white">
+                    {stats.marginStats.rightAvg.toFixed(1)}
+                  </strong>
+                </div>
+                <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2">
+                  <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Anvergură (ΣL2)
+                  </span>
+                  <strong className="font-mono-num text-base font-bold text-blue-600 dark:text-blue-400">
+                    {stats.marginStats.spreadAvg.toFixed(1)}
+                  </strong>
+                </div>
+                <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2">
+                  <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Consecutive (L2=1)
+                  </span>
+                  <strong className="font-mono-num text-base font-bold text-emerald-600 dark:text-emerald-400">
+                    {stats.marginStats.consecutivePct.toFixed(1)}%
+                  </strong>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-num text-slate-600 dark:text-slate-300">
+                  <span>
+                    Balans mediu <strong className="text-slate-900 dark:text-white">1 → 50</strong>
+                  </span>
+                  <span>
+                    Pas min L2: <strong className="text-slate-900 dark:text-white">{stats.marginStats.minGapAvg.toFixed(1)}</strong> · Gol max L2: <strong className="text-slate-900 dark:text-white">{stats.marginStats.maxGapAvg.toFixed(1)}</strong>
+                  </span>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-700/70"
+                >
+                  <div
+                    className="h-full bg-slate-400/70 dark:bg-slate-500/70"
+                    style={{ width: `${(stats.marginStats.leftAvg / 49) * 100}%` }}
+                  />
+                  <div
+                    className="h-full bg-blue-500/85 dark:bg-sky-400/80"
+                    style={{ width: `${(stats.marginStats.spreadAvg / 49) * 100}%` }}
+                  />
+                  <div
+                    className="h-full bg-slate-400/70 dark:bg-slate-500/70 flex-1"
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+                  <span>1</span>
+                  <span>B1 ≈ {(1 + stats.marginStats.leftAvg).toFixed(1)}</span>
+                  <span>B5 ≈ {(50 - stats.marginStats.rightAvg).toFixed(1)}</span>
+                  <span>50</span>
+                </div>
+              </div>
+            </section>
+
+            {/* Euro · Distanța L1 & Punte L3 */}
+            <section className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-4 sm:p-5 shadow-xs space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2">
+                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+                  Euro · Distanța L1 &amp; Punte L3
+                </h2>
+                <span className="text-xs sm:text-[13px] font-mono-num text-slate-500 dark:text-slate-400">
+                  Euro 1–12
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                {stats.euroDigitBuckets.map((items, dist) => {
+                  if (items.length === 0) return null;
+                  const distCount = stats.euroLine1Freq[dist];
+                  const distPctNum =
+                    activeDraws.length > 0
+                      ? (distCount / stats.totalEuroBalls) * 100
+                      : 0;
+                  return (
+                    <div
+                      key={`el1-${dist}`}
+                      className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-2.5 py-2 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="min-w-[1rem] font-mono-num font-bold text-xs text-teal-600 dark:text-teal-400 shrink-0">
+                            {dist}:
+                          </span>
+                          <div className="flex flex-wrap gap-1">
+                            {items.map(({ n, category }) => {
+                              const isSelected =
+                                interactionMode === 'select' &&
+                                selectedEurosForGen.includes(n);
+                              const isTargetHit = targetEuroSet.has(n);
+                              return (
+                                <button
+                                  key={`el1-b-${n}`}
+                                  type="button"
+                                  onClick={() => handleEuroNumberClick(n)}
+                                  title={`Euro ${n} · ${stats.euroFreq[n]} apariții`}
+                                  className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full inline-flex items-center justify-center font-mono-num text-xs font-bold cursor-pointer hover:scale-105 transition-transform ${
+                                    PARITY_META[category].bgClass
+                                  } ${
+                                    isSelected
+                                      ? 'ring-2 ring-blue-500 ring-offset-1 ring-offset-slate-50 dark:ring-offset-[#1b273d]'
+                                      : isTargetHit
+                                      ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
+                                      : ''
+                                  }`}
+                                >
+                                  {n}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        <span className="font-mono-num text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                          {distPctNum.toFixed(1)}%
+                        </span>
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        className="w-full h-1 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden"
+                      >
+                        <div
+                          className="h-full rounded-full bg-teal-500/80 dark:bg-teal-400/75"
+                          style={{ width: `${Math.min(100, distPctNum * 3.5)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] px-3 py-2.5 space-y-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-1.5">
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                    Punte L3 Euro <span className="font-mono-num font-normal text-slate-500 dark:text-slate-400">|c2(E1) − c1(E2)|</span>
+                  </span>
+                  <span className="text-[11px] font-mono-num text-amber-700 dark:text-amber-300">
+                    E2 ≥ 10: {stats.euroL3DistinctFromL2Draws}/{activeDraws.length}
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
+                  {stats.euroLine3Freq.map((cnt, val) => {
+                    const pct =
+                      activeDraws.length > 0 ? (cnt / activeDraws.length) * 100 : 0;
+                    return (
+                      <div
+                        key={`el3-${val}`}
+                        title={`Punte L3 Euro = ${val} · ${cnt} extrageri (${pct.toFixed(1)}%)`}
+                        className={`rounded-lg border px-1.5 py-1 text-center font-mono-num ${
+                          cnt > 0
+                            ? 'border-orange-500/35 bg-orange-50/70 dark:bg-orange-950/25'
+                            : 'border-slate-200/80 dark:border-[#2a3b58] bg-white/60 dark:bg-[#131c2e]/50 opacity-60'
+                        }`}
+                      >
+                        <div className="text-xs font-bold text-orange-600 dark:text-orange-400">
+                          {val}
+                        </div>
+                        <div className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
+                          {pct.toFixed(1)}%
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+            </div>
 
             <section
               ref={line1SectionRef}
