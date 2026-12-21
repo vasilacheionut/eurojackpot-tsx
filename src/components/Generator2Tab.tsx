@@ -1343,8 +1343,80 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 Apasă pe o etichetă pentru ștergere
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {activeChips.map((chip) => {
+            {(() => {
+              type GenLineGroupId = 'L1' | 'L2' | 'L3';
+              const getChipLineGroup = (id: string): GenLineGroupId | null => {
+                if (
+                  id === 'pos_line1' ||
+                  id === 'searchLine1' ||
+                  id === 'pos_euroLine1' ||
+                  id === 'searchEuroLine1' ||
+                  id === 'hf_l1Sums' ||
+                  id === 'hf_l1Uniques' ||
+                  id === 'adv_l1' ||
+                  id === 'adv_euroL1' ||
+                  id === 'adv_l1Sum' ||
+                  id === 'adv_l1Distinct'
+                ) {
+                  return 'L1';
+                }
+                if (
+                  id === 'pos_line2' ||
+                  id === 'searchLine2' ||
+                  id === 'pos_euroLine2' ||
+                  id === 'searchEuroLine2' ||
+                  id === 'hf_l2Sums' ||
+                  id === 'hf_l2Uniques' ||
+                  id === 'adv_l2' ||
+                  id === 'adv_euroL2' ||
+                  id === 'adv_l2Sum' ||
+                  id === 'adv_l2Distinct' ||
+                  id === 'adv_l2Min' ||
+                  id === 'adv_l2Max' ||
+                  id === 'adv_consecutivePairs' ||
+                  id === 'adv_leftGap' ||
+                  id === 'adv_rightGap' ||
+                  id === 'adv_marginBalance'
+                ) {
+                  return 'L2';
+                }
+                if (
+                  id === 'pos_line3' ||
+                  id === 'searchLine3' ||
+                  id === 'hf_l3Sums' ||
+                  id === 'hf_l3Uniques' ||
+                  id === 'adv_l3' ||
+                  id === 'adv_euroL3' ||
+                  id === 'adv_l3Sum' ||
+                  id === 'adv_l3Distinct'
+                ) {
+                  return 'L3';
+                }
+                return null;
+              };
+              const lineMeta: Record<
+                GenLineGroupId,
+                { badge: string; chip: string; box: string }
+              > = {
+                L1: {
+                  badge: 'bg-violet-600 text-white',
+                  chip: 'border-violet-500/35 bg-violet-50 dark:bg-violet-950/45 text-violet-800 dark:text-violet-200 hover:bg-violet-100 dark:hover:bg-violet-900/55',
+                  box: 'border-violet-500/25 bg-violet-50/45 dark:bg-violet-950/15',
+                },
+                L2: {
+                  badge: 'bg-blue-600 text-white',
+                  chip: 'border-blue-500/35 bg-blue-50 dark:bg-blue-950/45 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/55',
+                  box: 'border-blue-500/25 bg-blue-50/45 dark:bg-blue-950/15',
+                },
+                L3: {
+                  badge: 'bg-orange-600 text-white',
+                  chip: 'border-orange-500/35 bg-orange-50 dark:bg-orange-950/45 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-900/55',
+                  box: 'border-orange-500/25 bg-orange-50/45 dark:bg-orange-950/15',
+                },
+              };
+
+              const renderChipNode = (chip: (typeof activeChips)[number]) => {
+                const lineGroup = getChipLineGroup(chip.id);
                 let inlineToggleSpec:
                   | {
                       isFixOn: boolean;
@@ -1500,6 +1572,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     ? chip.label.replace(' (Fix exact)', '').replace(/^L4:\s*/, 'L4 Fix: ')
                     : chip.label;
 
+                const chipColorCls = isFixChip
+                  ? 'border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/70'
+                  : lineGroup
+                    ? lineMeta[lineGroup].chip
+                    : 'border-sky-500/35 bg-white dark:bg-sky-950/55 text-sky-700 dark:text-sky-200 hover:bg-sky-100 dark:hover:bg-sky-900/60';
+
                 if (inlineToggleSpec) {
                   const toggleSpec = inlineToggleSpec;
                   return (
@@ -1511,11 +1589,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         type="button"
                         onClick={() => onChangeConfig(chip.clear(config))}
                         title="Elimină această regulă singulară"
-                        className={`min-w-0 min-h-[30px] px-2.5 rounded-lg border text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out truncate cursor-pointer ${
-                          isFixChip
-                            ? 'border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/70'
-                            : 'border-sky-500/35 bg-white dark:bg-sky-950/55 text-sky-700 dark:text-sky-200 hover:bg-sky-100 dark:hover:bg-sky-900/60'
-                        }`}
+                        className={`min-w-0 min-h-[30px] px-2.5 rounded-lg border text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out truncate cursor-pointer ${chipColorCls}`}
                       >
                         <span className="truncate">{displayLabel}</span>
                         <X className="w-3.5 h-3.5 opacity-75 shrink-0" />
@@ -1559,14 +1633,52 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     type="button"
                     onClick={() => onChangeConfig(chip.clear(config))}
                     title="Elimină această regulă singulară"
-                    className="min-h-[30px] px-2.5 rounded-lg border border-sky-500/35 bg-white dark:bg-sky-950/55 text-sky-700 dark:text-sky-200 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className={`min-h-[30px] px-2.5 rounded-lg border text-[12px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${chipColorCls}`}
                   >
                     <span>{displayLabel}</span>
                     <X className="w-3.5 h-3.5 opacity-75 shrink-0" />
                   </button>
                 );
-              })}
-            </div>
+              };
+
+              const otherChips: typeof activeChips = [];
+              const lineBuckets: Record<GenLineGroupId, typeof activeChips> = {
+                L1: [],
+                L2: [],
+                L3: [],
+              };
+              for (const chip of activeChips) {
+                const g = getChipLineGroup(chip.id);
+                if (g) lineBuckets[g].push(chip);
+                else otherChips.push(chip);
+              }
+              const activeLines = (['L1', 'L2', 'L3'] as GenLineGroupId[]).filter(
+                (l) => lineBuckets[l].length > 0
+              );
+
+              return (
+                <div className="space-y-2">
+                  {otherChips.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {otherChips.map(renderChipNode)}
+                    </div>
+                  )}
+                  {activeLines.map((line) => (
+                    <div
+                      key={line}
+                      className={`rounded-xl border p-2 flex flex-wrap items-center gap-1.5 ${lineMeta[line].box}`}
+                    >
+                      <span
+                        className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-mono-num font-bold leading-none shrink-0 ${lineMeta[line].badge}`}
+                      >
+                        {line}
+                      </span>
+                      {lineBuckets[line].map(renderChipNode)}
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         )}
 

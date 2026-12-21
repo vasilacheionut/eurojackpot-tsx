@@ -696,18 +696,18 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             } cursor-pointer`;
 
           const statBtnCls = (active: boolean, tone: 'neutral' | 'emerald' = 'neutral') =>
-            `px-1 py-0.5 rounded border transition-colors cursor-pointer ${
+            `min-w-[20px] px-1 py-0.5 rounded border text-center leading-none tabular-nums transition-colors cursor-pointer ${
               active
                 ? tone === 'emerald'
                   ? 'bg-emerald-600 text-white border-emerald-600 ring-1 ring-amber-400 font-bold'
                   : 'bg-blue-600 text-white border-blue-600 ring-1 ring-amber-400 font-bold'
                 : tone === 'emerald'
-                  ? 'border-transparent text-emerald-600 dark:text-emerald-400 font-semibold hover:bg-emerald-500/10'
-                  : 'border-transparent text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-[#1a253a]'
+                  ? 'border-emerald-400/55 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/45 dark:bg-emerald-500/15 dark:text-emerald-300 font-bold hover:bg-emerald-500/20'
+                  : 'border-blue-300/70 bg-white/85 text-slate-700 dark:border-blue-500/35 dark:bg-[#17284a]/80 dark:text-slate-200 font-bold hover:bg-blue-50 dark:hover:bg-[#1e3561]'
             }`;
 
           return (
-            <div className="mt-3 pt-2 border-t border-slate-200/65 dark:border-[#22304a]/80 space-y-1">
+            <div className="mt-3 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/45 dark:bg-[#101e3b]/65 px-2 py-1.5 space-y-1">
               <div className="flex items-end gap-1.5">
                 {onToggleAdvancedExactRule ? (
                   <button
@@ -825,10 +825,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   </span>
                 )}
               </div>
-              <div className="flex items-center justify-between gap-2 text-[10px] font-mono-num text-slate-500 dark:text-slate-400 leading-none">
+              <div className="flex items-center justify-between gap-1.5 text-[10px] font-mono-num text-slate-500 dark:text-slate-400 leading-none">
                 <span>1</span>
                 <span className="inline-flex items-center gap-1 flex-wrap justify-center">
-                  <span>L2: min</span>
+                  <span className="font-bold text-blue-700 dark:text-blue-300">L2:</span>
+                  <span>min</span>
                   {onToggleAdvancedExactRule ? (
                     <button
                       type="button"
@@ -856,22 +857,41 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   ) : (
                     <strong className="text-slate-700 dark:text-slate-200">{l2Max}</strong>
                   )}
-                  {hasConsecutive &&
-                    (onToggleAdvancedExactRule ? (
-                      <button
-                        type="button"
-                        aria-pressed={consecActive}
-                        onClick={() => onToggleAdvancedExactRule('consecutivePairs', consecPairs)}
-                        title={`Filtrează după Bile lipite = ${consecPairs}`}
-                        className={statBtnCls(consecActive, 'emerald')}
-                      >
-                        · lipite ({consecPairs})
-                      </button>
-                    ) : (
-                      <span className="ml-0.5 text-emerald-600 dark:text-emerald-400 font-semibold">
-                        · lipite
-                      </span>
-                    ))}
+                  <span>·</span>
+                  <span
+                    className={
+                      hasConsecutive
+                        ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                        : undefined
+                    }
+                  >
+                    lipite
+                  </span>
+                  {onToggleAdvancedExactRule ? (
+                    <button
+                      type="button"
+                      aria-pressed={consecActive}
+                      onClick={() => onToggleAdvancedExactRule('consecutivePairs', consecPairs)}
+                      title={
+                        hasConsecutive
+                          ? `Filtrează după Bile lipite = ${consecPairs}`
+                          : 'Filtrează după extrageri fără bile lipite (0)'
+                      }
+                      className={statBtnCls(consecActive, hasConsecutive ? 'emerald' : 'neutral')}
+                    >
+                      {consecPairs}
+                    </button>
+                  ) : (
+                    <strong
+                      className={
+                        hasConsecutive
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-slate-700 dark:text-slate-200'
+                      }
+                    >
+                      {consecPairs}
+                    </strong>
+                  )}
                 </span>
                 <span>50</span>
               </div>

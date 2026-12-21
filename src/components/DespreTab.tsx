@@ -991,9 +991,9 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
                   <strong>Cum citim acest card:</strong> {verdict}, iar față de capete sunt <strong>{balanceVerdict}</strong> (<code className="font-mono-num">|{leftGap} − {rightGap}| = {marginBalance}</code>).
                   Cel mai apropiat pas între două bile vecine este <strong>{l2Min}</strong>, iar cel mai mare gol dintre două bile vecine este <strong>{l2Max}</strong>.
                   {consecPairs > 0 ? (
-                    <> Are <strong className="text-emerald-700 dark:text-emerald-300">{consecPairs} {consecPairs === 1 ? 'pereche de bile lipite' : 'perechi de bile lipite'}</strong> (apare textul verde <em>lipite</em>).</>
+                    <> Are <strong className="text-emerald-700 dark:text-emerald-300">{consecPairs} {consecPairs === 1 ? 'pereche de bile lipite' : 'perechi de bile lipite'}</strong> (butonul <em>lipite</em> apare evidențiat verde: <code className="font-mono-num">{consecPairs}</code>).</>
                   ) : (
-                    <> Nu are bile lipite (nu apare textul verde <em>lipite</em>).</>
+                    <> Nu are bile lipite (butonul <em>lipite</em> rămâne vizibil cu <code className="font-mono-num">0</code> și poate fi apăsat pentru a filtra extragerile fără bile lipite).</>
                   )}
                 </div>
               </div>
@@ -1242,7 +1242,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
               ['Puntea portocalie L3 Euro', 'Activează/dezactivează filtrul exact „L3 Euro = valoare”.'],
               ['Rigla: ← stânga / dreapta →', 'Activează filtrul exact „Gol stânga” sau „Gol dreapta”.'],
               ['Rigla: ↔ anvergură · ±echilibru', 'Filtrează după ΣL2 (B5−B1, sincronizat cu L2) sau Echilibru margini (|st−dr|).'],
-              ['Rigla: L2 min · max · lipite (N)', 'Filtrează exact după pasul minim, golul maxim sau numărul de bile lipite.'],
+              ['Rigla: L2 min · max · lipite [N]', 'Filtrează exact după pasul minim, golul maxim sau numărul de bile lipite (inclusiv 0).'],
               ['Casetele Σ și U (L1, L2, L3)', 'Caută aceeași sumă (Σ) sau același număr de valori unice (U).'],
               ['Căsuțele 0–9 (Linia 4)', 'Filtrează extragerile care conțin cifra apăsată (sau exact în Fix/L4).'],
             ].map(([what, effect]) => (

@@ -92,6 +92,51 @@ interface ExtrageriTabProps {
 
 const PAGE_SIZE = 60;
 
+type LineGroupId = 'L1' | 'L2' | 'L3';
+
+const LINE_GROUP_ORDER: LineGroupId[] = ['L1', 'L2', 'L3'];
+
+const getAdvRuleLineGroup = (key: AdvancedFilterRuleKey): LineGroupId | null => {
+  if (key === 'l1' || key === 'euroL1' || key === 'l1Sum' || key === 'l1Distinct') return 'L1';
+  if (
+    key === 'l2' ||
+    key === 'euroL2' ||
+    key === 'l2Sum' ||
+    key === 'l2Distinct' ||
+    key === 'l2Min' ||
+    key === 'l2Max' ||
+    key === 'consecutivePairs' ||
+    key === 'leftGap' ||
+    key === 'rightGap' ||
+    key === 'marginBalance'
+  ) {
+    return 'L2';
+  }
+  if (key === 'l3' || key === 'euroL3' || key === 'l3Sum' || key === 'l3Distinct') return 'L3';
+  return null;
+};
+
+const LINE_GROUP_META: Record<
+  LineGroupId,
+  { badge: string; chip: string; box: string }
+> = {
+  L1: {
+    badge: 'bg-violet-600 text-white',
+    chip: 'border-violet-500/35 bg-violet-50 dark:bg-violet-950/45 text-violet-800 dark:text-violet-200 hover:bg-violet-100 dark:hover:bg-violet-900/55',
+    box: 'border-violet-500/25 bg-violet-50/45 dark:bg-violet-950/15',
+  },
+  L2: {
+    badge: 'bg-blue-600 text-white',
+    chip: 'border-blue-500/35 bg-blue-50 dark:bg-blue-950/45 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/55',
+    box: 'border-blue-500/25 bg-blue-50/45 dark:bg-blue-950/15',
+  },
+  L3: {
+    badge: 'bg-orange-600 text-white',
+    chip: 'border-orange-500/35 bg-orange-50 dark:bg-orange-950/45 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-900/55',
+    box: 'border-orange-500/25 bg-orange-50/45 dark:bg-orange-950/15',
+  },
+};
+
 export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   allDraws,
   filteredDraws,
@@ -779,7 +824,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
 
   const renderOrderedRuleRows = (
     isMobileLayout: boolean,
-    extraBottomRows?: React.ReactNode[]
+    extraBottomRows?: React.ReactNode[],
+    options?: {
+      omitLineSummaries?: boolean;
+      extraLineRows?: Partial<Record<LineGroupId, React.ReactNode[]>>;
+    }
   ) => {
     const chipBtnPad = isMobileLayout
       ? 'min-h-[28px] px-2 text-[11.5px] min-[390px]:text-[12px]'
@@ -964,6 +1013,41 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       );
     }
+    if (!options?.omitLineSummaries) {
+      if (headerFilters.l1Sums.length > 0) {
+        l1Rows.push(
+          <div key="hf-l1Sums" className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onHeaderFiltersChange({ ...headerFilters, l1Sums: [] })}
+              title="Elimină filtrul L1 Σ"
+              className={`max-w-full ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer ${LINE_GROUP_META.L1.chip}`}
+            >
+              <span className="truncate">L1 Σ: {headerFilters.l1Sums.join(',')}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        );
+      }
+      if (headerFilters.l1Uniques.length > 0) {
+        l1Rows.push(
+          <div key="hf-l1Uniques" className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onHeaderFiltersChange({ ...headerFilters, l1Uniques: [] })}
+              title="Elimină filtrul L1 U"
+              className={`max-w-full ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer ${LINE_GROUP_META.L1.chip}`}
+            >
+              <span className="truncate">L1 U: {headerFilters.l1Uniques.join(',')}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        );
+      }
+    }
+    if (options?.extraLineRows?.L1?.length) {
+      l1Rows.push(...options.extraLineRows.L1);
+    }
     if (l1Rows.length > 0) groups.push({ key: 'line1', rows: l1Rows });
 
     // Group 3: L2 + L2 Euro
@@ -1052,6 +1136,41 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       );
     }
+    if (!options?.omitLineSummaries) {
+      if (headerFilters.l2Sums.length > 0) {
+        l2Rows.push(
+          <div key="hf-l2Sums" className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onHeaderFiltersChange({ ...headerFilters, l2Sums: [] })}
+              title="Elimină filtrul L2 Σ"
+              className={`max-w-full ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer ${LINE_GROUP_META.L2.chip}`}
+            >
+              <span className="truncate">L2 Σ: {headerFilters.l2Sums.join(',')}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        );
+      }
+      if (headerFilters.l2Uniques.length > 0) {
+        l2Rows.push(
+          <div key="hf-l2Uniques" className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onHeaderFiltersChange({ ...headerFilters, l2Uniques: [] })}
+              title="Elimină filtrul L2 U"
+              className={`max-w-full ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer ${LINE_GROUP_META.L2.chip}`}
+            >
+              <span className="truncate">L2 U: {headerFilters.l2Uniques.join(',')}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        );
+      }
+    }
+    if (options?.extraLineRows?.L2?.length) {
+      l2Rows.push(...options.extraLineRows.L2);
+    }
     if (l2Rows.length > 0) groups.push({ key: 'line2', rows: l2Rows });
 
     // Group 4: L3
@@ -1097,6 +1216,41 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             )}
         </div>
       );
+    }
+    if (!options?.omitLineSummaries) {
+      if (headerFilters.l3Sums.length > 0) {
+        l3Rows.push(
+          <div key="hf-l3Sums" className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onHeaderFiltersChange({ ...headerFilters, l3Sums: [] })}
+              title="Elimină filtrul L3 Σ"
+              className={`max-w-full ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer ${LINE_GROUP_META.L3.chip}`}
+            >
+              <span className="truncate">L3 Σ: {headerFilters.l3Sums.join(',')}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        );
+      }
+      if (headerFilters.l3Uniques.length > 0) {
+        l3Rows.push(
+          <div key="hf-l3Uniques" className="flex items-center min-h-[30px]">
+            <button
+              type="button"
+              onClick={() => onHeaderFiltersChange({ ...headerFilters, l3Uniques: [] })}
+              title="Elimină filtrul L3 U"
+              className={`max-w-full ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer ${LINE_GROUP_META.L3.chip}`}
+            >
+              <span className="truncate">L3 U: {headerFilters.l3Uniques.join(',')}</span>
+              <X className={xIconCls} />
+            </button>
+          </div>
+        );
+      }
+    }
+    if (options?.extraLineRows?.L3?.length) {
+      l3Rows.push(...options.extraLineRows.L3);
     }
     if (l3Rows.length > 0) groups.push({ key: 'line3', rows: l3Rows });
 
@@ -1269,63 +1423,6 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           </button>
         </div>
       );
-    }
-    const lineSummaryChipDefs: Array<{
-      key: keyof HeaderQuickFilters;
-      label: string;
-      cls: string;
-    }> = [
-      {
-        key: 'l1Sums',
-        label: 'L1 Σ',
-        cls: 'border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50',
-      },
-      {
-        key: 'l1Uniques',
-        label: 'L1 U',
-        cls: 'border-violet-500/30 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50',
-      },
-      {
-        key: 'l2Sums',
-        label: 'L2 Σ',
-        cls: 'border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50',
-      },
-      {
-        key: 'l2Uniques',
-        label: 'L2 U',
-        cls: 'border-blue-500/30 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50',
-      },
-      {
-        key: 'l3Sums',
-        label: 'L3 Σ',
-        cls: 'border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50',
-      },
-      {
-        key: 'l3Uniques',
-        label: 'L3 U',
-        cls: 'border-orange-500/30 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/50',
-      },
-    ];
-    for (const def of lineSummaryChipDefs) {
-      if (headerFilters[def.key].length > 0) {
-        otherRows.push(
-          <div key={`hf-${def.key}`} className="flex items-center min-h-[30px]">
-            <button
-              type="button"
-              onClick={() =>
-                onHeaderFiltersChange({ ...headerFilters, [def.key]: [] })
-              }
-              title={`Elimină filtrul ${def.label}`}
-              className={`max-w-full ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer ${def.cls}`}
-            >
-              <span className="truncate">
-                {def.label}: {headerFilters[def.key].join(',')}
-              </span>
-              <X className={xIconCls} />
-            </button>
-          </div>
-        );
-      }
     }
     if (otherRows.length > 0) {
       otherRows.forEach((row, rIdx) => {
@@ -1509,20 +1606,22 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 </button>
               </div>
 
-              {activeAdvCount > 0 && (
+              {activeEntries.some(([key]) => getAdvRuleLineGroup(key) === null) && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {activeEntries.map(([key]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => onRemoveAdvancedRule(key)}
-                      title="Elimină acest filtru"
-                      className="min-h-[32px] px-2.5 rounded-lg border border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[13px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
-                      <X className="w-3.5 h-3.5 opacity-75" />
-                    </button>
-                  ))}
+                  {activeEntries
+                    .filter(([key]) => getAdvRuleLineGroup(key) === null)
+                    .map(([key]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => onRemoveAdvancedRule(key)}
+                        title="Elimină acest filtru"
+                        className="min-h-[30px] px-2.5 rounded-lg border border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[12.5px] font-mono-num font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <span>{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
+                        <X className="w-3.5 h-3.5 opacity-75" />
+                      </button>
+                    ))}
                 </div>
               )}
             </div>
@@ -1549,10 +1648,91 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
 
               {hasQuickNumberSelection && (
                 <div className="space-y-1.5">
-                  {renderOrderedRuleRows(false)}
+                  {renderOrderedRuleRows(false, undefined, { omitLineSummaries: true })}
                 </div>
               )}
             </div>
+
+            {/* Zone 3: Filtre & Σ/U grupate pe linii (L1 violet · L2 albastru · L3 portocaliu) */}
+            {(() => {
+              const groupedNodes: Record<LineGroupId, React.ReactNode[]> = {
+                L1: [],
+                L2: [],
+                L3: [],
+              };
+              const chipCls = (line: LineGroupId) =>
+                `min-h-[28px] px-2 rounded-lg border text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${LINE_GROUP_META[line].chip}`;
+
+              for (const [key] of activeEntries) {
+                const g = getAdvRuleLineGroup(key);
+                if (!g) continue;
+                groupedNodes[g].push(
+                  <button
+                    key={`adv-${key}`}
+                    type="button"
+                    onClick={() => onRemoveAdvancedRule(key)}
+                    title="Elimină acest filtru"
+                    className={chipCls(g)}
+                  >
+                    <span>{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
+                    <X className="w-3 h-3 opacity-75 shrink-0" />
+                  </button>
+                );
+              }
+
+              const hfLineDefs: Array<{
+                line: LineGroupId;
+                key: 'l1Sums' | 'l1Uniques' | 'l2Sums' | 'l2Uniques' | 'l3Sums' | 'l3Uniques';
+                label: string;
+              }> = [
+                { line: 'L1', key: 'l1Sums', label: 'Σ' },
+                { line: 'L1', key: 'l1Uniques', label: 'U' },
+                { line: 'L2', key: 'l2Sums', label: 'Σ' },
+                { line: 'L2', key: 'l2Uniques', label: 'U' },
+                { line: 'L3', key: 'l3Sums', label: 'Σ' },
+                { line: 'L3', key: 'l3Uniques', label: 'U' },
+              ];
+              for (const def of hfLineDefs) {
+                if (headerFilters[def.key].length === 0) continue;
+                groupedNodes[def.line].push(
+                  <button
+                    key={`hf-${def.key}`}
+                    type="button"
+                    onClick={() =>
+                      onHeaderFiltersChange({ ...headerFilters, [def.key]: [] })
+                    }
+                    title={`Elimină filtrul ${def.line} ${def.label}`}
+                    className={chipCls(def.line)}
+                  >
+                    <span>
+                      {def.label}: {headerFilters[def.key].join(',')}
+                    </span>
+                    <X className="w-3 h-3 opacity-75 shrink-0" />
+                  </button>
+                );
+              }
+
+              const activeLines = LINE_GROUP_ORDER.filter((l) => groupedNodes[l].length > 0);
+              if (activeLines.length === 0) return null;
+
+              return (
+                <div className="md:col-span-2 lg:col-span-1 pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] space-y-2">
+                  {activeLines.map((line) => (
+                    <div
+                      key={line}
+                      className={`rounded-xl border p-2 flex flex-wrap items-center gap-1.5 ${LINE_GROUP_META[line].box}`}
+                    >
+                      <span
+                        className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-mono-num font-bold leading-none shrink-0 ${LINE_GROUP_META[line].badge}`}
+                      >
+                        {line}
+                      </span>
+                      {groupedNodes[line]}
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         )}
         </div>
@@ -1695,24 +1875,43 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             {!isMobileRulesCollapsed && (
               <div className="px-2.5 sm:px-3 pb-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
                 <div className="max-h-[122px] overflow-y-auto overscroll-contain pr-1 thin-scrollbar">
-                  {renderOrderedRuleRows(
-                    true,
-                    activeEntries.length > 0
-                      ? activeEntries.map(([key]) => (
-                          <div key={`mob-${key}`} className="flex items-center min-h-[30px]">
-                            <button
-                              type="button"
-                              onClick={() => onRemoveAdvancedRule(key)}
-                              title="Elimină acest filtru"
-                              className="max-w-full min-h-[29px] px-2 rounded-lg border border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 text-[11.5px] min-[390px]:text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer"
-                            >
-                              <span className="truncate">{formatAdvancedRuleLabel(key, advancedRules[key])}</span>
-                              <X className="w-3 h-3 opacity-75 shrink-0" />
-                            </button>
-                          </div>
-                        ))
-                      : undefined
-                  )}
+                  {(() => {
+                    const extraLineRows: Partial<Record<LineGroupId, React.ReactNode[]>> = {};
+                    const extraOtherRows: React.ReactNode[] = [];
+                    for (const [key] of activeEntries) {
+                      const g = getAdvRuleLineGroup(key);
+                      const btn = (
+                        <div key={`mob-${key}`} className="flex items-center min-h-[30px]">
+                          <button
+                            type="button"
+                            onClick={() => onRemoveAdvancedRule(key)}
+                            title="Elimină acest filtru"
+                            className={`max-w-full min-h-[29px] px-2 rounded-lg border text-[11.5px] min-[390px]:text-[12px] font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer ${
+                              g
+                                ? LINE_GROUP_META[g].chip
+                                : 'border-sky-500/35 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300'
+                            }`}
+                          >
+                            <span className="truncate">
+                              {formatAdvancedRuleLabel(key, advancedRules[key])}
+                            </span>
+                            <X className="w-3 h-3 opacity-75 shrink-0" />
+                          </button>
+                        </div>
+                      );
+                      if (g) {
+                        if (!extraLineRows[g]) extraLineRows[g] = [];
+                        extraLineRows[g]!.push(btn);
+                      } else {
+                        extraOtherRows.push(btn);
+                      }
+                    }
+                    return renderOrderedRuleRows(
+                      true,
+                      extraOtherRows.length > 0 ? extraOtherRows : undefined,
+                      { extraLineRows }
+                    );
+                  })()}
                 </div>
               </div>
             )}
