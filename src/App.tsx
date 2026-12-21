@@ -15,6 +15,7 @@ import {
   PinOff,
   Bot,
   Clock,
+  Columns2,
 } from 'lucide-react';
 import type {
   AdvancedFilterRules,
@@ -73,6 +74,9 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 const Generator2Tab = React.lazy(() =>
   import('./components/Generator2Tab').then((m) => ({ default: m.Generator2Tab }))
 );
+const ComparatieTab = React.lazy(() =>
+  import('./components/ComparatieTab').then((m) => ({ default: m.ComparatieTab }))
+);
 const MatriceTab = React.lazy(() =>
   import('./components/MatriceTab').then((m) => ({ default: m.MatriceTab }))
 );
@@ -128,6 +132,7 @@ const DESKTOP_NAV_ITEMS: Array<{
 }> = [
   { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
   { id: 'generator', label: 'Generator', Icon: Sparkles },
+  { id: 'comparatie', label: 'Comparație', Icon: Columns2 },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'backtest', label: 'Backtest', Icon: FlaskConical },
   { id: 'despre', label: 'Despre', Icon: BookOpen },
@@ -141,6 +146,7 @@ const BOTTOM_NAV_ITEMS: Array<{
 }> = [
   { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
   { id: 'generator', label: 'Generator', Icon: Sparkles },
+  { id: 'comparatie', label: 'Compar.', Icon: Columns2 },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'despre', label: 'Despre', Icon: BookOpen },
   { id: 'json', label: 'Arhivă', Icon: Database },
@@ -1947,6 +1953,18 @@ export default function App() {
           </Suspense>
         )}
 
+        {activeTab === 'comparatie' && (
+          <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
+            <ComparatieTab
+              allDraws={allDraws}
+              cutoffDraw={cutoffSlice.cutoffDraw}
+              nextTargetDraw={cutoffSlice.nextTargetDraw}
+              liveMain={liveMain}
+              liveEuro={liveEuro}
+            />
+          </Suspense>
+        )}
+
         {activeTab === 'matrice' && (
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
             <MatriceTab
@@ -2028,7 +2046,7 @@ export default function App() {
       {/* Mobile Bottom Tab Bar (Thumb Zone) */}
       <nav
         aria-label="Meniu mobil"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none grid grid-cols-6 items-center"
       >
         {BOTTOM_NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
@@ -2037,13 +2055,13 @@ export default function App() {
               key={id}
               type="button"
               onClick={() => handleTabChange(id)}
-              className={`min-h-[50px] flex flex-col items-center justify-center gap-0.5 text-[11px] min-[375px]:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[50px] flex flex-col items-center justify-center gap-0.5 text-[10px] min-[390px]:text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'text-blue-600 dark:text-sky-400'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              <Icon className="w-[21px] h-[21px]" />
+              <Icon className="w-[20px] h-[20px]" />
               <span>{label}</span>
             </button>
           );

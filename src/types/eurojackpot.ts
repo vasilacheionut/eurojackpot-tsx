@@ -187,6 +187,7 @@ export interface Generator2Config {
 export type TabId =
   | 'extrageri'
   | 'generator'
+  | 'comparatie'
   | 'matrice'
   | 'backtest'
   | 'despre'
