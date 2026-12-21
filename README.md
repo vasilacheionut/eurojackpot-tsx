@@ -47,7 +47,7 @@
 ### 4. Backtest pe Istoric (Tab dedicat `BacktestTab`)
 - **Simulare cronologică *walk-forward* fără acces la viitor**: rulează pe `50`, `100`, `250` sau `Tot istoricul` vizibil până la data activă din *Istoric până la*. La fiecare pas `t`, folosește strict doar extragerile anterioare (`t−1` și mai vechi).
 - **Configurare (`1`, `3`, `5`, `10` sau `20` variante / extragere)**: construiește variante strict conform regulilor active și evaluează toate cele **12 categorii oficiale Eurojackpot (`Cat. 1–12`)**.
-- Afișează `Bilete simulate`, `Bilete premiate` și rata de premiu (vs. media aleatorie de ~`2.8%`), `Extrageri prinse`, `Tipar potrivit` și `Cele mai bune potriviri simulate`. Se resetează automat la orice modificare de reguli sau dată limită.
+- Afișează `Bilete simulate`, `Bilete premiate` și rata de premiu (vs. media aleatorie de ~`2.85%`), `Extrageri prinse`, `Tipar potrivit` și `Cele mai bune potriviri simulate`. Se resetează automat la orice modificare de reguli sau dată limită.
 
 ### 5. Optimizator Local (`LocalAdvisorModal` + `localAdvisor.ts`)
 - Rulează **100% local și offline** (fără apeluri externe), strict pe istoricul vizibil până la data activă:
@@ -72,10 +72,10 @@
   7. `Linia 4` (cifre distincte și distribuția `0–9`).
 
 ### 7. Despre, Arhivă, PWA & Confort Vizual
-- **Despre (`DespreTab.tsx`)**: ghid complet în 13 secțiuni cu bară **sticky** de cuprins (8 capitole) cu *scroll-spy* și centrare automată — pe un singur rând glisabil orizontal sub `lg` și pe rânduri complete pe desktop — plus legendă vizuală a cardului, statistici live ale intervalului activ și exemplu interactiv sincronizat (`Ultima` / `Clasic 12.12.2025`).
+- **Despre (`DespreTab.tsx`)**: ghid complet în **16 secțiuni numerotate** cu bară **sticky** de cuprins (**9 capitole**) cu *scroll-spy* și centrare automată — pe un singur rând glisabil orizontal sub `lg` și pe rânduri complete pe desktop — plus legendă vizuală a cardului (inclusiv **Rigla 1–50**, **Euro L3** și **`Σ · U`**), statistici live ale intervalului activ și **3 exemple interactive sincronizate** (`Ultima` / `Clasic 12.12.2025` / `Lipite + L3€`).
 - **Arhivă (`JsonTab.tsx`)**: adăugare manuală cu previzualizare card și inserare cronologică automată, statistici integritate și detecție duplicate, import `.json` validat, export `JSON` și `CSV (Excel)`, copiere, previzualizare compactă JSON (ultimele 3 extrageri — **deschisă implicit pe desktop**) și reîncărcare din `/draws.json`.
-- **Confort vizual cross-device**: toate cele **9 dropdown-uri `<select>`** păstrează meniul nativ pe mobil/desktop cu săgeată `ChevronDown` uniformă și spațiere echilibrată, panourile sticky desktop sunt aliniate stabil la `lg:top-[136px]`, iar barele de scroll `.thin-scrollbar` respectă automat tema deschisă/întunecată.
-- **PWA (`vite-plugin-pwa` 2 + Workbox)**: instalabilă pe mobil și desktop, precaching complet pentru asset-uri și `draws.json`, caching `CacheFirst` pentru fonturile Google și persistență offline în `localStorage`.
+- **Confort vizual cross-device**: dropdown-urile native `<select>` păstrează meniul sistemului pe mobil/desktop cu săgeată `ChevronDown` uniformă și spațiere echilibrată, panourile sticky desktop sunt aliniate stabil la `lg:top-[136px]`, iar barele de scroll `.thin-scrollbar` respectă automat tema deschisă/întunecată.
+- **PWA (`vite-plugin-pwa` 2 + Workbox)**: instalabilă pe mobil și desktop, precaching complet pentru asset-uri și `draws.json`, caching `CacheFirst` pentru fonturile Google și persistență offline în `localStorage`. Înregistrarea `registerSW({ immediate: true })` din `src/main.tsx` rulează **exclusiv în producție** (`import.meta.env.PROD`, `devOptions: { enabled: false }` în `vite.config.ts`), iar în modul de dezvoltare elimină automat eventualii worker-i vechi.
 
 ---
 
@@ -106,12 +106,12 @@
 │   │   ├── BacktestPanel.tsx                # Panou rezultate & categorii Cat. 1–12
 │   │   ├── BacktestTab.tsx                  # Tab dedicat Backtest walk-forward
 │   │   ├── CutoffSelectorBar.tsx            # Bara globală „Istoric până la” (Sim. ON/OFF)
-│   │   ├── DespreTab.tsx                    # Ghid interactiv complet (13 secțiuni + cuprins sticky)
+│   │   ├── DespreTab.tsx                    # Ghid interactiv complet (16 secțiuni + cuprins sticky 9 capitole)
 │   │   ├── DrawCard.tsx                     # Card interactiv 2D (5+2, L1–L4, Euro L3, mini-riglă 1–50, Σ/U)
 │   │   ├── ExtrageriTab.tsx                 # Istoric filtrabil + panou desktop deschis implicit
 │   │   ├── Generator2Tab.tsx                # Generator CSP, panou acțiuni deasupra Pag., Live | Țintă | Ambele
 │   │   ├── JsonTab.tsx                      # Tab Arhivă: administrare JSON/CSV & previzualizare compactă
-│   │   ├── LocalAdvisorModal.tsx            # Interfață Optimizator Local (3 sub-tab-uri)
+│   │   ├── LocalAdvisorModal.tsx            # Interfață Optimizator Local (3 sub-tab-uri incl. Amprenta L1 5+2)
 │   │   ├── MatricePatternDistributions.tsx  # Distribuția Tiparelor în Istoric (1:1 cu cardul)
 │   │   ├── MatriceTab.tsx                   # Grile 1–50, L4, Euro 1–12, Margini grafice & bandă sticky
 │   │   ├── MobileFilterSheet.tsx            # Sertar mobil reutilizabil pentru filtre (90dvh)
@@ -127,11 +127,11 @@
 │   ├── utils/
 │   │   ├── eurojackpotMath.ts               # Nucleu matematic 2D (LUT, WeakMap), matchere, live eval
 │   │   ├── generator2Solver.ts              # Solver CSP, enumerare Toate, backtest, auto-stop
-│   │   ├── localAdvisor.ts                  # Motor statistic local (strategii, coduri Fix, chat)
+│   │   ├── localAdvisor.ts                  # Motor statistic local (strategii, Amprenta L1 5+2, coduri Fix, chat)
 │   │   └── presetStorage.ts                 # Persistență sigură în localStorage
 │   ├── App.tsx                              # State global, navigare desktop/mobil, lazy loading
 │   ├── index.css                            # Tailwind CSS v4, @custom-variant dark, .thin-scrollbar
-│   └── main.tsx                             # Intrare React + registerSW PWA
+│   └── main.tsx                             # Intrare React + registerSW PWA (exclusiv producție)
 ├── tests/
 │   └── eurojackpotMath.test.ts              # Suită de teste automate (42 teste cu node:test)
 ├── .env.example                             # Variabile opționale (VITE_BASE_PATH, GEMINI_API_KEY)
@@ -148,7 +148,7 @@
 └── CONSTRUIESTE_PARTEA_3.md                 # Modale, Mobil, Tipare, Advisor & PWA (Partea 3)
 ```
 
-*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **34.566 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
+*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **36.409 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
 
 ---
 

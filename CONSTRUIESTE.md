@@ -1,7 +1,7 @@
 # CONSTRUIESTE.md — Ghid de programare de la 0 până la rezultatul final
 
 > **Răspuns sincer înainte de a începe:**  
-> Da, putem construi proiectul de la zero! Totuși, trebuie să știi un lucru important de inginerie: aplicația completă din acest workspace are **34.566 de linii de cod** împărțite în **33 de fișiere** (plus 3 workflow-uri GitHub Actions; doar fereastra de selecție `NumbersSelectorModal.tsx` are 3.709 linii, `Generator2Tab.tsx` are 4.708, `generator2Solver.ts` are 2.580, `localAdvisor.ts` are 2.745, iar `MatricePatternDistributions.tsx` are 1.611 linii). Nu încap toate cele 34.566 de linii într-un singur fișier Markdown fără să tăiem codul.
+> Da, putem construi proiectul de la zero! Totuși, trebuie să știi un lucru important de inginerie: aplicația completă din acest workspace are **36.409 de linii de cod** împărțite în **33 de fișiere** (plus 3 workflow-uri GitHub Actions; doar fereastra de selecție `NumbersSelectorModal.tsx` are 3.709 linii, `Generator2Tab.tsx` are 4.739, `generator2Solver.ts` are 2.686, `localAdvisor.ts` are 2.745, `MatriceTab.tsx` are 2.606, `MatricePatternDistributions.tsx` are 1.611, iar `DespreTab.tsx` are 1.448 linii). Nu încap toate cele 36.409 de linii într-un singur fișier Markdown fără să tăiem codul.
 >
 > Ca să nu îți dau cod incomplet cu `// ... restul codului`, acest fișier **CONSTRUIESTE.md** (**Partea 1**) te duce **linie cu linie de la un folder gol până la o aplicație 100% funcțională, testată și compilabilă**, cu **exact aceeași arhitectură și aceleași formule matematice** (`PP/PI/IP/II`, `L1–L4`, `Cutoff în timp`, `Generator CSP cu Backtracking`, `Matrice Top 10`, `Dark/Light mode`, `Validator Python`, `Teste automate`).
 >
@@ -20,7 +20,7 @@
 7. **Etapa 7:** Scrierea motorului Generator CSP cu Backtracking (`src/utils/generator2Solver.ts`)
 8. **Etapa 8:** Construirea cardului interactiv 2D (`src/components/DrawCard.tsx`)
 9. **Etapa 9:** Construirea barei de timp și a tab-urilor (`CutoffSelectorBar.tsx`, `MatriceTab.tsx`, `GeneratorTab.tsx`, `App.tsx`)
-10. **Etapa 10:** Verificarea finală (`lint`, `test`, `build`) și pașii spre versiunea completă de 31.820 de linii
+10. **Etapa 10:** Verificarea finală (`lint`, `test`, `build`) și pașii spre versiunea completă de 36.409 de linii
 
 ---
 
@@ -1627,20 +1627,20 @@ npm run dev                  # Pornește aplicația pe http://localhost:3000
 
 *(Dacă rulezi pe un mediu cu sub-cale custom, cum ar fi GitHub Pages `/<REPO>/`, definește `VITE_BASE_PATH` după modelul din `.env.example`.)*
 
-### Cum ajungi de la acest nucleu compilabil la toate cele 33 de fișiere / 31.820 de linii din proiectul actual:
+### Cum ajungi de la acest nucleu compilabil la toate cele 33 de fișiere / 36.409 de linii din proiectul actual:
 
 1. **Continuă cu [`CONSTRUIESTE_PARTEA_2.md`](./CONSTRUIESTE_PARTEA_2.md) (Etapele 11–17):**
    * extragi starea filtrelor și filtrarea pozițională **`Fix ON/OFF`** într-un hook dedicat (`src/hooks/useExtrageriFilters.ts`) + liste salvate (`src/utils/presetStorage.ts`);
    * extinzi solver-ul CSP cu compilare pe domenii, heuristică **MRV (Minimum Remaining Values)** și **Walk-Forward Backtest** (`runHistoricalBacktestV2`, `BacktestPanel.tsx`, `Cat. 1–12`);
-   * adaugi **`JsonTab.tsx`** (import/export JSON/CSV, editare, previzualizare compactă deschisă implicit pe desktop) și automatizările **GitHub Actions** (`.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`).
+   * adaugi **`JsonTab.tsx`** (tab **Arhivă**, import/export JSON/CSV, editare, previzualizare compactă deschisă implicit pe desktop) și automatizările **GitHub Actions** (`.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`).
 2. **Finalizează cu [`CONSTRUIESTE_PARTEA_3.md`](./CONSTRUIESTE_PARTEA_3.md) (Etapele 18–24):**
-   * adaugi scraper-ul incremental **`scraper.py`** (Python + Playwright), generatorul de iconițe **`generate_icons.py`** și modalele interactive (`AdvancedFiltersModal.tsx` — **40 reguli** în repo, incluzând `L1/L2 Euro`, `Σ` și `U` — și `NumbersSelectorModal.tsx`);
+   * adaugi scraper-ul incremental **`scraper.py`** (Python + Playwright), generatorul de iconițe **`generate_icons.py`** și modalele interactive (`AdvancedFiltersModal.tsx` — **47 de reguli** în repo, incluzând `Euro L3`, `Pași L2 min/max`, `Bile lipite`, `Rigla 1–50`, `L1/L2 Euro`, `Σ` și `U` — și `NumbersSelectorModal.tsx`);
    * construiești experiența mobilă & desktop completă (`MobileFilterSheet.tsx`, o singură bară sticky de paginare **`Pag.`** sus, banda sticky rotunjită **`Extrageri / Secțiuni`** în `MatriceTab.tsx` cu *scroll-spy* corect pe `Paritate` & `L1`, bară inferioară mobilă cu **5 tab-uri** vs. **6 tab-uri** pe desktop) și tab-ul dedicat **`BacktestTab.tsx`**;
-   * adaugi **`MatricePatternDistributions.tsx`** (distribuții 1:1 cu cardul unei extrageri, inclusiv matricea **`Clase PP/PI/IP/II (0×–5×)`** și **`Σ/U`** pe **`L1–L3`**) și **`localAdvisor.ts` / `LocalAdvisorModal.tsx`** (strategii, diagnostic, coduri fixe și întrebări locale);
-   * finalizezi cu **PWA Offline**, **Code Splitting (`React.lazy`)**, ghidul live **`DespreTab.tsx`** și lansarea pe GitHub Pages.
+   * adaugi **`MatricePatternDistributions.tsx`** (distribuții 1:1 cu cardul unei extrageri, inclusiv matricea **`Clase PP/PI/IP/II (0×–5×)`**, **`Margini & Anvergură (1–50)`**, **`Euro · Distanța L1 & Punte L3`** și **`Σ/U`** pe **`L1–L3`**) și **`localAdvisor.ts` / `LocalAdvisorModal.tsx`** (strategii, diagnostic lot, strângeri `≤ 1.000/2.000`, `Σ/U`, Top 3, **Amprenta L1 (5+2)**, coduri fixe și întrebări locale);
+   * finalizezi cu **PWA Offline** (Service Worker `registerSW` exclusiv în producție, `devOptions: { enabled: false }`), **Code Splitting (`React.lazy`)**, ghidul live **`DespreTab.tsx`** (**16 secțiuni**, **9 butoane sticky**, **3 exemple interactive**) și lansarea pe GitHub Pages.
 3. **Extensii suplimentare prezente direct în repository-ul complet:**
-   * **Pastile `Σ` (Sumă) și `U` (Valori unice) pe `L1`, `L2`, `L3`** sincronizate între `DrawCard.tsx`, `NumbersSelectorModal.tsx`, `AdvancedFiltersModal.tsx`, `MatricePatternDistributions.tsx`, `Generator2Tab.tsx` și `DespreTab.tsx`;
-   * **Panouri stabile pe desktop (`lg+`)**: aliniate cu `lg:top-[136px]` și `lg:max-h-[calc(100vh-158px)]` (zero salt la derulare), deschise implicit în `Extrageri`, `Generator` (cu `Generează toate / Copiază` ancorate jos), `Matrice` și `Arhivă`, plus **bare de scroll `.thin-scrollbar` sincronizate cu tema**, **9 dropdown-uri `<select>` cu săgeată `ChevronDown` uniformă** (păstrând meniurile native) și butoane **`Reset` roșii** uniforme;
+   * **Mini-rigla `1–50`, puntea `Euro L3` și pastilele `Σ` / `U` pe `L1`, `L2`, `L3`** sincronizate între `DrawCard.tsx`, `NumbersSelectorModal.tsx`, `AdvancedFiltersModal.tsx`, `MatriceTab.tsx`, `MatricePatternDistributions.tsx`, `Generator2Tab.tsx` și `DespreTab.tsx`;
+   * **Panouri stabile pe desktop (`lg+`)**: aliniate cu `lg:top-[136px]` și `lg:max-h-[calc(100vh-158px)]` (zero salt la derulare), deschise implicit în `Extrageri`, `Generator` (cu `Generează toate / Copiază` ancorate deasupra barei `Pag.`), `Matrice` și `Arhivă`, plus **bare de scroll `.thin-scrollbar` sincronizate cu tema**, **dropdown-uri `<select>` cu săgeată `ChevronDown` uniformă** (păstrând meniurile native) și butoane **`Reset` roșii** uniforme;
    * **`Sim. ON/OFF`** (cu sincronizare automată **Live** la schimbarea istoricului atunci când Live conține o extragere reală completă 5+2), **`Zoom ON/OFF`**, modul **`Toate posibile`** (`Max 1.000 / Max 2.000`), panoul unificat **`Live | Țintă | Ambele`** (coloane paralele pe desktop, borduri și sortare **emerald** pentru Live / **amber** pentru Țintă, `Ascunde / Arată` pe ambele, modal Live curățat dedicat selecției), **`Reset` complet** în Generator și **`Oprește automat la țintă`** (`5+2` până la `4+0`).
    * Pentru baza completă de **1.014 extrageri** (`23.03.2012 – 18.12.2026`), păstrează `public/draws.json` (actualizat automat de `eurojackpot.yml` marți și vineri).
 

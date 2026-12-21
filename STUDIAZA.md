@@ -90,6 +90,7 @@ proiect/
     ├── utils/
     │   ├── eurojackpotMath.ts        # [INIMA MATEMATICĂ] Calcule 2D, L1–L4, filtre, Fix ON/OFF, cutoff
     │   ├── generator2Solver.ts       # [MOTORUL ALGORITMIC] CSP Solver, Backtracking MRV, Backtest
+    │   ├── localAdvisor.ts           # [ASISTENT LOCAL] Strategii, Amprenta L1 (5+2), coduri Fix, chat
     │   └── presetStorage.ts          # [COD PROIECT] Citire/sanitizare liste salvate din localStorage
     ├── hooks/
     │   ├── useExtrageriFilters.ts    # [COD PROIECT] Starea tuturor filtrelor + conversie Fix ON/OFF
@@ -97,14 +98,15 @@ proiect/
     │   └── usePWAInstall.ts          # [COD PROIECT] Gestionează butonul de instalare PWA
     └── components/
         ├── CutoffSelectorBar.tsx     # [UI PROIECT] Bara globală „Istoric până la” (timp simulat)
-        ├── DrawCard.tsx              # [UI PROIECT] Cardul interactiv cu bila + L1, L2, L3, L4
+        ├── DrawCard.tsx              # [UI PROIECT] Card interactiv 5+2, L1–L4, Euro L3, mini-riglă 1–50, Σ/U
         ├── ExtrageriTab.tsx          # [UI PROIECT] Tab Extrageri (sidebar filtre + grilă carduri)
-        ├── Generator2Tab.tsx         # [UI PROIECT] Tab Generator + export + comparare extragere viitoare
+        ├── Generator2Tab.tsx         # [UI PROIECT] Tab Generator + export + Live | Țintă | Ambele
         ├── BacktestPanel.tsx         # [UI PROIECT] Panoul de simulare premii Cat. 1–12 pe istoric
-        ├── MatriceTab.tsx            # [UI PROIECT] Matrice 1–50, Euro 1–12, Cifre 0–9, L1–L3, Top 10
-        ├── DespreTab.tsx             # [UI PROIECT] Ghid interactiv sincronizat cu DrawCard live
+        ├── MatriceTab.tsx            # [UI PROIECT] Matrice 1–50, Euro 1–12, 0–9, Margini 1–50 & Euro L1/L3
+        ├── LocalAdvisorModal.tsx     # [UI PROIECT] Optimizator local (Strategii, Amprenta L1 5+2, Chat)
+        ├── DespreTab.tsx             # [UI PROIECT] Ghid interactiv (16 secțiuni, 3 exemple live)
         ├── JsonTab.tsx               # [UI PROIECT] Tab Arhivă: Import/Export JSON/CSV, adăugare manuală extragere
-        ├── AdvancedFiltersModal.tsx  # [UI PROIECT] Fereastră filtre avansate (40 reguli) + liste salvate
+        ├── AdvancedFiltersModal.tsx  # [UI PROIECT] Fereastră filtre avansate (47 reguli: Euro L3, Pași & Riglă 1–50)
         ├── NumbersSelectorModal.tsx  # [UI PROIECT] Fereastră selecție vizuală bile, L1–L4, P/I, sloturi Fix
         ├── OfflineIndicator.tsx      # [UI PROIECT] Indicator stare offline
         └── PWAInstallButton.tsx      # [UI PROIECT] Buton instalare aplicație
@@ -370,8 +372,8 @@ Ordinea logică de construcție a componentelor:
 3. **`NumbersSelectorModal.tsx` & `AdvancedFiltersModal.tsx`** — ferestrele de selecție + management liste salvate.
 4. **`ExtrageriTab.tsx`** — sidebar sticky stânga (84px offset pe desktop) + grilă responsive (1/2/3 carduri pe rând).
 5. **`BacktestPanel.tsx` & `Generator2Tab.tsx`** — configurator + rezultate generate + panou unificat **`Live | Țintă | Ambele`** (coloane paralele, borduri/sortare emerald pentru Live și amber pentru Țintă).
-6. **`MatriceTab.tsx`** — tabele/grile pentru `1–50`, `Euro 1–12`, `0–9`, distribuții `L1–L3`, comutator `Tot istoricul` vs. `Filtrat`.
-7. **`DespreTab.tsx` & `JsonTab.tsx`** — documentația interactivă live + tab-ul **Arhivă** (management bază de date locală/import CSV/JSON).
+6. **`MatriceTab.tsx`** — tabele/grile pentru `1–50`, `Euro 1–12`, `0–9`, distribuții `L1–L3`, riglele grafice **`Margini & Anvergură (1–50)`** + **`Euro · Distanța L1 & Punte L3`**, comutator `Tot istoricul` vs. `Filtrat`.
+7. **`DespreTab.tsx`, `LocalAdvisorModal.tsx` & `JsonTab.tsx`** — ghidul interactiv (**16 secțiuni**, **3 exemple live**), optimizatorul local cu **Amprenta L1 (`5+2`)** + tab-ul **Arhivă** (management bază de date locală/import CSV/JSON).
 8. **`App.tsx`** — leagă totul: fetch inițial `draws.json`, lazy-loading tab-uri (`React.lazy`), bară de navigare sus pe desktop / jos pe mobil, comunicare între tab-uri.
 
 ### Pasul 9 — Verificare și automatizare GitHub
