@@ -2164,68 +2164,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           </div>
         )}
 
-        {/* Pinned Primary Action Buttons (always visible on desktop) */}
-        <div className="shrink-0 flex flex-wrap items-center gap-2.5 pt-2.5 border-t border-slate-200/80 dark:border-[#22304a]">
-          <button
-            type="button"
-            disabled={
-              !isHuntingTarget &&
-              autoStopOnTarget &&
-              Boolean(nextTargetDraw) &&
-              targetCompatibility?.reachableTargets.length === 0
-            }
-            onClick={onGenerate}
-            className={`min-h-[44px] flex-1 px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
-              isHuntingTarget
-                ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                : 'bg-blue-600 hover:bg-blue-700 text-white'
-            }`}
-          >
-            {isHuntingTarget ? (
-              <>
-                <Square className="w-4 h-4 fill-current shrink-0" />
-                <span>Oprește căutarea</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-[18px] h-[18px] shrink-0" />
-                <span>
-                  {autoStopOnTarget && nextTargetDraw
-                    ? 'Generează până la țintă'
-                    : config.generateMode === 'all'
-                      ? 'Generează toate'
-                      : lockedCount > 0
-                        ? `Regenerează (${config.count - lockedCount} libere)`
-                        : 'Generează'}
-                </span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopy}
-            disabled={generatedCombos.length === 0}
-            title={
-              exportFormat === 'simple'
-                ? 'Copiază variantele în format simplu (doar numere)'
-                : 'Copiază variantele în format detaliat'
-            }
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {copied ? (
-              <>
-                <Check className="w-[18px] h-[18px] text-emerald-500 shrink-0" />
-                <span>Copiat</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-[18px] h-[18px] shrink-0" />
-                <span>Copiază</span>
-              </>
-            )}
-          </button>
-        </div>
         </div>
       </aside>
 
@@ -4110,34 +4048,76 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           );
         })()}
 
-        {generatedCombos.length === 0 ? (
-          <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-6 text-center space-y-2 shadow-xs">
-            <p className="font-semibold text-slate-800 dark:text-slate-100">
-              Nicio variantă validă pentru regulile curente
-            </p>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              {isImpossible
-                ? 'Generatorul nu relaxează regulile strict incompatibile. Elimină un cip activ din panoul stâng și apasă Generează.'
-                : 'Apasă Generează pentru a construi variante noi pe regulile selectate.'}
-            </p>
-          </div>
-        ) : displayItems.length === 0 ? (
-          <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-6 text-center space-y-3 shadow-xs">
-            <p className="font-semibold text-slate-800 dark:text-slate-100">
-              Nicio variantă câștigătoare în lot pentru numerele live selectate
-            </p>
-            <button
-              type="button"
-              onClick={() => onChangeLiveViewFilter('best')}
-              className="min-h-[38px] px-4 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
-            >
-              Arată cele mai apropiate variante
-            </button>
-          </div>
-        ) : (
-          <div ref={variantsTopRef} className="space-y-4 scroll-mt-[238px] md:scroll-mt-[260px] lg:scroll-mt-[136px]">
-            {totalPages > 1 && (
-              <div className="hidden lg:flex lg:sticky lg:top-[136px] z-[12] rounded-2xl bg-white/95 dark:bg-[#131c2e]/95 backdrop-blur-md border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2 shadow-sm items-center justify-between gap-2">
+        {/* Desktop Sticky Primary Actions (Generează / Copiază) + Pagination (Pag.) */}
+        <div
+          ref={variantsTopRef}
+          className="lg:space-y-4 scroll-mt-[238px] md:scroll-mt-[260px] lg:scroll-mt-[136px]"
+        >
+          <div className="hidden lg:flex lg:flex-col lg:sticky lg:top-[136px] z-[12] rounded-2xl bg-white/95 dark:bg-[#131c2e]/95 backdrop-blur-md border border-slate-200/90 dark:border-[#26354f] px-3.5 py-2 shadow-sm gap-2">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                disabled={
+                  !isHuntingTarget &&
+                  autoStopOnTarget &&
+                  Boolean(nextTargetDraw) &&
+                  targetCompatibility?.reachableTargets.length === 0
+                }
+                onClick={onGenerate}
+                className={`min-h-[42px] flex-1 px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                  isHuntingTarget
+                    ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                }`}
+              >
+                {isHuntingTarget ? (
+                  <>
+                    <Square className="w-4 h-4 fill-current shrink-0" />
+                    <span>Oprește căutarea</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-[18px] h-[18px] shrink-0" />
+                    <span>
+                      {autoStopOnTarget && nextTargetDraw
+                        ? 'Generează până la țintă'
+                        : config.generateMode === 'all'
+                          ? 'Generează toate'
+                          : lockedCount > 0
+                            ? `Regenerează (${config.count - lockedCount} libere)`
+                            : 'Generează'}
+                    </span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopy}
+                disabled={generatedCombos.length === 0}
+                title={
+                  exportFormat === 'simple'
+                    ? 'Copiază variantele în format simplu (doar numere)'
+                    : 'Copiază variantele în format detaliat'
+                }
+                className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-[18px] h-[18px] text-emerald-500 shrink-0" />
+                    <span>Copiat</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-[18px] h-[18px] shrink-0" />
+                    <span>Copiază</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {generatedCombos.length > 0 && displayItems.length > 0 && totalPages > 1 && (
+              <div className="pt-2 border-t border-slate-200/80 dark:border-[#22304a] flex items-center justify-between gap-2">
                 <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="text-[13px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
                     Pag.{' '}
@@ -4197,6 +4177,34 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 </div>
               </div>
             )}
+          </div>
+
+        {generatedCombos.length === 0 ? (
+          <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-6 text-center space-y-2 shadow-xs">
+            <p className="font-semibold text-slate-800 dark:text-slate-100">
+              Nicio variantă validă pentru regulile curente
+            </p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              {isImpossible
+                ? 'Generatorul nu relaxează regulile strict incompatibile. Elimină un cip activ din panoul stâng și apasă Generează.'
+                : 'Apasă Generează pentru a construi variante noi pe regulile selectate.'}
+            </p>
+          </div>
+        ) : displayItems.length === 0 ? (
+          <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-6 text-center space-y-3 shadow-xs">
+            <p className="font-semibold text-slate-800 dark:text-slate-100">
+              Nicio variantă câștigătoare în lot pentru numerele live selectate
+            </p>
+            <button
+              type="button"
+              onClick={() => onChangeLiveViewFilter('best')}
+              className="min-h-[38px] px-4 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
+            >
+              Arată cele mai apropiate variante
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-4">
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4">
               {visibleItems.map((item) => {
@@ -4365,6 +4373,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* Full-screen/Centered Modal for Generator Filters (matches Extrageri Filtre modal) */}
