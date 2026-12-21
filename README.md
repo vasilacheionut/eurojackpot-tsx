@@ -21,7 +21,7 @@
 - Consultarea completă a istoricului (`public/draws.json`) sortat cronologic descrescător, cu **bară mobilă fixă** sub antet (selector de an, filtre, reset, panou pliabil `Filtre active`) și panou desktop **deschis implicit** (pliabil manual, fixat stabil cu `lg:top-[136px]`, rezumat pe o linie când există filtre active și `Reset` protejat prin confirmare inline). Atât pe desktop cât și pe mobil, cipurile active de pe linii (din *Filtre* și *Liste & Selecție*, incl. `Σ/U`) sunt grupate clar pe culori: **`L1` (violet)**, **`L2` (albastru)** și **`L3` (portocaliu)**, fără duplicate.
 - **Interacțiune directă cu cardul (`DrawCard`)**: fiecare rând începe la stânga cu eticheta aliniată **`B` / `L1` / `L2` / `L3` / `L4`** (fără două puncte). Click pe bilele principale (`1–50`), bilele Euro (`1–12`), **`L1` (`|c1 − c2|` cu `01–09`)**, **`L2` (`|nᵢ₊₁ − nᵢ|`, evidențiat verde la `L2 = 1` bile lipite)**, **`L3`** (tranziția între ultima cifră a unui număr și prima cifră reală a următorului, **fără `0` în față pentru `1–9`**, de ex. `1 → 4` = `|1 − 4| = 3`, plus puntea portocalie **`L3 Euro`** sub `L2 Euro` când `E2 ∈ {10, 11, 12}` și diferă de `L2`; formatul `01–09` rămâne valabil doar pentru `PP/PI/IP/II` și `L1`), panoul albastru **`[L2] Riglă 1–50 · B1–B5`** structurat în 3 rânduri clare (antet cu `[L2] Riglă 1–50 · B1–B5` + `↔ anvergură` / `±echilibru`, axa riglei cu `← B1−1` / `50−B5 →` și subsolul `(1) · min [X] · max [Y] · lipite [Z] · (50)`, cu capetele **`1` și `50` ca mini-bile neutre conturate** și **`lipite`** numărând pașii `L2 = 1` — ex. `31·32·33·34` = `3` — **mereu vizibil și clicabil**, inclusiv la `0`), pastilele **`Σ` (Sumă)** & **`U` (Valori unice)** de pe **`L1 / L2 / L3`**, **`L4` (`0–9`, fără `0` în față, strict pe cele 5 principale)** sau badge-urile din antet (`P/I`, `1–25 / 26–50`, `Culori`, `PP/PI/IP/II`).
 - **Liste & Selecție (`NumbersSelectorModal`)**: fereastră pe tot ecranul cu previzualizare live `Se potrivesc: X din Y`, grilă `1–50`, `Euro 1–12`, `L1–L4`, selecție directă **`Σ` / `U`** pe fiecare linie, sloturi poziționale `Fix ON / OFF`, badge-uri rapide de antet și **Liste numere salvate** (salvare, încărcare instant, redenumire, ștergere în `localStorage`).
-- **47 de Filtre Avansate (`AdvancedFiltersModal`)** cu previzualizare în timp real, operatori (`=`, `<=`, `>=`) cu săgeată `ChevronDown` uniformă și **Liste filtre salvate**:
+- **47 de Filtre Avansate (`AdvancedFiltersModal`)** cu **6 butoane independente de salt rapid** (`Tipare · Bile · L1 · L2 · L3 · L4`, contor propriu colorat & *scroll-spy* direct pe fiecare linie, ca în `Selecție`), previzualizare în timp real, operatori (`=`, `<=`, `>=`) cu săgeată `ChevronDown` uniformă și **Liste filtre salvate**:
   - **Paritate & Jumătăți**: `Pare (P)` / `Impare (I)`, `1–25` / `26–50`, `Euro Pare (0–2)`;
   - **Culori & Clase 2D**: acoperire `Culori (1–4)` și clasele `PP`, `PI`, `IP`, `II`;
   - **Poziția bilelor**: limite pe fiecare bilă sortată (`Bila 1–5`, `Euro 1–2`);
@@ -148,7 +148,7 @@
 └── CONSTRUIESTE_PARTEA_3.md                 # Modale, Mobil, Tipare, Advisor & PWA (Partea 3)
 ```
 
-*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **36.968 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
+*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **37.008 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
 
 ---
 

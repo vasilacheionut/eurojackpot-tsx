@@ -119,13 +119,19 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   const [editingPresetName, setEditingPresetName] = useState('');
   const [presetFeedback, setPresetFeedback] = useState('');
   const modalBodyRef = useRef<HTMLDivElement | null>(null);
-  const sectionRefs = useRef<Record<'tipare' | 'bile' | 'l13' | 'l4', HTMLDivElement | null>>({
+  const sectionRefs = useRef<
+    Record<'tipare' | 'bile' | 'l1' | 'l2' | 'l3' | 'l4', HTMLElement | null>
+  >({
     tipare: null,
     bile: null,
-    l13: null,
+    l1: null,
+    l2: null,
+    l3: null,
     l4: null,
   });
-  const [activeNavSection, setActiveNavSection] = useState<'tipare' | 'bile' | 'l13' | 'l4'>('tipare');
+  const [activeNavSection, setActiveNavSection] = useState<
+    'tipare' | 'bile' | 'l1' | 'l2' | 'l3' | 'l4'
+  >('tipare');
 
   const migrateContainsDigitToPerDigit = (rules: AdvancedFilterRules): AdvancedFilterRules => {
     const legacy = parseContainsDigits(rules.containsDigit?.val ?? '');
@@ -272,36 +278,34 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   const sectionRuleCounts = useMemo(() => {
     const countKeys = (keys: AdvancedFilterRuleKey[]) =>
       keys.filter((k) => (draft[k]?.val ?? '').trim() !== '').length;
+    const l1 = countKeys(['l1', 'euroL1', 'l1Sum', 'l1Distinct']);
+    const l2 = countKeys([
+      'l2',
+      'euroL2',
+      'l2Min',
+      'l2Max',
+      'consecutivePairs',
+      'l2Distinct',
+      'leftGap',
+      'l2Sum',
+      'rightGap',
+      'marginBalance',
+    ]);
+    const l3 = countKeys(['l3', 'euroL3', 'l3Sum', 'l3Distinct']);
     return {
       tipare: countKeys(['p', 'i', 'low', 'high', 'culori', 'pp', 'pi', 'ip', 'ii']),
       bile: countKeys(['bila1', 'bila2', 'bila3', 'bila4', 'bila5', 'euro1', 'euro2', 'euroP']),
-      l13: countKeys([
-        'l1',
-        'l2',
-        'l3',
-        'euroL1',
-        'euroL2',
-        'euroL3',
-        'l1Sum',
-        'l2Sum',
-        'l3Sum',
-        'l1Distinct',
-        'l2Distinct',
-        'l3Distinct',
-        'l2Min',
-        'l2Max',
-        'consecutivePairs',
-        'leftGap',
-        'rightGap',
-        'marginBalance',
-      ]),
+      l1,
+      l2,
+      l3,
+      l13: l1 + l2 + l3,
       l4:
         ((draft.distinctDigits?.val ?? '').trim() !== '' ? 1 : 0) +
         activeDigitNumbers.length,
     };
   }, [draft, activeDigitNumbers.length]);
 
-  const scrollToModalSection = (id: 'tipare' | 'bile' | 'l13' | 'l4') => {
+  const scrollToModalSection = (id: 'tipare' | 'bile' | 'l1' | 'l2' | 'l3' | 'l4') => {
     const body = modalBodyRef.current;
     const target = sectionRefs.current[id];
     if (!body || !target) return;
@@ -318,13 +322,15 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     const body = modalBodyRef.current;
     if (!body) return;
     const threshold = body.getBoundingClientRect().top + 80;
-    const order: Array<'tipare' | 'bile' | 'l13' | 'l4'> = [
+    const order: Array<'tipare' | 'bile' | 'l1' | 'l2' | 'l3' | 'l4'> = [
       'tipare',
       'bile',
-      'l13',
+      'l1',
+      'l2',
+      'l3',
       'l4',
     ];
-    let current: 'tipare' | 'bile' | 'l13' | 'l4' = 'tipare';
+    let current: 'tipare' | 'bile' | 'l1' | 'l2' | 'l3' | 'l4' = 'tipare';
     for (const id of order) {
       const el = sectionRefs.current[id];
       if (el && el.getBoundingClientRect().top <= threshold) {
@@ -576,6 +582,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 label: 'Tipare',
                 count: sectionRuleCounts.tipare,
                 dot: 'bg-amber-500',
+                badgeClass: 'bg-amber-500 text-slate-950',
                 activeClass:
                   'border-amber-500 bg-amber-50 text-amber-800 dark:border-amber-400/75 dark:bg-amber-950/60 dark:text-amber-200',
               },
@@ -584,22 +591,43 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 label: 'Bile',
                 count: sectionRuleCounts.bile,
                 dot: 'bg-blue-500',
+                badgeClass: 'bg-blue-600 text-white',
                 activeClass:
                   'border-blue-500 bg-blue-50 text-blue-800 dark:border-blue-400/75 dark:bg-blue-950/60 dark:text-blue-200',
               },
               {
-                id: 'l13',
-                label: 'L1–L3',
-                count: sectionRuleCounts.l13,
+                id: 'l1',
+                label: 'L1',
+                count: sectionRuleCounts.l1,
                 dot: 'bg-violet-500',
+                badgeClass: 'bg-violet-600 text-white',
                 activeClass:
                   'border-violet-500 bg-violet-50 text-violet-800 dark:border-violet-400/75 dark:bg-violet-950/60 dark:text-violet-200',
+              },
+              {
+                id: 'l2',
+                label: 'L2',
+                count: sectionRuleCounts.l2,
+                dot: 'bg-blue-500',
+                badgeClass: 'bg-blue-600 text-white',
+                activeClass:
+                  'border-blue-500 bg-blue-50 text-blue-800 dark:border-blue-400/75 dark:bg-blue-950/60 dark:text-blue-200',
+              },
+              {
+                id: 'l3',
+                label: 'L3',
+                count: sectionRuleCounts.l3,
+                dot: 'bg-orange-500',
+                badgeClass: 'bg-orange-600 text-white',
+                activeClass:
+                  'border-orange-500 bg-orange-50 text-orange-800 dark:border-orange-400/75 dark:bg-orange-950/60 dark:text-orange-200',
               },
               {
                 id: 'l4',
                 label: 'L4',
                 count: sectionRuleCounts.l4,
                 dot: 'bg-emerald-500',
+                badgeClass: 'bg-emerald-600 text-white',
                 activeClass:
                   'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-400/75 dark:bg-emerald-950/60 dark:text-emerald-200',
               },
@@ -621,7 +649,9 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${item.dot}`} aria-hidden="true" />
                 <span>{item.label}</span>
                 {item.count > 0 && (
-                  <span className="font-mono-num tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white leading-none">
+                  <span
+                    className={`font-mono-num tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none ${item.badgeClass}`}
+                  >
                     {item.count}
                   </span>
                 )}
@@ -1039,12 +1069,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
 
           </div>
 
-          <div
-            ref={(el) => {
-              sectionRefs.current.l13 = el;
-            }}
-            className="min-w-0 rounded-2xl border-2 border-violet-500/45 bg-violet-50/35 dark:border-violet-400/35 dark:bg-violet-950/15 p-2.5 sm:p-3 space-y-2.5"
-          >
+          <div className="min-w-0 rounded-2xl border-2 border-violet-500/45 bg-violet-50/35 dark:border-violet-400/35 dark:bg-violet-950/15 p-2.5 sm:p-3 space-y-2.5">
             {renderGroupHeader(
               'Liniile de distanțe · L1, L2 & L3',
               sectionRuleCounts.l13,
@@ -1217,7 +1242,12 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               return (
                 <>
                   {/* Card L1 (violet) */}
-                  <section className="min-w-0 rounded-2xl border border-violet-300/90 dark:border-violet-700/60 bg-white/90 dark:bg-[#101829]/95 px-3 py-3 sm:px-3.5 sm:py-3.5 space-y-3">
+                  <section
+                    ref={(el) => {
+                      sectionRefs.current.l1 = el;
+                    }}
+                    className="min-w-0 rounded-2xl border border-violet-300/90 dark:border-violet-700/60 bg-white/90 dark:bg-[#101829]/95 px-3 py-3 sm:px-3.5 sm:py-3.5 space-y-3"
+                  >
                     <div className="flex items-center justify-between gap-2 pb-2 border-b border-violet-200/75 dark:border-violet-800/50">
                       <div className="min-w-0 flex items-center gap-2">
                         <span className="w-6 h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-700">
@@ -1270,7 +1300,12 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                   </section>
 
                   {/* Card L2 (blue/sky) */}
-                  <section className="min-w-0 rounded-2xl border border-blue-300/90 dark:border-blue-700/60 bg-white/90 dark:bg-[#101829]/95 px-3 py-3 sm:px-3.5 sm:py-3.5 space-y-3">
+                  <section
+                    ref={(el) => {
+                      sectionRefs.current.l2 = el;
+                    }}
+                    className="min-w-0 rounded-2xl border border-blue-300/90 dark:border-blue-700/60 bg-white/90 dark:bg-[#101829]/95 px-3 py-3 sm:px-3.5 sm:py-3.5 space-y-3"
+                  >
                     <div className="flex items-center justify-between gap-2 pb-2 border-b border-blue-200/75 dark:border-blue-800/50">
                       <div className="min-w-0 flex items-center gap-2">
                         <span className="w-6 h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-700">
@@ -1359,7 +1394,12 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                   </section>
 
                   {/* Card L3 (orange) */}
-                  <section className="min-w-0 rounded-2xl border border-orange-300/90 dark:border-orange-700/60 bg-white/90 dark:bg-[#101829]/95 px-3 py-3 sm:px-3.5 sm:py-3.5 space-y-3">
+                  <section
+                    ref={(el) => {
+                      sectionRefs.current.l3 = el;
+                    }}
+                    className="min-w-0 rounded-2xl border border-orange-300/90 dark:border-orange-700/60 bg-white/90 dark:bg-[#101829]/95 px-3 py-3 sm:px-3.5 sm:py-3.5 space-y-3"
+                  >
                     <div className="flex items-center justify-between gap-2 pb-2 border-b border-orange-200/75 dark:border-orange-800/50">
                       <div className="min-w-0 flex items-center gap-2">
                         <span className="w-6 h-6 rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-700">
