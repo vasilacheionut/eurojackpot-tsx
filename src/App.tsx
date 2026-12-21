@@ -129,7 +129,7 @@ const DESKTOP_NAV_ITEMS: Array<{
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'backtest', label: 'Backtest', Icon: FlaskConical },
   { id: 'despre', label: 'Despre', Icon: BookOpen },
-  { id: 'json', label: 'JSON', Icon: Database },
+  { id: 'json', label: 'Arhivă', Icon: Database },
 ];
 
 const BOTTOM_NAV_ITEMS: Array<{
@@ -141,7 +141,7 @@ const BOTTOM_NAV_ITEMS: Array<{
   { id: 'generator', label: 'Generator', Icon: Sparkles },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'despre', label: 'Despre', Icon: BookOpen },
-  { id: 'json', label: 'JSON', Icon: Database },
+  { id: 'json', label: 'Arhivă', Icon: Database },
 ];
 
 export default function App() {

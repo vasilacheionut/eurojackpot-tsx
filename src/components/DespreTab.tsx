@@ -35,7 +35,7 @@ const GUIDE_SECTIONS: Array<{ id: string; label: string }> = [
   { id: 'despre-generator', label: 'Generator & Live' },
   { id: 'despre-backtest', label: 'Backtest' },
   { id: 'despre-advisor', label: 'Optimizator local' },
-  { id: 'despre-json', label: 'JSON & PWA' },
+  { id: 'despre-json', label: 'Arhivă & PWA' },
 ];
 
 function formatTwoDigits(n: number): string {
@@ -595,7 +595,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
               <strong className="text-slate-900 dark:text-white">Fix ON / OFF (Aleator vs. Pozițional):</strong> în <code className="font-mono-num text-[12.5px]">Fix OFF</code> valorile sunt căutate în orice ordine (<code className="font-mono-num text-[12.5px]">All / ≥5 / ≥4 / ≥3 / ≥2 / ≥1</code>). În <code className="font-mono-num text-[12.5px]">Fix ON</code>, selecțiile se blochează exact pe coloane (<code className="font-mono-num text-[12.5px]">Poz 1–5</code> pe Nr./L1, <code className="font-mono-num text-[12.5px]">Poz 1–2</code> pe Euro/Euro L1, <code className="font-mono-num text-[12.5px]">Poz 1–4</code> pe L2/L3, <code className="font-mono-num text-[12.5px]">Euro L2</code>), iar <code className="font-mono-num text-[12.5px]">Linia 4</code> poate activa modul <code className="font-mono-num text-[12.5px]">Fix exact</code> (fără alte cifre). La comutarea <code className="font-mono-num text-[12.5px]">Fix ON ↔ OFF</code>, sloturile memorate se convertesc automat fără pierdere.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Controale rapide &amp; navigare:</strong> antetul include butonul <strong className="text-slate-900 dark:text-white">Acasă</strong>, acces rapid la <strong className="text-slate-900 dark:text-white">Optimizatorul local</strong> (pictograma robot), <code className="font-mono-num text-[12.5px]">Zoom ON / OFF</code> (revine automat la scara <code className="font-mono-num text-[12.5px]">1.0</code> pe <code className="font-mono-num text-[12.5px]">OFF</code>), butonul de instalare PWA, indicatorul offline și tema <strong className="text-slate-900 dark:text-white">Luminos / Întunecat</strong>. Pe desktop ai toate cele 6 tab-uri sus (<code className="font-mono-num text-[12.5px]">Extrageri, Generator, Matrice, Backtest, Despre, JSON</code>), iar pe mobil bara fixă de jos oferă 5 tab-uri (cu <strong className="text-slate-900 dark:text-white">Backtest</strong> accesibil direct din Generator).
+              <strong className="text-slate-900 dark:text-white">Controale rapide &amp; navigare:</strong> antetul include butonul <strong className="text-slate-900 dark:text-white">Acasă</strong>, acces rapid la <strong className="text-slate-900 dark:text-white">Optimizatorul local</strong> (pictograma robot), <code className="font-mono-num text-[12.5px]">Zoom ON / OFF</code> (revine automat la scara <code className="font-mono-num text-[12.5px]">1.0</code> pe <code className="font-mono-num text-[12.5px]">OFF</code>), butonul de instalare PWA, indicatorul offline și tema <strong className="text-slate-900 dark:text-white">Luminos / Întunecat</strong>. Pe desktop ai toate cele 6 tab-uri sus (<code className="font-mono-num text-[12.5px]">Extrageri, Generator, Matrice, Backtest, Despre, Arhivă</code>), iar pe mobil bara fixă de jos oferă 5 tab-uri (cu <strong className="text-slate-900 dark:text-white">Backtest</strong> accesibil direct din Generator).
             </li>
           </ul>
         </div>
@@ -711,11 +711,11 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         <div id="despre-json" className="pt-4 space-y-3 scroll-mt-[146px] md:scroll-mt-[168px] lg:scroll-mt-[204px] 2xl:scroll-mt-[168px]">
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
             <Database className="w-4 h-4 text-amber-500 shrink-0" />
-            <span>13. JSON, PWA Offline &amp; Notă statistică</span>
+            <span>13. Arhivă, PWA Offline &amp; Notă statistică</span>
           </h3>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
             <li>
-              <strong className="text-slate-900 dark:text-white">Tab-ul JSON:</strong> adăugare manuală a unei extrageri noi cu previzualizare card și inserare cronologică automată, statistici de integritate și detecție duplicate, import <code className="font-mono-num text-[12.5px]">.json</code> validat, export <code className="font-mono-num text-[12.5px]">JSON</code> / <code className="font-mono-num text-[12.5px]">CSV (Excel)</code>, copiere, previzualizare compactă JSON (ultimele 3 extrageri — deschisă implicit pe desktop) și reîncărcare din fișierul inclus.
+              <strong className="text-slate-900 dark:text-white">Tab-ul Arhivă:</strong> adăugare manuală a unei extrageri noi cu previzualizare card și inserare cronologică automată, statistici de integritate și detecție duplicate, import <code className="font-mono-num text-[12.5px]">.json</code> validat, export <code className="font-mono-num text-[12.5px]">JSON</code> / <code className="font-mono-num text-[12.5px]">CSV (Excel)</code>, copiere, previzualizare compactă JSON (ultimele 3 extrageri — deschisă implicit pe desktop) și reîncărcare din fișierul inclus.
             </li>
             <li>
               <strong className="text-slate-900 dark:text-white">PWA, offline &amp; confort vizual:</strong> aplicația poate fi instalată pe telefon sau desktop și funcționează fără conexiune (extragerile, filtrele, Generatorul, listele și tema sunt păstrate local). Pe toate dispozitivele, listele derulante păstrează meniul nativ cu săgeată uniformă și spațiere echilibrată, iar barele de scroll interne respectă automat tema deschisă/întunecată.

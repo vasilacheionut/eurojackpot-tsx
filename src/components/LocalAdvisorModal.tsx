@@ -51,7 +51,7 @@ const TAB_LABELS: Record<TabId, string> = {
   matrice: 'Matrice',
   backtest: 'Backtest',
   despre: 'Despre',
-  json: 'JSON',
+  json: 'Arhivă',
 };
 
 const QUICK_PROMPTS: Array<{ label: string; prompt: string }> = [

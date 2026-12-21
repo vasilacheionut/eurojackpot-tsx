@@ -2913,7 +2913,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             <div
               className={`flex flex-col gap-2.5 ${
                 hasUnifiedVerifyPanel
-                  ? 'p-3 sm:p-3.5 bg-emerald-50/45 dark:bg-emerald-950/15 h-full'
+                  ? 'p-3 sm:p-3.5 rounded-xl border border-emerald-500/40 dark:border-emerald-500/35 bg-emerald-50/45 dark:bg-emerald-950/15 h-full'
                   : ''
               }`}
             >
@@ -3189,7 +3189,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                             liveViewFilter === 'default' || effectiveSortSource === 'live'
                               ? liveViewFilter === 'default'
-                                ? 'bg-blue-600 text-white shadow-xs'
+                                ? 'bg-emerald-600 text-white shadow-xs'
                                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
@@ -3201,7 +3201,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           onClick={() => handleSelectSort('live', 'best')}
                           className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                             effectiveSortSource === 'live' && liveViewFilter === 'best'
-                              ? 'bg-blue-600 text-white shadow-xs'
+                              ? 'bg-emerald-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
                         >
@@ -3212,7 +3212,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           onClick={() => handleSelectSort('live', 'winners')}
                           className={`min-h-[28px] px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                             effectiveSortSource === 'live' && liveViewFilter === 'winners'
-                              ? 'bg-blue-600 text-white shadow-xs'
+                              ? 'bg-emerald-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
                         >
@@ -3297,7 +3297,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           onClick={() => handleSelectSort('live', 'default')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                             liveViewFilter === 'default'
-                              ? 'bg-blue-600 text-white shadow-xs'
+                              ? 'bg-emerald-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
                         >
@@ -3308,7 +3308,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           onClick={() => handleSelectSort('live', 'best')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                             effectiveSortSource === 'live' && liveViewFilter === 'best'
-                              ? 'bg-blue-600 text-white shadow-xs'
+                              ? 'bg-emerald-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
                         >
@@ -3319,7 +3319,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           onClick={() => handleSelectSort('live', 'winners')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                             effectiveSortSource === 'live' && liveViewFilter === 'winners'
-                              ? 'bg-blue-600 text-white shadow-xs'
+                              ? 'bg-emerald-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
                         >
@@ -3401,7 +3401,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           onClick={() => handleSelectSort('live', 'default')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                             liveViewFilter === 'default'
-                              ? 'bg-blue-600 text-white shadow-xs'
+                              ? 'bg-emerald-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
                         >
@@ -3412,7 +3412,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           onClick={() => handleSelectSort('live', 'best')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                             effectiveSortSource === 'live' && liveViewFilter === 'best'
-                              ? 'bg-blue-600 text-white shadow-xs'
+                              ? 'bg-emerald-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
                         >
@@ -3423,7 +3423,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                           onClick={() => handleSelectSort('live', 'winners')}
                           className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                             effectiveSortSource === 'live' && liveViewFilter === 'winners'
-                              ? 'bg-blue-600 text-white shadow-xs'
+                              ? 'bg-emerald-600 text-white shadow-xs'
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
                         >
@@ -3448,7 +3448,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               <div
                 className={`flex flex-col gap-2.5 ${
                   hasUnifiedVerifyPanel
-                    ? 'p-3 sm:p-3.5 bg-amber-50/45 dark:bg-amber-950/15 h-full'
+                    ? 'p-3 sm:p-3.5 rounded-xl border border-amber-400/65 dark:border-amber-500/55 bg-amber-50/45 dark:bg-amber-950/15 h-full'
                     : ''
                 }`}
               >
@@ -3729,7 +3729,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                               onClick={() => handleSelectSort('target', 'default')}
                               className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                                 liveViewFilter === 'default'
-                                  ? 'bg-blue-600 text-white shadow-xs'
+                                  ? 'bg-amber-600 text-white shadow-xs'
                                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                               }`}
                             >
@@ -3740,7 +3740,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                               onClick={() => handleSelectSort('target', 'best')}
                               className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                                 effectiveSortSource === 'target' && liveViewFilter === 'best'
-                                  ? 'bg-blue-600 text-white shadow-xs'
+                                  ? 'bg-amber-600 text-white shadow-xs'
                                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                               }`}
                             >
@@ -3751,7 +3751,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                               onClick={() => handleSelectSort('target', 'winners')}
                               className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                                 effectiveSortSource === 'target' && liveViewFilter === 'winners'
-                                  ? 'bg-blue-600 text-white shadow-xs'
+                                  ? 'bg-amber-600 text-white shadow-xs'
                                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                               }`}
                             >
@@ -3819,7 +3819,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                                 onClick={() => handleSelectSort('target', 'default')}
                                 className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                                   liveViewFilter === 'default'
-                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    ? 'bg-amber-600 text-white shadow-xs'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                                 }`}
                               >
@@ -3830,7 +3830,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                                 onClick={() => handleSelectSort('target', 'best')}
                                 className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                                   effectiveSortSource === 'target' && liveViewFilter === 'best'
-                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    ? 'bg-amber-600 text-white shadow-xs'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                                 }`}
                               >
@@ -3841,7 +3841,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                                 onClick={() => handleSelectSort('target', 'winners')}
                                 className={`min-h-[30px] px-1 min-[390px]:px-2 rounded-lg text-[11px] min-[390px]:text-xs font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                                   effectiveSortSource === 'target' && liveViewFilter === 'winners'
-                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    ? 'bg-amber-600 text-white shadow-xs'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                                 }`}
                               >
@@ -4031,8 +4031,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <div
                     className={
                       isBothLayout
-                        ? 'grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-[#22304a]'
-                        : ''
+                        ? 'p-2 sm:p-2.5 grid grid-cols-1 lg:grid-cols-2 gap-2.5'
+                        : 'p-2 sm:p-2.5'
                     }
                   >
                     {livePaneContent}
@@ -4058,7 +4058,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             return (
               <section
                 aria-label="Panou verificare extragere țintă (Simulare)"
-                className="rounded-2xl bg-amber-50/85 dark:bg-amber-950/25 border border-amber-400/50 dark:border-amber-500/40 px-3.5 sm:px-4 py-3 shadow-xs"
+                className="rounded-2xl bg-amber-50/85 dark:bg-amber-950/25 border border-amber-400/65 dark:border-amber-500/55 px-3.5 sm:px-4 py-3 shadow-xs"
               >
                 {targetPaneContent}
               </section>
@@ -4551,7 +4551,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           <div className="space-y-3.5">
             {!hasLiveSelection && (
               <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
-                Apasă pe 1–5 sau E1–E2 pentru a sări rapid la matrice. Selecția nu modifică JSON-ul.
+                Apasă pe 1–5 sau E1–E2 pentru a sări rapid la matrice. Selecția nu modifică arhiva.
               </p>
             )}
 
