@@ -18,8 +18,8 @@
   - **Antet compact**: buton **Acasă**, **Optimizator local** (pictograma robot), `Sim. ON / OFF`, `Fix ON / OFF`, `Zoom ON / OFF` (revine automat la scara `1.0` pe `OFF`), **Instalare PWA**, indicator **Offline** și temă **Luminos / Întunecat**.
 
 ### 2. Extrageri, Filtre Avansate & Liste Salvate
-- Consultarea completă a istoricului (`public/draws.json`) sortat cronologic descrescător, cu **bară mobilă fixă** sub antet (selector de an, filtre, reset) și panou desktop **deschis implicit** (pliabil manual, fixat stabil cu `lg:top-[136px]`, rezumat pe o linie când există filtre active și `Reset` protejat prin confirmare inline).
-- **Interacțiune directă cu cardul (`DrawCard`)**: click pe bilele principale (`1–50`), bilele Euro (`1–12`), **`L1` (`|c1 − c2|` cu `01–09`)**, **`L2` (`|nᵢ₊₁ − nᵢ|`, evidențiat verde la `L2 = 1` bile lipite)**, **`L3`** (tranziția între ultima cifră a unui număr și prima cifră reală a următorului, **fără `0` în față pentru `1–9`**, de ex. `1 → 4` = `|1 − 4| = 3`, plus puntea portocalie **`L3 Euro`** sub `L2 Euro` când `E2 ∈ {10, 11, 12}` și diferă de `L2`; formatul `01–09` rămâne valabil doar pentru `PP/PI/IP/II` și `L1`), **mini-rigla `1–50`** cu golurile de la capete (`← B1−1`, `50−B5 →`) și intervalul **`L2: min · max`**, pastilele **`Σ` (Sumă)** & **`U` (Valori unice)** de pe **`L1 / L2 / L3`**, **`L4` (`0–9`, fără `0` în față, strict pe cele 5 principale)** sau badge-urile din antet (`P/I`, `1–25 / 26–50`, `Culori`, `PP/PI/IP/II`).
+- Consultarea completă a istoricului (`public/draws.json`) sortat cronologic descrescător, cu **bară mobilă fixă** sub antet (selector de an, filtre, reset, panou pliabil `Filtre active`) și panou desktop **deschis implicit** (pliabil manual, fixat stabil cu `lg:top-[136px]`, rezumat pe o linie când există filtre active și `Reset` protejat prin confirmare inline). Atât pe desktop cât și pe mobil, cipurile active de pe linii (din *Filtre* și *Liste & Selecție*, incl. `Σ/U`) sunt grupate clar pe culori: **`L1` (violet)**, **`L2` (albastru)** și **`L3` (portocaliu)**, fără duplicate.
+- **Interacțiune directă cu cardul (`DrawCard`)**: fiecare rând începe la stânga cu eticheta aliniată **`B` / `L1` / `L2` / `L3` / `L4`** (fără două puncte). Click pe bilele principale (`1–50`), bilele Euro (`1–12`), **`L1` (`|c1 − c2|` cu `01–09`)**, **`L2` (`|nᵢ₊₁ − nᵢ|`, evidențiat verde la `L2 = 1` bile lipite)**, **`L3`** (tranziția între ultima cifră a unui număr și prima cifră reală a următorului, **fără `0` în față pentru `1–9`**, de ex. `1 → 4` = `|1 − 4| = 3`, plus puntea portocalie **`L3 Euro`** sub `L2 Euro` când `E2 ∈ {10, 11, 12}` și diferă de `L2`; formatul `01–09` rămâne valabil doar pentru `PP/PI/IP/II` și `L1`), panoul albastru **`[L2] Riglă 1–50 · B1–B5`** structurat în 3 rânduri clare (antet cu `[L2] Riglă 1–50 · B1–B5` + `↔ anvergură` / `±echilibru`, axa riglei cu `← B1−1` / `50−B5 →` și subsolul `(1) · min [X] · max [Y] · lipite [Z] · (50)`, cu capetele **`1` și `50` ca mini-bile neutre conturate** și **`lipite`** numărând pașii `L2 = 1` — ex. `31·32·33·34` = `3` — **mereu vizibil și clicabil**, inclusiv la `0`), pastilele **`Σ` (Sumă)** & **`U` (Valori unice)** de pe **`L1 / L2 / L3`**, **`L4` (`0–9`, fără `0` în față, strict pe cele 5 principale)** sau badge-urile din antet (`P/I`, `1–25 / 26–50`, `Culori`, `PP/PI/IP/II`).
 - **Liste & Selecție (`NumbersSelectorModal`)**: fereastră pe tot ecranul cu previzualizare live `Se potrivesc: X din Y`, grilă `1–50`, `Euro 1–12`, `L1–L4`, selecție directă **`Σ` / `U`** pe fiecare linie, sloturi poziționale `Fix ON / OFF`, badge-uri rapide de antet și **Liste numere salvate** (salvare, încărcare instant, redenumire, ștergere în `localStorage`).
 - **47 de Filtre Avansate (`AdvancedFiltersModal`)** cu previzualizare în timp real, operatori (`=`, `<=`, `>=`) cu săgeată `ChevronDown` uniformă și **Liste filtre salvate**:
   - **Paritate & Jumătăți**: `Pare (P)` / `Impare (I)`, `1–25` / `26–50`, `Euro Pare (0–2)`;
@@ -34,7 +34,7 @@
   - Pe mobil, un singur panou fix reunește butonul principal (`Generează` / `Generează toate` / `Caută țintă`), **`FILTRE`**, copierea rapidă, selectorul rapid **`Var: 1 · 3 · 5 · 10 · 15 · 20 · Toate`** și — atunci când există peste `20` de variante (`PAGE_SIZE = 20`) — o **bară compactă `Pag.` pe un singur rând** cu selector de pagină și butoane `◀ / ▶`.
   - Pe desktop, panoul stâng rămâne fixat stabil la `lg:top-[136px]` cu scroll intern sincronizat cu tema, butoanele **`Generează toate / Copiază`** stau într-un panou propriu separat direct deasupra barei sticky **`Pag.`**, iar paginarea apare exclusiv în zona de sus (fără bară duplicat în josul listei).
 - **Panoul / sertarul `FILTRE` (`MobileFilterSheet` pe mobil, coloană stângă pe desktop)**:
-  1. **Reguli active** afișate primele (când există cel puțin o regulă), cu ștergere dintr-o atingere și comutator inline `Fix ON / OFF` / `L4 Exact`;
+  1. **Reguli active** afișate primele (când există cel puțin o regulă), grupate pe rânduri colorate după linie (**`L1` violet · `L2` albastru · `L3` portocaliu**), cu ștergere dintr-o atingere și comutator inline `Fix ON / OFF` / `L4 Exact`;
   2. Două carduri principale **Reguli & Filtre** și **Liste & Selecție** (cu contor activ);
   3. **Cantitate variante** segmentată (`1 · 3 · 5 · 10 · 15 · 20 · Toate`) + comutator inline **`Max 1.000 / Max 2.000`** pentru modul *Toate posibile*;
   4. **Preseturi rapide** (`Echilibrat (2–3P · Culori 3–4)`, `Fără ultima + 4/4 culori`, `Pas ≥ 4 + 2–3P`) pe toată lățimea cu descrieri + buton rapid **Optimizator local**;
@@ -72,7 +72,7 @@
   7. `Linia 4` (cifre distincte și distribuția `0–9`).
 
 ### 7. Despre, Arhivă, PWA & Confort Vizual
-- **Despre (`DespreTab.tsx`)**: ghid complet în **16 secțiuni numerotate** cu bară **sticky** de cuprins (**9 capitole**) cu *scroll-spy* și centrare automată — pe un singur rând glisabil orizontal sub `lg` și pe rânduri complete pe desktop — plus legendă vizuală a cardului (inclusiv **Rigla 1–50**, **Euro L3** și **`Σ · U`**), statistici live ale intervalului activ și **3 exemple interactive sincronizate** (`Ultima` / `Clasic 12.12.2025` / `Lipite + L3€`).
+- **Despre (`DespreTab.tsx`)**: ghid complet în **16 secțiuni numerotate** cu bară **sticky** de cuprins (**9 capitole**) cu *scroll-spy* și centrare automată — pe un singur rând glisabil orizontal sub `lg` și pe rânduri complete pe desktop — plus legendă vizuală a cardului (etichetele **`B / L1–L4`**, panoul **`[L2] Riglă 1–50 · B1–B5`** cu **`lipite [N]`**, **Euro L3** și **`Σ · U`**), statistici live ale intervalului activ și **3 exemple interactive sincronizate** (`Ultima` / `Clasic 12.12.2025` / `Lipite + L3€`).
 - **Arhivă (`JsonTab.tsx`)**: adăugare manuală cu previzualizare card și inserare cronologică automată, statistici integritate și detecție duplicate, import `.json` validat, export `JSON` și `CSV (Excel)`, copiere, previzualizare compactă JSON (ultimele 3 extrageri — **deschisă implicit pe desktop**) și reîncărcare din `/draws.json`.
 - **Confort vizual cross-device**: dropdown-urile native `<select>` păstrează meniul sistemului pe mobil/desktop cu săgeată `ChevronDown` uniformă și spațiere echilibrată, panourile sticky desktop sunt aliniate stabil la `lg:top-[136px]`, iar barele de scroll `.thin-scrollbar` respectă automat tema deschisă/întunecată.
 - **PWA (`vite-plugin-pwa` 2 + Workbox)**: instalabilă pe mobil și desktop, precaching complet pentru asset-uri și `draws.json`, caching `CacheFirst` pentru fonturile Google și persistență offline în `localStorage`. Înregistrarea `registerSW({ immediate: true })` din `src/main.tsx` rulează **exclusiv în producție** (`import.meta.env.PROD`, `devOptions: { enabled: false }` în `vite.config.ts`), iar în modul de dezvoltare elimină automat eventualii worker-i vechi.
@@ -107,8 +107,8 @@
 │   │   ├── BacktestTab.tsx                  # Tab dedicat Backtest walk-forward
 │   │   ├── CutoffSelectorBar.tsx            # Bara globală „Istoric până la” (Sim. ON/OFF)
 │   │   ├── DespreTab.tsx                    # Ghid interactiv complet (16 secțiuni + cuprins sticky 9 capitole)
-│   │   ├── DrawCard.tsx                     # Card interactiv 2D (5+2, L1–L4, Euro L3, mini-riglă 1–50, Σ/U)
-│   │   ├── ExtrageriTab.tsx                 # Istoric filtrabil + panou desktop deschis implicit
+│   │   ├── DrawCard.tsx                     # Card interactiv 2D (B/L1–L4, Euro L3, [L2] Riglă 1–50, lipite [N], Σ/U)
+│   │   ├── ExtrageriTab.tsx                 # Istoric filtrabil + cipuri grupate L1/L2/L3 + panou desktop deschis implicit
 │   │   ├── Generator2Tab.tsx                # Generator CSP, panou acțiuni deasupra Pag., Live | Țintă | Ambele
 │   │   ├── JsonTab.tsx                      # Tab Arhivă: administrare JSON/CSV & previzualizare compactă
 │   │   ├── LocalAdvisorModal.tsx            # Interfață Optimizator Local (3 sub-tab-uri incl. Amprenta L1 5+2)
@@ -148,7 +148,7 @@
 └── CONSTRUIESTE_PARTEA_3.md                 # Modale, Mobil, Tipare, Advisor & PWA (Partea 3)
 ```
 
-*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **36.409 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
+*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **36.838 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
 
 ---
 

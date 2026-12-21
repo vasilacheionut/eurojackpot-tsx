@@ -545,15 +545,21 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         </div>
       </div>
 
-      {/* 13-Column Centered Analytical Ball Matrix */}
+      {/* 14-Column Centered Analytical Ball Matrix (with leading B, L1, L2, L3 badges) */}
       <div
         className="grid w-full items-center justify-items-center gap-y-3"
         style={{
           gridTemplateColumns:
-            'minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.42fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr)',
+            '22px minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.42fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr)',
         }}
       >
         {/* Row 1: 5 Main Balls + '+' + 2 Euro Balls */}
+        <span
+          title="Bile extrase (5 principale + 2 Euro)"
+          className="justify-self-start w-[21px] h-[20px] rounded-md border border-slate-300/90 bg-slate-100 text-slate-700 dark:border-slate-600/80 dark:bg-[#1b273d] dark:text-slate-200 font-mono-num text-[10.5px] font-bold leading-none inline-flex items-center justify-center select-none"
+        >
+          B
+        </span>
         {draw.mainNumbers.map((num, idx) => (
           <React.Fragment key={`r1-${idx}`}>
             {renderMainBall(num, idx)}
@@ -568,6 +574,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         {renderEuroBall(draw.euroNumbers[1], 1)}
 
         {/* Row 2: Digit differences |c1 - c2| */}
+        <span
+          title="Linia 1 — diferența între cifrele fiecărui număr |c1 − c2|"
+          className="justify-self-start w-[21px] h-[20px] rounded-md bg-violet-600/90 dark:bg-violet-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center select-none"
+        >
+          L1
+        </span>
         {m.mainInfo.map((info, idx) => (
           <React.Fragment key={`r2-${idx}`}>
             {renderMainLine1Ball(info, idx)}
@@ -580,6 +592,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         {renderEuroLine1Ball(m.euroInfo[1], 1)}
 
         {/* Row 3: Adjacent number differences |n_{i+1} - n_i| */}
+        <span
+          title="Linia 2 — distanțe între bile alăturate |nᵢ₊₁ − nᵢ|"
+          className="justify-self-start w-[21px] h-[20px] rounded-md bg-blue-600/90 dark:bg-blue-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center select-none"
+        >
+          L2
+        </span>
         {m.line2.map((diff, idx) => (
           <React.Fragment key={`r3-${idx}`}>
             <span />
@@ -593,6 +611,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         <span />
 
         {/* Row 4: Marginal digit transitions |c2_i - c1_{i+1}| (+ Euro L3 bridge when distinct from L2) */}
+        <span
+          title="Linia 3 — tranziții între cifre marginale |c2ᵢ − c1ᵢ₊₁|"
+          className="justify-self-start w-[21px] h-[20px] rounded-md bg-orange-600/90 dark:bg-orange-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center select-none"
+        >
+          L3
+        </span>
         {m.line3.map((edgeDiff, idx) => (
           <React.Fragment key={`r4-${idx}`}>
             <span />
@@ -707,104 +731,122 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             }`;
 
           return (
-            <div className="mt-3 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/45 dark:bg-[#101e3b]/65 px-2 py-1.5 space-y-1">
-              <div className="flex items-end gap-1.5">
+            <div className="mt-3 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/45 dark:bg-[#101e3b]/65 px-2.5 py-2 space-y-1.5">
+              {/* Row 1: Explicit Panel Identity ([L2] Riglă 1–50) + Span & Balance */}
+              <div className="flex items-center justify-between gap-2 leading-none">
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <span
+                    title="Aparține liniei L2 (distanțe și poziție pe rigla 1–50)"
+                    className="w-[21px] h-[18px] rounded-md bg-blue-600/90 dark:bg-blue-600 text-white font-mono-num text-[9.5px] font-bold leading-none inline-flex items-center justify-center shrink-0 select-none"
+                  >
+                    L2
+                  </span>
+                  <span className="text-[11px] font-semibold text-blue-900/85 dark:text-blue-200/90 whitespace-nowrap truncate">
+                    Riglă 1–50
+                    <span className="hidden min-[390px]:inline font-normal text-slate-500 dark:text-slate-400">
+                      {' '}
+                      · B1–B5
+                    </span>
+                  </span>
+                </span>
+                <div className="inline-flex items-center gap-1 shrink-0 leading-none">
+                  {onSelectL2Sum ? (
+                    <button
+                      type="button"
+                      aria-pressed={spanActive}
+                      onClick={() => onSelectL2Sum(span)}
+                      title={`Filtrează după Anvergură (ΣL2) = ${span} (${sortedMain[4]} − ${sortedMain[0]})`}
+                      className={spanBtnCls(spanActive, 'blue')}
+                    >
+                      ↔ {span}
+                    </button>
+                  ) : (
+                    <span
+                      title={`Anvergură (ΣL2): ${sortedMain[4]} − ${sortedMain[0]} = ${span}`}
+                      className={`font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
+                        spanActive
+                          ? 'bg-blue-600 text-white ring-1 ring-amber-400'
+                          : 'text-blue-700 dark:text-sky-300'
+                      }`}
+                    >
+                      ↔ {span}
+                    </span>
+                  )}
+                  <span className="text-[10px] text-slate-300 dark:text-slate-600 select-none">
+                    ·
+                  </span>
+                  {onToggleAdvancedExactRule ? (
+                    <button
+                      type="button"
+                      aria-pressed={balanceActive}
+                      onClick={() => onToggleAdvancedExactRule('marginBalance', marginBalance)}
+                      title={`Filtrează după Echilibru margini = ${marginBalance} (|${leftGap} − ${rightGap}|)`}
+                      className={spanBtnCls(balanceActive, 'sky')}
+                    >
+                      ±{marginBalance}
+                    </button>
+                  ) : (
+                    <span
+                      title={`Echilibru margini: |${leftGap} − ${rightGap}| = ${marginBalance}`}
+                      className={`font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
+                        balanceActive
+                          ? 'bg-sky-600 text-white ring-1 ring-amber-400'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      ±{marginBalance}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Row 2: Left Margin + Ruler Bar + Right Margin */}
+              <div className="flex items-center gap-1.5">
                 {onToggleAdvancedExactRule ? (
                   <button
                     type="button"
                     aria-pressed={leftActive}
                     onClick={() => onToggleAdvancedExactRule('leftGap', leftGap)}
                     title={`Filtrează după Gol stânga = ${leftGap} (${sortedMain[0]} − 1)`}
-                    className={capBtnCls(leftActive)}
+                    className={`${capBtnCls(leftActive)} self-center`}
                   >
                     ← {leftGap}
                   </button>
                 ) : (
                   <span
                     title={`Gol stânga: ${sortedMain[0]} − 1 = ${leftGap}`}
-                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums self-end pb-0.5"
+                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
                   >
                     ← {leftGap}
                   </span>
                 )}
-                <div className="relative flex-1 flex flex-col items-center gap-0.5 min-w-0">
-                  <div className="inline-flex items-center gap-1 leading-none">
-                    {onSelectL2Sum ? (
-                      <button
-                        type="button"
-                        aria-pressed={spanActive}
-                        onClick={() => onSelectL2Sum(span)}
-                        title={`Filtrează după Anvergură (ΣL2) = ${span} (${sortedMain[4]} − ${sortedMain[0]})`}
-                        className={spanBtnCls(spanActive, 'blue')}
-                      >
-                        ↔ {span}
-                      </button>
-                    ) : (
-                      <span
-                        title={`Anvergură (ΣL2): ${sortedMain[4]} − ${sortedMain[0]} = ${span}`}
-                        className={`font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
-                          spanActive
-                            ? 'bg-blue-600 text-white ring-1 ring-amber-400'
-                            : 'text-blue-700 dark:text-sky-300'
-                        }`}
-                      >
-                        ↔ {span}
-                      </span>
-                    )}
-                    <span className="text-[10px] text-slate-300 dark:text-slate-600 select-none">
-                      ·
-                    </span>
-                    {onToggleAdvancedExactRule ? (
-                      <button
-                        type="button"
-                        aria-pressed={balanceActive}
-                        onClick={() => onToggleAdvancedExactRule('marginBalance', marginBalance)}
-                        title={`Filtrează după Echilibru margini = ${marginBalance} (|${leftGap} − ${rightGap}|)`}
-                        className={spanBtnCls(balanceActive, 'sky')}
-                      >
-                        ±{marginBalance}
-                      </button>
-                    ) : (
-                      <span
-                        title={`Echilibru margini: |${leftGap} − ${rightGap}| = ${marginBalance}`}
-                        className={`font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
-                          balanceActive
-                            ? 'bg-sky-600 text-white ring-1 ring-amber-400'
-                            : 'text-slate-600 dark:text-slate-300'
-                        }`}
-                      >
-                        ±{marginBalance}
-                      </span>
-                    )}
+                <div className="relative flex-1 h-3.5 flex items-center min-w-0">
+                  <div className="relative w-full h-1.5 rounded-full bg-slate-200/90 dark:bg-slate-700/75 overflow-hidden">
+                    <div
+                      className="absolute top-0 bottom-0 bg-blue-500/80 dark:bg-sky-400/80 rounded-full"
+                      style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
+                    />
                   </div>
-                  <div className="relative w-full h-3.5 flex items-center">
-                    <div className="relative w-full h-1.5 rounded-full bg-slate-200/90 dark:bg-slate-700/75 overflow-hidden">
-                      <div
-                        className="absolute top-0 bottom-0 bg-blue-500/80 dark:bg-sky-400/80 rounded-full"
-                        style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
+                  {sortedMain.map((n, idx) => {
+                    const origIdx = draw.mainNumbers.indexOf(n);
+                    const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
+                    const meta = PARITY_META[info.category];
+                    const prevGap = idx > 0 ? gaps[idx - 1] : null;
+                    const nextGap = idx < 4 ? gaps[idx] : null;
+                    const tip = [
+                      `Bila ${n} (${info.category})`,
+                      prevGap !== null ? `pas ← ${prevGap}` : `gol stânga ${leftGap}`,
+                      nextGap !== null ? `pas → ${nextGap}` : `gol dreapta ${rightGap}`,
+                    ].join(' · ');
+                    return (
+                      <span
+                        key={`mini-${n}-${idx}`}
+                        title={tip}
+                        className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
+                        style={{ left: `${toPct(n)}%`, zIndex: idx + 1 }}
                       />
-                    </div>
-                    {sortedMain.map((n, idx) => {
-                      const origIdx = draw.mainNumbers.indexOf(n);
-                      const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
-                      const meta = PARITY_META[info.category];
-                      const prevGap = idx > 0 ? gaps[idx - 1] : null;
-                      const nextGap = idx < 4 ? gaps[idx] : null;
-                      const tip = [
-                        `Bila ${n} (${info.category})`,
-                        prevGap !== null ? `pas ← ${prevGap}` : `gol stânga ${leftGap}`,
-                        nextGap !== null ? `pas → ${nextGap}` : `gol dreapta ${rightGap}`,
-                      ].join(' · ');
-                      return (
-                        <span
-                          key={`mini-${n}-${idx}`}
-                          title={tip}
-                          className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
-                          style={{ left: `${toPct(n)}%`, zIndex: idx + 1 }}
-                        />
-                      );
-                    })}
-                  </div>
+                    );
+                  })}
                 </div>
                 {onToggleAdvancedExactRule ? (
                   <button
@@ -812,23 +854,29 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                     aria-pressed={rightActive}
                     onClick={() => onToggleAdvancedExactRule('rightGap', rightGap)}
                     title={`Filtrează după Gol dreapta = ${rightGap} (50 − ${sortedMain[4]})`}
-                    className={capBtnCls(rightActive)}
+                    className={`${capBtnCls(rightActive)} self-center`}
                   >
                     {rightGap} →
                   </button>
                 ) : (
                   <span
                     title={`Gol dreapta: 50 − ${sortedMain[4]} = ${rightGap}`}
-                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums self-end pb-0.5"
+                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
                   >
                     {rightGap} →
                   </span>
                 )}
               </div>
+
+              {/* Row 3: Scale Bounds (mini-balls 1 & 50) + Clickable L2 min / max / lipite */}
               <div className="flex items-center justify-between gap-1.5 text-[10px] font-mono-num text-slate-500 dark:text-slate-400 leading-none">
-                <span>1</span>
+                <span
+                  title="Capătul minim al intervalului 1–50"
+                  className="w-[22px] h-[22px] rounded-full border border-slate-300/90 dark:border-slate-600/80 bg-white/85 dark:bg-[#131c2e]/85 text-[9.5px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 tabular-nums select-none shadow-2xs"
+                >
+                  1
+                </span>
                 <span className="inline-flex items-center gap-1 flex-wrap justify-center">
-                  <span className="font-bold text-blue-700 dark:text-blue-300">L2:</span>
                   <span>min</span>
                   {onToggleAdvancedExactRule ? (
                     <button
@@ -893,7 +941,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                     </strong>
                   )}
                 </span>
-                <span>50</span>
+                <span
+                  title="Capătul maxim al intervalului 1–50"
+                  className="w-[22px] h-[22px] rounded-full border border-slate-300/90 dark:border-slate-600/80 bg-white/85 dark:bg-[#131c2e]/85 text-[9.5px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 tabular-nums select-none shadow-2xs"
+                >
+                  50
+                </span>
               </div>
             </div>
           );
@@ -1019,7 +1072,15 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       {/* Line 4: Singular Digits 0–9 Spectrum (5 main numbers only, no leading zero) */}
       <div className="mt-3 pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11.5px] min-[380px]:text-[13px] text-slate-600 dark:text-slate-400">
-          <span className="font-semibold whitespace-nowrap">Linia 4 · Cifre 0–9</span>
+          <span className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap">
+            <span
+              title="Linia 4 — frecvența cifrelor 0–9 în cele 5 numere principale"
+              className="w-[21px] h-[20px] rounded-md bg-emerald-600/90 dark:bg-emerald-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center select-none shrink-0"
+            >
+              L4
+            </span>
+            <span>Cifre 0–9</span>
+          </span>
           <span className="font-mono-num whitespace-nowrap">
             Prezente: <strong className="text-slate-900 dark:text-slate-200">{m.distinctDigits}/10</strong>
             <span className="mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>

@@ -527,15 +527,15 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
               </p>
             </div>
             <div className="rounded-xl border border-slate-200/85 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338]/80 p-3 space-y-1">
-              <div className="font-bold text-slate-900 dark:text-white">Pasul 2 · Cele 3 straturi (L1, L2, L3)</div>
+              <div className="font-bold text-slate-900 dark:text-white">Pasul 2 · Cele 3 straturi (etichete B, L1, L2, L3)</div>
               <p className="text-slate-600 dark:text-slate-300 leading-snug">
-                Sub bilele mari vezi trei rânduri colorate: <strong>violet</strong> (diferența internă a cifrelor), <strong>albastru</strong> (pasul între bile vecine) și <strong>portocaliu</strong> (legătura cifrelor de margine).
+                Fiecare rând începe la stânga cu o etichetă scurtă aliniată vertical (fără două puncte): <strong className="font-mono-num">B</strong> (bilele 5+2), <strong className="font-mono-num text-violet-700 dark:text-violet-300">L1</strong> (violet — diferența internă a cifrelor), <strong className="font-mono-num text-blue-700 dark:text-sky-300">L2</strong> (albastru — pasul între bile vecine) și <strong className="font-mono-num text-orange-700 dark:text-orange-300">L3</strong> (portocaliu — legătura cifrelor de margine).
               </p>
             </div>
             <div className="rounded-xl border border-slate-200/85 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338]/80 p-3 space-y-2 sm:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="font-bold text-slate-900 dark:text-white">
-                  Pasul 3 · Rigla 1–50, casetele Σ / U și grila Cifrelor 0–9
+                  Pasul 3 · Panoul [L2] Riglă 1–50, casetele Σ / U și rândul L4 (Cifre 0–9)
                 </div>
                 <button
                   type="button"
@@ -546,12 +546,12 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
                 </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[12.5px]">
-                <div className="rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200/80 dark:border-[#26354f] p-2.5 space-y-1">
+                <div className="rounded-lg bg-white dark:bg-[#131c2e] border border-blue-200/90 dark:border-blue-800/60 p-2.5 space-y-1">
                   <div className="font-bold text-sky-700 dark:text-sky-300">
-                    1) Rigla 1–50 (poziția reală)
+                    1) [L2] Riglă 1–50 · B1–B5
                   </div>
                   <p className="text-slate-600 dark:text-slate-300 leading-snug">
-                    Așază cele 5 bile pe o linie de la <strong>1</strong> la <strong>50</strong>. Numărul din stânga (<strong>← {leftGap}</strong>) arată câte numere lipsesc <em>înaintea</em> primei bile, cel din dreapta (<strong>{rightGap} →</strong>) câte lipsesc <em>după</em> ultima, iar bara albastră arată cât de „întinse” sunt bilele (<strong>{l2Sum}</strong>).
+                    Chenarul albastru aparține liniei <strong>L2</strong> și așază bilele principale pe <strong>1–50</strong> în 3 rânduri clare: antet (<strong>↔ {l2Sum} · ±{marginBalance}</strong>), rigla (<strong>← {leftGap}</strong> / <strong>{rightGap} →</strong>) și subsol (<strong>min [{l2Min}] · max [{l2Max}] · lipite [{consecPairs}]</strong> — mereu vizibil și clicabil).
                   </p>
                 </div>
                 <div className="rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200/80 dark:border-[#26354f] p-2.5 space-y-1">
@@ -562,12 +562,12 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
                     Pentru fiecare rând (<strong>L1, L2, L3</strong>), <strong>Σ</strong> este <em>suma numerelor adunate</em>, iar <strong>U</strong> spune <em>câte valori diferite</em> apar (dacă o valoare se repetă, o numărăm o singură dată). Pe cardul curent: <strong>L2 Σ{l2Sum} · U{l2Unique}</strong>.
                   </p>
                 </div>
-                <div className="rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200/80 dark:border-[#26354f] p-2.5 space-y-1">
+                <div className="rounded-lg bg-white dark:bg-[#131c2e] border border-emerald-200/90 dark:border-emerald-800/60 p-2.5 space-y-1">
                   <div className="font-bold text-emerald-700 dark:text-emerald-300">
-                    3) Grila Cifrelor 0–9 (inventarul)
+                    3) [L4] Cifre 0–9 (inventarul)
                   </div>
                   <p className="text-slate-600 dark:text-slate-300 leading-snug">
-                    Numără strict cifrele din cele 5 bile principale (<strong>fără Euro</strong> și <strong>fără 0 în față</strong> la 1–9). Sus este cifra (0–9), jos de câte ori apare. <strong>Verde</strong> = apare · <strong>Gri (0)</strong> = lipsește. Aici: <strong>{m.distinctDigits}/10 prezente</strong>.
+                    Rândul cu eticheta verde <strong>L4</strong> numără strict cifrele din cele 5 bile principale (<strong>fără Euro</strong> și <strong>fără 0 în față</strong> la 1–9). Sus este cifra (0–9), jos de câte ori apare. <strong>Verde</strong> = apare · <strong>Gri (0)</strong> = lipsește. Aici: <strong>{m.distinctDigits}/10 prezente</strong>.
                   </p>
                 </div>
               </div>
@@ -917,11 +917,44 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
         >
           <h3 className="font-display font-bold text-base text-slate-900 dark:text-white inline-flex items-center gap-2">
             <Ruler className="w-4 h-4 text-sky-500 shrink-0" />
-            <span>6. Mini-rigla 1–50 — Explicată pas cu pas pe cardul {activeDraw.date}</span>
+            <span>6. Panoul [L2] Riglă 1–50 · B1–B5 — Explicat pas cu pas pe cardul {activeDraw.date}</span>
           </h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Imaginează-ți un rând lung cu toate numerele de la <strong>1</strong> la <strong>50</strong> (exact ca o riglă de 50 cm). Mini-rigla marchează <strong>exact locul</strong> unde au căzut cele 5 numere principale. Așa vezi dintr-o privire dacă bilele sunt <em>înghesuite</em> într-un colț, <em>răspândite</em> pe tot biletul, <em>centrate</em> sau <em>lipite</em> una de alta.
+            Chenarul albastru de sub rândul <strong className="font-mono-num">L3</strong> <strong>aparține liniei <code className="font-mono-num">L2</code></strong> — el nu este o listă separată de filtre, ci reprezentarea vizuală a celor <strong>5 bile principale (<code className="font-mono-num">B1–B5</code>)</strong> și a pașilor <code className="font-mono-num">L2</code> pe o riglă de la <strong>1</strong> la <strong>50</strong>. Așa vezi dintr-o privire dacă bilele sunt <em>înghesuite</em> într-un colț, <em>răspândite</em>, <em>centrate</em> sau <em>lipite</em> una de alta.
           </p>
+
+          {/* 3-row structure of the card's [L2] Riglă 1-50 panel */}
+          <div className="rounded-xl border border-blue-200/90 dark:border-blue-800/70 bg-blue-50/45 dark:bg-[#0f1c30]/75 p-3 space-y-2 text-[12.5px]">
+            <div className="font-bold text-blue-900 dark:text-sky-200">
+              Structura exactă a panoului de pe card (3 rânduri clare)
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div className="rounded-lg bg-white/90 dark:bg-[#131c2e] border border-blue-200/75 dark:border-[#26354f] p-2.5 space-y-0.5">
+                <div className="font-mono-num font-bold text-blue-800 dark:text-sky-300 text-[11.5px]">
+                  1. Antet · [L2] Riglă 1–50 · B1–B5
+                </div>
+                <p className="text-slate-600 dark:text-slate-300 leading-snug">
+                  Identifică explicit panoul în stânga, iar în dreapta afișează butoanele clicabile <strong>↔ {l2Sum}</strong> (anvergură <code className="font-mono-num">B5−B1</code>) și <strong>±{marginBalance}</strong> (echilibru margini).
+                </p>
+              </div>
+              <div className="rounded-lg bg-white/90 dark:bg-[#131c2e] border border-blue-200/75 dark:border-[#26354f] p-2.5 space-y-0.5">
+                <div className="font-mono-num font-bold text-blue-800 dark:text-sky-300 text-[11.5px]">
+                  2. Rigla · ← {leftGap} ·━━●━━· {rightGap} →
+                </div>
+                <p className="text-slate-600 dark:text-slate-300 leading-snug">
+                  Centrat curat pe aceeași axă: golul din stânga, linia <code className="font-mono-num">1–50</code> cu punctele celor 5 bile colorate și golul din dreapta (ambele margini sunt clicabile).
+                </p>
+              </div>
+              <div className="rounded-lg bg-white/90 dark:bg-[#131c2e] border border-blue-200/75 dark:border-[#26354f] p-2.5 space-y-0.5">
+                <div className="font-mono-num font-bold text-blue-800 dark:text-sky-300 text-[11.5px]">
+                  3. Subsol · (1) · min · max · lipite · (50)
+                </div>
+                <p className="text-slate-600 dark:text-slate-300 leading-snug">
+                  Afișează capetele <code className="font-mono-num">1</code> și <code className="font-mono-num">50</code> ca <strong>mini-bile neutre conturate</strong> (fără culoare, ca să nu se confunde cu bilele extrase sau cu butoanele de filtrare) și trei butoane clicabile identice: <strong>min [{l2Min}]</strong>, <strong>max [{l2Max}]</strong> și <strong>lipite [{consecPairs}]</strong> (vizibil și când e <code className="font-mono-num">0</code>).
+                </p>
+              </div>
+            </div>
+          </div>
 
           {/* Visual annotated ruler for activeDraw */}
           {(() => {
@@ -991,9 +1024,9 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
                   <strong>Cum citim acest card:</strong> {verdict}, iar față de capete sunt <strong>{balanceVerdict}</strong> (<code className="font-mono-num">|{leftGap} − {rightGap}| = {marginBalance}</code>).
                   Cel mai apropiat pas între două bile vecine este <strong>{l2Min}</strong>, iar cel mai mare gol dintre două bile vecine este <strong>{l2Max}</strong>.
                   {consecPairs > 0 ? (
-                    <> Are <strong className="text-emerald-700 dark:text-emerald-300">{consecPairs} {consecPairs === 1 ? 'pereche de bile lipite' : 'perechi de bile lipite'}</strong> (butonul <em>lipite</em> apare evidențiat verde: <code className="font-mono-num">{consecPairs}</code>).</>
+                    <> Are <strong className="text-emerald-700 dark:text-emerald-300">lipite [{consecPairs}]</strong> (numără pașii <code className="font-mono-num">L2 = 1</code>, evidențiat verde).</>
                   ) : (
-                    <> Nu are bile lipite (butonul <em>lipite</em> rămâne vizibil cu <code className="font-mono-num">0</code> și poate fi apăsat pentru a filtra extragerile fără bile lipite).</>
+                    <> Nu are bile lipite (butonul <em>lipite</em> rămâne vizibil cu <code className="font-mono-num">0</code> și poate fi apăsat pentru a filtra extragerile fără pași <code className="font-mono-num">L2 = 1</code>).</>
                   )}
                 </div>
               </div>
@@ -1011,7 +1044,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             </div>
             <div className="rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/60 dark:bg-[#122244]/70 p-2.5">
               <div className="font-mono-num font-bold text-blue-900 dark:text-blue-200">
-                {l2Sum} · Anvergură
+                ↔ {l2Sum} · Anvergură
               </div>
               <div className="text-slate-600 dark:text-slate-300 leading-snug mt-0.5">
                 Lungimea barei albastre: <strong>ultima bilă minus prima bilă</strong> (<code className="font-mono-num">{sortedMain[4]} − {sortedMain[0]}</code> = <code className="font-mono-num">ΣL2</code>).
@@ -1027,7 +1060,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             </div>
             <div className="rounded-xl border border-slate-200/80 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338]/70 p-2.5">
               <div className="font-mono-num font-bold text-slate-900 dark:text-white">
-                min {l2Min} · Pas minim
+                min [{l2Min}] · Pas minim
               </div>
               <div className="text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
                 Cel mai mic dintre cei 4 pași de pe <strong>L2</strong>. Dacă apare <strong>1</strong>, ai două numere consecutive (ex. 24 și 25).
@@ -1035,7 +1068,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             </div>
             <div className="rounded-xl border border-slate-200/80 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#182338]/70 p-2.5">
               <div className="font-mono-num font-bold text-slate-900 dark:text-white">
-                max {l2Max} · Gol maxim
+                max [{l2Max}] · Gol maxim
               </div>
               <div className="text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
                 Cel mai mare dintre cei 4 pași de pe <strong>L2</strong> — cea mai mare „săritură” între două bile vecine.
@@ -1043,12 +1076,16 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
             </div>
             <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-2.5">
               <div className="font-mono-num font-bold text-emerald-800 dark:text-emerald-300">
-                |st−dr| = {marginBalance} · Lipite: {consecPairs}
+                ±{marginBalance} · lipite [{consecPairs}]
               </div>
               <div className="text-slate-600 dark:text-slate-300 leading-snug mt-0.5">
-                <strong>0</strong> = bile centrate perfect între 1 și 50. <strong>Lipite</strong> = câte perechi consecutive (<code className="font-mono-num">L2 = 1</code>) există.
+                <strong>±0</strong> = bile centrate perfect între 1 și 50. <strong>lipite</strong> = câți pași <code className="font-mono-num">L2 = 1</code> există (rămâne mereu vizibil și clicabil, inclusiv la <code className="font-mono-num">0</code>).
               </div>
             </div>
+          </div>
+
+          <div className="rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/45 dark:bg-emerald-950/20 p-3 text-[12px] text-slate-700 dark:text-slate-200 leading-snug">
+            <strong className="text-emerald-800 dark:text-emerald-300">Atenție la „lipite = N”:</strong> numărul <strong>N</strong> nu înseamnă neapărat <em>N</em> bile diferite, ci <strong>de câte ori apare pasul <code className="font-mono-num">L2 = 1</code></strong> (legătură directă între două bile vecine). Exemplu concret: în <code className="font-mono-num">9, 31, 32, 33, 34</code> pașii L2 sunt <code className="font-mono-num">22, 1, 1, 1</code> — deci ai <strong>3 pași de 1</strong> (<strong className="font-mono-num">lipite [3]</strong>). La fel, două grupuri separate precum <code className="font-mono-num">4, 5</code> + <code className="font-mono-num">20, 21, 22</code> dau tot <code className="font-mono-num">1 + 2 = 3</code> pași de 1 (tot <strong className="font-mono-num">lipite [3]</strong>).
           </div>
 
           <div className="rounded-xl border border-slate-200/80 dark:border-[#26354f] bg-slate-50/60 dark:bg-[#182338]/60 p-3 text-[12px] text-slate-600 dark:text-slate-300 leading-snug">
@@ -1240,11 +1277,11 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
               ['Bilele mari (1–50 & Euro)', 'Adaugă numărul în selecție (respectând modul Fix ON/OFF).'],
               ['Bilele L1, L2, L3 (+ Euro)', 'Filtrează după distanța sau tranziția apăsată (exactă pe poziție în Fix ON).'],
               ['Puntea portocalie L3 Euro', 'Activează/dezactivează filtrul exact „L3 Euro = valoare”.'],
-              ['Rigla: ← stânga / dreapta →', 'Activează filtrul exact „Gol stânga” sau „Gol dreapta”.'],
-              ['Rigla: ↔ anvergură · ±echilibru', 'Filtrează după ΣL2 (B5−B1, sincronizat cu L2) sau Echilibru margini (|st−dr|).'],
-              ['Rigla: L2 min · max · lipite [N]', 'Filtrează exact după pasul minim, golul maxim sau numărul de bile lipite (inclusiv 0).'],
+              ['[L2] Riglă: ↔ anvergură · ±echilibru', 'În antetul panoului [L2] Riglă 1–50: filtrează după ΣL2 (B5−B1) sau Echilibru margini (|st−dr|).'],
+              ['[L2] Riglă: ← stânga / dreapta →', 'Pe rândul riglei: activează filtrul exact „Gol stânga” sau „Gol dreapta”.'],
+              ['[L2] Riglă: min · max · lipite [N]', 'În subsolul riglei: filtrează exact după pasul minim, golul maxim sau numărul de pași L2 = 1 (inclusiv 0).'],
               ['Casetele Σ și U (L1, L2, L3)', 'Caută aceeași sumă (Σ) sau același număr de valori unice (U).'],
-              ['Căsuțele 0–9 (Linia 4)', 'Filtrează extragerile care conțin cifra apăsată (sau exact în Fix/L4).'],
+              ['Căsuțele 0–9 (eticheta L4)', 'Filtrează extragerile care conțin cifra apăsată (sau exact în Fix/L4).'],
             ].map(([what, effect]) => (
               <div
                 key={what}
@@ -1292,7 +1329,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
           </h3>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
             <li>
-              <strong className="text-slate-900 dark:text-white">Explorare rapidă:</strong> istoricul este sortat descrescător. Pe mobil ai o bară fixă compactă sub antet (selector de an, filtre rapide, resetare), iar pe desktop coloana stângă (deschisă implicit, pliabilă manual) afișează rezumatul regulilor active, intervalul de date, selectorul de an, <code className="font-mono-num text-[12.5px]">Filtre</code>, <code className="font-mono-num text-[12.5px]">Liste &amp; Selecție</code> și butonul <code className="font-mono-num text-[12.5px]">Reset</code> protejat prin confirmare inline.
+              <strong className="text-slate-900 dark:text-white">Explorare rapidă &amp; cipuri grupate pe linii:</strong> istoricul este sortat descrescător. Pe mobil ai o bară fixă compactă sub antet (selector de an, filtre rapide, resetare) și panoul pliabil <code className="font-mono-num text-[12.5px]">Filtre active</code>, iar pe desktop coloana stângă (deschisă implicit, pliabilă manual) afișează rezumatul regulilor active, intervalul de date, selectorul de an, <code className="font-mono-num text-[12.5px]">Filtre</code>, <code className="font-mono-num text-[12.5px]">Liste &amp; Selecție</code> și butonul <code className="font-mono-num text-[12.5px]">Reset</code> protejat prin confirmare inline. Atât pe desktop cât și pe mobil, cipurile active de pe linii (din <em>Filtre</em> și din <em>Liste &amp; Selecție</em>, inclusiv <code className="font-mono-num text-[12.5px]">Σ/U</code>) sunt grupate clar pe culori — <strong className="text-violet-700 dark:text-violet-300">L1 (violet)</strong>, <strong className="text-blue-700 dark:text-sky-300">L2 (albastru)</strong> și <strong className="text-orange-700 dark:text-orange-300">L3 (portocaliu)</strong> — fără duplicate.
             </li>
             <li>
               <strong className="text-slate-900 dark:text-white">Liste &amp; Selecție (fereastră pe tot ecranul):</strong> grilă interactivă <code className="font-mono-num text-[12.5px]">1–50</code>, <code className="font-mono-num text-[12.5px]">Euro 1–12</code>, <code className="font-mono-num text-[12.5px]">L1–L4</code>, selecție directă de <code className="font-mono-num text-[12.5px]">Σ</code> (valoare exactă sau interval, ex. <code className="font-mono-num text-[12.5px]">15-25</code>) și <code className="font-mono-num text-[12.5px]">U</code> (valori unice) în fiecare secțiune <code className="font-mono-num text-[12.5px]">L1 / L2 / L3</code>, sloturi poziționale <code className="font-mono-num text-[12.5px]">Fix ON/OFF</code>, badge-uri rapide de antet și previzualizare live (<code className="font-mono-num text-[12.5px]">Se potrivesc: X din Y</code>). Poți salva, încărca, redenumi și șterge liste în memoria locală.
@@ -1345,7 +1382,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
               <strong className="text-slate-900 dark:text-white">Bară fixă &amp; paginare (<code className="font-mono-num text-[12.5px]">Pag.</code>):</strong> pe mobil, un singur panou fix sus reunește butonul principal (<code className="font-mono-num text-[12.5px]">Generează</code> / <code className="font-mono-num text-[12.5px]">Generează toate</code> / <code className="font-mono-num text-[12.5px]">Caută țintă</code>), <code className="font-mono-num text-[12.5px]">FILTRE</code>, copierea rapidă, selectorul <code className="font-mono-num text-[12.5px]">Var: 1 · 3 · 5 · 10 · 15 · 20 · Toate</code> și, peste <code className="font-mono-num text-[12.5px]">20</code> de variante, bara compactă <code className="font-mono-num text-[12.5px]">Pag.</code> cu selector de pagină și butoane <code className="font-mono-num text-[12.5px]">◀ / ▶</code>. Pe desktop, panoul stâng rămâne fixat stabil la derulare (<code className="font-mono-num text-[12.5px]">lg:top-[136px]</code>), cu butoanele <code className="font-mono-num text-[12.5px]">Generează toate / Copiază</code> într-un panou separat ancorat chiar deasupra barei sticky <code className="font-mono-num text-[12.5px]">Pag.</code> (fără bară duplicat jos).
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Panoul / sertarul <code className="font-mono-num text-[12.5px]">FILTRE</code>:</strong> afișează sus <strong className="text-slate-900 dark:text-white">Tiparul istoric</strong> și cipurile de <strong className="text-slate-900 dark:text-white">Reguli active</strong> (ștergere dintr-o atingere plus comutator inline <code className="font-mono-num text-[12.5px]">Fix ON/OFF</code> și <code className="font-mono-num text-[12.5px]">L4 Exact</code>), apoi cele două carduri principale <strong className="text-slate-900 dark:text-white">Reguli &amp; Filtre</strong> (toate cele <code className="font-mono-num text-[12.5px]">47</code> de reguli) și <strong className="text-slate-900 dark:text-white">Liste &amp; Selecție</strong>. Sub ele ai cantitatea de variante (cu comutatorul <code className="font-mono-num text-[12.5px]">Max 1.000 / Max 2.000</code> pentru modul <em>Toate</em>), <strong className="text-slate-900 dark:text-white">Preseturi rapide</strong> (<code className="font-mono-num text-[12.5px]">Echilibrat</code>, <code className="font-mono-num text-[12.5px]">Fără ultima + 4/4 culori</code>, <code className="font-mono-num text-[12.5px]">Pas ≥ 4 + 2–3P</code>), scurtătura către <strong className="text-slate-900 dark:text-white">Optimizator local</strong>, comutatoarele <strong className="text-slate-900 dark:text-white">Fără ultima extragere</strong> (afișează data tragerii excluse) și <strong className="text-slate-900 dark:text-white">Diversitate maximă</strong>, precum și <strong className="text-slate-900 dark:text-white">Sincronizare Extrageri</strong> (<code className="font-mono-num text-[12.5px]">Preia din Extrageri</code> / <code className="font-mono-num text-[12.5px]">Trimite în Extrageri</code>).
+              <strong className="text-slate-900 dark:text-white">Panoul / sertarul <code className="font-mono-num text-[12.5px]">FILTRE</code>:</strong> afișează sus <strong className="text-slate-900 dark:text-white">Tiparul istoric</strong> și cipurile de <strong className="text-slate-900 dark:text-white">Reguli active</strong> grupate pe rânduri colorate după linie (<strong className="text-violet-700 dark:text-violet-300">L1 violet</strong>, <strong className="text-blue-700 dark:text-sky-300">L2 albastru</strong>, <strong className="text-orange-700 dark:text-orange-300">L3 portocaliu</strong>, cu ștergere dintr-o atingere, comutator inline <code className="font-mono-num text-[12.5px]">Fix ON/OFF</code> și <code className="font-mono-num text-[12.5px]">L4 Exact</code>), apoi cele două carduri principale <strong className="text-slate-900 dark:text-white">Reguli &amp; Filtre</strong> (toate cele <code className="font-mono-num text-[12.5px]">47</code> de reguli) și <strong className="text-slate-900 dark:text-white">Liste &amp; Selecție</strong>. Sub ele ai cantitatea de variante (cu comutatorul <code className="font-mono-num text-[12.5px]">Max 1.000 / Max 2.000</code> pentru modul <em>Toate</em>), <strong className="text-slate-900 dark:text-white">Preseturi rapide</strong> (<code className="font-mono-num text-[12.5px]">Echilibrat</code>, <code className="font-mono-num text-[12.5px]">Fără ultima + 4/4 culori</code>, <code className="font-mono-num text-[12.5px]">Pas ≥ 4 + 2–3P</code>), scurtătura către <strong className="text-slate-900 dark:text-white">Optimizator local</strong>, comutatoarele <strong className="text-slate-900 dark:text-white">Fără ultima extragere</strong> (afișează data tragerii excluse) și <strong className="text-slate-900 dark:text-white">Diversitate maximă</strong>, precum și <strong className="text-slate-900 dark:text-white">Sincronizare Extrageri</strong> (<code className="font-mono-num text-[12.5px]">Preia din Extrageri</code> / <code className="font-mono-num text-[12.5px]">Trimite în Extrageri</code>).
             </li>
             <li>
               <strong className="text-slate-900 dark:text-white">Solver combinatoric strict (CSP) &amp; enumerare completă:</strong> folosește backtracking cu propagare de constrângeri (<em>Arc Consistency</em>) și heuristică MRV, fără a relaxa regulile pe ascuns — inclusiv pentru cele <code className="font-mono-num text-[12.5px]">7</code> reguli noi de distanțe, margini <code className="font-mono-num text-[12.5px]">1–50</code> și <code className="font-mono-num text-[12.5px]">Euro L3</code>. Modul <em>Toate</em> apelează enumerarea exactă (<code className="font-mono-num text-[12.5px]">enumerateAllCombinationsV2</code>). Exclude automat combinațiile identice din istoricul vizibil, evidențiază regulile și filtrele <code className="font-mono-num text-[12.5px]">Σ/U</code> active direct pe cardurile generate, afișează <code className="font-mono-num text-[12.5px]">Max istoric: X/5</code>, permite <strong className="text-slate-900 dark:text-white">Păstrează / Regenerează / Copiază</strong> pe fiecare variantă, calculează acoperirea lotului (<code className="font-mono-num text-[12.5px]">X/50</code> · <code className="font-mono-num text-[12.5px]">Y/12</code>) și exportă <code className="font-mono-num text-[12.5px]">.txt</code> în format <code className="font-mono-num text-[12.5px]">Detaliat</code> sau <code className="font-mono-num text-[12.5px]">Doar nr.</code>

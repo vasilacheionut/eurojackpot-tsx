@@ -98,7 +98,7 @@ proiect/
     │   └── usePWAInstall.ts          # [COD PROIECT] Gestionează butonul de instalare PWA
     └── components/
         ├── CutoffSelectorBar.tsx     # [UI PROIECT] Bara globală „Istoric până la” (timp simulat)
-        ├── DrawCard.tsx              # [UI PROIECT] Card interactiv 5+2, L1–L4, Euro L3, mini-riglă 1–50, Σ/U
+        ├── DrawCard.tsx              # [UI PROIECT] Card interactiv 5+2, etichete B/L1–L4, Euro L3, [L2] Riglă 1–50, lipite [N], Σ/U
         ├── ExtrageriTab.tsx          # [UI PROIECT] Tab Extrageri (sidebar filtre + grilă carduri)
         ├── Generator2Tab.tsx         # [UI PROIECT] Tab Generator + export + Live | Țintă | Ambele
         ├── BacktestPanel.tsx         # [UI PROIECT] Panoul de simulare premii Cat. 1–12 pe istoric
@@ -171,7 +171,7 @@ Pe `[1, 4, 17, 24, 47]`:
 * `17 - 4 = 13`
 * `24 - 17 = 7`
 * `47 - 24 = 23`
-Rezultat: `L2 = [3, 13, 7, 23]` (4 valori, plasate între bile; când `L2 = 1`, bila se evidențiază cu verde pe `DrawCard`). La Euro: `|8 - 7| = 1`. Pe card apare direct și **mini-rigla `1–50`** cu golurile de la capete (`← B1−1`, `50−B5 →`) și intervalul `L2: min · max`.
+Rezultat: `L2 = [3, 13, 7, 23]` (4 valori, plasate între bile; când `L2 = 1`, bila se evidențiază cu verde pe `DrawCard`). La Euro: `|8 - 7| = 1`. Pe card apare direct panoul albastru **`[L2] Riglă 1–50 · B1–B5`** structurat în 3 rânduri: antet (`↔ anvergură · ±echilibru`), rigla (`← B1−1` / `50−B5 →`) și subsolul (`(1) · min [X] · max [Y] · lipite [Z] · (50)`, cu capetele `1` și `50` reprezentate ca mini-bile neutre conturate și `lipite` numărând pașii `L2 = 1`, mereu vizibil și clicabil, inclusiv la `0`).
 
 ### Stratul 4 — Linia 3 (`L3`): Tranziția între cifrele marginale (**fără `0` în față pentru `1–9`**)
 Aici leagă **ultima cifră** a numărului din stânga cu **prima cifră reală** a numărului din dreapta:
