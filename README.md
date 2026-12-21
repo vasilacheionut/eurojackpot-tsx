@@ -51,9 +51,9 @@
 
 ### 5. Optimizator Local (`LocalAdvisorModal` + `localAdvisor.ts`)
 - Rulează **100% local și offline** (fără apeluri externe), strict pe istoricul vizibil până la data activă:
-  - **Strategii & Diagnostic**: analizează configurația curentă din Generator, detectează blocajele și propune strategii testabile cu mini-backtest rapid și aplicare dintr-un click.
+  - **Strategii & Diagnostic**: afișează **sfaturi adaptate tab-ului deschis** (`Matrice`, `Extrageri`, `Backtest`, `Generator`, `Arhivă`, `Despre`), analizează regulile și **lotul activ** (acoperire `X/50 · Y/12`, scor **Live** și **Țintă**), propune **strângeri automate spre `≤ 1.000 / 2.000`** variante pentru modul *Toate*, recomandă **intervale `Σ & U` pe `L1–L3`**, compară **Top 3 strategii față-n față** (`50 / 100` extrageri vs. `~2.85%` aleator) și oferă mini-backtest rapid cu aplicare dintr-un click.
   - **Coduri Fix**: generează coduri poziționale scurte pe **4 niveluri de risc** (`Lejer`, `Hibrid`, `Mediu`, `Sniper`), compară codul utilizatorului cu cel generat și poate **relaxa automat** un coș cu `0%` potriviri păstrând ancorele principale.
-  - **Întreabă Asistentul**: răspunsuri deterministe în română cu acțiuni directe de aplicare a configurației recomandate.
+  - **Întreabă Asistentul**: răspunsuri deterministe în română și comenzi rapide (`Σ/U L1–L3`, `Sub 2.000 var.`, `Compară Top 3`, `Analiză lot`, regula L3, simulare Cutoff) cu acțiuni directe de aplicare a configurației recomandate.
 
 ### 6. Matrice & Distribuția Tiparelor în Istoric
 - **Bară fixă rotunjită** (card aliniat exact la lățimea cardurilor de sus și de jos, fără linie de separație) cu două benzi segmentate:
@@ -147,7 +147,7 @@
 └── CONSTRUIESTE_PARTEA_3.md                 # Modale, Mobil, Tipare, Advisor & PWA (Partea 3)
 ```
 
-*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **32.621 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
+*(Baza de cod numără **33 de fișiere** sursă, configurare, Python și teste — **33.963 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
 
 ---
 

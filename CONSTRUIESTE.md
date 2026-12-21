@@ -1,7 +1,7 @@
 # CONSTRUIESTE.md — Ghid de programare de la 0 până la rezultatul final
 
 > **Răspuns sincer înainte de a începe:**  
-> Da, putem construi proiectul de la zero! Totuși, trebuie să știi un lucru important de inginerie: aplicația completă din acest workspace are **32.621 de linii de cod** împărțite în **33 de fișiere** (plus 3 workflow-uri GitHub Actions; doar fereastra de selecție `NumbersSelectorModal.tsx` are 3.709 linii, `Generator2Tab.tsx` are 4.708, `generator2Solver.ts` are 2.580, `localAdvisor.ts` are 1.533, iar `MatricePatternDistributions.tsx` are 1.611 linii). Nu încap toate cele 32.621 de linii într-un singur fișier Markdown fără să tăiem codul.
+> Da, putem construi proiectul de la zero! Totuși, trebuie să știi un lucru important de inginerie: aplicația completă din acest workspace are **33.963 de linii de cod** împărțite în **33 de fișiere** (plus 3 workflow-uri GitHub Actions; doar fereastra de selecție `NumbersSelectorModal.tsx` are 3.709 linii, `Generator2Tab.tsx` are 4.708, `generator2Solver.ts` are 2.580, `localAdvisor.ts` are 2.385, iar `MatricePatternDistributions.tsx` are 1.611 linii). Nu încap toate cele 33.963 de linii într-un singur fișier Markdown fără să tăiem codul.
 >
 > Ca să nu îți dau cod incomplet cu `// ... restul codului`, acest fișier **CONSTRUIESTE.md** (**Partea 1**) te duce **linie cu linie de la un folder gol până la o aplicație 100% funcțională, testată și compilabilă**, cu **exact aceeași arhitectură și aceleași formule matematice** (`PP/PI/IP/II`, `L1–L4`, `Cutoff în timp`, `Generator CSP cu Backtracking`, `Matrice Top 10`, `Dark/Light mode`, `Validator Python`, `Teste automate`).
 >

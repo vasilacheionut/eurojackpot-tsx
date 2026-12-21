@@ -696,13 +696,13 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
             <li>
-              <strong className="text-slate-900 dark:text-white">Strategii &amp; Diagnostic:</strong> verifică regulile active din Generator, semnalează blocajele și propune strategii echilibrate cu mini-backtest rapid și aplicare dintr-un clic.
+              <strong className="text-slate-900 dark:text-white">Strategii &amp; Diagnostic:</strong> afișează sfaturi adaptate tab-ului deschis (anomalii din Matrice, filtru activ în Extrageri, repere Backtest, integritate Arhivă), diagnostichează regulile și lotul generat (acoperire <code className="font-mono-num text-[12.5px]">X/50 · Y/12</code>, scor <strong className="text-emerald-600 dark:text-emerald-400">Live</strong> și <strong className="text-amber-600 dark:text-amber-400">Țintă</strong>), propune strângeri automate spre <code className="font-mono-num text-[12.5px]">≤ 1.000 / 2.000</code> variante pentru modul <em>Toate</em>, recomandă intervale optime <code className="font-mono-num text-[12.5px]">Σ &amp; U</code> pe <code className="font-mono-num text-[12.5px]">L1–L3</code> și compară <strong>Top 3 strategii</strong> față-n față pe <code className="font-mono-num text-[12.5px]">50 / 100</code> extrageri (raportat la reperele aleatoare <code className="font-mono-num text-[12.5px]">~2.85%</code> premiu/bilet).
             </li>
             <li>
               <strong className="text-slate-900 dark:text-white">Coduri Fix:</strong> generează combinații poziționale scurte pe 4 niveluri de risc (<code className="font-mono-num text-[12.5px]">Lejer, Hibrid, Mediu, Sniper</code>), compară codul tău cu cel generat și poate relaxa automat un coș cu <code className="font-mono-num text-[12.5px]">0%</code> potriviri păstrând ancorele principale.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Întreabă Asistentul:</strong> întrebări rapide în limba română despre metodă, regula L3, simularea în timp sau configurarea Generatorului, cu butoane directe de aplicare a configurației recomandate.
+              <strong className="text-slate-900 dark:text-white">Întreabă Asistentul:</strong> comenzi rapide în limba română (<code className="font-mono-num text-[12.5px]">Σ/U L1–L3</code>, <code className="font-mono-num text-[12.5px]">Sub 2.000 var.</code>, <code className="font-mono-num text-[12.5px]">Compară Top 3</code>, <code className="font-mono-num text-[12.5px]">Analiză lot</code>, regula L3, simulare Cutoff) cu butoane directe de aplicare a configurației recomandate.
             </li>
           </ul>
         </div>

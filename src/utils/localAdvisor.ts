@@ -7,6 +7,7 @@ import {
   DEFAULT_ADVANCED_RULES,
   DEFAULT_HEADER_QUICK_FILTERS,
   DEFAULT_POSITIONAL_FILTERS,
+  evaluateLiveSelectionAgainstCombos,
   getDrawMetrics,
   getSingularDigitCounts,
   hasActivePositionalFilters,
@@ -14,6 +15,7 @@ import {
 import {
   countGenerator2HistoricalMatches,
   DEFAULT_GENERATOR2_CONFIG,
+  enumerateAllCombinationsV2,
   generateCombinationsV2,
   getGenerator2ActiveChips,
   normalizeGenerator2Config,
@@ -1287,6 +1289,750 @@ export function diagnoseGeneratorConfig(
   };
 }
 
+export interface SumUniqueLineRec {
+  line: 'L1' | 'L2' | 'L3';
+  label: string;
+  sums: number[];
+  sumMin: number;
+  sumMax: number;
+  sumCoveragePct: number;
+  uniques: number[];
+  uniqueCoveragePct: number;
+}
+
+export interface SumUniqueRecommendation {
+  lines: SumUniqueLineRec[];
+  combinedConfig: Generator2Config;
+  combinedMatches: number;
+  combinedPercent: string;
+  sumsOnlyConfig: Generator2Config;
+  sumsOnlyMatches: number;
+  sumsOnlyPercent: string;
+  summaryText: string;
+}
+
+function pickTightestContiguousRange(
+  freq: Map<number, number>,
+  total: number,
+  targetCoverage = 0.68
+): { values: number[]; min: number; max: number; pct: number } {
+  const keys = Array.from(freq.keys()).sort((a, b) => a - b);
+  if (keys.length === 0 || total <= 0) {
+    return { values: [], min: 0, max: 0, pct: 0 };
+  }
+  const targetCount = Math.ceil(total * targetCoverage);
+  let bestStart = keys[0];
+  let bestEnd = keys[keys.length - 1];
+  let bestSpan = bestEnd - bestStart;
+  let bestSum = total;
+
+  let running = 0;
+  let l = 0;
+  for (let r = 0; r < keys.length; r++) {
+    running += freq.get(keys[r]) ?? 0;
+    while (l <= r && running >= targetCount) {
+      const span = keys[r] - keys[l];
+      const count = running;
+      if (span < bestSpan || (span === bestSpan && count > bestSum)) {
+        bestSpan = span;
+        bestStart = keys[l];
+        bestEnd = keys[r];
+        bestSum = count;
+      }
+      running -= freq.get(keys[l]) ?? 0;
+      l++;
+    }
+  }
+
+  const values: number[] = [];
+  for (let v = bestStart; v <= bestEnd; v++) {
+    values.push(v);
+  }
+  return {
+    values,
+    min: bestStart,
+    max: bestEnd,
+    pct: Math.round((bestSum / total) * 1000) / 10,
+  };
+}
+
+function pickTopUniqueCounts(
+  freq: Map<number, number>,
+  total: number,
+  targetCoverage = 0.72
+): { values: number[]; pct: number } {
+  const entries = Array.from(freq.entries()).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  if (entries.length === 0 || total <= 0) {
+    return { values: [], pct: 0 };
+  }
+  const chosen: number[] = [];
+  let sum = 0;
+  for (const [val, cnt] of entries) {
+    chosen.push(val);
+    sum += cnt;
+    if (sum / total >= targetCoverage) break;
+  }
+  chosen.sort((a, b) => a - b);
+  return {
+    values: chosen,
+    pct: Math.round((sum / total) * 1000) / 10,
+  };
+}
+
+export function computeSumUniqueRecommendations(
+  draws: Draw[],
+  currentConfig: Generator2Config
+): SumUniqueRecommendation {
+  const total = draws.length;
+  const s1Freq = new Map<number, number>();
+  const s2Freq = new Map<number, number>();
+  const s3Freq = new Map<number, number>();
+  const u1Freq = new Map<number, number>();
+  const u2Freq = new Map<number, number>();
+  const u3Freq = new Map<number, number>();
+
+  for (const draw of draws) {
+    const m = getDrawMetrics(draw);
+    const s1 = m.line1.reduce((acc, v) => acc + v, 0);
+    const s2 = m.line2.reduce((acc, v) => acc + v, 0);
+    const s3 = m.line3.reduce((acc, v) => acc + v, 0);
+    const u1 = new Set(m.line1).size;
+    const u2 = new Set(m.line2).size;
+    const u3 = new Set(m.line3).size;
+
+    s1Freq.set(s1, (s1Freq.get(s1) ?? 0) + 1);
+    s2Freq.set(s2, (s2Freq.get(s2) ?? 0) + 1);
+    s3Freq.set(s3, (s3Freq.get(s3) ?? 0) + 1);
+    u1Freq.set(u1, (u1Freq.get(u1) ?? 0) + 1);
+    u2Freq.set(u2, (u2Freq.get(u2) ?? 0) + 1);
+    u3Freq.set(u3, (u3Freq.get(u3) ?? 0) + 1);
+  }
+
+  const rS1 = pickTightestContiguousRange(s1Freq, total, 0.7);
+  const rS2 = pickTightestContiguousRange(s2Freq, total, 0.7);
+  const rS3 = pickTightestContiguousRange(s3Freq, total, 0.7);
+  const rU1 = pickTopUniqueCounts(u1Freq, total, 0.75);
+  const rU2 = pickTopUniqueCounts(u2Freq, total, 0.75);
+  const rU3 = pickTopUniqueCounts(u3Freq, total, 0.75);
+
+  const lines: SumUniqueLineRec[] = [
+    {
+      line: 'L1',
+      label: 'L1 (|c1−c2|)',
+      sums: rS1.values,
+      sumMin: rS1.min,
+      sumMax: rS1.max,
+      sumCoveragePct: rS1.pct,
+      uniques: rU1.values,
+      uniqueCoveragePct: rU1.pct,
+    },
+    {
+      line: 'L2',
+      label: 'L2 (Pași)',
+      sums: rS2.values,
+      sumMin: rS2.min,
+      sumMax: rS2.max,
+      sumCoveragePct: rS2.pct,
+      uniques: rU2.values,
+      uniqueCoveragePct: rU2.pct,
+    },
+    {
+      line: 'L3',
+      label: 'L3 (Tranziții)',
+      sums: rS3.values,
+      sumMin: rS3.min,
+      sumMax: rS3.max,
+      sumCoveragePct: rS3.pct,
+      uniques: rU3.values,
+      uniqueCoveragePct: rU3.pct,
+    },
+  ];
+
+  const baseNorm = normalizeGenerator2Config(currentConfig);
+  const sumsOnlyConfig = normalizeGenerator2Config({
+    ...baseNorm,
+    headerFilters: {
+      ...baseNorm.headerFilters,
+      l1Sums: rS1.values,
+      l2Sums: rS2.values,
+      l3Sums: rS3.values,
+    },
+  });
+
+  const combinedConfig = normalizeGenerator2Config({
+    ...baseNorm,
+    headerFilters: {
+      ...baseNorm.headerFilters,
+      l1Sums: rS1.values,
+      l2Sums: rS2.values,
+      l3Sums: rS3.values,
+      l1Uniques: rU1.values,
+      l2Uniques: rU2.values,
+      l3Uniques: rU3.values,
+    },
+  });
+
+  const sumsOnlyMatches = countGenerator2HistoricalMatches(sumsOnlyConfig, draws);
+  const combinedMatches = countGenerator2HistoricalMatches(combinedConfig, draws);
+  const denom = Math.max(1, total);
+
+  const fmtU = (arr: number[]) =>
+    arr.length === 0 ? '—' : arr.length === 1 ? `U${arr[0]}` : `U${arr.join('/')}`;
+
+  return {
+    lines,
+    combinedConfig,
+    combinedMatches,
+    combinedPercent: ((combinedMatches / denom) * 100).toFixed(1),
+    sumsOnlyConfig,
+    sumsOnlyMatches,
+    sumsOnlyPercent: ((sumsOnlyMatches / denom) * 100).toFixed(1),
+    summaryText: `L1 Σ${rS1.min}–${rS1.max} (${fmtU(rU1.values)}) · L2 Σ${rS2.min}–${rS2.max} (${fmtU(rU2.values)}) · L3 Σ${rS3.min}–${rS3.max} (${fmtU(rU3.values)})`,
+  };
+}
+
+export interface TightenSuggestion {
+  id: string;
+  title: string;
+  addedRulesLabel: string;
+  historicalMatches: number;
+  historicalPercent: string;
+  fitsTargetLimit: boolean;
+  estimatedCount: number;
+  isComplete: boolean;
+  config: Generator2Config;
+}
+
+export interface TightenAnalysisResult {
+  targetLimit: number;
+  currentFitsLimit: boolean;
+  currentCount: number;
+  currentComplete: boolean;
+  suggestions: TightenSuggestion[];
+}
+
+export function buildTightenToLimitSuggestions(
+  currentConfig: Generator2Config,
+  draws: Draw[],
+  targetLimit?: number
+): TightenAnalysisResult {
+  const norm = normalizeGenerator2Config(currentConfig);
+  const limit = Math.max(
+    1000,
+    Math.min(2000, Math.floor(targetLimit ?? norm.maxAllVariants ?? 2000))
+  );
+
+  const currentProbe = enumerateAllCombinationsV2(
+    { ...norm, generateMode: 'all', maxAllVariants: limit },
+    draws,
+    { maxVariants: limit + 1, maxBacktrackSteps: 45000 }
+  );
+
+  const currentFitsLimit =
+    currentProbe.isComplete &&
+    !currentProbe.mainsTruncated &&
+    !currentProbe.hitStepCap &&
+    currentProbe.combos.length <= limit;
+
+  const su = computeSumUniqueRecommendations(draws, norm);
+  const hf = norm.headerFilters;
+
+  const withConfig = (
+    id: string,
+    title: string,
+    addedRulesLabel: string,
+    patch: Partial<Generator2Config>
+  ): TightenSuggestion | null => {
+    const nextCfg = normalizeGenerator2Config({
+      ...norm,
+      ...patch,
+      generateMode: 'all',
+      maxAllVariants: limit,
+      headerFilters: {
+        ...hf,
+        ...(patch.headerFilters ?? {}),
+      },
+      advancedRules: {
+        ...norm.advancedRules,
+        ...(patch.advancedRules ?? {}),
+      },
+    });
+    const probe = enumerateAllCombinationsV2(nextCfg, draws, {
+      maxVariants: limit + 1,
+      maxBacktrackSteps: 45000,
+    });
+    if (probe.impossible || probe.combos.length === 0) return null;
+    const matches = countGenerator2HistoricalMatches(nextCfg, draws);
+    const pct =
+      draws.length > 0 ? ((matches / draws.length) * 100).toFixed(1) : '0.0';
+    const fits =
+      probe.isComplete &&
+      !probe.mainsTruncated &&
+      !probe.hitStepCap &&
+      probe.combos.length <= limit;
+    return {
+      id,
+      title,
+      addedRulesLabel,
+      historicalMatches: matches,
+      historicalPercent: pct,
+      fitsTargetLimit: fits,
+      estimatedCount: probe.totalPossibleEstimate,
+      isComplete: probe.isComplete && !probe.hitStepCap,
+      config: nextCfg,
+    };
+  };
+
+  const candidatesRaw: Array<TightenSuggestion | null> = [];
+
+  // Build progressive, realistic structural tightenings layered on currentConfig
+  const coreSumPatch = {
+    l1Sums: hf.l1Sums.length > 0 ? hf.l1Sums : su.lines[0].sums,
+    l2Sums: hf.l2Sums.length > 0 ? hf.l2Sums : su.lines[1].sums,
+    l3Sums: hf.l3Sums.length > 0 ? hf.l3Sums : su.lines[2].sums,
+  };
+  const tightL1 = su.lines[0].sums.slice(
+    Math.floor(su.lines[0].sums.length * 0.2),
+    Math.max(Math.ceil(su.lines[0].sums.length * 0.8), 1)
+  );
+  const tightL2 = su.lines[1].sums.slice(
+    Math.floor(su.lines[1].sums.length * 0.25),
+    Math.max(Math.ceil(su.lines[1].sums.length * 0.75), 1)
+  );
+  const tightL3 = su.lines[2].sums.slice(
+    Math.floor(su.lines[2].sums.length * 0.2),
+    Math.max(Math.ceil(su.lines[2].sums.length * 0.8), 1)
+  );
+
+  // 1. Structural balanced filter (high coverage)
+  if (hf.culoriCounts.length === 0 || hf.piEvenCounts.length === 0 || hf.halvesLowCounts.length === 0) {
+    candidatesRaw.push(
+      withConfig(
+        'tight-balanced',
+        'Echilibru structural',
+        'Culori 3–4/4 · 2–3 Pare · 2–3 în 1–25',
+        {
+          headerFilters: {
+            ...hf,
+            culoriCounts: hf.culoriCounts.length > 0 ? hf.culoriCounts : [3, 4],
+            piEvenCounts: hf.piEvenCounts.length > 0 ? hf.piEvenCounts : [2, 3],
+            halvesLowCounts: hf.halvesLowCounts.length > 0 ? hf.halvesLowCounts : [2, 3],
+          },
+        }
+      )
+    );
+  }
+
+  // 2. Core Σ L1–L3 + Balanced
+  candidatesRaw.push(
+    withConfig(
+      'tight-balanced-sum',
+      'Echilibru + Σ L1–L3 (nucleu)',
+      `Culori 3–4/4 · 2–3P · L1 Σ${coreSumPatch.l1Sums[0]}–${coreSumPatch.l1Sums[coreSumPatch.l1Sums.length - 1]} · L2 Σ${coreSumPatch.l2Sums[0]}–${coreSumPatch.l2Sums[coreSumPatch.l2Sums.length - 1]} · L3 Σ${coreSumPatch.l3Sums[0]}–${coreSumPatch.l3Sums[coreSumPatch.l3Sums.length - 1]}`,
+      {
+        excludeLatest: true,
+        headerFilters: {
+          ...hf,
+          culoriCounts: hf.culoriCounts.length > 0 ? hf.culoriCounts : [3, 4],
+          piEvenCounts: hf.piEvenCounts.length > 0 ? hf.piEvenCounts : [2, 3],
+          halvesLowCounts: hf.halvesLowCounts.length > 0 ? hf.halvesLowCounts : [2, 3],
+          ...coreSumPatch,
+        },
+      }
+    )
+  );
+
+  // 3. Culori 4/4 + 2–3P + 2–3 Mici + Fără ultima + Σ/U nucleu
+  candidatesRaw.push(
+    withConfig(
+      'tight-c4-su',
+      'Culori 4/4 + Σ & U L1–L3',
+      'Culori 4/4 · 2–3P · Fără ultima · Σ/U L1–L3',
+      {
+        excludeLatest: true,
+        headerFilters: {
+          ...hf,
+          culoriCounts: hf.culoriCounts.length > 0 && hf.culoriCounts.length <= 1 ? hf.culoriCounts : [4],
+          piEvenCounts: hf.piEvenCounts.length > 0 ? hf.piEvenCounts : [2, 3],
+          halvesLowCounts: hf.halvesLowCounts.length > 0 ? hf.halvesLowCounts : [2, 3],
+          ...coreSumPatch,
+          l1Uniques: hf.l1Uniques.length > 0 ? hf.l1Uniques : su.lines[0].uniques,
+          l2Uniques: hf.l2Uniques.length > 0 ? hf.l2Uniques : su.lines[1].uniques,
+          l3Uniques: hf.l3Uniques.length > 0 ? hf.l3Uniques : su.lines[2].uniques,
+        },
+      }
+    )
+  );
+
+  // 4. Tighter Σ + Pas L2 ≥ 4 (good chance of hitting ≤ 2.000 if anchors or lists exist)
+  const hasEuroFilter =
+    Boolean(norm.searchEuro.trim()) ||
+    Boolean(norm.searchEuroLine1.trim()) ||
+    Boolean(norm.searchEuroLine2.trim()) ||
+    norm.posFilters.euro.some((v) => v !== null) ||
+    norm.posFilters.euroLine1.some((v) => v !== null) ||
+    norm.posFilters.euroLine2.some((v) => v !== null);
+
+  candidatesRaw.push(
+    withConfig(
+      'tight-focus',
+      'Focalizat (Σ restrâns + Pas L2 ≥ 4)',
+      `Culori 4/4 · 2–3P · Pas L2 ≥ 4 · Σ strâns${hasEuroFilter ? '' : ' · Euro echilibrat (1P+1I)'}`,
+      {
+        excludeLatest: true,
+        headerFilters: {
+          ...hf,
+          culoriCounts: hf.culoriCounts.length > 0 && hf.culoriCounts.length <= 1 ? hf.culoriCounts : [4],
+          piEvenCounts: hf.piEvenCounts.length > 0 && hf.piEvenCounts.length <= 2 ? hf.piEvenCounts : [2, 3],
+          halvesLowCounts: hf.halvesLowCounts.length > 0 && hf.halvesLowCounts.length <= 2 ? hf.halvesLowCounts : [2, 3],
+          l1Sums: hf.l1Sums.length > 0 ? hf.l1Sums : tightL1,
+          l2Sums: hf.l2Sums.length > 0 ? hf.l2Sums : tightL2,
+          l3Sums: hf.l3Sums.length > 0 ? hf.l3Sums : tightL3,
+        },
+        advancedRules: {
+          ...norm.advancedRules,
+          l2: norm.advancedRules.l2.val.trim()
+            ? norm.advancedRules.l2
+            : { op: '>=', val: '4', scope: 'all' },
+          euroP:
+            !hasEuroFilter && !norm.advancedRules.euroP.val.trim()
+              ? { op: '=', val: '1' }
+              : norm.advancedRules.euroP,
+        },
+      }
+    )
+  );
+
+  // Deduplicate by signature and keep top 3 ordered by (fitsTargetLimit desc, smallest estimatedCount when oversized, best historicalMatches)
+  const seen = new Set<string>();
+  const valid: TightenSuggestion[] = [];
+  for (const item of candidatesRaw) {
+    if (!item) continue;
+    const key = `${item.historicalMatches}|${item.estimatedCount}|${item.fitsTargetLimit}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    valid.push(item);
+  }
+
+  valid.sort((a, b) => {
+    if (a.fitsTargetLimit !== b.fitsTargetLimit) {
+      return a.fitsTargetLimit ? -1 : 1;
+    }
+    if (a.fitsTargetLimit) {
+      return b.historicalMatches - a.historicalMatches;
+    }
+    return a.estimatedCount - b.estimatedCount || b.historicalMatches - a.historicalMatches;
+  });
+
+  return {
+    targetLimit: limit,
+    currentFitsLimit,
+    currentCount: currentProbe.totalPossibleEstimate,
+    currentComplete: currentProbe.isComplete && !currentProbe.hitStepCap,
+    suggestions: valid.slice(0, 3),
+  };
+}
+
+export interface BatchContextInput {
+  generatedCombos: Draw[];
+  currentConfig: Generator2Config;
+  liveMain: number[];
+  liveEuro: number[];
+  revealTarget: boolean;
+  nextTargetDraw: Draw | null;
+  statusMessage?: string;
+}
+
+export interface BatchContextDiagnosis {
+  count: number;
+  mainCovered: number;
+  euroCovered: number;
+  isTruncated: boolean;
+  maxAllVariants: number;
+  liveBest: { pattern: string; tier: number | null; winningCount: number; isComplete: boolean } | null;
+  targetBest: {
+    date: string;
+    pattern: string;
+    tier: number | null;
+    winningCount: number;
+  } | null;
+  hints: string[];
+}
+
+export function analyzeBatchContext(input: BatchContextInput): BatchContextDiagnosis | null {
+  const { generatedCombos, currentConfig, liveMain, liveEuro, revealTarget, nextTargetDraw, statusMessage } = input;
+  if (generatedCombos.length === 0) return null;
+
+  const mainSet = new Set<number>();
+  const euroSet = new Set<number>();
+  for (const c of generatedCombos) {
+    for (const n of c.mainNumbers) mainSet.add(n);
+    for (const e of c.euroNumbers) euroSet.add(e);
+  }
+
+  const maxAllVariants = currentConfig.maxAllVariants ?? 2000;
+  const statusNorm = normalizeRomanianText(statusMessage ?? '');
+  const isTruncated =
+    currentConfig.generateMode === 'all' &&
+    (generatedCombos.length >= maxAllVariants ||
+      /peste prag|primele|trunchiat|limita/.test(statusNorm));
+
+  let liveBest: BatchContextDiagnosis['liveBest'] = null;
+  if (liveMain.length > 0 || liveEuro.length > 0) {
+    const ev = evaluateLiveSelectionAgainstCombos(generatedCombos, liveMain, liveEuro);
+    liveBest = {
+      pattern: ev.bestPattern,
+      tier: ev.bestTier,
+      winningCount: ev.winningCount,
+      isComplete: ev.isCompleteDraw,
+    };
+  }
+
+  let targetBest: BatchContextDiagnosis['targetBest'] = null;
+  if (revealTarget && nextTargetDraw) {
+    const ev = evaluateLiveSelectionAgainstCombos(
+      generatedCombos,
+      nextTargetDraw.mainNumbers,
+      nextTargetDraw.euroNumbers
+    );
+    targetBest = {
+      date: nextTargetDraw.date,
+      pattern: ev.bestPattern,
+      tier: ev.bestTier,
+      winningCount: ev.winningCount,
+    };
+  }
+
+  const hints: string[] = [];
+  if (isTruncated) {
+    hints.push(
+      `Lotul atinge limita (${generatedCombos.length.toLocaleString('ro-RO')} var. din modul Toate) — folosește „Strânge spre ≤ ${maxAllVariants.toLocaleString('ro-RO')}” pentru un set complet, fără trunchiere.`
+    );
+  } else if (mainSet.size < 25 && generatedCombos.length >= 5) {
+    hints.push(
+      `Acoperirea principală este îngustă (${mainSet.size}/50 nr.). Activează „Diversitate maximă” sau relaxează un filtru fix.`
+    );
+  } else if (mainSet.size >= 45 && euroSet.size >= 11) {
+    hints.push(`Acoperire excelentă pe lot (${mainSet.size}/50 nr. · ${euroSet.size}/12 Euro).`);
+  }
+
+  if (liveBest && liveBest.isComplete) {
+    if (liveBest.winningCount > 0) {
+      hints.push(
+        `Față de Live: ${liveBest.winningCount}/${generatedCombos.length} variante premiate (cel mai bun: ${liveBest.pattern}${liveBest.tier ? ` · Cat. ${liveBest.tier}` : ''}).`
+      );
+    } else {
+      hints.push(
+        `Față de Live: 0 premii în lot (cel mai bun scor: ${liveBest.pattern}). Încearcă reguli structurale mai largi (3–4/4 culori, 2–3P).`
+      );
+    }
+  }
+
+  if (targetBest) {
+    if (targetBest.winningCount > 0) {
+      hints.push(
+        `Față de Ținta ${targetBest.date}: ${targetBest.winningCount}/${generatedCombos.length} premii (cel mai bun: ${targetBest.pattern}${targetBest.tier ? ` · Cat. ${targetBest.tier}` : ''}).`
+      );
+    } else {
+      hints.push(
+        `Față de Ținta ${targetBest.date}: 0 premii (cel mai bun: ${targetBest.pattern}). Poți testa în Backtest o strategie cu acoperire mai mare.`
+      );
+    }
+  }
+
+  if (hints.length === 0) {
+    hints.push(
+      `Lot activ cu ${generatedCombos.length.toLocaleString('ro-RO')} variante (${mainSet.size}/50 nr. · ${euroSet.size}/12 Euro).`
+    );
+  }
+
+  return {
+    count: generatedCombos.length,
+    mainCovered: mainSet.size,
+    euroCovered: euroSet.size,
+    isTruncated,
+    maxAllVariants,
+    liveBest,
+    targetBest,
+    hints,
+  };
+}
+
+export const EUROJACKPOT_RANDOM_BASELINE_PCT = 2.85;
+
+export interface StrategyComparisonRow {
+  strategy: AdvisorStrategy;
+  drawsTested: number;
+  winningTickets: number;
+  totalTickets: number;
+  winRateNum: number;
+  winRateText: string;
+  deltaVsBaselineText: string;
+  drawsWithAnyPrize: number;
+  bestHitLabel: string;
+}
+
+export function compareTopStrategies(
+  strategies: AdvisorStrategy[],
+  draws: Draw[],
+  windowSize: 50 | 100 = 50
+): StrategyComparisonRow[] {
+  const usableWindow = Math.min(windowSize, Math.max(0, draws.length));
+  if (usableWindow < 2) return [];
+
+  const rows: StrategyComparisonRow[] = strategies.map((strategy) => {
+    const bt = runHistoricalBacktestV2(strategy.config, draws, {
+      windowSize: usableWindow,
+      ticketsPerDraw: Math.min(5, Math.max(1, strategy.config.count)),
+    });
+    const winRateNum =
+      bt.totalTickets > 0 ? (bt.winningTickets / bt.totalTickets) * 100 : 0;
+    const delta = winRateNum - EUROJACKPOT_RANDOM_BASELINE_PCT;
+    return {
+      strategy,
+      drawsTested: bt.drawsTested,
+      winningTickets: bt.winningTickets,
+      totalTickets: bt.totalTickets,
+      winRateNum,
+      winRateText: winRateNum.toFixed(1),
+      deltaVsBaselineText: `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} pp`,
+      drawsWithAnyPrize: bt.drawsWithAnyPrize,
+      bestHitLabel: bt.bestHit ? `Cat. ${bt.bestHit.tier} (${bt.bestHit.pattern})` : '—',
+    };
+  });
+
+  rows.sort(
+    (a, b) =>
+      b.winRateNum - a.winRateNum ||
+      b.drawsWithAnyPrize - a.drawsWithAnyPrize ||
+      b.strategy.historicalMatches - a.strategy.historicalMatches
+  );
+  return rows.slice(0, 3);
+}
+
+export interface TabContextualInsight {
+  tabLabel: string;
+  title: string;
+  summary: string;
+  badge?: string;
+}
+
+export function buildTabContextualInsight(
+  activeTab: TabId,
+  scopedDraws: Draw[],
+  extra?: {
+    currentConfig?: Generator2Config;
+    generatedCombos?: Draw[];
+    filteredDrawsCount?: number;
+    cutoffDraw?: Draw | null;
+    nextTargetDraw?: Draw | null;
+    revealTarget?: boolean;
+  }
+): TabContextualInsight {
+  const stats = analyzeScopedHistory(scopedDraws);
+  const recent10 = scopedDraws.slice(0, Math.min(10, scopedDraws.length));
+  let recentC34 = 0;
+  let recentPI = 0;
+  const digitRecent10 = Array<number>(10).fill(0);
+  for (const d of recent10) {
+    const m = getDrawMetrics(d);
+    if (m.culori >= 3) recentC34++;
+    if (m.p === 2 || m.p === 3) recentPI++;
+    const { digitCounts } = getSingularDigitCounts(d.mainNumbers);
+    for (let i = 0; i <= 9; i++) {
+      if (digitCounts[i] > 0) digitRecent10[i]++;
+    }
+  }
+  const hottestDigitRecent = digitRecent10
+    .map((cnt, digit) => ({ digit, cnt }))
+    .sort((a, b) => b.cnt - a.cnt || a.digit - b.digit)[0];
+
+  if (activeTab === 'matrice') {
+    const dueMain = stats.top10Due.slice(0, 4).join(', ');
+    const dueEuro = stats.top4EuroDue.slice(0, 2).join(', ');
+    return {
+      tabLabel: 'Matrice',
+      badge: `${scopedDraws.length} ext.`,
+      title: 'Anomalii și întârzieri din Matrice',
+      summary: `Cele mai întârziate numere: [${dueMain}] · Euro absente: [${dueEuro}]. În ultimele ${recent10.length} extrageri: Culori 3–4/4 (${recentC34}/${recent10.length}), 2–3 Pare (${recentPI}/${recent10.length}), cifra L4 cu cea mai deasă prezență este ${hottestDigitRecent?.digit ?? 0} (${hottestDigitRecent?.cnt ?? 0}/${recent10.length}).`,
+    };
+  }
+
+  if (activeTab === 'extrageri') {
+    const filtered = extra?.filteredDrawsCount;
+    if (typeof filtered === 'number' && filtered < scopedDraws.length) {
+      const pct =
+        scopedDraws.length > 0 ? ((filtered / scopedDraws.length) * 100).toFixed(1) : '0.0';
+      return {
+        tabLabel: 'Extrageri',
+        badge: `${filtered}/${scopedDraws.length}`,
+        title: 'Filtru activ în Extrageri',
+        summary: `Vezi un eșantion de ${filtered} din ${scopedDraws.length} extrageri (${pct}%). Poți sincroniza acest tipar direct în Generator folosind „Preia din Extrageri” sau îl poți compara cu strategiile recomandate mai jos.`,
+      };
+    }
+    const latest = scopedDraws[0];
+    return {
+      tabLabel: 'Extrageri',
+      badge: latest ? latest.date : undefined,
+      title: 'Pulsul istoricului curent',
+      summary: latest
+        ? `Ultima extragere vizibilă este ${latest.date} (${latest.mainNumbers.join(', ')} + ${latest.euroNumbers.join(', ')}). În ultimele ${recent10.length} extrageri, ${recentC34}/${recent10.length} au avut Culori 3–4/4 și ${recentPI}/${recent10.length} au avut 2–3 Pare.`
+        : 'Încarcă arhiva JSON pentru a activa analiza locală.',
+    };
+  }
+
+  if (activeTab === 'backtest') {
+    return {
+      tabLabel: 'Backtest',
+      badge: `Repere ~${EUROJACKPOT_RANDOM_BASELINE_PCT}%`,
+      title: 'Cum interpretezi rata de câștig',
+      summary: `Bilet aleator Eurojackpot câștigă orice premiu (Cat. 1–12) cu o probabilitate teoretică de ~${EUROJACKPOT_RANDOM_BASELINE_PCT}%. Folosește „Compară Top 3” de mai jos pentru a testa rapid strategiile pe 50 sau 100 de extrageri fără acces la viitor.`,
+    };
+  }
+
+  if (activeTab === 'generator') {
+    const chips = extra?.currentConfig ? getGenerator2ActiveChips(extra.currentConfig).length : 0;
+    const batchLen = extra?.generatedCombos?.length ?? 0;
+    const simNote =
+      extra?.nextTargetDraw && !extra?.revealTarget
+        ? ` Simulare ON (ținta ${extra.nextTargetDraw.date} este ascunsă).`
+        : '';
+    return {
+      tabLabel: 'Generator',
+      badge: batchLen > 0 ? `${batchLen.toLocaleString('ro-RO')} var.` : `${chips} reguli`,
+      title: 'Optimizare activă pentru Generator',
+      summary:
+        batchLen > 0
+          ? `Ai ${batchLen.toLocaleString('ro-RO')} variante generate și ${chips} reguli active.${simNote} Verifică mai jos diagnosticul lotului, intervalele Σ/U și strângerea spre ≤ ${(extra?.currentConfig?.maxAllVariants ?? 2000).toLocaleString('ro-RO')}.`
+          : `Ai ${chips} reguli active în Generator.${simNote} Poți aplica o strategie structurată sau intervalele Σ/U recomandate pe L1–L3 cu un singur clic.`,
+    };
+  }
+
+  if (activeTab === 'json') {
+    const seenDates = new Set<string>();
+    let dupCount = 0;
+    for (const d of scopedDraws) {
+      if (seenDates.has(d.date)) dupCount++;
+      seenDates.add(d.date);
+    }
+    const oldest = scopedDraws[scopedDraws.length - 1]?.date ?? '—';
+    const newest = scopedDraws[0]?.date ?? '—';
+    return {
+      tabLabel: 'Arhivă',
+      badge: dupCount === 0 ? 'Arhivă curată' : `${dupCount} duplicate`,
+      title: 'Verificare integritate Arhivă',
+      summary: `Arhiva activă conține ${scopedDraws.length} extrageri între ${oldest} și ${newest} (${dupCount === 0 ? 'fără date duplicate' : `${dupCount} date duplicate detectate`}). Datele sunt păstrate 100% local în browser.`,
+    };
+  }
+
+  return {
+    tabLabel: 'Despre',
+    badge: '100% Offline',
+    title: 'Asistent local disponibil din orice tab',
+    summary: `Analizează instant ${scopedDraws.length} extrageri locale fără internet și fără API extern. Deschide tab-ul „Întreabă Asistentul” pentru comenzi rapide de tip „Σ/U L1–L3”, „strânge sub 2.000” sau „compară Top 3”.`,
+  };
+}
+
 export function evaluateQuickBacktestSummary(
   cfg: Generator2Config,
   draws: Draw[],
@@ -1321,6 +2067,11 @@ export function answerAdvisorPrompt(
     isImpossible: boolean;
     cutoffDraw: Draw | null;
     nextTargetDraw: Draw | null;
+    generatedCombos?: Draw[];
+    liveMain?: number[];
+    liveEuro?: number[];
+    revealTarget?: boolean;
+    statusMessage?: string;
   }
 ): AdvisorReply {
   const norm = normalizeRomanianText(promptText);
@@ -1328,6 +2079,107 @@ export function answerAdvisorPrompt(
   const scopeLabel = ctx.cutoffDraw
     ? `până la ${ctx.cutoffDraw.date} (${ctx.scopedDraws.length} extrageri)`
     : `${ctx.scopedDraws.length} extrageri`;
+
+  // 0a-extra. Σ / U L1–L3 recommendation intent
+  if (
+    /(sigma|sum[ae]\s*l[1-3]|intervale?\s*l[1-3]|unice|\bu\s*l[1-3]|s\/u|sigma\s*si\s*u|recomand.*sum)/.test(
+      norm
+    )
+  ) {
+    const su = computeSumUniqueRecommendations(ctx.scopedDraws, ctx.currentConfig);
+    return {
+      text: `Intervalele optime calculate strict pe ${scopeLabel} (~70% acoperire pe fiecare linie): ${su.summaryText}. Împreună, aceste 6 filtre (Σ + U pe L1–L3) se potrivesc istoric cu ${su.combinedMatches}/${ctx.scopedDraws.length} extrageri (${su.combinedPercent}%). Doar sumele Σ acoperă ${su.sumsOnlyMatches}/${ctx.scopedDraws.length} (${su.sumsOnlyPercent}%).`,
+      recommendedConfig: su.combinedConfig,
+      actionLabel: `Aplică Σ + U L1–L3 (${su.combinedPercent}%)`,
+      statsLine: su.lines
+        .map(
+          (l) => `${l.line}: Σ${l.sumMin}–${l.sumMax} (${l.sumCoveragePct}%) · U${l.uniques.join('/')} (${l.uniqueCoveragePct}%)`
+        )
+        .join(' | '),
+    };
+  }
+
+  // 0b-extra. Tighten toward ≤ 1.000 / 2.000 ("Toate posibile")
+  if (
+    /(strange|sub\s*2\s*\.?\s*000|sub\s*1\s*\.?\s*000|sub\s*prag|toate\s*posibile|trunchia|prea\s*multe\s*variante)/.test(
+      norm
+    )
+  ) {
+    const reqLimit = /1\s*\.?\s*000/.test(norm)
+      ? 1000
+      : /2\s*\.?\s*000/.test(norm)
+        ? 2000
+        : (ctx.currentConfig.maxAllVariants ?? 2000);
+    const tightened = buildTightenToLimitSuggestions(
+      ctx.currentConfig,
+      ctx.scopedDraws,
+      reqLimit
+    );
+    if (tightened.currentFitsLimit) {
+      return {
+        text: `Configurația ta curentă încape deja complet în pragul de ${reqLimit.toLocaleString('ro-RO')} variante (${tightened.currentCount.toLocaleString('ro-RO')} variante unice posibile pe ${scopeLabel}). Poți apăsa „Generează toate”.`,
+      };
+    }
+    const best = tightened.suggestions[0];
+    if (best) {
+      const estLabel = best.fitsTargetLimit
+        ? `${best.estimatedCount.toLocaleString('ro-RO')} var. (set complet)`
+        : `≈ ${best.estimatedCount.toLocaleString('ro-RO')}+ var. (mult mai restrâns)`;
+      return {
+        text: `Pentru a strânge spațiul spre ≤ ${reqLimit.toLocaleString('ro-RO')} variante (modul „Toate”), recomand „${best.title}”: adaugă ${best.addedRulesLabel}. Acoperire istorică: ${best.historicalMatches}/${ctx.scopedDraws.length} (${best.historicalPercent}%), volum: ${estLabel}.`,
+        recommendedConfig: best.config,
+        actionLabel: `Aplică „${best.title}”`,
+        statsLine: `În tab-ul „Strategii & Diagnostic” vezi toate cele ${tightened.suggestions.length} variante de strângere.`,
+      };
+    }
+  }
+
+  // 0c-extra. Compare Top 3 strategies
+  if (/(compara\s*strateg|top\s*3|care\s*strategie|cea\s*mai\s*buna\s*strategie)/.test(norm)) {
+    const strategies = buildAdvisorStrategies(ctx.scopedDraws, ctx.currentConfig.count);
+    const winSize: 50 | 100 = /100/.test(norm) ? 100 : 50;
+    const rows = compareTopStrategies(strategies, ctx.scopedDraws, winSize);
+    if (rows.length > 0) {
+      const top = rows[0];
+      const lines = rows
+        .map(
+          (r, i) =>
+            `${i + 1}) ${r.strategy.title}: ${r.winRateText}% (${r.deltaVsBaselineText} vs ~${EUROJACKPOT_RANDOM_BASELINE_PCT}%), ${r.drawsWithAnyPrize}/${r.drawsTested} ext.`
+        )
+        .join(' · ');
+      return {
+        text: `Comparație rapidă walk-forward pe ultimele ${top.drawsTested} extrageri (${scopeLabel}): ${lines}.`,
+        recommendedConfig: top.strategy.config,
+        actionLabel: `Aplică #1: ${top.strategy.title}`,
+        statsLine: `Repere Eurojackpot aleator: ~${EUROJACKPOT_RANDOM_BASELINE_PCT}% șansă premiu / bilet.`,
+      };
+    }
+  }
+
+  // 0d-extra. Batch / Live / Target diagnosis
+  if (
+    /(analizeaza\s*lot|lotul\s*meu|biletel[ea]\s*generate|scor\s*live|compara\s*cu\s*tinta|acoperirea\s*lotului)/.test(
+      norm
+    )
+  ) {
+    const batch = analyzeBatchContext({
+      generatedCombos: ctx.generatedCombos ?? [],
+      currentConfig: ctx.currentConfig,
+      liveMain: ctx.liveMain ?? [],
+      liveEuro: ctx.liveEuro ?? [],
+      revealTarget: Boolean(ctx.revealTarget),
+      nextTargetDraw: ctx.nextTargetDraw,
+      statusMessage: ctx.statusMessage,
+    });
+    if (!batch) {
+      return {
+        text: 'Nu există încă un lot generat în Generator. Apasă mai întâi „Generează” (sau aplică o strategie din tab-ul „Strategii & Diagnostic”), apoi pot analiza acoperirea și scorul față de Live/Țintă.',
+      };
+    }
+    return {
+      text: `Lot activ: ${batch.count.toLocaleString('ro-RO')} variante · Acoperire ${batch.mainCovered}/50 nr. și ${batch.euroCovered}/12 Euro. ${batch.hints.join(' ')}`,
+    };
+  }
 
   // 0a. Check explicit 0%-relaxation intent for active user Fix / basket
   const wantsRelaxCurrent =

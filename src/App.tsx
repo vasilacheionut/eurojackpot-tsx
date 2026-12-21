@@ -2328,6 +2328,12 @@ export default function App() {
             isImpossible={gen2Impossible}
             cutoffDraw={cutoffSlice.cutoffDraw}
             nextTargetDraw={cutoffSlice.nextTargetDraw}
+            generatedCombos={generatedCombos2}
+            liveMain={liveMain}
+            liveEuro={liveEuro}
+            revealTarget={genRevealTarget}
+            filteredDrawsCount={filteredDraws.length}
+            gen2StatusMessage={gen2StatusMessage}
             onClose={() => setIsAdvisorOpen(false)}
             onApplyConfig={handleApplyAdvisorConfig}
           />
