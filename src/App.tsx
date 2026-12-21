@@ -327,25 +327,18 @@ export default function App() {
       return false;
     }
   });
-  const [matriceRevealTarget, setMatriceRevealTarget] = useState<boolean>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_REVEAL_TARGET) || '{}');
-      return Boolean(saved.matrice);
-    } catch {
-      return false;
-    }
-  });
+  const [matriceRevealTarget, setMatriceRevealTarget] = useState<boolean>(false);
 
   useEffect(() => {
     try {
       localStorage.setItem(
         STORAGE_KEY_REVEAL_TARGET,
-        JSON.stringify({ generator: genRevealTarget, matrice: matriceRevealTarget })
+        JSON.stringify({ generator: genRevealTarget, matrice: false })
       );
     } catch {
       // ignore storage quota errors
     }
-  }, [genRevealTarget, matriceRevealTarget]);
+  }, [genRevealTarget]);
 
   const [autoStopOnTarget, setAutoStopOnTarget] = useState(false);
   const [stopTargets, setStopTargets] = useState<SimulationTargetPattern[]>(

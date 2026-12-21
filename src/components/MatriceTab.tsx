@@ -914,8 +914,11 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           </div>
 
           {revealTarget && targetSummary && (
-            <div className="space-y-3 pt-2.5 border-t border-amber-400/30">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[13px]">
+            <div className="pt-2.5 border-t border-amber-400/30 grid grid-cols-1 lg:grid-cols-[minmax(0,410px)_1fr] gap-3 items-start">
+              <div className="max-w-[440px] w-full">
+                <DrawCard draw={nextTargetDraw} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2.5 text-[13px]">
                 <div className="rounded-xl bg-white/80 dark:bg-[#131c2e]/85 border border-amber-400/30 px-3 py-2">
                   <span className="block text-xs text-slate-500 dark:text-slate-400">
                     Principale în Top 10 Fierbinți
@@ -957,9 +960,6 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     {targetSummary.top3DueDigits.join(', ')}
                   </span>
                 </div>
-              </div>
-              <div className="max-w-[440px]">
-                <DrawCard draw={nextTargetDraw} />
               </div>
             </div>
           )}
