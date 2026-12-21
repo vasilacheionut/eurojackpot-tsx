@@ -18,6 +18,7 @@ interface MobileFilterSheetProps {
   onReset?: () => void;
   primaryActionLabel?: string;
   primaryActionIcon?: React.ReactNode;
+  primaryActionClassName?: string;
   onPrimaryAction?: () => void;
   mobileOnly?: boolean;
   maxWidthClass?: string;
@@ -42,6 +43,7 @@ export const MobileFilterSheet: React.FC<MobileFilterSheetProps> = ({
   onReset,
   primaryActionLabel = 'Vezi rezultate',
   primaryActionIcon,
+  primaryActionClassName,
   onPrimaryAction,
   mobileOnly = true,
   maxWidthClass = 'sm:max-w-xl',
@@ -162,7 +164,9 @@ export const MobileFilterSheet: React.FC<MobileFilterSheetProps> = ({
             }}
             className={`${
               onReset ? 'flex-1 sm:flex-initial' : 'w-full'
-            } min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-[13px] sm:text-sm font-bold text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer`}
+            } min-h-[42px] px-5 py-2 rounded-xl text-[13px] sm:text-sm font-bold text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+              primaryActionClassName ?? 'bg-blue-600 hover:bg-blue-700'
+            }`}
           >
             {primaryActionIcon}
             <span className="truncate">{primaryActionLabel}</span>

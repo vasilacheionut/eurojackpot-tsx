@@ -106,7 +106,7 @@ interface Generator2TabProps {
   onOpenAdvisor?: () => void;
   onImportFromExtrageri: () => void;
   onSendToExtrageri: () => void;
-  onGenerate: () => void;
+  onGenerate: (mode?: 'normal' | 'target') => void;
   onToggleLock: (index: number) => void;
   onRegenerateOne: (index: number) => void;
   autoStopOnTarget?: boolean;
@@ -206,6 +206,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [isLivePaneCollapsed, setIsLivePaneCollapsed] = useState(false);
   const [isVerifyPanelCollapsed, setIsVerifyPanelCollapsed] = useState(false);
   const [verifyView, setVerifyView] = useState<'live' | 'target' | 'both'>('live');
+  const [selectedVerifyPanel, setSelectedVerifyPanel] = useState<'live' | 'target'>('live');
   const [sortSource, setSortSource] = useState<'live' | 'target'>('live');
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
@@ -626,6 +627,51 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
   const hasLiveSelection = liveMain.length > 0 || liveEuro.length > 0;
   const showLiveControls = !nextTargetDraw || hasLiveSelection || isLiveCheckOpen;
+  const hasUnifiedVerifyPanel = hasLiveSelection && Boolean(nextTargetDraw);
+  const effectiveVerifyView: 'live' | 'target' | 'both' = hasUnifiedVerifyPanel
+    ? verifyView
+    : hasLiveSelection
+      ? 'live'
+      : 'target';
+  const activeGeneratePanel: 'live' | 'target' | 'default' = hasUnifiedVerifyPanel
+    ? effectiveVerifyView === 'live'
+      ? 'live'
+      : effectiveVerifyView === 'target'
+        ? 'target'
+        : selectedVerifyPanel
+    : nextTargetDraw && autoStopOnTarget
+      ? 'target'
+      : hasLiveSelection
+        ? 'live'
+        : 'default';
+  const isTargetGenerateMode = activeGeneratePanel === 'target' && Boolean(nextTargetDraw);
+  const isLiveGenerateMode = activeGeneratePanel === 'live';
+
+  const handleSelectVerifyPanel = useCallback(
+    (panel: 'live' | 'target') => {
+      setSelectedVerifyPanel(panel);
+      if (panel === 'target' && nextTargetDraw) {
+        if (!isHuntingTarget && !autoStopOnTarget && onToggleAutoStopOnTarget) {
+          onToggleAutoStopOnTarget(true);
+        }
+      } else if (panel === 'live') {
+        if (!isHuntingTarget && autoStopOnTarget && onToggleAutoStopOnTarget) {
+          onToggleAutoStopOnTarget(false);
+        }
+      }
+    },
+    [nextTargetDraw, autoStopOnTarget, onToggleAutoStopOnTarget, isHuntingTarget]
+  );
+
+  const handlePrimaryGenerate = useCallback(() => {
+    if (isHuntingTarget) {
+      onGenerate();
+    } else if (isTargetGenerateMode) {
+      onGenerate('target');
+    } else {
+      onGenerate('normal');
+    }
+  }, [isHuntingTarget, isTargetGenerateMode, onGenerate]);
 
   const handleSendTargetToLive = useCallback(() => {
     if (!nextTargetDraw) return;
@@ -636,6 +682,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     onChangeLivePasteText(formatLiveText(mains, euros));
     onChangeLiveViewFilter('default');
     setVerifyView((prev) => (prev === 'both' ? 'both' : 'live'));
+    setSelectedVerifyPanel('live');
     onChangeLiveCheckOpen(true);
   }, [
     nextTargetDraw,
@@ -696,6 +743,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     mode: 'default' | 'best' | 'winners'
   ) => {
     setSortSource(source);
+    handleSelectVerifyPanel(source);
     onChangeLiveViewFilter(mode);
   };
 
@@ -2159,7 +2207,21 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             <input
               type="checkbox"
               checked={autoStopOnTarget}
-              onChange={(e) => onToggleAutoStopOnTarget(e.target.checked)}
+              onChange={(e) => {
+                const enabled = e.target.checked;
+                onToggleAutoStopOnTarget(enabled);
+                if (enabled) {
+                  setSelectedVerifyPanel('target');
+                  if (hasUnifiedVerifyPanel && verifyView === 'live') {
+                    setVerifyView('target');
+                  }
+                } else if (hasLiveSelection) {
+                  setSelectedVerifyPanel('live');
+                  if (hasUnifiedVerifyPanel && verifyView === 'target') {
+                    setVerifyView('live');
+                  }
+                }
+              }}
               className="w-4 h-4 shrink-0 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
             />
           </label>
@@ -2377,17 +2439,18 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 type="button"
                 disabled={
                   !isHuntingTarget &&
-                  autoStopOnTarget &&
-                  Boolean(nextTargetDraw) &&
+                  isTargetGenerateMode &&
                   targetCompatibility?.reachableTargets.length === 0
                 }
-                onClick={onGenerate}
+                onClick={handlePrimaryGenerate}
                 className={`min-h-[40px] flex-1 min-w-0 px-2 min-[390px]:px-2.5 sm:px-3 rounded-xl text-[12.5px] min-[390px]:text-[13px] font-bold inline-flex items-center justify-center gap-1 min-[390px]:gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                   isHuntingTarget
                     ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                    : autoStopOnTarget && nextTargetDraw
+                    : isTargetGenerateMode
                       ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                      : 'bg-blue-600 hover:bg-blue-700 text-white'
+                      : isLiveGenerateMode
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                        : 'bg-blue-600 hover:bg-blue-700 text-white'
                 }`}
               >
                 {isHuntingTarget ? (
@@ -2397,13 +2460,13 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   </>
                 ) : (
                   <>
-                    {autoStopOnTarget && nextTargetDraw ? (
+                    {isTargetGenerateMode ? (
                       <Target className="w-4 h-4 shrink-0" />
                     ) : (
                       <Sparkles className="w-4 h-4 shrink-0" />
                     )}
                     <span className="truncate">
-                      {autoStopOnTarget && nextTargetDraw ? (
+                      {isTargetGenerateMode ? (
                         'Generează'
                       ) : config.generateMode === 'all' ? (
                         <>
@@ -3030,12 +3093,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
         {/* Unified Live & Simulation Verification Panel (always visible between Acoperire lot and Pag.) */}
         {(() => {
-          const hasUnifiedVerifyPanel = hasLiveSelection && Boolean(nextTargetDraw);
-          const effectiveVerifyView: 'live' | 'target' | 'both' = hasUnifiedVerifyPanel
-            ? verifyView
-            : hasLiveSelection
-              ? 'live'
-              : 'target';
           const showLivePane =
             hasLiveSelection &&
             (effectiveVerifyView === 'live' || effectiveVerifyView === 'both');
@@ -3053,11 +3110,19 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           const hasCompleteLiveDraw = liveDrawObject !== null;
           const showLiveSlotStrip = hasLiveSelection && !hasCompleteLiveDraw;
 
+          const isLiveCardActive = activeGeneratePanel === 'live';
+          const isTargetCardActive = activeGeneratePanel === 'target';
+
           const livePaneContent = showLivePane ? (
             <div
-              className={`flex flex-col gap-2.5 ${
+              data-panel-active={isLiveCardActive ? 'true' : 'false'}
+              onPointerDownCapture={() => handleSelectVerifyPanel('live')}
+              onFocusCapture={() => handleSelectVerifyPanel('live')}
+              className={`flex flex-col gap-2.5 transition-[border-color,box-shadow,background-color] duration-200 ${
                 hasUnifiedVerifyPanel
-                  ? 'p-3 sm:p-3.5 rounded-xl border border-emerald-500/40 dark:border-emerald-500/35 bg-emerald-50/45 dark:bg-emerald-950/15 h-full'
+                  ? isLiveCardActive
+                    ? 'p-3 sm:p-3.5 rounded-xl border border-emerald-400 dark:border-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/25 ring-2 ring-emerald-400/55 shadow-[0_0_24px_rgba(16,185,129,0.45)] h-full'
+                    : 'p-3 sm:p-3.5 rounded-xl border border-emerald-500/35 dark:border-emerald-500/30 bg-emerald-50/35 dark:bg-emerald-950/10 hover:border-emerald-500/60 h-full'
                   : ''
               }`}
             >
@@ -3590,9 +3655,14 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           const targetPaneContent =
             showTargetPane && nextTargetDraw ? (
               <div
-                className={`flex flex-col gap-2.5 ${
+                data-panel-active={isTargetCardActive ? 'true' : 'false'}
+                onPointerDownCapture={() => handleSelectVerifyPanel('target')}
+                onFocusCapture={() => handleSelectVerifyPanel('target')}
+                className={`flex flex-col gap-2.5 transition-[border-color,box-shadow,background-color] duration-200 ${
                   hasUnifiedVerifyPanel
-                    ? 'p-3 sm:p-3.5 rounded-xl border border-amber-400/65 dark:border-amber-500/55 bg-amber-50/45 dark:bg-amber-950/15 h-full'
+                    ? isTargetCardActive
+                      ? 'p-3 sm:p-3.5 rounded-xl border border-amber-400 dark:border-amber-300 bg-amber-50/60 dark:bg-amber-950/25 ring-2 ring-amber-400/55 shadow-[0_0_24px_rgba(245,158,11,0.45)] h-full'
+                      : 'p-3 sm:p-3.5 rounded-xl border border-amber-400/45 dark:border-amber-500/35 bg-amber-50/30 dark:bg-amber-950/10 hover:border-amber-400/75 h-full'
                     : ''
                 }`}
               >
@@ -3611,42 +3681,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 min-h-[32px]">
-                      {onStartTargetHunt && onStopTargetHunt && (
-                        <button
-                          type="button"
-                          disabled={
-                            !isHuntingTarget &&
-                            targetCompatibility?.reachableTargets.length === 0
-                          }
-                          onClick={() => {
-                            if (isHuntingTarget) {
-                              onStopTargetHunt();
-                            } else {
-                              if (!autoStopOnTarget && onToggleAutoStopOnTarget) {
-                                onToggleAutoStopOnTarget(true);
-                              }
-                              onStartTargetHunt();
-                            }
-                          }}
-                          className={`h-[32px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
-                            isHuntingTarget
-                              ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                              : 'border border-amber-500/60 bg-amber-600 hover:bg-amber-700 text-white'
-                          }`}
-                        >
-                          {isHuntingTarget ? (
-                            <>
-                              <Square className="w-3 h-3 fill-current shrink-0" />
-                              <span>Oprește</span>
-                            </>
-                          ) : (
-                            <>
-                              <Target className="w-3.5 h-3.5 shrink-0" />
-                              <span>Generează</span>
-                            </>
-                          )}
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={onToggleRevealTarget}
@@ -3718,42 +3752,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         >
                           <Radio className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                           <span>Verificare live</span>
-                        </button>
-                      )}
-                      {onStartTargetHunt && onStopTargetHunt && (
-                        <button
-                          type="button"
-                          disabled={
-                            !isHuntingTarget &&
-                            targetCompatibility?.reachableTargets.length === 0
-                          }
-                          onClick={() => {
-                            if (isHuntingTarget) {
-                              onStopTargetHunt();
-                            } else {
-                              if (!autoStopOnTarget && onToggleAutoStopOnTarget) {
-                                onToggleAutoStopOnTarget(true);
-                              }
-                              onStartTargetHunt();
-                            }
-                          }}
-                          className={`h-[32px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
-                            isHuntingTarget
-                              ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                              : 'border border-amber-500/60 bg-amber-600 hover:bg-amber-700 text-white'
-                          }`}
-                        >
-                          {isHuntingTarget ? (
-                            <>
-                              <Square className="w-3 h-3 fill-current shrink-0" />
-                              <span>Oprește</span>
-                            </>
-                          ) : (
-                            <>
-                              <Target className="w-3.5 h-3.5 shrink-0" />
-                              <span>Generează</span>
-                            </>
-                          )}
                         </button>
                       )}
                       <button
@@ -4060,6 +4058,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       aria-selected={effectiveVerifyView === 'live'}
                       onClick={() => {
                         setVerifyView('live');
+                        handleSelectVerifyPanel('live');
                         setIsVerifyPanelCollapsed(false);
                       }}
                       className={`min-h-[32px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
@@ -4091,6 +4090,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       aria-selected={effectiveVerifyView === 'target'}
                       onClick={() => {
                         setVerifyView('target');
+                        handleSelectVerifyPanel('target');
                         setIsVerifyPanelCollapsed(false);
                       }}
                       className={`min-h-[32px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
@@ -4323,17 +4323,18 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             type="button"
             disabled={
               !isHuntingTarget &&
-              autoStopOnTarget &&
-              Boolean(nextTargetDraw) &&
+              isTargetGenerateMode &&
               targetCompatibility?.reachableTargets.length === 0
             }
-            onClick={onGenerate}
+            onClick={handlePrimaryGenerate}
             className={`min-h-[42px] flex-1 px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
               isHuntingTarget
                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                : autoStopOnTarget && nextTargetDraw
+                : isTargetGenerateMode
                   ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+                  : isLiveGenerateMode
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    : 'bg-blue-600 hover:bg-blue-700 text-white'
             }`}
           >
             {isHuntingTarget ? (
@@ -4343,13 +4344,13 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               </>
             ) : (
               <>
-                {autoStopOnTarget && nextTargetDraw ? (
+                {isTargetGenerateMode ? (
                   <Target className="w-[18px] h-[18px] shrink-0" />
                 ) : (
                   <Sparkles className="w-[18px] h-[18px] shrink-0" />
                 )}
                 <span>
-                  {autoStopOnTarget && nextTargetDraw
+                  {isTargetGenerateMode
                     ? 'Generează'
                     : config.generateMode === 'all'
                       ? 'Generează toate'
@@ -4673,17 +4674,26 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         onReset={handleResetAllRules}
         primaryActionIcon={
           !isHuntingTarget ? (
-            autoStopOnTarget && nextTargetDraw ? (
+            isTargetGenerateMode ? (
               <Target className="w-4 h-4 shrink-0" />
             ) : (
               <Sparkles className="w-4 h-4 shrink-0" />
             )
           ) : undefined
         }
+        primaryActionClassName={
+          isHuntingTarget
+            ? 'bg-rose-600 hover:bg-rose-700'
+            : isTargetGenerateMode
+              ? 'bg-amber-600 hover:bg-amber-700'
+              : isLiveGenerateMode
+                ? 'bg-emerald-600 hover:bg-emerald-700'
+                : 'bg-blue-600 hover:bg-blue-700'
+        }
         primaryActionLabel={
           isHuntingTarget
             ? 'Închide'
-            : autoStopOnTarget && nextTargetDraw
+            : isTargetGenerateMode
               ? 'Generează & Vezi variante'
               : config.generateMode === 'all'
                 ? 'Generează toate'
@@ -4692,7 +4702,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         onPrimaryAction={() => {
           setIsMobileFiltersOpen(false);
           if (!isHuntingTarget) {
-            onGenerate();
+            handlePrimaryGenerate();
           }
         }}
       >

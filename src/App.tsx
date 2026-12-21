@@ -1889,11 +1889,19 @@ export default function App() {
               onOpenAdvisor={() => setIsAdvisorOpen(true)}
               onImportFromExtrageri={handleImportExtrageriToGen2}
               onSendToExtrageri={handleSendGen2ToExtrageri}
-              onGenerate={() => {
+              onGenerate={(forceMode) => {
                 if (isHuntingTarget) {
                   stopTargetHunt(true);
-                } else if (autoStopOnTarget && cutoffSlice.nextTargetDraw) {
-                  startTargetHunt();
+                } else if (
+                  forceMode === 'target' ||
+                  (forceMode !== 'normal' &&
+                    autoStopOnTarget &&
+                    cutoffSlice.nextTargetDraw)
+                ) {
+                  if (cutoffSlice.nextTargetDraw) {
+                    if (!autoStopOnTarget) setAutoStopOnTarget(true);
+                    startTargetHunt();
+                  }
                 } else if (generator2Config.generateMode === 'all') {
                   setLockedCombos2({});
                   runGenerator2WithDraws(generator2Config, scopedDraws);
