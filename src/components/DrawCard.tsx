@@ -532,7 +532,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       }}
       data-draw-date={draw.date}
       data-active-card={isActive ? 'true' : undefined}
-      className={`rounded-2xl border px-2.5 py-2 sm:p-4 lg:p-3.5 transition-[background-color,border-color,box-shadow] duration-150 overflow-x-clip ${
+      className={`snap-start rounded-2xl border px-2.5 py-2 sm:p-4 lg:p-3.5 transition-[background-color,border-color,box-shadow] duration-150 overflow-x-clip ${
         isActive
           ? 'bg-sky-50/75 dark:bg-[#15243e] border-sky-500 dark:border-sky-400 ring-2 ring-sky-500/30 dark:ring-sky-400/35 shadow-md shadow-sky-500/15 dark:shadow-sky-950/50'
           : 'bg-white dark:bg-[#131c2e] border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs'
@@ -916,7 +916,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             } cursor-pointer`;
 
           const spanBtnCls = (active: boolean, tone: 'blue' | 'sky' = 'blue', matched = false) =>
-            `font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md border transition-colors ${
+            `font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md border transition-colors select-none ${
               active
                 ? tone === 'sky'
                   ? `bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400 shadow-2xs ${matched ? RULER_MATCH_OUTER_CLS : ''}`

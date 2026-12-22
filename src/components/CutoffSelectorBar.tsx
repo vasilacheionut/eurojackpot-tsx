@@ -237,7 +237,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
       </section>
 
       {/* Mobile & Tablet non-sticky status line / compact simulation banner */}
-      <div className="lg:hidden w-full max-w-7xl mx-auto px-3 pt-1 sm:pt-1.5">
+      <div className="lg:hidden snap-start w-full max-w-7xl mx-auto px-3 pt-1 sm:pt-1.5">
         {isSimulating ? (
           <div
             role="status"

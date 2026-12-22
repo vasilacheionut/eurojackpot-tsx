@@ -202,6 +202,14 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   } | null>(null);
   const cardsGridRef = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('extrageri-snap');
+    return () => {
+      root.classList.remove('extrageri-snap');
+    };
+  }, []);
+
   const getStickyRowDates = useCallback((): string[] => {
     const grid = cardsGridRef.current;
     if (!grid) return [];
@@ -1956,7 +1964,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         {mobileActiveRowCount > 0 && (
           <section
             aria-label="Filtre active Extrageri"
-            className="lg:hidden rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs overflow-hidden"
+            className="lg:hidden snap-start rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] shadow-xs overflow-hidden"
           >
             <div className="px-3 py-2 flex items-center justify-between gap-2">
               <button
@@ -2127,7 +2135,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           </div>
 
           {hasMore && (
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="snap-end flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
