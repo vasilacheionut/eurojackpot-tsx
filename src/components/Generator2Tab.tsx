@@ -3224,12 +3224,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           const livePaneContent = showLivePane ? (
             <div
               data-panel-active={isLiveCardActive ? 'true' : 'false'}
-              onPointerDownCapture={() => {
-                if (!nextTargetDraw) handleSelectVerifyPanel('live');
-              }}
-              onFocusCapture={() => {
-                if (!nextTargetDraw) handleSelectVerifyPanel('live');
-              }}
+              onPointerDownCapture={() => handleSelectVerifyPanel('live')}
+              onFocusCapture={() => handleSelectVerifyPanel('live')}
               className={`flex flex-col gap-2.5 transition-[border-color,box-shadow,background-color] duration-200 ${
                 hasUnifiedVerifyPanel
                   ? isLiveCardActive
