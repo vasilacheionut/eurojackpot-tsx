@@ -68,10 +68,10 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
   const rightActive = isAdvExactActive('rightGap', rightGap);
 
   const marginBtnCls = (active: boolean) =>
-    `font-mono-num text-[10.5px] sm:text-[11px] font-semibold tabular-nums px-1 py-0 rounded border transition-colors select-none cursor-pointer leading-tight ${
+    `font-mono-num text-[10.5px] sm:text-[11px] font-bold tabular-nums px-1 py-0 rounded border transition-colors select-none cursor-pointer leading-tight ${
       active
         ? 'bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400'
-        : 'border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 hover:text-slate-900 dark:hover:bg-[#1a253a] dark:hover:text-slate-100'
+        : 'border-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 hover:text-slate-950 dark:hover:bg-[#1a253a] dark:hover:text-white'
     }`;
 
   const handleIdClick = (e: React.MouseEvent) => {
@@ -141,7 +141,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           ) : (
             <span
               title={`Gol stânga: ${sortedMain[0]} − 1 = ${leftGap}`}
-              className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums select-none leading-tight"
+              className="font-mono-num text-[10.5px] sm:text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums select-none leading-tight"
             >
               ← {leftGap}
             </span>
@@ -190,7 +190,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
             </div>
 
             {/* Center inner gaps (25−maxLow │ minHigh−26) anchored strictly on the 50% midline */}
-            <div className="relative w-[40px] sm:w-[46px] shrink-0 h-3.5 flex items-center font-mono-num text-[9.5px] sm:text-[10.5px] font-bold tabular-nums leading-none select-none">
+            <div className="relative w-[42px] sm:w-[48px] shrink-0 h-3.5 flex items-center font-mono-num text-[10.5px] sm:text-[11px] font-bold tabular-nums leading-none select-none">
               <span
                 aria-hidden="true"
                 className={`pointer-events-none absolute -top-1 -bottom-1.5 left-1/2 -translate-x-1/2 z-[2] ${
@@ -208,7 +208,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                 className={`w-1/2 text-right pr-1 ${
                   lowRightGap === null
                     ? 'text-slate-400/70 dark:text-slate-500/70'
-                    : 'text-slate-600 dark:text-slate-300'
+                    : 'text-slate-700 dark:text-slate-200'
                 }`}
               >
                 {lowRightGap !== null ? lowRightGap : '—'}
@@ -222,7 +222,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                 className={`w-1/2 text-left pl-1 ${
                   highLeftGap === null
                     ? 'text-slate-400/70 dark:text-slate-500/70'
-                    : 'text-slate-600 dark:text-slate-300'
+                    : 'text-slate-700 dark:text-slate-200'
                 }`}
               >
                 {highLeftGap !== null ? highLeftGap : '—'}
@@ -333,7 +333,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           ) : (
             <span
               title={`Gol dreapta: 50 − ${sortedMain[4]} = ${rightGap}`}
-              className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums select-none leading-tight"
+              className="font-mono-num text-[10.5px] sm:text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums select-none leading-tight"
             >
               {rightGap} →
             </span>
