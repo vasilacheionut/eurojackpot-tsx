@@ -108,8 +108,8 @@ const LocalAdvisorModal = React.lazy(() =>
 const STORAGE_KEY_DRAWS = 'ej_draws_cache_v14';
 const STORAGE_KEY_DRAWS_CUSTOM = 'ej_draws_custom_v14';
 const STORAGE_KEY_THEME = 'ej_theme_v14';
-const STORAGE_KEY_ZOOM = 'ej_zoom_v14';
-const STORAGE_KEY_FIX_MODE = 'ej_fix_mode_v14';
+const STORAGE_KEY_ZOOM = 'ej_zoom_v15';
+const STORAGE_KEY_FIX_MODE = 'ej_fix_mode_v15';
 const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
@@ -163,16 +163,16 @@ export default function App() {
   });
   const [zoomOn, setZoomOn] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEY_ZOOM) === 'on';
+      return localStorage.getItem(STORAGE_KEY_ZOOM) !== 'off';
     } catch {
-      return false;
+      return true;
     }
   });
   const [fixMode, setFixMode] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEY_FIX_MODE) === 'on';
+      return localStorage.getItem(STORAGE_KEY_FIX_MODE) !== 'off';
     } catch {
-      return false;
+      return true;
     }
   });
 

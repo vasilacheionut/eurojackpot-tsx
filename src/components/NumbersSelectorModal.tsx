@@ -196,7 +196,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   allDraws,
   selectedYear,
   advancedRules,
-  fixMode = false,
+  fixMode = true,
   onToggleFixMode,
   initialSearchNumber,
   initialSearchMatchMode,

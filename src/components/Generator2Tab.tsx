@@ -163,7 +163,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   isImpossible,
   unfilledCount,
   hasActiveExtrageriFilters,
-  fixMode = false,
+  fixMode = true,
   onChangeConfig,
   onClearLocks,
   onResetAll,
