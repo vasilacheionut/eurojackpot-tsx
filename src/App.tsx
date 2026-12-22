@@ -184,6 +184,9 @@ export default function App() {
       return 'latest';
     }
   });
+  const [genVerifyView, setGenVerifyView] = useState<'live' | 'target' | 'both'>(() =>
+    typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'live'
+  );
   const [simulationJournal, setSimulationJournal] = useState<SimulationJournalEntry[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY_SIM_JOURNAL);
@@ -1413,10 +1416,24 @@ export default function App() {
       setCutoffDate(nextDate);
       setLockedCombos2({});
       const nextSlice = sliceDrawsUpToCutoff(allDraws, nextDate);
+      const wasSimulating = cutoffSlice.cutoffIndex > 0 && cutoffSlice.nextTargetDraw !== null;
+      const isNowSimulating = nextSlice.cutoffIndex > 0 && nextSlice.nextTargetDraw !== null;
+      if (!wasSimulating && isNowSimulating) {
+        setGenVerifyView(
+          typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'live'
+        );
+      }
       syncLiveToLatestVisibleDraw(nextSlice.scopedDraws);
       runGenerator2WithDraws(generator2Config, nextSlice.scopedDraws);
     },
-    [allDraws, generator2Config, runGenerator2WithDraws, syncLiveToLatestVisibleDraw]
+    [
+      allDraws,
+      cutoffSlice.cutoffIndex,
+      cutoffSlice.nextTargetDraw,
+      generator2Config,
+      runGenerator2WithDraws,
+      syncLiveToLatestVisibleDraw,
+    ]
   );
 
   const handleOpenNumbersModal = useCallback(() => setNumbersModalTarget('extrageri'), []);
@@ -1940,6 +1957,8 @@ export default function App() {
               onChangeLiveEuro={setLiveEuro}
               onChangeLivePasteText={setLivePasteText}
               onChangeLiveViewFilter={setLiveViewFilter}
+              verifyView={genVerifyView}
+              onChangeVerifyView={setGenVerifyView}
               onOpenBacktest={() => handleTabChange('backtest')}
               savedJournalEntryForTarget={
                 cutoffSlice.nextTargetDraw

@@ -138,6 +138,8 @@ interface Generator2TabProps {
   onChangeLiveEuro: (next: number[]) => void;
   onChangeLivePasteText: (next: string) => void;
   onChangeLiveViewFilter: (next: 'default' | 'best' | 'winners') => void;
+  verifyView?: 'live' | 'target' | 'both';
+  onChangeVerifyView?: React.Dispatch<React.SetStateAction<'live' | 'target' | 'both'>>;
   onOpenBacktest?: () => void;
   savedJournalEntryForTarget?: SimulationJournalEntry | null;
   onSaveSimulationStep?: (entry: SimulationJournalEntry) => void;
@@ -189,6 +191,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   onChangeLiveEuro,
   onChangeLivePasteText,
   onChangeLiveViewFilter,
+  verifyView: verifyViewProp,
+  onChangeVerifyView,
   onOpenBacktest,
   savedJournalEntryForTarget = null,
   onSaveSimulationStep,
@@ -205,7 +209,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [showBatchDetails, setShowBatchDetails] = useState(false);
   const [isLivePaneCollapsed, setIsLivePaneCollapsed] = useState(false);
   const [isVerifyPanelCollapsed, setIsVerifyPanelCollapsed] = useState(false);
-  const [verifyView, setVerifyView] = useState<'live' | 'target' | 'both'>('live');
+  const [localVerifyView, setLocalVerifyView] = useState<'live' | 'target' | 'both'>(() =>
+    typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'live'
+  );
+  const verifyView = verifyViewProp ?? localVerifyView;
+  const setVerifyView = onChangeVerifyView ?? setLocalVerifyView;
   const [selectedVerifyPanel, setSelectedVerifyPanel] = useState<'live' | 'target'>('live');
   const [sortSource, setSortSource] = useState<'live' | 'target'>('live');
   const [liveSortMode, setLiveSortMode] = useState<'default' | 'best' | 'winners'>(

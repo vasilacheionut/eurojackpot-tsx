@@ -373,7 +373,7 @@ Ordinea logică de construcție a componentelor:
 2. **`CutoffSelectorBar.tsx`** — bara de simulare temporală (`< [dropdown] >` + `Prezent`).
 3. **`NumbersSelectorModal.tsx` & `AdvancedFiltersModal.tsx`** — ferestrele de selecție + management liste salvate.
 4. **`ExtrageriTab.tsx`** — sidebar sticky stânga (84px offset pe desktop) + grilă responsive (1/2/3 carduri pe rând).
-5. **`BacktestPanel.tsx` & `Generator2Tab.tsx`** — configurator + rezultate generate + panou unificat **`Live | Țintă | Ambele`** (coloane paralele, borduri/sortare emerald pentru Live și amber pentru Țintă).
+5. **`BacktestPanel.tsx` & `Generator2Tab.tsx`** — configurator + rezultate generate + panou unificat **`Live | Țintă | Ambele`** (coloane paralele, borduri/sortare emerald pentru Live și amber pentru Țintă; în `Simulare ON` pe desktop pornește și rămâne pe **`Ambele`** la navigarea între pagini, sincronizând 1:1 `Live`/`Țintă` cu **`Compară`** — care în `Simulare OFF` arată `penultima → ultima` în timp ce `Live` din Generator urmărește ultima extragere).
 6. **`MatriceTab.tsx`** — tabele/grile pentru `1–50`, `Euro 1–12`, `0–9`, distribuții `L1–L3`, riglele grafice **`Margini & Anvergură (1–50)`** + **`Euro · Distanța L1 & Punte L3`**, comutator `Tot istoricul` vs. `Filtrat`.
 7. **`DespreTab.tsx`, `LocalAdvisorModal.tsx` & `JsonTab.tsx`** — ghidul interactiv (**16 secțiuni**, **3 exemple live**), optimizatorul local cu **Amprenta L1 (`5+2`)** + tab-ul **Arhivă** (management bază de date locală/import CSV/JSON).
 8. **`App.tsx`** — leagă totul: fetch inițial `draws.json`, lazy-loading tab-uri (`React.lazy`), bară de navigare sus pe desktop / jos pe mobil, comunicare între tab-uri.
