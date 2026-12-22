@@ -83,6 +83,10 @@ import {
   summarizeGenerator2Config,
 } from '../utils/generator2Solver';
 import { DrawCard } from './DrawCard';
+import {
+  DrawLabelInfoModal,
+  type DrawLabelInfoPayload,
+} from './DrawLabelInfoModal';
 import { MobileFilterSheet } from './MobileFilterSheet';
 
 interface Generator2TabProps {
@@ -209,6 +213,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [showBatchDetails, setShowBatchDetails] = useState(false);
   const [isLivePaneCollapsed, setIsLivePaneCollapsed] = useState(false);
   const [isVerifyPanelCollapsed, setIsVerifyPanelCollapsed] = useState(false);
+  const [infoModalPayload, setInfoModalPayload] = useState<DrawLabelInfoPayload | null>(null);
   const [localVerifyView, setLocalVerifyView] = useState<'live' | 'target' | 'both'>(() =>
     typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'live'
   );
@@ -1501,6 +1506,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       onSelectL2Unique={handleTargetSelectL2Unique}
       onSelectL3Unique={handleTargetSelectL3Unique}
       onToggleAdvancedExactRule={handleTargetToggleAdvancedExactRule}
+      onLongPressInfo={setInfoModalPayload}
     />
   );
 
@@ -5137,6 +5143,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           </div>
         </MobileFilterSheet>
       )}
+
+      <DrawLabelInfoModal
+        payload={infoModalPayload}
+        onClose={() => setInfoModalPayload(null)}
+      />
     </div>
   );
 };
