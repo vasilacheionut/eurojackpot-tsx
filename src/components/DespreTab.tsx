@@ -1364,7 +1364,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
               <strong className="text-slate-900 dark:text-white">Panouri complet interactive pentru Generator:</strong> click scurt pe bile, <code className="font-mono-num text-[12.5px]">L1–L4</code>, antet, <code className="font-mono-num text-[12.5px]">Riglă 1–50</code> sau <code className="font-mono-num text-[12.5px]">Σ/U</code> adaugă sau scoate regula direct în <strong>Generator</strong> (respectând <code className="font-mono-num text-[12.5px]">Fix ON/OFF</code>). Când un rând nu are nicio regulă activă, cardurile evidențiază automat potrivirile comune între <code className="font-mono-num text-[12.5px]">Istoric</code> și <code className="font-mono-num text-[12.5px]">Viitor</code>. Apăsarea lungă (~0,5 s) deschide explicația locală exact ca în <strong>Extrageri</strong>.
             </li>
             <li>
-              <strong className="text-slate-900 dark:text-white">Antet compact pe mobil:</strong> tab-urile <code className="font-mono-num text-[12.5px]">Istoric / Viitor</code>, butonul de copiere (doar pictogramă sub <code className="font-mono-num text-[12.5px]">sm</code>) și butonul de restrângere încap pe un singur rând curat.
+              <strong className="text-slate-900 dark:text-white">Antet compact &amp; Reset rapid:</strong> tab-urile <code className="font-mono-num text-[12.5px]">Istoric / Viitor</code>, butonul roșu <strong className="text-rose-600 dark:text-rose-400">Reset</strong> (șterge toate selecțiile active din Generator, lăsând extragerile curate), butonul de copiere și butonul de restrângere încap pe un singur rând (doar pictograme sub <code className="font-mono-num text-[12.5px]">sm</code>).
             </li>
           </ul>
         </div>

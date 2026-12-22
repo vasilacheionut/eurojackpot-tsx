@@ -5,6 +5,7 @@ import {
   ChevronUp,
   Copy,
   History,
+  RotateCcw,
   Target,
 } from 'lucide-react';
 import type {
@@ -30,6 +31,10 @@ import {
   parsePoolNumbers,
   shouldAutoEnableLine4Exact,
 } from '../utils/eurojackpotMath';
+import {
+  createDefaultGenerator2Config,
+  isGenerator2Modified,
+} from '../utils/generator2Solver';
 import { DrawCard } from './DrawCard';
 import {
   DrawLabelInfoModal,
@@ -523,6 +528,18 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
     copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
   };
 
+  const isModified = useMemo(() => isGenerator2Modified(config), [config]);
+
+  const handleReset = useCallback(() => {
+    onChangeConfig(
+      createDefaultGenerator2Config({
+        count: config.count,
+        generateMode: config.generateMode ?? 'batch',
+        maxAllVariants: config.maxAllVariants ?? 1000,
+      })
+    );
+  }, [config.count, config.generateMode, config.maxAllVariants, onChangeConfig]);
+
   const showIstoric = view === 'istoric' || view === 'both';
   const showViitor = view === 'viitor' || view === 'both';
   const isBoth = view === 'both';
@@ -625,6 +642,18 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-auto">
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={!isModified}
+            title="Resetează selecțiile și regulile active"
+            aria-label="Resetează selecțiile și regulile active"
+            className="h-[32px] w-[32px] sm:h-[34px] sm:w-auto sm:px-3 rounded-xl border border-rose-500/45 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-400/45 dark:bg-rose-950/40 dark:text-rose-200 dark:hover:bg-rose-950/65 text-[13px] font-bold inline-flex items-center justify-center sm:gap-1.5 transition-colors disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="hidden sm:inline">Reset</span>
+          </button>
+
           <button
             type="button"
             onClick={handleCopy}
