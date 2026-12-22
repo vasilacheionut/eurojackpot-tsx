@@ -1037,9 +1037,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   </span>
                 )}
                 <div className="relative flex-1 h-3 sm:h-3.5 flex items-center min-w-0">
-                  <div className="relative w-full h-1.5 rounded-full bg-slate-200/90 dark:bg-slate-700/75 overflow-hidden">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-0.5 -bottom-0.5 left-1/2 -translate-x-1/2 w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80 z-[2]"
+                  />
+                  <div className="relative w-full h-1.5 rounded-full bg-slate-300/95 ring-1 ring-inset ring-slate-400/55 dark:bg-slate-600/80 dark:ring-slate-500/45 overflow-hidden z-[1]">
                     <div
-                      className="absolute top-0 bottom-0 bg-blue-500/80 dark:bg-sky-400/80 rounded-full"
+                      className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85 rounded-full"
                       style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
                     />
                   </div>
@@ -1059,7 +1063,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                         key={`mini-${n}-${idx}`}
                         title={tip}
                         className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
-                        style={{ left: `${toPct(n)}%`, zIndex: idx + 1 }}
+                        style={{ left: `${toPct(n)}%`, zIndex: idx + 3 }}
                       />
                     );
                   })}

@@ -5,6 +5,7 @@ import type {
   Draw,
 } from '../types/eurojackpot';
 import { getDrawMetrics, PARITY_META } from '../utils/eurojackpotMath';
+import type { RulerNumbersMode } from './SettingsModal';
 
 interface DrawRulerRowProps {
   draw: Draw;
@@ -12,7 +13,7 @@ interface DrawRulerRowProps {
   highlightedAdvancedRules?: AdvancedFilterRules;
   isActive?: boolean;
   showMidline?: boolean;
-  showNumbers?: boolean;
+  numbersMode?: RulerNumbersMode;
   onActivate?: (date: string) => void;
   onOpenPreview?: (draw: Draw) => void;
   onToggleAdvancedExactRule?: (key: AdvancedFilterRuleKey, value: number) => void;
@@ -24,7 +25,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
   highlightedAdvancedRules,
   isActive = false,
   showMidline = true,
-  showNumbers = false,
+  numbersMode = 'off',
   onActivate,
   onOpenPreview,
   onToggleAdvancedExactRule,
@@ -71,7 +72,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
       onDoubleClick={() => onOpenPreview?.(draw)}
       className={`snap-start flex flex-col px-1.5 sm:px-2 py-0.5 transition-colors cursor-pointer select-none ${
         isActive
-          ? 'bg-sky-500/12 dark:bg-sky-400/15'
+          ? 'bg-sky-500/[0.18] dark:bg-sky-400/20 ring-1 ring-inset ring-sky-500/55 dark:ring-sky-400/60 shadow-[inset_3px_0_0_0_#0ea5e9] dark:shadow-[inset_3px_0_0_0_#38bdf8]'
           : 'odd:bg-transparent even:bg-slate-900/[0.03] dark:even:bg-white/[0.025] hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.04]'
       }`}
     >
@@ -127,16 +128,16 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           className="relative flex-1 h-3.5 flex items-center min-w-0"
           title={`${draw.date}${drawNumber !== undefined ? ` #${drawNumber}` : ''} · ${sortedMain.join('–')}`}
         >
-          {/* Optional continuous vertical midline dividing 1–25 vs 26–50 (x = 25.5 -> 50%) */}
+          {/* Continuous vertical midline dividing 1–25 vs 26–50 (x = 25.5 -> 50%) */}
           {showMidline && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -top-1 -bottom-1 left-1/2 -translate-x-1/2 w-px bg-slate-400/35 dark:bg-slate-400/25 z-0"
+              className="pointer-events-none absolute -top-1 -bottom-1.5 left-1/2 -translate-x-1/2 w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80 z-[2]"
             />
           )}
-          <div className="relative w-full h-1.5 rounded-full bg-slate-200/90 dark:bg-slate-700/75 overflow-hidden z-[1]">
+          <div className="relative w-full h-1.5 rounded-full bg-slate-300/95 ring-1 ring-inset ring-slate-400/55 dark:bg-slate-600/80 dark:ring-slate-500/45 overflow-hidden z-[1]">
             <div
-              className="absolute top-0 bottom-0 bg-blue-500/80 dark:bg-sky-400/80 rounded-full"
+              className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85 rounded-full"
               style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
             />
           </div>
@@ -156,7 +157,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                 key={`rr-${n}-${idx}`}
                 title={tip}
                 className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
-                style={{ left: `${toPct(n)}%`, zIndex: idx + 2 }}
+                style={{ left: `${toPct(n)}%`, zIndex: idx + 3 }}
               />
             );
           })}
@@ -189,10 +190,10 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
         </span>
       </div>
 
-      {/* Optional compact numbers line aligned cleanly beneath the 1–50 track */}
-      {showNumbers && (
+      {/* Optional Compact numbers line (centered under the 1–50 track) */}
+      {numbersMode === 'compact' && (
         <div className="flex items-center gap-1.5 pt-0.5 pb-0.5 leading-none font-mono-num tabular-nums">
-          <span className="w-[46px] sm:w-[50px] shrink-0 text-[9px] text-slate-400 dark:text-slate-500 text-center">
+          <span className="w-[46px] sm:w-[50px] shrink-0 text-[9.5px] font-semibold text-amber-700 dark:text-amber-300 text-center">
             {draw.date.slice(0, 5)}
           </span>
           <span className="w-[38px] sm:w-[40px] shrink-0" aria-hidden="true" />
@@ -233,6 +234,66 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           <span className="w-[38px] sm:w-[40px] shrink-0" aria-hidden="true" />
         </div>
       )}
+
+      {/* Optional Halves numbers line split at the exact 1–25 | 26–50 midline, with e1 e2 fixed on the right */}
+      {numbersMode === 'halves' && (() => {
+        const lowNums = sortedMain.filter((n) => n <= 25);
+        const highNums = sortedMain.filter((n) => n > 25);
+        const renderMainChip = (n: number, keyPrefix: string, idx: number) => {
+          const origIdx = draw.mainNumbers.indexOf(n);
+          const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
+          const meta = PARITY_META[info.category];
+          return (
+            <span
+              key={`${keyPrefix}-${n}-${idx}`}
+              className={`min-w-[17px] sm:min-w-[19px] h-[16px] px-0.5 rounded inline-flex items-center justify-center text-white text-[9.5px] sm:text-[10px] font-bold leading-none shrink-0 ${meta.bgClass}`}
+            >
+              {n}
+            </span>
+          );
+        };
+
+        return (
+          <div className="flex items-center gap-1.5 pt-0.5 pb-0.5 leading-none font-mono-num tabular-nums">
+            <span className="w-[46px] sm:w-[50px] shrink-0 text-[9.5px] font-semibold text-amber-700 dark:text-amber-300 text-center">
+              {draw.date.slice(0, 5)}
+            </span>
+            <span className="w-[38px] sm:w-[40px] shrink-0" aria-hidden="true" />
+            <div className="relative flex-1 flex items-center min-w-0">
+              {showMidline && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-1.5 -bottom-1 left-1/2 -translate-x-1/2 w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80"
+                />
+              )}
+              {/* 1–25 right-aligned to midline (may borrow free space under ← gap if 5 low balls) */}
+              <div className="w-1/2 flex items-center justify-end gap-[2px] sm:gap-1 pr-1.5 overflow-visible">
+                {lowNums.map((n, idx) => renderMainChip(n, 'hl', idx))}
+              </div>
+              {/* 26–50 left-aligned from midline */}
+              <div className="w-1/2 flex items-center justify-start gap-[2px] sm:gap-1 pl-1.5 overflow-visible">
+                {highNums.map((n, idx) => renderMainChip(n, 'hh', idx))}
+              </div>
+            </div>
+            {/* Fixed right column for Euro balls (e1 e2) */}
+            <span className="w-[38px] sm:w-[40px] shrink-0 inline-flex items-center justify-start gap-[2px] sm:gap-1">
+              {draw.euroNumbers.map((n, idx) => {
+                const info = m.euroInfo[idx];
+                const meta = PARITY_META[info.category];
+                return (
+                  <span
+                    key={`he-${n}-${idx}`}
+                    title={`Euro E${idx + 1}: ${n} (${info.category})`}
+                    className={`min-w-[16px] sm:min-w-[18px] h-[16px] px-0.5 rounded-full inline-flex items-center justify-center text-white text-[9.5px] sm:text-[10px] font-bold leading-none shrink-0 ${meta.bgClass}`}
+                  >
+                    {n}
+                  </span>
+                );
+              })}
+            </span>
+          </div>
+        );
+      })()}
     </div>
   );
 });

@@ -71,7 +71,11 @@ import { ExtrageriTab } from './components/ExtrageriTab';
 import { CutoffSelectorBar } from './components/CutoffSelectorBar';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { SettingsModal, type ExtrageriViewMode } from './components/SettingsModal';
+import {
+  SettingsModal,
+  type ExtrageriViewMode,
+  type RulerNumbersMode,
+} from './components/SettingsModal';
 
 const Generator2Tab = React.lazy(() =>
   import('./components/Generator2Tab').then((m) => ({ default: m.Generator2Tab }))
@@ -202,11 +206,14 @@ export default function App() {
       return true;
     }
   });
-  const [rulerShowNumbers, setRulerShowNumbers] = useState<boolean>(() => {
+  const [rulerNumbersMode, setRulerNumbersMode] = useState<RulerNumbersMode>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEY_RULER_NUMBERS) === 'on';
+      const saved = localStorage.getItem(STORAGE_KEY_RULER_NUMBERS);
+      if (saved === 'halves') return 'halves';
+      if (saved === 'compact' || saved === 'on') return 'compact';
+      return 'off';
     } catch {
-      return false;
+      return 'off';
     }
   });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -533,11 +540,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY_RULER_NUMBERS, rulerShowNumbers ? 'on' : 'off');
+      localStorage.setItem(STORAGE_KEY_RULER_NUMBERS, rulerNumbersMode);
     } catch {
       // ignore
     }
-  }, [rulerShowNumbers]);
+  }, [rulerNumbersMode]);
 
   const handleToggleFixMode = useCallback(() => {
     const next = !fixMode;
@@ -1942,7 +1949,7 @@ export default function App() {
             viewMode={extrageriViewMode}
             mobileSnap={mobileSnap}
             rulerShowMidline={rulerShowMidline}
-            rulerShowNumbers={rulerShowNumbers}
+            rulerNumbersMode={rulerNumbersMode}
             posFilters={posFilters}
             headerFilters={headerFilters}
             advancedRules={advancedRules}
@@ -2557,8 +2564,8 @@ export default function App() {
         onChangeExtrageriViewMode={setExtrageriViewMode}
         rulerShowMidline={rulerShowMidline}
         onToggleRulerMidline={() => setRulerShowMidline((v) => !v)}
-        rulerShowNumbers={rulerShowNumbers}
-        onToggleRulerNumbers={() => setRulerShowNumbers((v) => !v)}
+        rulerNumbersMode={rulerNumbersMode}
+        onChangeRulerNumbersMode={setRulerNumbersMode}
         mobileSnap={mobileSnap}
         onToggleMobileSnap={() => setMobileSnap((v) => !v)}
         theme={theme}

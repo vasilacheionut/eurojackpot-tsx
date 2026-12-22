@@ -37,7 +37,7 @@ import {
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
 import { DrawRulerRow } from './DrawRulerRow';
-import type { ExtrageriViewMode } from './SettingsModal';
+import type { ExtrageriViewMode, RulerNumbersMode } from './SettingsModal';
 import {
   DrawLabelInfoModal,
   type DrawLabelInfoPayload,
@@ -53,7 +53,7 @@ interface ExtrageriTabProps {
   viewMode?: ExtrageriViewMode;
   mobileSnap?: boolean;
   rulerShowMidline?: boolean;
-  rulerShowNumbers?: boolean;
+  rulerNumbersMode?: RulerNumbersMode;
   searchNumber: string;
   searchMatchMode: SearchMatchMode;
   searchEuro: string;
@@ -156,7 +156,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   viewMode = 'full',
   mobileSnap = true,
   rulerShowMidline = true,
-  rulerShowNumbers = false,
+  rulerNumbersMode = 'off',
   searchNumber,
   searchMatchMode,
   searchEuro,
@@ -2105,7 +2105,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 highlightedAdvancedRules={advancedRules}
                 isActive={activeDrawDate === draw.date}
                 showMidline={rulerShowMidline}
-                showNumbers={rulerShowNumbers}
+                numbersMode={rulerNumbersMode}
                 onActivate={handleActivateDraw}
                 onOpenPreview={setPreviewDraw}
                 onToggleAdvancedExactRule={onToggleAdvancedExactRule}

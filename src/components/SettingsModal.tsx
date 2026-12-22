@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 export type ExtrageriViewMode = 'full' | 'ruler';
+export type RulerNumbersMode = 'off' | 'compact' | 'halves';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -21,8 +22,8 @@ interface SettingsModalProps {
   onChangeExtrageriViewMode: (mode: ExtrageriViewMode) => void;
   rulerShowMidline: boolean;
   onToggleRulerMidline: () => void;
-  rulerShowNumbers: boolean;
-  onToggleRulerNumbers: () => void;
+  rulerNumbersMode: RulerNumbersMode;
+  onChangeRulerNumbersMode: (mode: RulerNumbersMode) => void;
   mobileSnap: boolean;
   onToggleMobileSnap: () => void;
   theme: 'dark' | 'light';
@@ -40,8 +41,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onChangeExtrageriViewMode,
   rulerShowMidline,
   onToggleRulerMidline,
-  rulerShowNumbers,
-  onToggleRulerNumbers,
+  rulerNumbersMode,
+  onChangeRulerNumbersMode,
   mobileSnap,
   onToggleMobileSnap,
   theme,
@@ -181,25 +182,45 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               <div className="border-t border-slate-200/75 dark:border-[#22304a]" />
 
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
+              <div className="space-y-2">
+                <div>
                   <p className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
-                    Afișează numerele la rigle
+                    Numere afișate la rigle
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Arată bilele 5+2 sub fiecare riglă. (Alternativ: tap pe #ID-ul activ sau dublu-click.)
+                    {rulerNumbersMode === 'halves'
+                      ? 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.'
+                      : rulerNumbersMode === 'compact'
+                        ? 'Afișează toate bilele 5+2 centrate sub fiecare riglă.'
+                        : 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={rulerShowNumbers}
-                  aria-label="Afișează numerele la rigle"
-                  onClick={onToggleRulerNumbers}
-                  className={switchTrackCls(rulerShowNumbers)}
-                >
-                  <span className={switchThumbCls(rulerShowNumbers)} />
-                </button>
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    aria-pressed={rulerNumbersMode === 'off'}
+                    onClick={() => onChangeRulerNumbersMode('off')}
+                    className={`${segBtnCls(rulerNumbersMode === 'off')} px-2 text-[11.5px]`}
+                  >
+                    Oprit
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={rulerNumbersMode === 'compact'}
+                    onClick={() => onChangeRulerNumbersMode('compact')}
+                    className={`${segBtnCls(rulerNumbersMode === 'compact')} px-2 text-[11.5px]`}
+                  >
+                    Compact
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={rulerNumbersMode === 'halves'}
+                    onClick={() => onChangeRulerNumbersMode('halves')}
+                    className={`${segBtnCls(rulerNumbersMode === 'halves')} px-2 text-[11.5px] whitespace-nowrap`}
+                  >
+                    Pe jumătăți
+                  </button>
+                </div>
               </div>
             </div>
           )}
