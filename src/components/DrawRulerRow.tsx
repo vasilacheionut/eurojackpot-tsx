@@ -7,6 +7,10 @@ import type {
 import { getDrawMetrics, PARITY_META } from '../utils/eurojackpotMath';
 import type { RulerNumbersMode, RulerType } from './SettingsModal';
 
+const LEFT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 1);
+const RIGHT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 26);
+const MAJOR_GUIDE_NUMS = new Set([5, 10, 15, 20, 30, 35, 40, 45]);
+
 interface DrawRulerRowProps {
   draw: Draw;
   drawNumber?: number;
@@ -81,6 +85,187 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
       onOpenPreview(draw);
     }
   };
+
+  if (numbersMode === 'matrix_ip') {
+    const mainIndexMap = new Map<number, number>();
+    draw.mainNumbers.forEach((n, i) => mainIndexMap.set(n, i));
+    const isPIActive = highlightedPIEvenCounts?.includes(m.p) ?? false;
+
+    const renderCountLabel = (tag: 'I' | 'P', count: number) => {
+      const text = showPI ? `${count}${tag}` : tag;
+      const toneCls =
+        tag === 'I'
+          ? isPIActive
+            ? 'bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400'
+            : `border-transparent text-rose-700 dark:text-rose-300 hover:bg-slate-200/70 dark:hover:bg-[#1a253a] ${count === 0 ? 'opacity-45' : ''}`
+          : isPIActive
+            ? 'bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400'
+            : `border-transparent text-sky-700 dark:text-sky-300 hover:bg-slate-200/70 dark:hover:bg-[#1a253a] ${count === 0 ? 'opacity-45' : ''}`;
+      const cls = `font-mono-num text-[9px] sm:text-[9.5px] font-bold tabular-nums leading-none h-[16px] px-0.5 rounded border inline-flex items-center justify-center transition-colors select-none whitespace-nowrap ${toneCls}`;
+      const tip =
+        tag === 'I'
+          ? `${count} Impare (rândul de sus: 1, 3, 5…49)`
+          : `${count} Pare (rândul de jos: 2, 4, 6…50)`;
+
+      if (onSelectPIEvenCount) {
+        return (
+          <button
+            type="button"
+            aria-pressed={isPIActive}
+            onClick={(e) => {
+              e.stopPropagation();
+              onActivate?.(draw.date);
+              onSelectPIEvenCount(m.p);
+            }}
+            title={`${tip} — click pentru filtrare ${m.p}P·${m.i}I`}
+            className={`${cls} cursor-pointer`}
+          >
+            {text}
+          </button>
+        );
+      }
+      return (
+        <span title={tip} className={cls}>
+          {text}
+        </span>
+      );
+    };
+
+    const renderHalfMatrixRow = (nums: number[], rowParity: 'odd' | 'even') => (
+      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))] h-[17px] sm:h-[18px] items-center rounded-[2px] bg-slate-200/45 dark:bg-slate-800/40">
+        {nums.map((n) => {
+          const matchesRow = (n % 2 !== 0) === (rowParity === 'odd');
+          const origIdx = matchesRow ? mainIndexMap.get(n) : undefined;
+          const isGuide = MAJOR_GUIDE_NUMS.has(n);
+          const guideCls = isGuide
+            ? 'border-r border-slate-300/75 dark:border-slate-600/60'
+            : '';
+
+          if (origIdx !== undefined) {
+            const info = m.mainInfo[origIdx];
+            const meta = PARITY_META[info.category];
+            return (
+              <span
+                key={`mx-${n}`}
+                title={`Bila ${n} (${info.category}) · poziția ${n}/50`}
+                className={`relative h-full flex items-center justify-center overflow-visible ${guideCls}`}
+              >
+                {/* Narrow portrait dot */}
+                <span
+                  className={`sm:hidden w-2 h-2 rounded-full ring-1 ring-white dark:ring-[#131c2e] shadow-2xs z-[4] shrink-0 ${meta.bgClass}`}
+                />
+                {/* Landscape / tablet / desktop readable number pill centered on exact slot */}
+                <span
+                  className={`hidden sm:inline-flex min-w-[16px] h-[16px] px-[2px] rounded items-center justify-center text-white font-mono-num text-[9px] lg:text-[9.5px] font-bold leading-none tabular-nums shadow-2xs z-[4] shrink-0 ${meta.bgClass}`}
+                >
+                  {n}
+                </span>
+              </span>
+            );
+          }
+
+          return (
+            <span
+              key={`mx-${n}`}
+              className={`h-full flex items-center justify-center ${guideCls}`}
+            >
+              {matchesRow && (
+                <span
+                  aria-hidden="true"
+                  className="w-[2.5px] h-[2.5px] sm:w-[3px] sm:h-[3px] rounded-full bg-slate-400/55 dark:bg-slate-500/50"
+                />
+              )}
+            </span>
+          );
+        })}
+      </div>
+    );
+
+    return (
+      <div
+        data-draw-date={draw.date}
+        data-active-card={isActive ? 'true' : undefined}
+        onClick={() => onActivate?.(draw.date)}
+        onDoubleClick={() => onOpenPreview?.(draw)}
+        className={`snap-start flex items-stretch gap-1 sm:gap-1.5 px-1 sm:px-2 py-[3px] border-b border-slate-200/55 dark:border-slate-700/35 transition-colors cursor-pointer select-none ${
+          isActive
+            ? 'bg-sky-500/[0.18] dark:bg-sky-400/20 ring-1 ring-inset ring-sky-500/55 dark:ring-sky-400/60 shadow-[inset_3px_0_0_0_#0ea5e9] dark:shadow-[inset_3px_0_0_0_#38bdf8]'
+            : 'odd:bg-transparent even:bg-slate-900/[0.03] dark:even:bg-white/[0.025] hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.04]'
+        }`}
+      >
+        {/* Fixed #ID + amber date */}
+        <div className="w-[42px] sm:w-[48px] shrink-0 flex flex-col items-center justify-center gap-0.5">
+          <button
+            type="button"
+            onClick={handleIdClick}
+            title={
+              isActive
+                ? `${draw.date}${drawNumber !== undefined ? ` · #${drawNumber}` : ''} — apasă din nou pentru biletul complet`
+                : `${draw.date}${drawNumber !== undefined ? ` · #${drawNumber}` : ''} (dublu-click pentru biletul complet)`
+            }
+            className={`w-full inline-flex items-center justify-center rounded-md border py-[2px] font-mono-num text-[9.5px] sm:text-[10.5px] leading-none tabular-nums select-none transition-colors cursor-pointer ${
+              isActive
+                ? 'bg-sky-500 text-white border-sky-500 dark:bg-sky-400 dark:text-slate-950 dark:border-sky-400 font-bold hover:brightness-105'
+                : 'bg-slate-100/90 text-slate-600 border-slate-200/70 dark:bg-[#1a253a]/90 dark:text-slate-400 dark:border-[#26354f]/80 font-semibold'
+            }`}
+          >
+            {drawNumber !== undefined ? `#${drawNumber}` : draw.date.slice(0, 5)}
+          </button>
+          <span className="font-mono-num text-[9px] font-semibold text-amber-700 dark:text-amber-300 leading-none tabular-nums">
+            {draw.date.slice(0, 5)}
+          </span>
+        </div>
+
+        {/* I (top) / P (bottom) count labels */}
+        <div className="w-[26px] sm:w-[30px] shrink-0 flex flex-col items-end justify-between py-[1px]">
+          {renderCountLabel('I', m.i)}
+          {renderCountLabel('P', m.p)}
+        </div>
+
+        {/* 50-column staggered matrix split at 1–25 | 26–50 (I top, P bottom) */}
+        <div
+          className="relative flex-1 min-w-0 flex items-stretch"
+          title={`${draw.date}${drawNumber !== undefined ? ` #${drawNumber}` : ''} · ${sortedMain.join('–')}`}
+        >
+          <div className="flex-1 min-w-0 flex flex-col justify-between gap-[2px] pr-[4px] sm:pr-[6px]">
+            {renderHalfMatrixRow(LEFT_HALF_NUMS, 'odd')}
+            {renderHalfMatrixRow(LEFT_HALF_NUMS, 'even')}
+          </div>
+
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none relative w-[1.5px] shrink-0 -my-[3px] z-[2] ${
+              showMidline
+                ? 'bg-amber-600/80 dark:bg-amber-400/80'
+                : 'bg-slate-400/45 dark:bg-slate-500/45'
+            }`}
+          />
+
+          <div className="flex-1 min-w-0 flex flex-col justify-between gap-[2px] pl-[4px] sm:pl-[6px]">
+            {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'odd')}
+            {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'even')}
+          </div>
+        </div>
+
+        {/* Fixed right Euro column */}
+        <span className="w-[36px] sm:w-[42px] shrink-0 inline-flex items-center justify-center gap-[2px] sm:gap-1 self-center">
+          {draw.euroNumbers.map((n, idx) => {
+            const info = m.euroInfo[idx];
+            const meta = PARITY_META[info.category];
+            return (
+              <span
+                key={`mxe-${n}-${idx}`}
+                title={`Euro E${idx + 1}: ${n} (${info.category})`}
+                className={`min-w-[16px] sm:min-w-[18px] h-[16px] px-0.5 rounded-full inline-flex items-center justify-center text-white font-mono-num text-[9.5px] sm:text-[10px] font-bold leading-none shrink-0 ${meta.bgClass}`}
+              >
+                {n}
+              </span>
+            );
+          })}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div

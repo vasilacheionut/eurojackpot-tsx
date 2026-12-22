@@ -17,6 +17,7 @@ import {
   Clock,
   Columns2,
   Settings,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type {
   AdvancedFilterRules,
@@ -123,6 +124,7 @@ const STORAGE_KEY_RULER_TYPE = 'ej_ruler_type_v15';
 const STORAGE_KEY_RULER_MIDLINE = 'ej_ruler_midline_v15';
 const STORAGE_KEY_RULER_NUMBERS = 'ej_ruler_numbers_v15';
 const STORAGE_KEY_RULER_PI = 'ej_ruler_pi_v15';
+const STORAGE_KEY_HIDE_BARS_LANDSCAPE = 'ej_hide_bars_landscape_v15';
 const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
@@ -219,6 +221,7 @@ export default function App() {
   const [rulerNumbersMode, setRulerNumbersMode] = useState<RulerNumbersMode>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_RULER_NUMBERS);
+      if (saved === 'matrix_ip') return 'matrix_ip';
       if (saved === 'halves') return 'halves';
       if (saved === 'halves_pi' || saved === 'parity') return 'halves_pi';
       if (saved === 'compact' || saved === 'on') return 'compact';
@@ -234,6 +237,14 @@ export default function App() {
       return true;
     }
   });
+  const [hideBarsLandscape, setHideBarsLandscape] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_HIDE_BARS_LANDSCAPE) !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const [showLandscapeBarsTemp, setShowLandscapeBarsTemp] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const [allDraws, setAllDraws] = useState<Draw[]>([]);
@@ -579,6 +590,24 @@ export default function App() {
       // ignore
     }
   }, [rulerShowPI]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_HIDE_BARS_LANDSCAPE, hideBarsLandscape ? 'on' : 'off');
+    } catch {
+      // ignore
+    }
+  }, [hideBarsLandscape]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const shouldHide =
+      activeTab === 'extrageri' && hideBarsLandscape && !showLandscapeBarsTemp;
+    root.classList.toggle('landscape-hide-bars', shouldHide);
+    return () => {
+      root.classList.remove('landscape-hide-bars');
+    };
+  }, [activeTab, hideBarsLandscape, showLandscapeBarsTemp]);
 
   const handleToggleFixMode = useCallback(() => {
     const next = !fixMode;
@@ -1927,6 +1956,26 @@ export default function App() {
                 <Moon className="w-4 h-4 text-slate-700" />
               )}
             </button>
+            {activeTab === 'extrageri' && hideBarsLandscape && (
+              <button
+                type="button"
+                onClick={() => setShowLandscapeBarsTemp((v) => !v)}
+                aria-pressed={showLandscapeBarsTemp}
+                aria-label={
+                  showLandscapeBarsTemp
+                    ? 'Ascunde barele Istoric și Filtre'
+                    : 'Arată temporar barele Istoric și Filtre'
+                }
+                title={showLandscapeBarsTemp ? 'Ascunde barele' : 'Arată Istoric & Filtre'}
+                className={`landscape-only-btn h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                  showLandscapeBarsTemp
+                    ? 'border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300'
+                    : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setIsSettingsOpen(true)}
@@ -1956,7 +2005,7 @@ export default function App() {
       />
 
       {/* Main Content */}
-      <main className="flex-1 w-full overflow-x-clip max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 pt-1 sm:pt-5 pb-24 md:pb-5">
+      <main className="landscape-main-pad flex-1 w-full overflow-x-clip max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 pt-1 sm:pt-5 pb-24 md:pb-5">
         {activeTab === 'extrageri' && (
           <ExtrageriTab
             allDraws={scopedDraws}
@@ -2190,7 +2239,7 @@ export default function App() {
       {/* Mobile Bottom Tab Bar (Thumb Zone) */}
       <nav
         aria-label="Meniu mobil"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none grid grid-cols-6 items-center"
+        className="landscape-slim-nav md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none grid grid-cols-6 items-center"
       >
         {BOTTOM_NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
@@ -2606,6 +2655,11 @@ export default function App() {
         onChangeRulerNumbersMode={setRulerNumbersMode}
         rulerShowPI={rulerShowPI}
         onToggleRulerPI={() => setRulerShowPI((v) => !v)}
+        hideBarsLandscape={hideBarsLandscape}
+        onToggleHideBarsLandscape={() => {
+          setHideBarsLandscape((v) => !v);
+          setShowLandscapeBarsTemp(false);
+        }}
         mobileSnap={mobileSnap}
         onToggleMobileSnap={() => setMobileSnap((v) => !v)}
         theme={theme}

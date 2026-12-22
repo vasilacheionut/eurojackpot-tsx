@@ -98,7 +98,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
     <>
       <section
         aria-label="Selector istoric extrageri (Left / Right)"
-        className={`sticky top-[48px] md:top-16 z-20 w-full overflow-x-clip border-b backdrop-blur-md transition-[background-color,border-color,color,box-shadow] duration-[160ms] ease-out ${
+        className={`landscape-collapsible-bar sticky top-[48px] md:top-16 z-20 w-full overflow-x-clip border-b backdrop-blur-md transition-[background-color,border-color,color,box-shadow] duration-[160ms] ease-out ${
           isSimulating
             ? 'bg-amber-50/95 dark:bg-[#1f180e]/95 border-amber-500/40 dark:border-amber-500/35'
             : 'bg-white/95 dark:bg-[#0e1729]/95 border-slate-200/80 dark:border-[#22314a]'
@@ -237,7 +237,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
       </section>
 
       {/* Mobile & Tablet non-sticky status line / compact simulation banner */}
-      <div className="lg:hidden snap-start w-full max-w-7xl mx-auto px-3 pt-1 sm:pt-1.5">
+      <div className="landscape-collapsible-bar lg:hidden snap-start w-full max-w-7xl mx-auto px-3 pt-1 sm:pt-1.5">
         {isSimulating ? (
           <div
             role="status"

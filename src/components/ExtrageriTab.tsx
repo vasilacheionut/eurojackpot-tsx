@@ -1896,7 +1896,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
       >
         {/* Sticky Action Row (Year, Filtre, Selecție & Reset) directly under Istoric */}
         <div
-          className={`lg:hidden sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1 md:py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940] transition-shadow duration-[160ms] ease-out ${
+          className={`landscape-collapsible-bar lg:hidden sticky top-[94px] md:top-[116px] z-[15] -mx-3 sm:-mx-6 px-3 sm:px-6 py-1 md:py-1.5 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200/70 dark:border-[#1c2940] transition-shadow duration-[160ms] ease-out ${
             isScrolled
               ? 'shadow-[0_8px_20px_-6px_rgba(15,23,42,0.14)] dark:shadow-[0_8px_20px_-6px_rgba(2,6,23,0.65)]'
               : ''
@@ -2097,6 +2097,57 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       ) : viewMode === 'ruler' ? (
         <>
+          {rulerNumbersMode === 'matrix_ip' && (
+            <div
+              aria-hidden="true"
+              className="landscape-matrix-header sticky top-[137px] md:top-[167px] lg:top-[115px] z-[12] -mx-3 sm:mx-0 flex items-center gap-1 sm:gap-1.5 px-1 sm:px-2 py-1 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-300/80 dark:border-[#26354f] font-mono-num text-[8.5px] sm:text-[9.5px] font-bold text-slate-500 dark:text-slate-400 leading-none select-none"
+            >
+              <span className="w-[42px] sm:w-[48px] shrink-0 text-center">#</span>
+              <span className="w-[26px] sm:w-[30px] shrink-0 text-right pr-0.5">
+                <span className="text-rose-700 dark:text-rose-300">I</span>
+                <span className="opacity-50">/</span>
+                <span className="text-sky-700 dark:text-sky-300">P</span>
+              </span>
+              <div className="flex-1 min-w-0 flex items-center">
+                <div className="flex-1 min-w-0 grid grid-cols-[repeat(25,minmax(0,1fr))] pr-[4px] sm:pr-[6px]">
+                  {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => (
+                    <span
+                      key={`mh-l-${n}`}
+                      className="flex items-center justify-center overflow-visible whitespace-nowrap"
+                    >
+                      {n === 1 || n === 5 || n === 10 || n === 15 || n === 20 || n === 25 ? (
+                        <span className={n === 25 ? 'text-amber-700 dark:text-amber-300' : ''}>
+                          {n}
+                        </span>
+                      ) : null}
+                    </span>
+                  ))}
+                </div>
+                <span
+                  className={`w-[1.5px] h-3 shrink-0 ${
+                    rulerShowMidline
+                      ? 'bg-amber-600/80 dark:bg-amber-400/80'
+                      : 'bg-slate-400/45 dark:bg-slate-500/45'
+                  }`}
+                />
+                <div className="flex-1 min-w-0 grid grid-cols-[repeat(25,minmax(0,1fr))] pl-[4px] sm:pl-[6px]">
+                  {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => (
+                    <span
+                      key={`mh-r-${n}`}
+                      className="flex items-center justify-center overflow-visible whitespace-nowrap"
+                    >
+                      {n === 26 || n === 30 || n === 35 || n === 40 || n === 45 || n === 50 ? (
+                        <span className={n === 26 ? 'text-amber-700 dark:text-amber-300' : ''}>
+                          {n}
+                        </span>
+                      ) : null}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <span className="w-[36px] sm:w-[42px] shrink-0 text-center">E</span>
+            </div>
+          )}
           <div
             ref={cardsGridRef}
             className="flex flex-col gap-0 -mx-3 sm:mx-0"

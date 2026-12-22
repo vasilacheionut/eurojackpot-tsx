@@ -14,7 +14,7 @@ import {
 
 export type ExtrageriViewMode = 'full' | 'ruler';
 export type RulerType = 'standard' | 'split';
-export type RulerNumbersMode = 'off' | 'compact' | 'halves' | 'halves_pi';
+export type RulerNumbersMode = 'off' | 'compact' | 'halves' | 'halves_pi' | 'matrix_ip';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -29,6 +29,8 @@ interface SettingsModalProps {
   onChangeRulerNumbersMode: (mode: RulerNumbersMode) => void;
   rulerShowPI: boolean;
   onToggleRulerPI: () => void;
+  hideBarsLandscape: boolean;
+  onToggleHideBarsLandscape: () => void;
   mobileSnap: boolean;
   onToggleMobileSnap: () => void;
   theme: 'dark' | 'light';
@@ -52,6 +54,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onChangeRulerNumbersMode,
   rulerShowPI,
   onToggleRulerPI,
+  hideBarsLandscape,
+  onToggleHideBarsLandscape,
   mobileSnap,
   onToggleMobileSnap,
   theme,
@@ -230,13 +234,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     Numere afișate la rigle
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {rulerNumbersMode === 'halves_pi'
-                      ? 'Respectă jumătățile 1–25 | 26–50 și separă fiecare jumătate pe două rânduri: P (Pare) și I (Impare).'
-                      : rulerNumbersMode === 'halves'
-                        ? 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.'
-                        : rulerNumbersMode === 'compact'
-                          ? 'Afișează toate bilele 5+2 centrate sub fiecare riglă.'
-                          : 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)'}
+                    {rulerNumbersMode === 'matrix_ip'
+                      ? 'Grilă fixă 1–50 pe 2 rânduri consecutive (I sus, P jos): fiecare bilă stă exact în coloana ei. Ideal pe telefon rotit.'
+                      : rulerNumbersMode === 'halves_pi'
+                        ? 'Respectă jumătățile 1–25 | 26–50 și separă fiecare jumătate pe două rânduri: P (Pare) și I (Impare).'
+                        : rulerNumbersMode === 'halves'
+                          ? 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.'
+                          : rulerNumbersMode === 'compact'
+                            ? 'Afișează toate bilele 5+2 centrate sub fiecare riglă.'
+                            : 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)'}
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -272,6 +278,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     Jum. + P/I
                   </button>
+                  <button
+                    type="button"
+                    aria-pressed={rulerNumbersMode === 'matrix_ip'}
+                    onClick={() => onChangeRulerNumbersMode('matrix_ip')}
+                    className={`${segBtnCls(rulerNumbersMode === 'matrix_ip')} col-span-2 px-2 text-[11.5px] whitespace-nowrap`}
+                  >
+                    Matrice I/P (1–50 pe poziție)
+                  </button>
                 </div>
               </div>
 
@@ -302,6 +316,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               )}
             </div>
           )}
+
+          <div className="border-t border-slate-200/80 dark:border-[#22304a]" />
+
+          {/* Landscape Hide Bars */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
+                Ascunde barele pe orizontală
+              </p>
+              <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Când rotești telefonul, ascunde barele Istoric și Filtre/Selecție pentru mai multe extrageri pe ecran.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={hideBarsLandscape}
+              aria-label="Ascunde barele pe telefon rotit"
+              onClick={onToggleHideBarsLandscape}
+              className={switchTrackCls(hideBarsLandscape)}
+            >
+              <span className={switchThumbCls(hideBarsLandscape)} />
+            </button>
+          </div>
 
           <div className="border-t border-slate-200/80 dark:border-[#22304a]" />
 
