@@ -219,14 +219,32 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   );
   const verifyView = verifyViewProp ?? localVerifyView;
   const setVerifyView = onChangeVerifyView ?? setLocalVerifyView;
-  const [selectedVerifyPanel, setSelectedVerifyPanel] = useState<'live' | 'target'>('live');
-  const [sortSource, setSortSource] = useState<'live' | 'target'>('live');
+  const [selectedVerifyPanel, setSelectedVerifyPanel] = useState<'live' | 'target'>(() =>
+    nextTargetDraw ? 'target' : 'live'
+  );
+  const [sortSource, setSortSource] = useState<'live' | 'target'>(() =>
+    nextTargetDraw ? 'target' : 'live'
+  );
   const [liveSortMode, setLiveSortMode] = useState<'default' | 'best' | 'winners'>(
     liveViewFilter
   );
   const [targetSortMode, setTargetSortMode] = useState<'default' | 'best' | 'winners'>(
-    'default'
+    nextTargetDraw ? liveViewFilter : 'default'
   );
+  const hasTargetDraw = Boolean(nextTargetDraw);
+  const prevHasTargetRef = useRef<boolean>(hasTargetDraw);
+  useEffect(() => {
+    if (hasTargetDraw && !prevHasTargetRef.current) {
+      setSelectedVerifyPanel('target');
+      setSortSource('target');
+      onChangeLiveViewFilter(targetSortMode);
+    } else if (!hasTargetDraw && prevHasTargetRef.current) {
+      setSelectedVerifyPanel('live');
+      setSortSource('live');
+      onChangeLiveViewFilter(liveSortMode);
+    }
+    prevHasTargetRef.current = hasTargetDraw;
+  }, [hasTargetDraw, liveSortMode, targetSortMode, onChangeLiveViewFilter]);
   const [importFeedback, setImportFeedback] = useState<'idle' | 'imported' | 'empty'>('idle');
   const importTimerRef = useRef<number | null>(null);
   const copyCardTimerRef = useRef<number | null>(null);
@@ -372,7 +390,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     onChangeLiveViewFilter('default');
     setIsLivePaneCollapsed(false);
     setIsVerifyPanelCollapsed(false);
-    setSortSource('live');
+    setSortSource(nextTargetDraw ? 'target' : 'live');
   };
 
   const latestDrawForLive = allDraws[0] ?? null;
@@ -670,9 +688,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const handleSelectVerifyPanel = useCallback(
     (panel: 'live' | 'target') => {
       setSelectedVerifyPanel(panel);
-      if (sortSource !== panel) {
-        setSortSource(panel);
-        onChangeLiveViewFilter(panel === 'target' ? targetSortMode : liveSortMode);
+      const nextSortSource: 'live' | 'target' = nextTargetDraw ? 'target' : panel;
+      if (sortSource !== nextSortSource) {
+        setSortSource(nextSortSource);
+        onChangeLiveViewFilter(nextSortSource === 'target' ? targetSortMode : liveSortMode);
       }
       if (panel === 'target' && nextTargetDraw) {
         if (!isHuntingTarget && !autoStopOnTarget && onToggleAutoStopOnTarget) {
@@ -714,8 +733,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     onChangeLiveEuro(euros);
     onChangeLivePasteText(formatLiveText(mains, euros));
     setLiveSortMode('default');
-    setSortSource('live');
-    onChangeLiveViewFilter('default');
+    setSortSource(nextTargetDraw ? 'target' : 'live');
+    onChangeLiveViewFilter(nextTargetDraw ? targetSortMode : 'default');
     setVerifyView((prev) => (prev === 'both' ? 'both' : 'live'));
     setSelectedVerifyPanel('live');
     onChangeLiveCheckOpen(true);
@@ -726,6 +745,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     onChangeLivePasteText,
     onChangeLiveViewFilter,
     onChangeLiveCheckOpen,
+    targetSortMode,
   ]);
 
   const liveMatrixStats = useMemo(() => {
@@ -765,11 +785,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   }, [nextTargetDraw, generatedCombos]);
 
   const effectiveSortSource: 'live' | 'target' =
-    sortSource === 'target' && nextTargetDraw && targetEvalResult
+    nextTargetDraw && targetEvalResult
       ? 'target'
       : hasLiveSelection && liveEvalResult
         ? 'live'
-        : nextTargetDraw && targetEvalResult
+        : nextTargetDraw
           ? 'target'
           : 'live';
 
@@ -782,7 +802,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     size: 'sm' | 'md' = 'sm'
   ) => {
     const savedMode = panel === 'target' ? targetSortMode : liveSortMode;
-    const isSelected = savedMode === mode;
+    const isSelected =
+      panel === 'target'
+        ? savedMode === mode
+        : !nextTargetDraw && savedMode === mode;
     const isPanelActive = effectiveSortSource === panel;
     const base =
       size === 'sm'
@@ -805,6 +828,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     source: 'live' | 'target',
     mode: 'default' | 'best' | 'winners'
   ) => {
+    if (nextTargetDraw) {
+      setTargetSortMode(mode);
+      setSortSource('target');
+      onChangeLiveViewFilter(mode);
+      return;
+    }
     if (source === 'target') {
       setTargetSortMode(mode);
     } else {
@@ -812,11 +841,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     }
     setSortSource(source);
     setSelectedVerifyPanel(source);
-    if (source === 'target' && nextTargetDraw) {
-      if (!isHuntingTarget && !autoStopOnTarget && onToggleAutoStopOnTarget) {
-        onToggleAutoStopOnTarget(true);
-      }
-    } else if (source === 'live') {
+    if (source === 'live') {
       if (!isHuntingTarget && autoStopOnTarget && onToggleAutoStopOnTarget) {
         onToggleAutoStopOnTarget(false);
       }
@@ -1355,7 +1380,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const hasGeneratedOutput =
     generatedCombos.length > 0 || isImpossible || statusMessage.trim() !== '';
   const hasSimulationState =
-    autoStopOnTarget || hasCustomStopTargets || revealTarget || hasHuntActivity;
+    autoStopOnTarget || hasCustomStopTargets || hasHuntActivity;
   const canQuickReset =
     isModified ||
     hasAnyLiveData ||
@@ -2298,8 +2323,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   }
                 } else if (hasLiveSelection) {
                   setSelectedVerifyPanel('live');
-                  setSortSource('live');
-                  onChangeLiveViewFilter(liveSortMode);
+                  setSortSource(nextTargetDraw ? 'target' : 'live');
+                  onChangeLiveViewFilter(nextTargetDraw ? targetSortMode : liveSortMode);
                   if (hasUnifiedVerifyPanel && verifyView === 'target') {
                     setVerifyView('live');
                   }
@@ -3199,8 +3224,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           const livePaneContent = showLivePane ? (
             <div
               data-panel-active={isLiveCardActive ? 'true' : 'false'}
-              onPointerDownCapture={() => handleSelectVerifyPanel('live')}
-              onFocusCapture={() => handleSelectVerifyPanel('live')}
+              onPointerDownCapture={() => {
+                if (!nextTargetDraw) handleSelectVerifyPanel('live');
+              }}
+              onFocusCapture={() => {
+                if (!nextTargetDraw) handleSelectVerifyPanel('live');
+              }}
               className={`flex flex-col gap-2.5 transition-[border-color,box-shadow,background-color] duration-200 ${
                 hasUnifiedVerifyPanel
                   ? isLiveCardActive
@@ -4608,7 +4637,9 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         ) : displayItems.length === 0 ? (
           <div className="rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200/90 dark:border-[#26354f] p-6 text-center space-y-3 shadow-xs">
             <p className="font-semibold text-slate-800 dark:text-slate-100">
-              Nicio variantă câștigătoare în lot pentru numerele live selectate
+              {effectiveSortSource === 'target'
+                ? 'Nicio variantă câștigătoare în lot pentru extragerea țintă'
+                : 'Nicio variantă câștigătoare în lot pentru numerele live selectate'}
             </p>
             <button
               type="button"
@@ -4646,22 +4677,22 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     <DrawCard
                       draw={combo}
                       highlightedNumbers={
-                        effectiveSortSource === 'target' && revealTarget && nextTargetDraw
-                          ? nextTargetDraw.mainNumbers
+                        nextTargetDraw
+                          ? revealTarget
+                            ? nextTargetDraw.mainNumbers
+                            : undefined
                           : hasLiveSelection
                             ? liveMain
-                            : revealTarget && nextTargetDraw
-                              ? nextTargetDraw.mainNumbers
-                              : undefined
+                            : undefined
                       }
                       highlightedEuroNumbers={
-                        effectiveSortSource === 'target' && revealTarget && nextTargetDraw
-                          ? nextTargetDraw.euroNumbers
+                        nextTargetDraw
+                          ? revealTarget
+                            ? nextTargetDraw.euroNumbers
+                            : undefined
                           : hasLiveSelection
                             ? liveEuro
-                            : revealTarget && nextTargetDraw
-                              ? nextTargetDraw.euroNumbers
-                              : undefined
+                            : undefined
                       }
                       highlightedL1Sums={config.headerFilters.l1Sums}
                       highlightedL2Sums={config.headerFilters.l2Sums}
@@ -4696,7 +4727,22 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
                       {liveEval || targetEval ? (
                         <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5">
-                          {liveEval && (
+                          {targetEval && (
+                            <span
+                              title={`Potrivire față de extragerea următoare (${nextTargetDraw?.date})`}
+                              className={`font-mono-num tabular-nums text-xs font-bold whitespace-nowrap ${
+                                targetEval.mainMatches === 5
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : targetEval.tier !== null
+                                    ? 'text-amber-600 dark:text-amber-400'
+                                    : 'text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              Țintă: {targetEval.pattern}
+                              {targetEval.tier !== null ? ` (Cat. ${targetEval.tier})` : ''}
+                            </span>
+                          )}
+                          {liveEval && (!targetEval || showTargetAlongsideLive) && (
                             <span
                               title={
                                 matchedLiveDraw
@@ -4715,21 +4761,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                               {liveEvalResult?.isCompleteDraw && liveEval.tier !== null
                                 ? ` (Cat. ${liveEval.tier})`
                                 : ''}
-                            </span>
-                          )}
-                          {targetEval && (!liveEval || showTargetAlongsideLive) && (
-                            <span
-                              title={`Potrivire față de extragerea următoare (${nextTargetDraw?.date})`}
-                              className={`font-mono-num tabular-nums text-xs font-bold whitespace-nowrap ${
-                                targetEval.mainMatches === 5
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : targetEval.tier !== null
-                                    ? 'text-amber-600 dark:text-amber-400'
-                                    : 'text-slate-500 dark:text-slate-400'
-                              }`}
-                            >
-                              Țintă: {targetEval.pattern}
-                              {targetEval.tier !== null ? ` (Cat. ${targetEval.tier})` : ''}
                             </span>
                           )}
                         </div>

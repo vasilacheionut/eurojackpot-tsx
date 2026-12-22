@@ -343,9 +343,9 @@ export default function App() {
   const [genRevealTarget, setGenRevealTarget] = useState<boolean>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_REVEAL_TARGET) || '{}');
-      return Boolean(saved.generator);
+      return saved.generator !== false;
     } catch {
-      return false;
+      return true;
     }
   });
   const [matriceRevealTarget, setMatriceRevealTarget] = useState<boolean>(false);
@@ -815,7 +815,7 @@ export default function App() {
     });
     setAutoStopOnTarget(false);
     setStopTargets(DEFAULT_SIMULATION_STOP_TARGETS);
-    setGenRevealTarget(false);
+    setGenRevealTarget(true);
     setLockedCombos2({});
     setGeneratedCombos2([]);
     setGen2StatusMessage('');
@@ -1420,8 +1420,9 @@ export default function App() {
       const isNowSimulating = nextSlice.cutoffIndex > 0 && nextSlice.nextTargetDraw !== null;
       if (!wasSimulating && isNowSimulating) {
         setGenVerifyView(
-          typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'live'
+          typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'target'
         );
+        setGenRevealTarget(true);
       }
       syncLiveToLatestVisibleDraw(nextSlice.scopedDraws);
       runGenerator2WithDraws(generator2Config, nextSlice.scopedDraws);
@@ -1617,7 +1618,7 @@ export default function App() {
   const handleImportDraws = (draws: Draw[], fileName: string) => {
     setAllDraws(draws);
     setCutoffDate('latest');
-    setGenRevealTarget(false);
+    setGenRevealTarget(true);
     setMatriceRevealTarget(false);
     syncLiveToLatestVisibleDraw(draws);
     setSourceLabel(`Importat local: ${draws.length} extrageri (${fileName})`);
