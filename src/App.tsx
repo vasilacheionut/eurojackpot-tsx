@@ -131,7 +131,7 @@ const DESKTOP_NAV_ITEMS: Array<{
   Icon: React.FC<{ className?: string }>;
 }> = [
   { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
-  { id: 'comparatie', label: 'Comparație', Icon: Columns2 },
+  { id: 'comparatie', label: 'Compară', Icon: Columns2 },
   { id: 'generator', label: 'Generator', Icon: Sparkles },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'backtest', label: 'Backtest', Icon: FlaskConical },
@@ -145,7 +145,7 @@ const BOTTOM_NAV_ITEMS: Array<{
   Icon: React.FC<{ className?: string }>;
 }> = [
   { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
-  { id: 'comparatie', label: 'Compar.', Icon: Columns2 },
+  { id: 'comparatie', label: 'Compară', Icon: Columns2 },
   { id: 'generator', label: 'Generator', Icon: Sparkles },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'despre', label: 'Despre', Icon: BookOpen },

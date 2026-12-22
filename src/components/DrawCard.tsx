@@ -11,6 +11,7 @@ import {
   getMarginalStartDigit,
   PARITY_META,
 } from '../utils/eurojackpotMath';
+import type { DrawLabelInfoPayload } from './DrawLabelInfoModal';
 
 interface DrawCardProps {
   draw: Draw;
@@ -61,6 +62,7 @@ interface DrawCardProps {
   onSelectL2Unique?: (uniq: number) => void;
   onSelectL3Unique?: (uniq: number) => void;
   onToggleAdvancedExactRule?: (key: AdvancedFilterRuleKey, value: number) => void;
+  onLongPressInfo?: (info: DrawLabelInfoPayload) => void;
   isActive?: boolean;
   onActivate?: (date: string) => void;
   stickyMainRow?: boolean;
@@ -117,10 +119,82 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   onSelectL2Unique,
   onSelectL3Unique,
   onToggleAdvancedExactRule,
+  onLongPressInfo,
   isActive = false,
   onActivate,
   stickyMainRow = false,
 }) => {
+  const lpTimerRef = React.useRef<number | null>(null);
+  const lpResetRef = React.useRef<number | null>(null);
+  const lpStartRef = React.useRef<{ x: number; y: number } | null>(null);
+  const lpFiredRef = React.useRef(false);
+
+  const clearLpTimer = () => {
+    if (lpTimerRef.current !== null) {
+      window.clearTimeout(lpTimerRef.current);
+      lpTimerRef.current = null;
+    }
+    lpStartRef.current = null;
+  };
+
+  React.useEffect(() => {
+    return () => {
+      clearLpTimer();
+      if (lpResetRef.current !== null) {
+        window.clearTimeout(lpResetRef.current);
+        lpResetRef.current = null;
+      }
+    };
+  }, []);
+
+  const makeLongPress = (
+    topic: DrawLabelInfoPayload['topic'],
+    extra?: { category?: ParityCategory; line?: 'L1' | 'L2' | 'L3' }
+  ) => {
+    if (!onLongPressInfo) return {};
+    return {
+      onPointerDown: (e: React.PointerEvent) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (lpResetRef.current !== null) {
+          window.clearTimeout(lpResetRef.current);
+          lpResetRef.current = null;
+        }
+        lpFiredRef.current = false;
+        clearLpTimer();
+        lpStartRef.current = { x: e.clientX, y: e.clientY };
+        lpTimerRef.current = window.setTimeout(() => {
+          lpTimerRef.current = null;
+          lpStartRef.current = null;
+          lpFiredRef.current = true;
+          onLongPressInfo({
+            topic,
+            draw,
+            drawNumber,
+            category: extra?.category,
+            line: extra?.line,
+          });
+          lpResetRef.current = window.setTimeout(() => {
+            lpFiredRef.current = false;
+            lpResetRef.current = null;
+          }, 900);
+        }, 500);
+      },
+      onPointerMove: (e: React.PointerEvent) => {
+        const s = lpStartRef.current;
+        if (!s) return;
+        if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 8) {
+          clearLpTimer();
+        }
+      },
+      onPointerUp: clearLpTimer,
+      onPointerCancel: clearLpTimer,
+      onPointerLeave: clearLpTimer,
+      onContextMenu: (e: React.MouseEvent) => {
+        e.preventDefault();
+      },
+    };
+  };
+
   const isAdvExactActive = (key: AdvancedFilterRuleKey, value: number): boolean => {
     const r = highlightedAdvancedRules?.[key];
     return Boolean(r && r.op === '=' && r.val.trim() === String(value));
@@ -225,6 +299,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       return (
         <button
           type="button"
+          {...makeLongPress('l1')}
           onClick={() => onSelectLine1Diff(info.digitDiff, idx)}
           title={`Filtrează după distanța L1 ${info.digitDiff} · Poz. ${idx + 1} (${draw.mainNumbers[idx]}: |${info.c1} − ${info.c2}|)`}
           className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
@@ -235,7 +310,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     }
 
     return (
-      <span title={title} className={baseCls}>
+      <span {...makeLongPress('l1')} title={title} className={baseCls}>
         {info.digitDiff}
       </span>
     );
@@ -260,6 +335,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       return (
         <button
           type="button"
+          {...makeLongPress('l1')}
           onClick={() => onSelectEuroLine1Diff(info.digitDiff, idx)}
           title={`Filtrează după distanța L1 Euro ${info.digitDiff} · Poz. ${idx + 1} (Euro ${draw.euroNumbers[idx]})`}
           className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
@@ -270,7 +346,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     }
 
     return (
-      <span title={title} className={baseCls}>
+      <span {...makeLongPress('l1')} title={title} className={baseCls}>
         {info.digitDiff}
       </span>
     );
@@ -294,6 +370,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       return (
         <button
           type="button"
+          {...makeLongPress('l2')}
           onClick={() => onSelectLine2Diff(diff, idx)}
           title={`Filtrează după distanța L2 ${diff} · Poz. ${idx + 1} (|${draw.mainNumbers[idx + 1]} − ${draw.mainNumbers[idx]}|)`}
           className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
@@ -304,7 +381,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     }
 
     return (
-      <span title={title} className={baseCls}>
+      <span {...makeLongPress('l2')} title={title} className={baseCls}>
         {diff}
       </span>
     );
@@ -329,6 +406,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       return (
         <button
           type="button"
+          {...makeLongPress('l2')}
           onClick={() => onSelectEuroLine2Diff(euroDiff)}
           title={`Filtrează după distanța L2 Euro ${euroDiff} (|${draw.euroNumbers[1]} − ${draw.euroNumbers[0]}|)`}
           className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
@@ -339,7 +417,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     }
 
     return (
-      <span title={title} className={baseCls}>
+      <span {...makeLongPress('l2')} title={title} className={baseCls}>
         {euroDiff}
       </span>
     );
@@ -362,6 +440,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       return (
         <button
           type="button"
+          {...makeLongPress('l3')}
           onClick={() => onSelectLine3Diff(edgeDiff, idx)}
           title={`Filtrează după tranziția L3 ${edgeDiff} · Poz. ${idx + 1} (|${leftDigit} − ${rightDigit}|)`}
           className={`${baseCls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
@@ -372,7 +451,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     }
 
     return (
-      <span title={title} className={baseCls}>
+      <span {...makeLongPress('l3')} title={title} className={baseCls}>
         {edgeDiff}
       </span>
     );
@@ -380,7 +459,19 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
 
   return (
     <article
-      onClickCapture={onActivate ? () => onActivate(draw.date) : undefined}
+      onClickCapture={(e) => {
+        if (lpFiredRef.current) {
+          lpFiredRef.current = false;
+          if (lpResetRef.current !== null) {
+            window.clearTimeout(lpResetRef.current);
+            lpResetRef.current = null;
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        if (onActivate) onActivate(draw.date);
+      }}
       data-draw-date={draw.date}
       data-active-card={isActive ? 'true' : undefined}
       className={`rounded-2xl border px-2.5 py-3.5 sm:p-4 lg:p-3.5 transition-[background-color,border-color,box-shadow] duration-150 overflow-x-clip ${
@@ -389,8 +480,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           : 'bg-white dark:bg-[#131c2e] border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs'
       }`}
     >
-      {/* Line 1: Date · #draw · P/I · Interval halves (single consistent row) */}
-      <div className="flex items-center justify-between gap-1 min-[390px]:gap-1.5 py-0.5 whitespace-nowrap">
+      {/* Line 1: Date · #draw · ACTIV · P/I · Interval halves (wraps cleanly on narrow cards) */}
+      <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1 py-0.5 whitespace-nowrap">
         <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 min-w-0 shrink-0">
           <span className="font-display font-bold text-[12.5px] min-[390px]:text-[13.5px] sm:text-[15px] 2xl:text-[14px] text-slate-900 dark:text-slate-100 tabular-nums">
             {draw.date}
@@ -401,74 +492,82 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             </span>
           )}
           {isActive && (
-            <span className="font-sans text-[9.5px] min-[390px]:text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950 leading-none uppercase tracking-wide">
+            <span className="font-sans text-[9px] min-[390px]:text-[9.5px] font-bold px-1 py-0.5 rounded-md bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950 leading-none uppercase tracking-wide">
               Activ
             </span>
           )}
         </div>
 
-        {(() => {
-          const isPIHighlighted = highlightedPIEvenCounts?.includes(m.p) ?? false;
-          const piCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[12px] font-semibold shrink-0 select-none transition-all ${
-            onSelectPIEvenCount || isPIHighlighted
-              ? `px-1 min-[390px]:px-1.5 py-0.5 rounded-md border ${
-                  isPIHighlighted
-                    ? 'bg-sky-600 text-white border-sky-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-sky-600 dark:text-white dark:border-sky-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
-                    : 'bg-slate-100/90 text-slate-700 border-slate-200/90 hover:border-sky-400 dark:bg-[#1a253a]/80 dark:text-slate-200 dark:border-[#26354f] dark:hover:border-sky-500/60'
-                }`
-              : 'text-slate-700 dark:text-slate-300'
-          }`;
+        <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 shrink-0 ml-auto">
+          {(() => {
+            const isPIHighlighted = highlightedPIEvenCounts?.includes(m.p) ?? false;
+            const piCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[12px] font-semibold shrink-0 select-none transition-all ${
+              onSelectPIEvenCount || isPIHighlighted
+                ? `px-1 min-[390px]:px-1.5 py-0.5 rounded-md border ${
+                    isPIHighlighted
+                      ? 'bg-sky-600 text-white border-sky-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-sky-600 dark:text-white dark:border-sky-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
+                      : 'bg-slate-100/90 text-slate-700 border-slate-200/90 hover:border-sky-400 dark:bg-[#1a253a]/80 dark:text-slate-200 dark:border-[#26354f] dark:hover:border-sky-500/60'
+                  }`
+                : 'text-slate-700 dark:text-slate-300'
+            }`;
 
-          if (onSelectPIEvenCount) {
+            if (onSelectPIEvenCount) {
+              return (
+                <button
+                  type="button"
+                  {...makeLongPress('pi')}
+                  onClick={() => onSelectPIEvenCount(m.p)}
+                  aria-pressed={isPIHighlighted}
+                  title={`Filtrează după paritate ${m.p}P · ${m.i}I (ține apăsat pentru detalii)`}
+                  className={`${piCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+                >
+                  {m.p}P · {m.i}I
+                </button>
+              );
+            }
+
             return (
-              <button
-                type="button"
-                onClick={() => onSelectPIEvenCount(m.p)}
-                aria-pressed={isPIHighlighted}
-                title={`Filtrează după paritate ${m.p}P · ${m.i}I`}
-                className={`${piCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
-              >
+              <span {...makeLongPress('pi')} className={piCls}>
                 {m.p}P · {m.i}I
-              </button>
+              </span>
             );
-          }
+          })()}
 
-          return <span className={piCls}>{m.p}P · {m.i}I</span>;
-        })()}
+          {(() => {
+            const isHalvesHighlighted =
+              highlightedHalvesLowCounts?.includes(m.lowCount) ?? false;
+            const halvesCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[12px] shrink-0 select-none transition-all ${
+              onSelectHalvesLowCount || isHalvesHighlighted
+                ? `px-1 min-[390px]:px-1.5 py-0.5 rounded-md border ${
+                    isHalvesHighlighted
+                      ? 'bg-indigo-600 text-white border-indigo-600 font-semibold ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-indigo-600 dark:text-white dark:border-indigo-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
+                      : 'bg-slate-100/90 text-slate-700 border-slate-200/90 font-medium hover:border-indigo-400 dark:bg-[#1a253a]/80 dark:text-slate-300 dark:border-[#26354f] dark:hover:border-indigo-500/60'
+                  }`
+                : 'font-medium text-slate-600 dark:text-slate-400'
+            }`;
 
-        {(() => {
-          const isHalvesHighlighted =
-            highlightedHalvesLowCounts?.includes(m.lowCount) ?? false;
-          const halvesCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[12px] shrink-0 select-none transition-all ${
-            onSelectHalvesLowCount || isHalvesHighlighted
-              ? `px-1 min-[390px]:px-1.5 py-0.5 rounded-md border ${
-                  isHalvesHighlighted
-                    ? 'bg-indigo-600 text-white border-indigo-600 font-semibold ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-indigo-600 dark:text-white dark:border-indigo-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
-                    : 'bg-slate-100/90 text-slate-700 border-slate-200/90 font-medium hover:border-indigo-400 dark:bg-[#1a253a]/80 dark:text-slate-300 dark:border-[#26354f] dark:hover:border-indigo-500/60'
-                }`
-              : 'font-medium text-slate-600 dark:text-slate-400'
-          }`;
+            if (onSelectHalvesLowCount) {
+              return (
+                <button
+                  type="button"
+                  {...makeLongPress('halves')}
+                  onClick={() => onSelectHalvesLowCount(m.lowCount)}
+                  aria-pressed={isHalvesHighlighted}
+                  title={`Filtrează după jumătăți 1–25:${m.lowCount} · 26–50:${m.highCount} (ține apăsat pentru detalii)`}
+                  className={`${halvesCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+                >
+                  1–25:{m.lowCount} · 26–50:{m.highCount}
+                </button>
+              );
+            }
 
-          if (onSelectHalvesLowCount) {
             return (
-              <button
-                type="button"
-                onClick={() => onSelectHalvesLowCount(m.lowCount)}
-                aria-pressed={isHalvesHighlighted}
-                title={`Filtrează după jumătăți 1–25:${m.lowCount} · 26–50:${m.highCount}`}
-                className={`${halvesCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
-              >
+              <span {...makeLongPress('halves')} className={halvesCls}>
                 1–25:{m.lowCount} · 26–50:{m.highCount}
-              </button>
+              </span>
             );
-          }
-
-          return (
-            <span className={halvesCls}>
-              1–25:{m.lowCount} · 26–50:{m.highCount}
-            </span>
-          );
-        })()}
+          })()}
+        </div>
       </div>
 
       {/* Line 2: Culori X/4 · Parity category counts (single consistent row) */}
@@ -491,9 +590,10 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
               return (
                 <button
                   type="button"
+                  {...makeLongPress('culori')}
                   onClick={() => onSelectCuloriCount(m.culori)}
                   aria-pressed={isCuloriHighlighted}
-                  title={`Filtrează după Culori ${m.culori}/4`}
+                  title={`Filtrează după Culori ${m.culori}/4 (ține apăsat pentru detalii)`}
                   className={`${culoriCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
                 >
                   Culori {m.culori}/4
@@ -501,7 +601,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
               );
             }
 
-            return <span className={culoriCls}>Culori {m.culori}/4</span>;
+            return (
+              <span {...makeLongPress('culori')} className={culoriCls}>
+                Culori {m.culori}/4
+              </span>
+            );
           })()}
 
           <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
@@ -531,6 +635,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   <button
                     key={cat}
                     type="button"
+                    {...makeLongPress('category', { category: cat })}
                     onClick={() => onSelectParityCategoryCount(cat, countVal)}
                     aria-pressed={isCatHighlighted}
                     title={`Filtrează după ${countVal}${cat} (${PARITY_META[cat].label})`}
@@ -549,7 +654,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
               }
 
               return (
-                <span key={cat} className={catCls}>
+                <span
+                  key={cat}
+                  {...makeLongPress('category', { category: cat })}
+                  className={catCls}
+                >
                   <span
                     className={`w-2 h-2 rounded-[2px] inline-block shrink-0 ${dotCls}`}
                     aria-hidden="true"
@@ -611,7 +720,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       >
         {/* Row 2: Digit differences |c1 - c2| */}
         <span
-          title="Linia 1 — diferența între cifrele fiecărui număr |c1 − c2|"
+          {...makeLongPress('l1')}
+          title="Linia 1 — diferența între cifrele fiecărui număr |c1 − c2| (ține apăsat pentru detalii)"
           className="justify-self-start w-[21px] h-[20px] rounded-md bg-violet-600/90 dark:bg-violet-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center select-none"
         >
           L1
@@ -629,7 +739,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
 
         {/* Row 3: Adjacent number differences |n_{i+1} - n_i| */}
         <span
-          title="Linia 2 — distanțe între bile alăturate |nᵢ₊₁ − nᵢ|"
+          {...makeLongPress('l2')}
+          title="Linia 2 — distanțe între bile alăturate |nᵢ₊₁ − nᵢ| (ține apăsat pentru detalii)"
           className="justify-self-start w-[21px] h-[20px] rounded-md bg-blue-600/90 dark:bg-blue-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center select-none"
         >
           L2
@@ -648,7 +759,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
 
         {/* Row 4: Marginal digit transitions |c2_i - c1_{i+1}| (+ Euro L3 bridge when distinct from L2) */}
         <span
-          title="Linia 3 — tranziții între cifre marginale |c2ᵢ − c1ᵢ₊₁|"
+          {...makeLongPress('l3')}
+          title="Linia 3 — tranziții între cifre marginale |c2ᵢ − c1ᵢ₊₁| (ține apăsat pentru detalii)"
           className="justify-self-start w-[21px] h-[20px] rounded-md bg-orange-600/90 dark:bg-orange-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center select-none"
         >
           L3
@@ -684,6 +796,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             return (
               <button
                 type="button"
+                {...makeLongPress('l3')}
                 aria-pressed={isActive}
                 onClick={() => onToggleAdvancedExactRule('euroL3', euroL3)}
                 title={tip}
@@ -694,7 +807,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             );
           }
           return (
-            <span title={tip} className={cls}>
+            <span {...makeLongPress('l3')} title={tip} className={cls}>
               {euroL3}
             </span>
           );
@@ -770,7 +883,10 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             <div className="mt-3 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/45 dark:bg-[#101e3b]/65 px-2.5 py-2 space-y-1.5">
               {/* Row 1: Explicit Panel Identity ([L2] Riglă 1–50) + Span & Balance */}
               <div className="flex items-center justify-between gap-2 leading-none">
-                <span className="inline-flex items-center gap-1.5 min-w-0">
+                <span
+                  {...makeLongPress('ruler')}
+                  className="inline-flex items-center gap-1.5 min-w-0 select-none"
+                >
                   <span
                     title="Aparține liniei L2 (distanțe și poziție pe rigla 1–50)"
                     className="w-[21px] h-[18px] rounded-md bg-blue-600/90 dark:bg-blue-600 text-white font-mono-num text-[9.5px] font-bold leading-none inline-flex items-center justify-center shrink-0 select-none"
@@ -1058,13 +1174,19 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                 key={item.label}
                 className={`flex items-center justify-between gap-1 pl-1.5 min-[390px]:pl-2 pr-1 py-1 rounded-xl border text-[11px] min-[380px]:text-[12.5px] leading-none whitespace-nowrap select-none ${item.cls}`}
               >
-                <span className={`font-bold shrink-0 ${item.labelCls}`}>{item.label}</span>
+                <span
+                  {...makeLongPress(item.label === 'L1' ? 'l1' : item.label === 'L2' ? 'l2' : 'l3')}
+                  className={`font-bold shrink-0 ${item.labelCls}`}
+                >
+                  {item.label}
+                </span>
                 <div className="flex items-center gap-1 shrink-0">
                   {item.onSum ? (
                     <button
                       type="button"
+                      {...makeLongPress('sum', { line: item.label as 'L1' | 'L2' | 'L3' })}
                       aria-pressed={item.sumActive}
-                      title={item.sumTitle}
+                      title={`${item.sumTitle} (ține apăsat pentru detalii)`}
                       onClick={() => item.onSum?.(item.sum)}
                       className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                         item.sumActive ? item.activeCls : item.inactiveBtnCls
@@ -1074,6 +1196,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                     </button>
                   ) : (
                     <span
+                      {...makeLongPress('sum', { line: item.label as 'L1' | 'L2' | 'L3' })}
                       className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
                     >
                       Σ{item.sum}
@@ -1082,8 +1205,9 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   {item.onUniq ? (
                     <button
                       type="button"
+                      {...makeLongPress('unique', { line: item.label as 'L1' | 'L2' | 'L3' })}
                       aria-pressed={item.uniqActive}
-                      title={item.uniqTitle}
+                      title={`${item.uniqTitle} (ține apăsat pentru detalii)`}
                       onClick={() => item.onUniq?.(item.uniq)}
                       className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                         item.uniqActive ? item.activeCls : item.inactiveBtnCls
@@ -1093,6 +1217,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                     </button>
                   ) : (
                     <span
+                      {...makeLongPress('unique', { line: item.label as 'L1' | 'L2' | 'L3' })}
                       className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
                     >
                       U{item.uniq}
@@ -1108,9 +1233,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       {/* Line 4: Singular Digits 0–9 Spectrum (5 main numbers only, no leading zero) */}
       <div className="mt-3 pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11.5px] min-[380px]:text-[13px] text-slate-600 dark:text-slate-400">
-          <span className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap">
+          <span
+            {...makeLongPress('l4')}
+            className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap select-none"
+          >
             <span
-              title="Linia 4 — frecvența cifrelor 0–9 în cele 5 numere principale"
+              title="Linia 4 — frecvența cifrelor 0–9 în cele 5 numere principale (ține apăsat pentru detalii)"
               className="w-[21px] h-[20px] rounded-md bg-emerald-600/90 dark:bg-emerald-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center select-none shrink-0"
             >
               L4
@@ -1169,6 +1297,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   <button
                     key={`d4-${digit}`}
                     type="button"
+                    {...makeLongPress('l4')}
                     onClick={() => onSelectLine4Digit(digit, drawPresentDigits)}
                     aria-pressed={isHighlighted}
                     title={title}
@@ -1180,7 +1309,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
               }
 
               return (
-                <div key={`d4-${digit}`} title={title} className={tileCls}>
+                <div
+                  key={`d4-${digit}`}
+                  {...makeLongPress('l4')}
+                  title={title}
+                  className={tileCls}
+                >
                   {content}
                 </div>
               );

@@ -127,7 +127,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
               onClick={() => handleStepDelta(10)}
               title="Coboară cu 10 extrageri spre trecut"
               aria-label="Înapoi cu 10 extrageri"
-              className={`inline-flex h-[34px] md:h-[36px] px-1.5 sm:px-2 rounded-xl border text-[10.5px] min-[390px]:text-[11.5px] font-mono-num font-bold items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${stepBtnClass}`}
+              className={`hidden sm:inline-flex h-[34px] md:h-[36px] px-1.5 sm:px-2 rounded-xl border text-[10.5px] min-[390px]:text-[11.5px] font-mono-num font-bold items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${stepBtnClass}`}
             >
               −10
             </button>
@@ -199,7 +199,7 @@ export const CutoffSelectorBar: React.FC<CutoffSelectorBarProps> = ({
               onClick={() => handleStepDelta(-10)}
               title="Urcă cu 10 extrageri spre prezent"
               aria-label="Înainte cu 10 extrageri"
-              className={`inline-flex h-[34px] md:h-[36px] px-1.5 sm:px-2 rounded-xl border text-[10.5px] min-[390px]:text-[11.5px] font-mono-num font-bold items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${stepBtnClass}`}
+              className={`hidden sm:inline-flex h-[34px] md:h-[36px] px-1.5 sm:px-2 rounded-xl border text-[10.5px] min-[390px]:text-[11.5px] font-mono-num font-bold items-center justify-center transition-[background-color,border-color,color] duration-[160ms] ease-out disabled:opacity-40 disabled:pointer-events-none shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${stepBtnClass}`}
             >
               +10
             </button>

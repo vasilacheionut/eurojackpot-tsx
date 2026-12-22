@@ -140,19 +140,19 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
 
   return (
     <section
-      aria-label="Comparație față în față Istoric și Viitor"
+      aria-label="Compară față în față Istoric și Viitor"
       className="rounded-2xl border border-slate-200/90 dark:border-[#26354f] bg-white/85 dark:bg-[#0f172a]/90 shadow-xs overflow-hidden"
     >
       {/* Simplified Header Bar */}
       <div
-        className={`flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 bg-slate-50/90 dark:bg-[#101829] ${
+        className={`flex flex-nowrap sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 bg-slate-50/90 dark:bg-[#101829] ${
           !isCollapsed ? 'border-b border-slate-200/80 dark:border-[#22304a]' : ''
         }`}
       >
         <div
           role="tablist"
           aria-label="Alege panourile afișate"
-          className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-xl border border-slate-200/90 dark:border-[#26354f] bg-white dark:bg-[#131c2e]"
+          className="inline-flex flex-nowrap sm:flex-wrap items-center gap-0.5 sm:gap-1 p-0.5 rounded-xl border border-slate-200/90 dark:border-[#26354f] bg-white dark:bg-[#131c2e] min-w-0"
         >
           <button
             type="button"
@@ -163,17 +163,17 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
               setSelectedPanel('istoric');
               setIsCollapsed(false);
             }}
-            className={`min-h-[32px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+            className={`min-h-[30px] sm:min-h-[32px] px-1.5 min-[390px]:px-2 sm:px-2.5 rounded-lg text-[11px] min-[390px]:text-xs font-bold inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
               view === 'istoric'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-300'
             }`}
           >
-            <History className="w-3.5 h-3.5 shrink-0" />
+            <History className="hidden sm:block w-3.5 h-3.5 shrink-0" />
             <span>Istoric{istoricShortDate ? ` ${istoricShortDate}` : ''}</span>
             {commonHighlights.matchText && (
               <span
-                className={`font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md leading-none ${
+                className={`font-mono-num tabular-nums text-[10px] sm:text-[11px] font-bold px-1 sm:px-1.5 py-0.5 rounded-md leading-none ${
                   view === 'istoric'
                     ? 'bg-white/20 text-white'
                     : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
@@ -193,17 +193,17 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
               setSelectedPanel('viitor');
               setIsCollapsed(false);
             }}
-            className={`min-h-[32px] px-2.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+            className={`min-h-[30px] sm:min-h-[32px] px-1.5 min-[390px]:px-2 sm:px-2.5 rounded-lg text-[11px] min-[390px]:text-xs font-bold inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
               view === 'viitor'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-300'
             }`}
           >
-            <Target className="w-3.5 h-3.5 shrink-0" />
+            <Target className="hidden sm:block w-3.5 h-3.5 shrink-0" />
             <span>Viitor{viitorShortDate ? ` ${viitorShortDate}` : ''}</span>
             {commonHighlights.matchText && (
               <span
-                className={`font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md leading-none ${
+                className={`font-mono-num tabular-nums text-[10px] sm:text-[11px] font-bold px-1 sm:px-1.5 py-0.5 rounded-md leading-none ${
                   view === 'viitor'
                     ? 'bg-white/20 text-white'
                     : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
@@ -232,22 +232,24 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 ml-auto">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-auto">
           <button
             type="button"
             onClick={handleCopy}
             disabled={!istoricDraw && !viitorDraw}
-            className="h-[34px] px-3 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+            title={copied ? 'Copiat' : 'Copiază extragerile'}
+            aria-label={copied ? 'Copiat' : 'Copiază extragerile'}
+            className="h-[32px] w-[32px] sm:h-[34px] sm:w-auto sm:px-3 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center sm:gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copied ? (
               <>
                 <Check className="w-4 h-4 text-emerald-500 shrink-0" />
-                <span>Copiat</span>
+                <span className="hidden sm:inline">Copiat</span>
               </>
             ) : (
               <>
                 <Copy className="w-4 h-4 shrink-0" />
-                <span>Copiază</span>
+                <span className="hidden sm:inline">Copiază</span>
               </>
             )}
           </button>
@@ -258,7 +260,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
             aria-expanded={!isCollapsed}
             aria-label={isCollapsed ? 'Arată panourile de comparație' : 'Ascunde panourile de comparație'}
             title={isCollapsed ? 'Arată panourile' : 'Restrânge panourile'}
-            className="h-[34px] w-[34px] rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#1b273d] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            className="h-[32px] w-[32px] sm:h-[34px] sm:w-[34px] rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-[#1b273d] text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
             {isCollapsed ? (
               <ChevronDown className="w-4 h-4 shrink-0" />

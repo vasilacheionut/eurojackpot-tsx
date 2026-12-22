@@ -36,6 +36,10 @@ import {
   type SearchMatchMode,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
+import {
+  DrawLabelInfoModal,
+  type DrawLabelInfoPayload,
+} from './DrawLabelInfoModal';
 import type { ClickedSlotHint } from '../hooks/useExtrageriFilters';
 
 interface ExtrageriTabProps {
@@ -190,6 +194,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   const [isMobileRulesCollapsed, setIsMobileRulesCollapsed] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeDrawDate, setActiveDrawDate] = useState<string | null>(null);
+  const [infoModalPayload, setInfoModalPayload] = useState<DrawLabelInfoPayload | null>(null);
   const pinnedClickRef = useRef<{
     date: string;
     scrollY: number;
@@ -2113,6 +2118,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onSelectL2Unique={handleSelectL2Unique}
                 onSelectL3Unique={handleSelectL3Unique}
                 onToggleAdvancedExactRule={onToggleAdvancedExactRule}
+                onLongPressInfo={setInfoModalPayload}
                 isActive={activeDrawDate === draw.date}
                 onActivate={handleActivateDraw}
                 stickyMainRow
@@ -2142,6 +2148,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
       )}
       </div>
 
+      <DrawLabelInfoModal
+        payload={infoModalPayload}
+        onClose={() => setInfoModalPayload(null)}
+      />
     </div>
   );
 });
