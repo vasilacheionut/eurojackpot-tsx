@@ -171,12 +171,18 @@ body.zoom-off .touch-scroll-x * {
   display: none;
 }
 
-/* Mobile single-ticket snap alignment on Extrageri tab */
+/* Mobile single-ticket & ruler snap alignment on Extrageri tab */
 @media (max-width: 767px) and (min-height: 620px) {
   html.extrageri-snap {
     scroll-snap-type: y mandatory;
     scroll-padding-top: 141px;
     scroll-padding-bottom: 70px;
+  }
+
+  html.extrageri-ruler-snap {
+    scroll-snap-type: y proximity;
+    scroll-padding-top: 137px;
+    scroll-padding-bottom: 66px;
   }
 }
 

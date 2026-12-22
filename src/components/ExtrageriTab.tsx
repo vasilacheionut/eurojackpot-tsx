@@ -52,6 +52,8 @@ interface ExtrageriTabProps {
   fixMode: boolean;
   viewMode?: ExtrageriViewMode;
   mobileSnap?: boolean;
+  rulerShowMidline?: boolean;
+  rulerShowNumbers?: boolean;
   searchNumber: string;
   searchMatchMode: SearchMatchMode;
   searchEuro: string;
@@ -153,6 +155,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   fixMode,
   viewMode = 'full',
   mobileSnap = true,
+  rulerShowMidline = true,
+  rulerShowNumbers = false,
   searchNumber,
   searchMatchMode,
   searchEuro,
@@ -201,6 +205,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeDrawDate, setActiveDrawDate] = useState<string | null>(null);
   const [infoModalPayload, setInfoModalPayload] = useState<DrawLabelInfoPayload | null>(null);
+  const [previewDraw, setPreviewDraw] = useState<Draw | null>(null);
   const pinnedClickRef = useRef<{
     date: string;
     scrollY: number;
@@ -210,15 +215,21 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
 
   useEffect(() => {
     const root = document.documentElement;
-    if (mobileSnap && viewMode === 'full') {
-      root.classList.add('extrageri-snap');
-    } else {
-      root.classList.remove('extrageri-snap');
-    }
+    root.classList.toggle('extrageri-snap', mobileSnap && viewMode === 'full');
+    root.classList.toggle('extrageri-ruler-snap', mobileSnap && viewMode === 'ruler');
     return () => {
-      root.classList.remove('extrageri-snap');
+      root.classList.remove('extrageri-snap', 'extrageri-ruler-snap');
     };
   }, [mobileSnap, viewMode]);
+
+  useEffect(() => {
+    if (!previewDraw) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewDraw(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewDraw]);
 
   const getStickyRowDates = useCallback((): string[] => {
     const grid = cardsGridRef.current;
@@ -2093,7 +2104,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 drawNumber={drawNumberByDate.get(draw.date)}
                 highlightedAdvancedRules={advancedRules}
                 isActive={activeDrawDate === draw.date}
+                showMidline={rulerShowMidline}
+                showNumbers={rulerShowNumbers}
                 onActivate={handleActivateDraw}
+                onOpenPreview={setPreviewDraw}
                 onToggleAdvancedExactRule={onToggleAdvancedExactRule}
               />
             ))}
@@ -2208,6 +2222,92 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         payload={infoModalPayload}
         onClose={() => setInfoModalPayload(null)}
       />
+
+      {previewDraw && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Bilet complet ${previewDraw.date}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-3 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewDraw(null);
+          }}
+        >
+          <div className="w-full max-w-md max-h-[92vh] flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="font-display font-bold text-sm text-white drop-shadow-xs">
+                Bilet complet{' '}
+                {drawNumberByDate.get(previewDraw.date) !== undefined
+                  ? `#${drawNumberByDate.get(previewDraw.date)}`
+                  : ''}{' '}
+                · {previewDraw.date}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewDraw(null)}
+                aria-label="Închide biletul"
+                className="min-h-[34px] min-w-[34px] rounded-lg inline-flex items-center justify-center bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-slate-600/70 transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="overflow-y-auto thin-scrollbar rounded-2xl">
+              <DrawCard
+                draw={previewDraw}
+                drawNumber={drawNumberByDate.get(previewDraw.date)}
+                highlightedNumbers={searchedNums}
+                highlightedEuroNumbers={searchedEuros}
+                highlightedLine1Diffs={searchedLine1}
+                highlightedEuroLine1Diffs={searchedEuroLine1}
+                highlightedLine2Diffs={searchedLine2}
+                highlightedEuroLine2Diffs={searchedEuroLine2}
+                highlightedLine3Diffs={searchedLine3}
+                highlightedLine4Digits={searchedLine4}
+                highlightedMainPositions={posFilters.main}
+                highlightedEuroPositions={posFilters.euro}
+                highlightedLine1Positions={posFilters.line1}
+                highlightedEuroLine1Positions={posFilters.euroLine1}
+                highlightedLine2Positions={posFilters.line2}
+                highlightedEuroLine2Positions={posFilters.euroLine2}
+                highlightedLine3Positions={posFilters.line3}
+                highlightedPIEvenCounts={headerFilters.piEvenCounts}
+                highlightedHalvesLowCounts={headerFilters.halvesLowCounts}
+                highlightedCuloriCounts={headerFilters.culoriCounts}
+                highlightedParityCategoryCounts={highlightedParityCategoryCounts}
+                highlightedL1Sums={headerFilters.l1Sums}
+                highlightedL2Sums={headerFilters.l2Sums}
+                highlightedL3Sums={headerFilters.l3Sums}
+                highlightedL1Uniques={headerFilters.l1Uniques}
+                highlightedL2Uniques={headerFilters.l2Uniques}
+                highlightedL3Uniques={headerFilters.l3Uniques}
+                highlightedAdvancedRules={advancedRules}
+                onSelectNumber={toggleMainBall}
+                onSelectEuroNumber={toggleEuroBall}
+                onSelectLine1Diff={toggleMainLine1Ball}
+                onSelectEuroLine1Diff={toggleEuroLine1Ball}
+                onSelectLine2Diff={toggleMainLine2Ball}
+                onSelectEuroLine2Diff={toggleEuroLine2Ball}
+                onSelectLine3Diff={toggleMainLine3Ball}
+                onSelectLine4Digit={toggleMainLine4Digit}
+                onSelectPIEvenCount={handleSelectPIEvenCount}
+                onSelectHalvesLowCount={handleSelectHalvesLowCount}
+                onSelectCuloriCount={handleSelectCuloriCount}
+                onSelectParityCategoryCount={toggleParityCategoryCount}
+                onSelectL1Sum={handleSelectL1Sum}
+                onSelectL2Sum={handleSelectL2Sum}
+                onSelectL3Sum={handleSelectL3Sum}
+                onSelectL1Unique={handleSelectL1Unique}
+                onSelectL2Unique={handleSelectL2Unique}
+                onSelectL3Unique={handleSelectL3Unique}
+                onToggleAdvancedExactRule={onToggleAdvancedExactRule}
+                onLongPressInfo={setInfoModalPayload}
+                isActive
+                stickyMainRow={false}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 });

@@ -114,6 +114,8 @@ const STORAGE_KEY_ZOOM = 'ej_zoom_v15';
 const STORAGE_KEY_FIX_MODE = 'ej_fix_mode_v15';
 const STORAGE_KEY_EXTRAGERI_VIEW = 'ej_extrageri_view_v15';
 const STORAGE_KEY_MOBILE_SNAP = 'ej_mobile_snap_v15';
+const STORAGE_KEY_RULER_MIDLINE = 'ej_ruler_midline_v15';
+const STORAGE_KEY_RULER_NUMBERS = 'ej_ruler_numbers_v15';
 const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
@@ -191,6 +193,20 @@ export default function App() {
       return localStorage.getItem(STORAGE_KEY_MOBILE_SNAP) !== 'off';
     } catch {
       return true;
+    }
+  });
+  const [rulerShowMidline, setRulerShowMidline] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_RULER_MIDLINE) !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const [rulerShowNumbers, setRulerShowNumbers] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_RULER_NUMBERS) === 'on';
+    } catch {
+      return false;
     }
   });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -506,6 +522,22 @@ export default function App() {
       // ignore
     }
   }, [mobileSnap]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_RULER_MIDLINE, rulerShowMidline ? 'on' : 'off');
+    } catch {
+      // ignore
+    }
+  }, [rulerShowMidline]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_RULER_NUMBERS, rulerShowNumbers ? 'on' : 'off');
+    } catch {
+      // ignore
+    }
+  }, [rulerShowNumbers]);
 
   const handleToggleFixMode = useCallback(() => {
     const next = !fixMode;
@@ -1909,6 +1941,8 @@ export default function App() {
             fixMode={fixMode}
             viewMode={extrageriViewMode}
             mobileSnap={mobileSnap}
+            rulerShowMidline={rulerShowMidline}
+            rulerShowNumbers={rulerShowNumbers}
             posFilters={posFilters}
             headerFilters={headerFilters}
             advancedRules={advancedRules}
@@ -2521,6 +2555,10 @@ export default function App() {
         onClose={() => setIsSettingsOpen(false)}
         extrageriViewMode={extrageriViewMode}
         onChangeExtrageriViewMode={setExtrageriViewMode}
+        rulerShowMidline={rulerShowMidline}
+        onToggleRulerMidline={() => setRulerShowMidline((v) => !v)}
+        rulerShowNumbers={rulerShowNumbers}
+        onToggleRulerNumbers={() => setRulerShowNumbers((v) => !v)}
         mobileSnap={mobileSnap}
         onToggleMobileSnap={() => setMobileSnap((v) => !v)}
         theme={theme}

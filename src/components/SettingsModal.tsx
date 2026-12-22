@@ -19,6 +19,10 @@ interface SettingsModalProps {
   onClose: () => void;
   extrageriViewMode: ExtrageriViewMode;
   onChangeExtrageriViewMode: (mode: ExtrageriViewMode) => void;
+  rulerShowMidline: boolean;
+  onToggleRulerMidline: () => void;
+  rulerShowNumbers: boolean;
+  onToggleRulerNumbers: () => void;
   mobileSnap: boolean;
   onToggleMobileSnap: () => void;
   theme: 'dark' | 'light';
@@ -34,6 +38,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
   extrageriViewMode,
   onChangeExtrageriViewMode,
+  rulerShowMidline,
+  onToggleRulerMidline,
+  rulerShowNumbers,
+  onToggleRulerNumbers,
   mobileSnap,
   onToggleMobileSnap,
   theme,
@@ -63,13 +71,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-[#26354f] dark:bg-[#1a253a] dark:text-slate-300 dark:hover:bg-[#22304a]'
     }`;
 
-  const switchTrackCls = (on: boolean, disabled = false) =>
-    `relative inline-flex h-[26px] w-[48px] shrink-0 items-center rounded-full border transition-colors ${
-      disabled
-        ? 'cursor-not-allowed opacity-45 border-slate-300 bg-slate-200 dark:border-slate-700 dark:bg-slate-800'
-        : on
-          ? 'cursor-pointer border-sky-500 bg-sky-500 dark:border-sky-400 dark:bg-sky-400'
-          : 'cursor-pointer border-slate-300 bg-slate-200 dark:border-[#334669] dark:bg-[#1b273d]'
+  const switchTrackCls = (on: boolean) =>
+    `relative inline-flex h-[26px] w-[48px] shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+      on
+        ? 'border-sky-500 bg-sky-500 dark:border-sky-400 dark:bg-sky-400'
+        : 'border-slate-300 bg-slate-200 dark:border-[#334669] dark:bg-[#1b273d]'
     }`;
 
   const switchThumbCls = (on: boolean) =>
@@ -120,7 +126,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 Afișare panou Extrageri
               </p>
               <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Alege între biletele complete sau doar riglele 1–50 aliniate una sub alta, fără borduri și fără spații.
+                Alege între biletele complete sau doar riglele 1–50 aliniate una sub alta.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -145,6 +151,59 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
+          {/* Ruler Mode Options */}
+          {isRulerMode && (
+            <div className="rounded-xl border border-slate-200/90 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#0f1729]/65 p-3 space-y-3">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Opțiuni mod „Doar riglă”
+              </p>
+
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
+                    Linie mijloc (1–25 | 26–50)
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Marcaj vertical discret la jumătatea riglei.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={rulerShowMidline}
+                  aria-label="Linie mijloc pe riglă"
+                  onClick={onToggleRulerMidline}
+                  className={switchTrackCls(rulerShowMidline)}
+                >
+                  <span className={switchThumbCls(rulerShowMidline)} />
+                </button>
+              </div>
+
+              <div className="border-t border-slate-200/75 dark:border-[#22304a]" />
+
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
+                    Afișează numerele la rigle
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Arată bilele 5+2 sub fiecare riglă. (Alternativ: tap pe #ID-ul activ sau dublu-click.)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={rulerShowNumbers}
+                  aria-label="Afișează numerele la rigle"
+                  onClick={onToggleRulerNumbers}
+                  className={switchTrackCls(rulerShowNumbers)}
+                >
+                  <span className={switchThumbCls(rulerShowNumbers)} />
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="border-t border-slate-200/80 dark:border-[#22304a]" />
 
           {/* Mobile Scroll Snap */}
@@ -155,20 +214,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </p>
               <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
                 {isRulerMode
-                  ? 'Dezactivat automat în modul „Doar riglă”.'
-                  : 'Aliniază fiecare bilet exact sub bara de filtre la oprirea derulării.'}
+                  ? 'Snap fin: lipește rândul cel mai apropiat exact sub bara de filtre, fără să blocheze derularea.'
+                  : 'Aliniază fiecare bilet complet exact sub bara de filtre la oprirea derulării.'}
               </p>
             </div>
             <button
               type="button"
               role="switch"
-              aria-checked={!isRulerMode && mobileSnap}
+              aria-checked={mobileSnap}
               aria-label="Snap automat pe mobil"
-              disabled={isRulerMode}
               onClick={onToggleMobileSnap}
-              className={switchTrackCls(mobileSnap && !isRulerMode, isRulerMode)}
+              className={switchTrackCls(mobileSnap)}
             >
-              <span className={switchThumbCls(mobileSnap && !isRulerMode)} />
+              <span className={switchThumbCls(mobileSnap)} />
             </button>
           </div>
 
