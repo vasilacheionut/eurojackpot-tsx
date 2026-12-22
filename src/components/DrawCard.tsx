@@ -99,12 +99,20 @@ interface DrawCardProps {
 
 const BALL_MATCH_OUTER_CLS =
   'outline-[2.5px] outline-solid outline-offset-[3.5px] outline-emerald-500 dark:outline-emerald-400 relative z-10';
+const BALL_AUTO_MATCH_OUTER_CLS =
+  'outline-[2.5px] outline-solid outline-offset-[3.5px] outline-slate-900 dark:outline-white relative z-10';
 const PILL_MATCH_OUTER_CLS =
   'outline-2 outline-solid outline-offset-[3px] outline-emerald-500 dark:outline-emerald-400 relative z-10';
+const PILL_AUTO_MATCH_OUTER_CLS =
+  'outline-2 outline-solid outline-offset-[3px] outline-slate-900 dark:outline-white relative z-10';
 const SUM_MATCH_OUTER_CLS =
   'outline-2 outline-solid outline-offset-[2px] outline-emerald-500 dark:outline-emerald-400 relative z-10';
+const SUM_AUTO_MATCH_OUTER_CLS =
+  'outline-2 outline-solid outline-offset-[2px] outline-slate-900 dark:outline-white relative z-10';
 const RULER_MATCH_OUTER_CLS =
   'outline-2 outline-solid outline-offset-[1.5px] outline-emerald-500 dark:outline-emerald-400 relative z-10';
+const RULER_AUTO_MATCH_OUTER_CLS =
+  'outline-2 outline-solid outline-offset-[1.5px] outline-slate-900 dark:outline-white relative z-10';
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
 
@@ -263,11 +271,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       (highlightedNumbers ? highlightedNumbers.includes(num) : false) ||
       highlightedNumber === num ||
       (highlightedMainPositions ? highlightedMainPositions[idx] === num : false);
-    const isMatched = isHighlighted && Boolean(matchedCompare?.main?.[idx]);
+    const isCompareMatch = Boolean(matchedCompare?.main?.[idx]);
     const baseCls = `w-[30px] h-[30px] min-[350px]:w-[34px] min-[350px]:h-[34px] sm:w-[38px] sm:h-[38px] md:w-[34px] md:h-[34px] lg:w-[38px] lg:h-[38px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
       isHighlighted
-        ? `ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isMatched ? BALL_MATCH_OUTER_CLS : ''}`
-        : ''
+        ? `ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isCompareMatch ? BALL_MATCH_OUTER_CLS : ''}`
+        : isCompareMatch
+          ? `${BALL_AUTO_MATCH_OUTER_CLS} scale-105`
+          : ''
     }`;
 
     if (onSelectNumber) {
@@ -297,11 +307,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     const isHighlighted =
       (highlightedEuroNumbers ? highlightedEuroNumbers.includes(num) : false) ||
       (highlightedEuroPositions ? highlightedEuroPositions[idx] === num : false);
-    const isMatched = isHighlighted && Boolean(matchedCompare?.euro?.[idx]);
+    const isCompareMatch = Boolean(matchedCompare?.euro?.[idx]);
     const baseCls = `w-[30px] h-[30px] min-[350px]:w-[34px] min-[350px]:h-[34px] sm:w-[38px] sm:h-[38px] md:w-[34px] md:h-[34px] lg:w-[38px] lg:h-[38px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
       isHighlighted
-        ? `ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isMatched ? BALL_MATCH_OUTER_CLS : ''}`
-        : ''
+        ? `ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isCompareMatch ? BALL_MATCH_OUTER_CLS : ''}`
+        : isCompareMatch
+          ? `${BALL_AUTO_MATCH_OUTER_CLS} scale-105`
+          : ''
     }`;
 
     if (onSelectEuroNumber) {
@@ -329,11 +341,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     const isHighlighted =
       (highlightedLine1Diffs ? highlightedLine1Diffs.includes(info.digitDiff) : false) ||
       (highlightedLine1Positions ? highlightedLine1Positions[idx] === info.digitDiff : false);
-    const isMatched = isHighlighted && Boolean(matchedCompare?.line1?.[idx]);
+    const isCompareMatch = Boolean(matchedCompare?.line1?.[idx]);
     const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
-        ? `bg-violet-600 text-white border-violet-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-violet-600 dark:text-white dark:border-violet-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isMatched ? BALL_MATCH_OUTER_CLS : ''}`
-        : 'bg-violet-100/90 text-violet-900 border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800'
+        ? `bg-violet-600 text-white border-violet-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-violet-600 dark:text-white dark:border-violet-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isCompareMatch ? BALL_MATCH_OUTER_CLS : ''}`
+        : `bg-violet-100/90 text-violet-900 border-violet-300 dark:bg-[#27293d] dark:text-violet-300 dark:border-violet-800 ${isCompareMatch ? `${BALL_AUTO_MATCH_OUTER_CLS} scale-105` : ''}`
     }`;
     const title = `Distanță cifre ${draw.mainNumbers[idx]}: |${info.c1} − ${info.c2}| = ${info.digitDiff}`;
 
@@ -366,11 +378,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       (highlightedEuroLine1Positions
         ? highlightedEuroLine1Positions[idx] === info.digitDiff
         : false);
-    const isMatched = isHighlighted && Boolean(matchedCompare?.euroLine1?.[idx]);
+    const isCompareMatch = Boolean(matchedCompare?.euroLine1?.[idx]);
     const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
-        ? `bg-teal-600 text-white border-teal-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-teal-600 dark:text-white dark:border-teal-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isMatched ? BALL_MATCH_OUTER_CLS : ''}`
-        : 'bg-teal-100/90 text-teal-900 border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800'
+        ? `bg-teal-600 text-white border-teal-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-teal-600 dark:text-white dark:border-teal-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isCompareMatch ? BALL_MATCH_OUTER_CLS : ''}`
+        : `bg-teal-100/90 text-teal-900 border-teal-300 dark:bg-[#0c383a] dark:text-teal-300 dark:border-teal-800 ${isCompareMatch ? `${BALL_AUTO_MATCH_OUTER_CLS} scale-105` : ''}`
     }`;
     const title = `Distanță cifre Euro ${draw.euroNumbers[idx]}: ${info.digitDiff}`;
 
@@ -399,14 +411,14 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     const isHighlighted =
       (highlightedLine2Diffs ? highlightedLine2Diffs.includes(diff) : false) ||
       (highlightedLine2Positions ? highlightedLine2Positions[idx] === diff : false);
-    const isMatched = isHighlighted && Boolean(matchedCompare?.line2?.[idx]);
+    const isCompareMatch = Boolean(matchedCompare?.line2?.[idx]);
     const isConsecutive = diff === 1;
     const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
-        ? `bg-blue-600 text-white border-blue-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-blue-600 dark:text-white dark:border-blue-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isMatched ? BALL_MATCH_OUTER_CLS : ''}`
+        ? `bg-blue-600 text-white border-blue-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-blue-600 dark:text-white dark:border-blue-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isCompareMatch ? BALL_MATCH_OUTER_CLS : ''}`
         : isConsecutive
-          ? 'bg-emerald-100/95 text-emerald-900 border-emerald-400/90 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/55'
-          : 'bg-blue-100/90 text-blue-900 border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800'
+          ? `bg-emerald-100/95 text-emerald-900 border-emerald-400/90 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/55 ${isCompareMatch ? `${BALL_AUTO_MATCH_OUTER_CLS} scale-105` : ''}`
+          : `bg-blue-100/90 text-blue-900 border-blue-300 dark:bg-[#172554] dark:text-blue-300 dark:border-blue-800 ${isCompareMatch ? `${BALL_AUTO_MATCH_OUTER_CLS} scale-105` : ''}`
     }`;
     const title = `Distanță alăturată: |${draw.mainNumbers[idx + 1]} − ${draw.mainNumbers[idx]}| = ${diff}${isConsecutive ? ' (bile lipite)' : ''}`;
 
@@ -439,11 +451,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       (highlightedEuroLine2Positions
         ? highlightedEuroLine2Positions[0] === euroDiff
         : false);
-    const isMatched = isHighlighted && Boolean(matchedCompare?.euroLine2);
+    const isCompareMatch = Boolean(matchedCompare?.euroLine2);
     const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
-        ? `bg-amber-600 text-white border-amber-700 ring-2 ring-offset-[1.5px] ring-amber-400 ring-offset-white dark:bg-amber-600 dark:text-white dark:border-amber-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isMatched ? BALL_MATCH_OUTER_CLS : ''}`
-        : 'bg-amber-100/90 text-amber-900 border-amber-400/80 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800'
+        ? `bg-amber-600 text-white border-amber-700 ring-2 ring-offset-[1.5px] ring-amber-400 ring-offset-white dark:bg-amber-600 dark:text-white dark:border-amber-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isCompareMatch ? BALL_MATCH_OUTER_CLS : ''}`
+        : `bg-amber-100/90 text-amber-900 border-amber-400/80 dark:bg-[#3b2608] dark:text-amber-300 dark:border-amber-800 ${isCompareMatch ? `${BALL_AUTO_MATCH_OUTER_CLS} scale-105` : ''}`
     }`;
     const title = `Distanță Euro: |${draw.euroNumbers[1]} − ${draw.euroNumbers[0]}| = ${euroDiff}`;
 
@@ -472,11 +484,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     const isHighlighted =
       (highlightedLine3Diffs ? highlightedLine3Diffs.includes(edgeDiff) : false) ||
       (highlightedLine3Positions ? highlightedLine3Positions[idx] === edgeDiff : false);
-    const isMatched = isHighlighted && Boolean(matchedCompare?.line3?.[idx]);
+    const isCompareMatch = Boolean(matchedCompare?.line3?.[idx]);
     const baseCls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
       isHighlighted
-        ? `bg-orange-600 text-white border-orange-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-orange-600 dark:text-white dark:border-orange-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isMatched ? BALL_MATCH_OUTER_CLS : ''}`
-        : 'bg-orange-100/90 text-orange-900 border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800'
+        ? `bg-orange-600 text-white border-orange-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-orange-600 dark:text-white dark:border-orange-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isCompareMatch ? BALL_MATCH_OUTER_CLS : ''}`
+        : `bg-orange-100/90 text-orange-900 border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800 ${isCompareMatch ? `${BALL_AUTO_MATCH_OUTER_CLS} scale-105` : ''}`
     }`;
     const leftDigit = m.mainInfo[idx].c2;
     const rightDigit = getMarginalStartDigit(draw.mainNumbers[idx + 1]);
@@ -542,13 +554,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 shrink-0 ml-auto">
           {(() => {
             const isPIHighlighted = highlightedPIEvenCounts?.includes(m.p) ?? false;
-            const isPIMatched = isPIHighlighted && Boolean(matchedCompare?.pi);
+            const isPICompareMatch = Boolean(matchedCompare?.pi);
             const piCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[12px] font-semibold shrink-0 select-none transition-all ${
-              onSelectPIEvenCount || isPIHighlighted
+              onSelectPIEvenCount || isPIHighlighted || isPICompareMatch
                 ? `px-1 min-[390px]:px-1.5 py-0.5 rounded-md border ${
                     isPIHighlighted
-                      ? `bg-sky-600 text-white border-sky-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-sky-600 dark:text-white dark:border-sky-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] ${isPIMatched ? PILL_MATCH_OUTER_CLS : ''}`
-                      : 'bg-slate-100/90 text-slate-700 border-slate-200/90 hover:border-sky-400 dark:bg-[#1a253a]/80 dark:text-slate-200 dark:border-[#26354f] dark:hover:border-sky-500/60'
+                      ? `bg-sky-600 text-white border-sky-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-sky-600 dark:text-white dark:border-sky-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] ${isPICompareMatch ? PILL_MATCH_OUTER_CLS : ''}`
+                      : `bg-slate-100/90 text-slate-700 border-slate-200/90 hover:border-sky-400 dark:bg-[#1a253a]/80 dark:text-slate-200 dark:border-[#26354f] dark:hover:border-sky-500/60 ${isPICompareMatch ? PILL_AUTO_MATCH_OUTER_CLS : ''}`
                   }`
                 : 'text-slate-700 dark:text-slate-300'
             }`;
@@ -578,13 +590,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           {(() => {
             const isHalvesHighlighted =
               highlightedHalvesLowCounts?.includes(m.lowCount) ?? false;
-            const isHalvesMatched = isHalvesHighlighted && Boolean(matchedCompare?.halves);
+            const isHalvesCompareMatch = Boolean(matchedCompare?.halves);
             const halvesCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[12px] shrink-0 select-none transition-all ${
-              onSelectHalvesLowCount || isHalvesHighlighted
+              onSelectHalvesLowCount || isHalvesHighlighted || isHalvesCompareMatch
                 ? `px-1 min-[390px]:px-1.5 py-0.5 rounded-md border ${
                     isHalvesHighlighted
-                      ? `bg-indigo-600 text-white border-indigo-600 font-semibold ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-indigo-600 dark:text-white dark:border-indigo-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] ${isHalvesMatched ? PILL_MATCH_OUTER_CLS : ''}`
-                      : 'bg-slate-100/90 text-slate-700 border-slate-200/90 font-medium hover:border-indigo-400 dark:bg-[#1a253a]/80 dark:text-slate-300 dark:border-[#26354f] dark:hover:border-indigo-500/60'
+                      ? `bg-indigo-600 text-white border-indigo-600 font-semibold ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-indigo-600 dark:text-white dark:border-indigo-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] ${isHalvesCompareMatch ? PILL_MATCH_OUTER_CLS : ''}`
+                      : `bg-slate-100/90 text-slate-700 border-slate-200/90 font-medium hover:border-indigo-400 dark:bg-[#1a253a]/80 dark:text-slate-300 dark:border-[#26354f] dark:hover:border-indigo-500/60 ${isHalvesCompareMatch ? PILL_AUTO_MATCH_OUTER_CLS : ''}`
                   }`
                 : 'font-medium text-slate-600 dark:text-slate-400'
             }`;
@@ -619,13 +631,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           {(() => {
             const isCuloriHighlighted =
               highlightedCuloriCounts?.includes(m.culori) ?? false;
-            const isCuloriMatched = isCuloriHighlighted && Boolean(matchedCompare?.culori);
+            const isCuloriCompareMatch = Boolean(matchedCompare?.culori);
             const culoriCls = `select-none transition-all shrink-0 ${
-              onSelectCuloriCount || isCuloriHighlighted
+              onSelectCuloriCount || isCuloriHighlighted || isCuloriCompareMatch
                 ? `px-1.5 py-0.5 rounded-md border ${
                     isCuloriHighlighted
-                      ? `bg-blue-600 text-white border-blue-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-blue-600 dark:text-white dark:border-blue-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] ${isCuloriMatched ? PILL_MATCH_OUTER_CLS : ''}`
-                      : `${culoriColorClass} bg-slate-100/90 border-slate-200/90 hover:border-blue-400 dark:bg-[#1a253a]/80 dark:border-[#26354f] dark:hover:border-sky-500/60`
+                      ? `bg-blue-600 text-white border-blue-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-blue-600 dark:text-white dark:border-blue-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] ${isCuloriCompareMatch ? PILL_MATCH_OUTER_CLS : ''}`
+                      : `${culoriColorClass} bg-slate-100/90 border-slate-200/90 hover:border-blue-400 dark:bg-[#1a253a]/80 dark:border-[#26354f] dark:hover:border-sky-500/60 ${isCuloriCompareMatch ? PILL_AUTO_MATCH_OUTER_CLS : ''}`
                   }`
                 : culoriColorClass
             }`;
@@ -661,14 +673,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
               const countVal = countsMap[cat];
               const isCatHighlighted =
                 highlightedParityCategoryCounts?.[cat]?.includes(countVal) ?? false;
-              const isCatMatched =
-                isCatHighlighted && Boolean(matchedCompare?.parityCategories?.[cat]);
+              const isCatCompareMatch = Boolean(matchedCompare?.parityCategories?.[cat]);
               const catCls = `inline-flex items-center gap-1 select-none transition-all ${
-                onSelectParityCategoryCount || isCatHighlighted
+                onSelectParityCategoryCount || isCatHighlighted || isCatCompareMatch
                   ? `px-1.5 py-0.5 rounded-md border ${
                       isCatHighlighted
-                        ? `${PARITY_META[cat].bgClass} border-transparent ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] ${isCatMatched ? PILL_MATCH_OUTER_CLS : ''}`
-                        : 'bg-slate-100/90 text-slate-700 border-slate-200/90 hover:border-slate-300 dark:bg-[#1a253a]/80 dark:text-slate-200 dark:border-[#26354f] dark:hover:border-slate-500'
+                        ? `${PARITY_META[cat].bgClass} border-transparent ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] ${isCatCompareMatch ? PILL_MATCH_OUTER_CLS : ''}`
+                        : `bg-slate-100/90 text-slate-700 border-slate-200/90 hover:border-slate-300 dark:bg-[#1a253a]/80 dark:text-slate-200 dark:border-[#26354f] dark:hover:border-slate-500 ${isCatCompareMatch ? PILL_AUTO_MATCH_OUTER_CLS : ''}`
                     }`
                   : 'text-slate-700 dark:text-slate-200'
               }`;
@@ -830,11 +841,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           const leftDigit = m.euroInfo[0].c2;
           const rightDigit = getMarginalStartDigit(e2);
           const isActive = isAdvExactActive('euroL3', euroL3);
-          const isMatched = isActive && Boolean(matchedCompare?.euroLine3);
+          const isCompareMatch = Boolean(matchedCompare?.euroLine3);
           const cls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
             isActive
-              ? `bg-orange-600 text-white border-orange-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-orange-600 dark:text-white dark:border-orange-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isMatched ? BALL_MATCH_OUTER_CLS : ''}`
-              : 'bg-orange-100/90 text-orange-900 border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800'
+              ? `bg-orange-600 text-white border-orange-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-orange-600 dark:text-white dark:border-orange-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isCompareMatch ? BALL_MATCH_OUTER_CLS : ''}`
+              : `bg-orange-100/90 text-orange-900 border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800 ${isCompareMatch ? `${BALL_AUTO_MATCH_OUTER_CLS} scale-105` : ''}`
           }`;
           const tip = onToggleAdvancedExactRule
             ? `Filtrează după L3 Euro = ${euroL3} (|${leftDigit} − ${rightDigit}|, diferă de L2 = ${euroL2})`
@@ -901,7 +912,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             `font-mono-num text-[10.5px] sm:text-[11px] font-semibold shrink-0 tabular-nums px-1 py-0.5 rounded-md border transition-colors self-end ${
               active
                 ? `bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400 ${matched ? RULER_MATCH_OUTER_CLS : ''}`
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:border-slate-300 dark:hover:bg-[#1a253a] dark:hover:border-slate-600 hover:text-slate-800 dark:hover:text-slate-100'
+                : `border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:border-slate-300 dark:hover:bg-[#1a253a] dark:hover:border-slate-600 hover:text-slate-800 dark:hover:text-slate-100 ${matched ? RULER_AUTO_MATCH_OUTER_CLS : ''}`
             } cursor-pointer`;
 
           const spanBtnCls = (active: boolean, tone: 'blue' | 'sky' = 'blue', matched = false) =>
@@ -911,8 +922,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   ? `bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400 shadow-2xs ${matched ? RULER_MATCH_OUTER_CLS : ''}`
                   : `bg-blue-600 text-white border-blue-600 ring-1 ring-amber-400 shadow-2xs ${matched ? RULER_MATCH_OUTER_CLS : ''}`
                 : tone === 'sky'
-                  ? 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-sky-500/10 hover:border-sky-400/40 dark:hover:bg-sky-400/10'
-                  : 'border-transparent text-blue-700 dark:text-sky-300 hover:bg-blue-500/10 hover:border-blue-400/40 dark:hover:bg-sky-400/10'
+                  ? `border-transparent text-slate-600 dark:text-slate-300 hover:bg-sky-500/10 hover:border-sky-400/40 dark:hover:bg-sky-400/10 ${matched ? RULER_AUTO_MATCH_OUTER_CLS : ''}`
+                  : `border-transparent text-blue-700 dark:text-sky-300 hover:bg-blue-500/10 hover:border-blue-400/40 dark:hover:bg-sky-400/10 ${matched ? RULER_AUTO_MATCH_OUTER_CLS : ''}`
             } cursor-pointer`;
 
           const statBtnCls = (active: boolean, tone: 'neutral' | 'emerald' = 'neutral', matched = false) =>
@@ -922,8 +933,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   ? `bg-emerald-600 text-white border-emerald-600 ring-1 ring-amber-400 font-bold ${matched ? RULER_MATCH_OUTER_CLS : ''}`
                   : `bg-blue-600 text-white border-blue-600 ring-1 ring-amber-400 font-bold ${matched ? RULER_MATCH_OUTER_CLS : ''}`
                 : tone === 'emerald'
-                  ? 'border-emerald-400/55 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/45 dark:bg-emerald-500/15 dark:text-emerald-300 font-bold hover:bg-emerald-500/20'
-                  : 'border-blue-300/70 bg-white/85 text-slate-700 dark:border-blue-500/35 dark:bg-[#17284a]/80 dark:text-slate-200 font-bold hover:bg-blue-50 dark:hover:bg-[#1e3561]'
+                  ? `border-emerald-400/55 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/45 dark:bg-emerald-500/15 dark:text-emerald-300 font-bold hover:bg-emerald-500/20 ${matched ? RULER_AUTO_MATCH_OUTER_CLS : ''}`
+                  : `border-blue-300/70 bg-white/85 text-slate-700 dark:border-blue-500/35 dark:bg-[#17284a]/80 dark:text-slate-200 font-bold hover:bg-blue-50 dark:hover:bg-[#1e3561] ${matched ? RULER_AUTO_MATCH_OUTER_CLS : ''}`
             }`;
 
           return (
@@ -955,7 +966,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       aria-pressed={spanActive}
                       onClick={() => onSelectL2Sum(span)}
                       title={`Filtrează după Anvergură (ΣL2) = ${span} (${sortedMain[4]} − ${sortedMain[0]})`}
-                      className={spanBtnCls(spanActive, 'blue', spanActive && Boolean(matchedCompare?.l2Sum))}
+                      className={spanBtnCls(spanActive, 'blue', Boolean(matchedCompare?.l2Sum))}
                     >
                       ↔ {span}
                     </button>
@@ -965,7 +976,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       className={`font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
                         spanActive
                           ? `bg-blue-600 text-white ring-1 ring-amber-400 ${matchedCompare?.l2Sum ? RULER_MATCH_OUTER_CLS : ''}`
-                          : 'text-blue-700 dark:text-sky-300'
+                          : `text-blue-700 dark:text-sky-300 ${matchedCompare?.l2Sum ? RULER_AUTO_MATCH_OUTER_CLS : ''}`
                       }`}
                     >
                       ↔ {span}
@@ -980,7 +991,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       aria-pressed={balanceActive}
                       onClick={() => onToggleAdvancedExactRule('marginBalance', marginBalance)}
                       title={`Filtrează după Echilibru margini = ${marginBalance} (|${leftGap} − ${rightGap}|)`}
-                      className={spanBtnCls(balanceActive, 'sky', balanceActive && Boolean(matchedCompare?.marginBalance))}
+                      className={spanBtnCls(balanceActive, 'sky', Boolean(matchedCompare?.marginBalance))}
                     >
                       ±{marginBalance}
                     </button>
@@ -990,7 +1001,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       className={`font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
                         balanceActive
                           ? `bg-sky-600 text-white ring-1 ring-amber-400 ${matchedCompare?.marginBalance ? RULER_MATCH_OUTER_CLS : ''}`
-                          : 'text-slate-600 dark:text-slate-300'
+                          : `text-slate-600 dark:text-slate-300 ${matchedCompare?.marginBalance ? RULER_AUTO_MATCH_OUTER_CLS : ''}`
                       }`}
                     >
                       ±{marginBalance}
@@ -1007,7 +1018,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                     aria-pressed={leftActive}
                     onClick={() => onToggleAdvancedExactRule('leftGap', leftGap)}
                     title={`Filtrează după Gol stânga = ${leftGap} (${sortedMain[0]} − 1)`}
-                    className={`${capBtnCls(leftActive, leftActive && Boolean(matchedCompare?.leftGap))} self-center`}
+                    className={`${capBtnCls(leftActive, Boolean(matchedCompare?.leftGap))} self-center`}
                   >
                     ← {leftGap}
                   </button>
@@ -1053,7 +1064,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                     aria-pressed={rightActive}
                     onClick={() => onToggleAdvancedExactRule('rightGap', rightGap)}
                     title={`Filtrează după Gol dreapta = ${rightGap} (50 − ${sortedMain[4]})`}
-                    className={`${capBtnCls(rightActive, rightActive && Boolean(matchedCompare?.rightGap))} self-center`}
+                    className={`${capBtnCls(rightActive, Boolean(matchedCompare?.rightGap))} self-center`}
                   >
                     {rightGap} →
                   </button>
@@ -1083,7 +1094,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       aria-pressed={minActive}
                       onClick={() => onToggleAdvancedExactRule('l2Min', l2Min)}
                       title={`Filtrează după Pas min L2 = ${l2Min}`}
-                      className={statBtnCls(minActive, 'neutral', minActive && Boolean(matchedCompare?.l2Min))}
+                      className={statBtnCls(minActive, 'neutral', Boolean(matchedCompare?.l2Min))}
                     >
                       {l2Min}
                     </button>
@@ -1097,7 +1108,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       aria-pressed={maxActive}
                       onClick={() => onToggleAdvancedExactRule('l2Max', l2Max)}
                       title={`Filtrează după Gol max L2 = ${l2Max}`}
-                      className={statBtnCls(maxActive, 'neutral', maxActive && Boolean(matchedCompare?.l2Max))}
+                      className={statBtnCls(maxActive, 'neutral', Boolean(matchedCompare?.l2Max))}
                     >
                       {l2Max}
                     </button>
@@ -1127,7 +1138,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       className={statBtnCls(
                         consecActive,
                         hasConsecutive ? 'emerald' : 'neutral',
-                        consecActive && Boolean(matchedCompare?.consecutivePairs)
+                        Boolean(matchedCompare?.consecutivePairs)
                       )}
                     >
                       {consecPairs}
@@ -1248,7 +1259,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                         item.sumActive
                           ? `${item.activeCls} ${item.sumMatched ? SUM_MATCH_OUTER_CLS : ''}`
-                          : item.inactiveBtnCls
+                          : `${item.inactiveBtnCls} ${item.sumMatched ? SUM_AUTO_MATCH_OUTER_CLS : ''}`
                       }`}
                     >
                       Σ{item.sum}
@@ -1271,7 +1282,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                         item.uniqActive
                           ? `${item.activeCls} ${item.uniqMatched ? SUM_MATCH_OUTER_CLS : ''}`
-                          : item.inactiveBtnCls
+                          : `${item.inactiveBtnCls} ${item.uniqMatched ? SUM_AUTO_MATCH_OUTER_CLS : ''}`
                       }`}
                     >
                       U{item.uniq}
@@ -1324,15 +1335,15 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
               const isHighlighted = highlightedLine4Digits
                 ? highlightedLine4Digits.includes(digit)
                 : false;
-              const isMatched = isHighlighted && Boolean(matchedCompare?.line4?.[digit]);
+              const isCompareMatch = Boolean(matchedCompare?.line4?.[digit]);
               const tileCls = `rounded-lg py-1 font-mono-num select-none transition-all ${
                 isHighlighted
-                  ? isMatched
+                  ? isCompareMatch
                     ? 'bg-emerald-600 text-white border border-emerald-600 ring-[1.5px] ring-amber-400 outline-[2px] outline-solid outline-offset-[1.5px] outline-emerald-500 dark:border-emerald-500 dark:ring-amber-400 dark:outline-emerald-400 relative z-10'
                     : 'bg-emerald-600 text-white border border-emerald-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:border-emerald-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
                   : isPresent
-                    ? 'bg-emerald-50 border border-emerald-300 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/35 dark:text-emerald-300'
-                    : 'bg-slate-100 border border-slate-200/90 text-slate-500 dark:bg-[#1a253a]/80 dark:border-[#24324c] dark:text-slate-500'
+                    ? `bg-emerald-50 border border-emerald-300 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/35 dark:text-emerald-300 ${isCompareMatch ? 'outline-[2px] outline-solid outline-offset-[1.5px] outline-slate-900 dark:outline-white relative z-10' : ''}`
+                    : `bg-slate-100 border border-slate-200/90 text-slate-500 dark:bg-[#1a253a]/80 dark:border-[#24324c] dark:text-slate-500 ${isCompareMatch ? 'outline-[2px] outline-solid outline-offset-[1.5px] outline-slate-900 dark:outline-white relative z-10' : ''}`
               }`;
               const title = onSelectLine4Digit
                 ? isPresent

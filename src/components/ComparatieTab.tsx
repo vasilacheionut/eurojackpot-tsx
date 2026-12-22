@@ -509,15 +509,15 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
         iEuroL3 !== iEuroL2 &&
         vEuroL3 !== vEuroL2 &&
         iEuroL3 === vEuroL3,
-      line4: im.digitCounts.map((cnt, d) => (cnt > 0) === (vm.digitCounts[d] > 0)),
+      line4: im.digitCounts.map((cnt, d) => cnt > 0 && vm.digitCounts[d] > 0),
       pi: im.p === vm.p,
       halves: im.lowCount === vm.lowCount,
       culori: im.culori === vm.culori,
       parityCategories: {
-        PP: im.pp === vm.pp,
-        PI: im.pi === vm.pi,
-        IP: im.ip === vm.ip,
-        II: im.ii === vm.ii,
+        PP: im.pp > 0 && im.pp === vm.pp,
+        PI: im.pi > 0 && im.pi === vm.pi,
+        IP: im.ip > 0 && im.ip === vm.ip,
+        II: im.ii > 0 && im.ii === vm.ii,
       },
       l1Sum: l1SumI === l1SumV,
       l2Sum: l2SumI === l2SumV,
