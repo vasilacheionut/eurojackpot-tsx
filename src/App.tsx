@@ -1959,6 +1959,9 @@ export default function App() {
               allDraws={allDraws}
               cutoffDraw={cutoffSlice.cutoffDraw}
               nextTargetDraw={cutoffSlice.nextTargetDraw}
+              config={generator2Config}
+              fixMode={fixMode}
+              onChangeConfig={handleChangeGenerator2Config}
             />
           </Suspense>
         )}

@@ -97,14 +97,16 @@ proiect/
     │   ├── useOnlineStatus.ts        # [COD PROIECT] Detectează online/offline în browser
     │   └── usePWAInstall.ts          # [COD PROIECT] Gestionează butonul de instalare PWA
     └── components/
-        ├── CutoffSelectorBar.tsx     # [UI PROIECT] Bara globală „Istoric până la” (timp simulat)
-        ├── DrawCard.tsx              # [UI PROIECT] Card interactiv 5+2, etichete B/L1–L4, Euro L3, [L2] Riglă 1–50, lipite [N], Σ/U
-        ├── ExtrageriTab.tsx          # [UI PROIECT] Tab Extrageri (sidebar filtre + grilă carduri)
-        ├── Generator2Tab.tsx         # [UI PROIECT] Tab Generator + export + Live | Țintă | Ambele
+        ├── CutoffSelectorBar.tsx     # [UI PROIECT] Bara globală „Istoric” (−10/+10 pe desktop, Prezent)
+        ├── ComparatieTab.tsx         # [UI PROIECT] Pagina Compară (Istoric vs Viitor cronologic, interactive pt Generator)
+        ├── DrawCard.tsx              # [UI PROIECT] Card interactiv 5+2 (contur activ fără badge, apăsare lungă, B/L1–L4, Σ/U)
+        ├── DrawLabelInfoModal.tsx    # [UI PROIECT] Dialog explicații locale la apăsare lungă (~0,5 s) pe etichete/linii
+        ├── ExtrageriTab.tsx          # [UI PROIECT] Tab Extrageri (sidebar filtre + grilă carduri + explicații locale)
+        ├── Generator2Tab.tsx         # [UI PROIECT] Tab Generator (sortare independentă Live/Țintă, huntStats separat)
         ├── BacktestPanel.tsx         # [UI PROIECT] Panoul de simulare premii Cat. 1–12 pe istoric
         ├── MatriceTab.tsx            # [UI PROIECT] Matrice 1–50, Euro 1–12, 0–9, Margini 1–50 & Euro L1/L3
         ├── LocalAdvisorModal.tsx     # [UI PROIECT] Optimizator local (Strategii, Amprenta L1 5+2, Chat)
-        ├── DespreTab.tsx             # [UI PROIECT] Ghid interactiv (16 secțiuni, 3 exemple live)
+        ├── DespreTab.tsx             # [UI PROIECT] Ghid interactiv (cuprins sticky 10 capitole, incl. Compară)
         ├── JsonTab.tsx               # [UI PROIECT] Tab Arhivă: Import/Export JSON/CSV, adăugare manuală extragere
         ├── AdvancedFiltersModal.tsx  # [UI PROIECT] Fereastră filtre avansate (47 reguli: Euro L3, Pași & Riglă 1–50)
         ├── NumbersSelectorModal.tsx  # [UI PROIECT] Fereastră selecție vizuală bile, L1–L4, P/I, sloturi Fix

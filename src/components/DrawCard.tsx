@@ -480,8 +480,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           : 'bg-white dark:bg-[#131c2e] border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs'
       }`}
     >
-      {/* Line 1: Date · #draw · ACTIV · P/I · Interval halves (wraps cleanly on narrow cards) */}
-      <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1 py-0.5 whitespace-nowrap">
+      {/* Line 1: Date · #draw · P/I · Interval halves (single consistent row) */}
+      <div className="flex items-center justify-between gap-1 min-[390px]:gap-1.5 py-0.5 whitespace-nowrap">
         <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 min-w-0 shrink-0">
           <span className="font-display font-bold text-[12.5px] min-[390px]:text-[13.5px] sm:text-[15px] 2xl:text-[14px] text-slate-900 dark:text-slate-100 tabular-nums">
             {draw.date}
@@ -489,11 +489,6 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           {drawNumber !== undefined && (
             <span className="font-mono-num text-[9.5px] min-[390px]:text-[10.5px] 2xl:text-[10px] font-semibold px-1 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-[#1a253a] dark:text-slate-400 dark:border-[#26354f] leading-none">
               #{drawNumber}
-            </span>
-          )}
-          {isActive && (
-            <span className="font-sans text-[9px] min-[390px]:text-[9.5px] font-bold px-1 py-0.5 rounded-md bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950 leading-none uppercase tracking-wide">
-              Activ
             </span>
           )}
         </div>

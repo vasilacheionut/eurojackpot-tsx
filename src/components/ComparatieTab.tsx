@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -7,14 +7,42 @@ import {
   History,
   Target,
 } from 'lucide-react';
-import type { Draw } from '../types/eurojackpot';
-import { getDrawMetrics } from '../utils/eurojackpotMath';
+import type {
+  AdvancedFilterRuleKey,
+  Draw,
+  Generator2Config,
+  HeaderQuickFilters,
+  ParityCategory,
+  PositionalFilters,
+} from '../types/eurojackpot';
+import {
+  adjustEuroModeForCount,
+  adjustLine2MainModeForCount,
+  adjustLine4ModeForCount,
+  adjustMainModeForCount,
+  DEFAULT_ADVANCED_RULES,
+  getDrawMetrics,
+  normalizePositionalFilters,
+  parseDigitDiffs,
+  parseEuroNumbers,
+  parseLine2EuroDiffs,
+  parseLine2MainDiffs,
+  parsePoolNumbers,
+  shouldAutoEnableLine4Exact,
+} from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
+import {
+  DrawLabelInfoModal,
+  type DrawLabelInfoPayload,
+} from './DrawLabelInfoModal';
 
 interface ComparatieTabProps {
   allDraws: Draw[];
   cutoffDraw: Draw | null;
   nextTargetDraw: Draw | null;
+  config: Generator2Config;
+  fixMode: boolean;
+  onChangeConfig: (next: Generator2Config) => void;
 }
 
 function uniqueSorted(values: number[]): number[] {
@@ -40,6 +68,9 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   allDraws,
   cutoffDraw,
   nextTargetDraw,
+  config,
+  fixMode,
+  onChangeConfig,
 }) => {
   const [view, setView] = useState<'istoric' | 'viitor' | 'both'>(() =>
     typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'istoric'
@@ -47,6 +78,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   const [selectedPanel, setSelectedPanel] = useState<'istoric' | 'viitor'>('istoric');
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [infoModalPayload, setInfoModalPayload] = useState<DrawLabelInfoPayload | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -56,6 +88,300 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
       }
     };
   }, []);
+
+  // Parsed active Generator rules so clicks & highlights mirror Generator2Tab 1:1
+  const searchedNums = useMemo(
+    () => parsePoolNumbers(config.searchNumber),
+    [config.searchNumber]
+  );
+  const searchedEuros = useMemo(
+    () => parseEuroNumbers(config.searchEuro),
+    [config.searchEuro]
+  );
+  const searchedLine1 = useMemo(
+    () => parseDigitDiffs(config.searchLine1),
+    [config.searchLine1]
+  );
+  const searchedEuroLine1 = useMemo(
+    () => parseDigitDiffs(config.searchEuroLine1),
+    [config.searchEuroLine1]
+  );
+  const searchedLine2 = useMemo(
+    () => parseLine2MainDiffs(config.searchLine2),
+    [config.searchLine2]
+  );
+  const searchedEuroLine2 = useMemo(
+    () => parseLine2EuroDiffs(config.searchEuroLine2),
+    [config.searchEuroLine2]
+  );
+  const searchedLine3 = useMemo(
+    () => parseDigitDiffs(config.searchLine3),
+    [config.searchLine3]
+  );
+  const searchedLine4 = useMemo(
+    () => parseDigitDiffs(config.searchLine4),
+    [config.searchLine4]
+  );
+
+  const parityCategoryCounts = useMemo<Partial<Record<ParityCategory, number[]>>>(
+    () => ({
+      PP: config.headerFilters.ppCounts,
+      PI: config.headerFilters.piCounts,
+      IP: config.headerFilters.ipCounts,
+      II: config.headerFilters.iiCounts,
+    }),
+    [
+      config.headerFilters.ppCounts,
+      config.headerFilters.piCounts,
+      config.headerFilters.ipCounts,
+      config.headerFilters.iiCounts,
+    ]
+  );
+
+  const toggleFixSlot = useCallback(
+    (field: keyof PositionalFilters, index: number, value: number) => {
+      const arr = [...config.posFilters[field]];
+      if (index < 0 || index >= arr.length) return;
+      arr[index] = arr[index] === value ? null : value;
+      const nextPos = normalizePositionalFilters({ ...config.posFilters, [field]: arr });
+      onChangeConfig({ ...config, posFilters: nextPos });
+    },
+    [config, onChangeConfig]
+  );
+
+  const handleSelectNumber = useCallback(
+    (num: number, idx: number) => {
+      const hasPos = config.posFilters.main.some((v) => v !== null);
+      if (hasPos || (searchedNums.length === 0 && fixMode)) {
+        toggleFixSlot('main', idx, num);
+        return;
+      }
+      const next = searchedNums.includes(num)
+        ? searchedNums.filter((n) => n !== num)
+        : [...searchedNums, num].sort((a, b) => a - b);
+      onChangeConfig({
+        ...config,
+        searchNumber: next.join(', '),
+        searchMatchMode: adjustMainModeForCount(next.length, config.searchMatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, searchedNums, toggleFixSlot]
+  );
+
+  const handleSelectEuroNumber = useCallback(
+    (num: number, idx: number) => {
+      const hasPos = config.posFilters.euro.some((v) => v !== null);
+      if (hasPos || (searchedEuros.length === 0 && fixMode)) {
+        toggleFixSlot('euro', idx, num);
+        return;
+      }
+      const next = searchedEuros.includes(num)
+        ? searchedEuros.filter((n) => n !== num)
+        : [...searchedEuros, num].sort((a, b) => a - b);
+      onChangeConfig({
+        ...config,
+        searchEuro: next.join(', '),
+        euroMatchMode: adjustEuroModeForCount(next.length, config.euroMatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, searchedEuros, toggleFixSlot]
+  );
+
+  const handleSelectLine1Diff = useCallback(
+    (diff: number, idx: number) => {
+      const hasPos = config.posFilters.line1.some((v) => v !== null);
+      if (hasPos || (searchedLine1.length === 0 && fixMode)) {
+        toggleFixSlot('line1', idx, diff);
+        return;
+      }
+      const next = searchedLine1.includes(diff)
+        ? searchedLine1.filter((d) => d !== diff)
+        : [...searchedLine1, diff].sort((a, b) => a - b);
+      onChangeConfig({
+        ...config,
+        searchLine1: next.join(', '),
+        line1MatchMode: adjustMainModeForCount(next.length, config.line1MatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, searchedLine1, toggleFixSlot]
+  );
+
+  const handleSelectEuroLine1Diff = useCallback(
+    (diff: number, idx: number) => {
+      const hasPos = config.posFilters.euroLine1.some((v) => v !== null);
+      if (hasPos || (searchedEuroLine1.length === 0 && fixMode)) {
+        toggleFixSlot('euroLine1', idx, diff);
+        return;
+      }
+      const next = searchedEuroLine1.includes(diff)
+        ? searchedEuroLine1.filter((d) => d !== diff)
+        : [...searchedEuroLine1, diff].sort((a, b) => a - b);
+      onChangeConfig({
+        ...config,
+        searchEuroLine1: next.join(', '),
+        euroLine1MatchMode: adjustEuroModeForCount(next.length, config.euroLine1MatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, searchedEuroLine1, toggleFixSlot]
+  );
+
+  const handleSelectLine2Diff = useCallback(
+    (diff: number, idx: number) => {
+      const hasPos = config.posFilters.line2.some((v) => v !== null);
+      if (hasPos || (searchedLine2.length === 0 && fixMode)) {
+        toggleFixSlot('line2', idx, diff);
+        return;
+      }
+      const next = searchedLine2.includes(diff)
+        ? searchedLine2.filter((d) => d !== diff)
+        : [...searchedLine2, diff].sort((a, b) => a - b);
+      onChangeConfig({
+        ...config,
+        searchLine2: next.join(', '),
+        line2MatchMode: adjustLine2MainModeForCount(next.length, config.line2MatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, searchedLine2, toggleFixSlot]
+  );
+
+  const handleSelectEuroLine2Diff = useCallback(
+    (diff: number) => {
+      const hasPos = config.posFilters.euroLine2.some((v) => v !== null);
+      if (hasPos || (searchedEuroLine2.length === 0 && fixMode)) {
+        toggleFixSlot('euroLine2', 0, diff);
+        return;
+      }
+      const next = searchedEuroLine2.includes(diff)
+        ? searchedEuroLine2.filter((d) => d !== diff)
+        : [...searchedEuroLine2, diff].sort((a, b) => a - b);
+      onChangeConfig({
+        ...config,
+        searchEuroLine2: next.join(', '),
+      });
+    },
+    [config, fixMode, onChangeConfig, searchedEuroLine2, toggleFixSlot]
+  );
+
+  const handleSelectLine3Diff = useCallback(
+    (diff: number, idx: number) => {
+      const hasPos = config.posFilters.line3.some((v) => v !== null);
+      if (hasPos || (searchedLine3.length === 0 && fixMode)) {
+        toggleFixSlot('line3', idx, diff);
+        return;
+      }
+      const next = searchedLine3.includes(diff)
+        ? searchedLine3.filter((d) => d !== diff)
+        : [...searchedLine3, diff].sort((a, b) => a - b);
+      onChangeConfig({
+        ...config,
+        searchLine3: next.join(', '),
+        line3MatchMode: adjustLine2MainModeForCount(next.length, config.line3MatchMode),
+      });
+    },
+    [config, fixMode, onChangeConfig, searchedLine3, toggleFixSlot]
+  );
+
+  const handleSelectLine4Digit = useCallback(
+    (digit: number, drawPresentDigits?: number[]) => {
+      const next = searchedLine4.includes(digit)
+        ? searchedLine4.filter((d) => d !== digit)
+        : [...searchedLine4, digit].sort((a, b) => a - b);
+      const nextExact =
+        next.length === 0
+          ? false
+          : fixMode
+            ? shouldAutoEnableLine4Exact(next, drawPresentDigits)
+            : next.length >= 2 && config.line4Exact;
+      onChangeConfig({
+        ...config,
+        searchLine4: next.join(', '),
+        line4MatchMode: adjustLine4ModeForCount(next.length, config.line4MatchMode),
+        line4Exact: nextExact,
+      });
+    },
+    [config, fixMode, onChangeConfig, searchedLine4]
+  );
+
+  const toggleHeaderCount = useCallback(
+    (key: keyof HeaderQuickFilters, value: number) => {
+      const cur = config.headerFilters[key];
+      const next = cur.includes(value)
+        ? cur.filter((v) => v !== value)
+        : [...cur, value].sort((a, b) => a - b);
+      onChangeConfig({
+        ...config,
+        headerFilters: { ...config.headerFilters, [key]: next },
+      });
+    },
+    [config, onChangeConfig]
+  );
+
+  const handleSelectPIEvenCount = useCallback(
+    (p: number) => toggleHeaderCount('piEvenCounts', p),
+    [toggleHeaderCount]
+  );
+  const handleSelectHalvesLowCount = useCallback(
+    (l: number) => toggleHeaderCount('halvesLowCounts', l),
+    [toggleHeaderCount]
+  );
+  const handleSelectCuloriCount = useCallback(
+    (c: number) => toggleHeaderCount('culoriCounts', c),
+    [toggleHeaderCount]
+  );
+  const handleSelectParityCategoryCount = useCallback(
+    (cat: ParityCategory, count: number) => {
+      const keyMap: Record<ParityCategory, keyof HeaderQuickFilters> = {
+        PP: 'ppCounts',
+        PI: 'piCounts',
+        IP: 'ipCounts',
+        II: 'iiCounts',
+      };
+      toggleHeaderCount(keyMap[cat], count);
+    },
+    [toggleHeaderCount]
+  );
+  const handleSelectL1Sum = useCallback(
+    (s: number) => toggleHeaderCount('l1Sums', s),
+    [toggleHeaderCount]
+  );
+  const handleSelectL2Sum = useCallback(
+    (s: number) => toggleHeaderCount('l2Sums', s),
+    [toggleHeaderCount]
+  );
+  const handleSelectL3Sum = useCallback(
+    (s: number) => toggleHeaderCount('l3Sums', s),
+    [toggleHeaderCount]
+  );
+  const handleSelectL1Unique = useCallback(
+    (u: number) => toggleHeaderCount('l1Uniques', u),
+    [toggleHeaderCount]
+  );
+  const handleSelectL2Unique = useCallback(
+    (u: number) => toggleHeaderCount('l2Uniques', u),
+    [toggleHeaderCount]
+  );
+  const handleSelectL3Unique = useCallback(
+    (u: number) => toggleHeaderCount('l3Uniques', u),
+    [toggleHeaderCount]
+  );
+  const handleToggleAdvancedExactRule = useCallback(
+    (key: AdvancedFilterRuleKey, value: number) => {
+      const cur = config.advancedRules[key];
+      const strVal = String(value);
+      const nextRule =
+        cur && cur.op === '=' && cur.val.trim() === strVal
+          ? { ...DEFAULT_ADVANCED_RULES[key] }
+          : { ...DEFAULT_ADVANCED_RULES[key], op: '=' as const, val: strVal };
+      onChangeConfig({
+        ...config,
+        advancedRules: {
+          ...config.advancedRules,
+          [key]: nextRule,
+        },
+      });
+    },
+    [config, onChangeConfig]
+  );
 
   // Always preserve chronological order: Istoric (left, older) -> Viitor (right, newer)
   // - Simulare ON:  Istoric = cutoffDraw, Viitor = nextTargetDraw
@@ -114,6 +440,72 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
       matchText: `${main.length}+${euro.length}`,
     };
   }, [istoricDraw, viitorDraw]);
+
+  // Show active Generator rule highlights whenever a row has any active rule;
+  // otherwise fall back to common Istoric <-> Viitor matches for quick comparison.
+  const hasMainRule =
+    searchedNums.length > 0 || config.posFilters.main.some((v) => v !== null);
+  const hasEuroRule =
+    searchedEuros.length > 0 || config.posFilters.euro.some((v) => v !== null);
+  const hasL1Rule =
+    searchedLine1.length > 0 || config.posFilters.line1.some((v) => v !== null);
+  const hasL2Rule =
+    searchedLine2.length > 0 || config.posFilters.line2.some((v) => v !== null);
+  const hasL3Rule =
+    searchedLine3.length > 0 || config.posFilters.line3.some((v) => v !== null);
+
+  const renderInteractiveCard = (draw: Draw, drawNumber?: number) => (
+    <DrawCard
+      draw={draw}
+      drawNumber={drawNumber}
+      highlightedNumbers={hasMainRule ? searchedNums : commonHighlights.main}
+      highlightedEuroNumbers={hasEuroRule ? searchedEuros : commonHighlights.euro}
+      highlightedLine1Diffs={hasL1Rule ? searchedLine1 : commonHighlights.l1}
+      highlightedEuroLine1Diffs={searchedEuroLine1}
+      highlightedLine2Diffs={hasL2Rule ? searchedLine2 : commonHighlights.l2}
+      highlightedEuroLine2Diffs={searchedEuroLine2}
+      highlightedLine3Diffs={hasL3Rule ? searchedLine3 : commonHighlights.l3}
+      highlightedLine4Digits={searchedLine4}
+      highlightedMainPositions={config.posFilters.main}
+      highlightedEuroPositions={config.posFilters.euro}
+      highlightedLine1Positions={config.posFilters.line1}
+      highlightedEuroLine1Positions={config.posFilters.euroLine1}
+      highlightedLine2Positions={config.posFilters.line2}
+      highlightedEuroLine2Positions={config.posFilters.euroLine2}
+      highlightedLine3Positions={config.posFilters.line3}
+      highlightedPIEvenCounts={config.headerFilters.piEvenCounts}
+      highlightedHalvesLowCounts={config.headerFilters.halvesLowCounts}
+      highlightedCuloriCounts={config.headerFilters.culoriCounts}
+      highlightedParityCategoryCounts={parityCategoryCounts}
+      highlightedL1Sums={config.headerFilters.l1Sums}
+      highlightedL2Sums={config.headerFilters.l2Sums}
+      highlightedL3Sums={config.headerFilters.l3Sums}
+      highlightedL1Uniques={config.headerFilters.l1Uniques}
+      highlightedL2Uniques={config.headerFilters.l2Uniques}
+      highlightedL3Uniques={config.headerFilters.l3Uniques}
+      highlightedAdvancedRules={config.advancedRules}
+      onSelectNumber={handleSelectNumber}
+      onSelectEuroNumber={handleSelectEuroNumber}
+      onSelectLine1Diff={handleSelectLine1Diff}
+      onSelectEuroLine1Diff={handleSelectEuroLine1Diff}
+      onSelectLine2Diff={handleSelectLine2Diff}
+      onSelectEuroLine2Diff={handleSelectEuroLine2Diff}
+      onSelectLine3Diff={handleSelectLine3Diff}
+      onSelectLine4Digit={handleSelectLine4Digit}
+      onSelectPIEvenCount={handleSelectPIEvenCount}
+      onSelectHalvesLowCount={handleSelectHalvesLowCount}
+      onSelectCuloriCount={handleSelectCuloriCount}
+      onSelectParityCategoryCount={handleSelectParityCategoryCount}
+      onSelectL1Sum={handleSelectL1Sum}
+      onSelectL2Sum={handleSelectL2Sum}
+      onSelectL3Sum={handleSelectL3Sum}
+      onSelectL1Unique={handleSelectL1Unique}
+      onSelectL2Unique={handleSelectL2Unique}
+      onSelectL3Unique={handleSelectL3Unique}
+      onToggleAdvancedExactRule={handleToggleAdvancedExactRule}
+      onLongPressInfo={setInfoModalPayload}
+    />
+  );
 
   const handleCopy = () => {
     if (!istoricDraw && !viitorDraw) return;
@@ -271,7 +663,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
         </div>
       </div>
 
-      {/* Side-by-side Clean Comparison Cards (driven solely by top Istoric bar) */}
+      {/* Side-by-side Interactive Comparison Cards (wired directly to Generator rules & Fix ON/OFF) */}
       {!isCollapsed && (
         <div
           className={
@@ -291,15 +683,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
             >
               {istoricDraw ? (
                 <div className="w-full max-w-[460px]">
-                  <DrawCard
-                    draw={istoricDraw}
-                    drawNumber={istoricDrawNumber}
-                    highlightedNumbers={commonHighlights.main}
-                    highlightedEuroNumbers={commonHighlights.euro}
-                    highlightedLine1Diffs={commonHighlights.l1}
-                    highlightedLine2Diffs={commonHighlights.l2}
-                    highlightedLine3Diffs={commonHighlights.l3}
-                  />
+                  {renderInteractiveCard(istoricDraw, istoricDrawNumber)}
                 </div>
               ) : (
                 <p className="py-10 text-sm text-slate-500 dark:text-slate-400">
@@ -320,15 +704,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
             >
               {viitorDraw ? (
                 <div className="w-full max-w-[460px]">
-                  <DrawCard
-                    draw={viitorDraw}
-                    drawNumber={viitorDrawNumber}
-                    highlightedNumbers={commonHighlights.main}
-                    highlightedEuroNumbers={commonHighlights.euro}
-                    highlightedLine1Diffs={commonHighlights.l1}
-                    highlightedLine2Diffs={commonHighlights.l2}
-                    highlightedLine3Diffs={commonHighlights.l3}
-                  />
+                  {renderInteractiveCard(viitorDraw, viitorDrawNumber)}
                 </div>
               ) : (
                 <p className="py-10 text-sm text-slate-500 dark:text-slate-400">
@@ -339,6 +715,11 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
           )}
         </div>
       )}
+
+      <DrawLabelInfoModal
+        payload={infoModalPayload}
+        onClose={() => setInfoModalPayload(null)}
+      />
     </section>
   );
 };
