@@ -23,6 +23,7 @@ import {
   adjustMainModeForCount,
   DEFAULT_ADVANCED_RULES,
   getDrawMetrics,
+  getLine3Transition,
   normalizePositionalFilters,
   parseDigitDiffs,
   parseEuroNumbers,
@@ -35,7 +36,7 @@ import {
   createDefaultGenerator2Config,
   isGenerator2Modified,
 } from '../utils/generator2Solver';
-import { DrawCard } from './DrawCard';
+import { DrawCard, type DrawCompareMatches } from './DrawCard';
 import {
   DrawLabelInfoModal,
   type DrawLabelInfoPayload,
@@ -446,31 +447,106 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
     };
   }, [istoricDraw, viitorDraw]);
 
-  // Show active Generator rule highlights whenever a row has any active rule;
-  // otherwise fall back to common Istoric <-> Viitor matches for quick comparison.
-  const hasMainRule =
-    searchedNums.length > 0 || config.posFilters.main.some((v) => v !== null);
-  const hasEuroRule =
-    searchedEuros.length > 0 || config.posFilters.euro.some((v) => v !== null);
-  const hasL1Rule =
-    searchedLine1.length > 0 || config.posFilters.line1.some((v) => v !== null);
-  const hasL2Rule =
-    searchedLine2.length > 0 || config.posFilters.line2.some((v) => v !== null);
-  const hasL3Rule =
-    searchedLine3.length > 0 || config.posFilters.line3.some((v) => v !== null);
+  // Compute exact same-position matches (Fix ON semantics) between Istoric and Viitor.
+  // DrawCard only shows the green outer ring when an item is ALSO selected/highlighted.
+  const matchedCompare = useMemo<DrawCompareMatches | undefined>(() => {
+    if (!istoricDraw || !viitorDraw) return undefined;
+    const im = getDrawMetrics(istoricDraw);
+    const vm = getDrawMetrics(viitorDraw);
+
+    const iSorted = [...istoricDraw.mainNumbers].sort((a, b) => a - b);
+    const vSorted = [...viitorDraw.mainNumbers].sort((a, b) => a - b);
+    const iLeftGap = iSorted.length === 5 ? iSorted[0] - 1 : NaN;
+    const vLeftGap = vSorted.length === 5 ? vSorted[0] - 1 : NaN;
+    const iRightGap = iSorted.length === 5 ? 50 - iSorted[4] : NaN;
+    const vRightGap = vSorted.length === 5 ? 50 - vSorted[4] : NaN;
+    const iMarginBal = Math.abs(iLeftGap - iRightGap);
+    const vMarginBal = Math.abs(vLeftGap - vRightGap);
+    const iGaps = iSorted.slice(1).map((n, idx) => n - iSorted[idx]);
+    const vGaps = vSorted.slice(1).map((n, idx) => n - vSorted[idx]);
+    const iMin = iGaps.length > 0 ? Math.min(...iGaps) : NaN;
+    const vMin = vGaps.length > 0 ? Math.min(...vGaps) : NaN;
+    const iMax = iGaps.length > 0 ? Math.max(...iGaps) : NaN;
+    const vMax = vGaps.length > 0 ? Math.max(...vGaps) : NaN;
+    const iConsec = iGaps.filter((g) => g === 1).length;
+    const vConsec = vGaps.filter((g) => g === 1).length;
+
+    const iEuroL2 = Math.abs(
+      (istoricDraw.euroNumbers[1] ?? 0) - (istoricDraw.euroNumbers[0] ?? 0)
+    );
+    const vEuroL2 = Math.abs(
+      (viitorDraw.euroNumbers[1] ?? 0) - (viitorDraw.euroNumbers[0] ?? 0)
+    );
+    const iHasEuroL3 =
+      istoricDraw.euroNumbers[0] !== undefined && istoricDraw.euroNumbers[1] !== undefined;
+    const vHasEuroL3 =
+      viitorDraw.euroNumbers[0] !== undefined && viitorDraw.euroNumbers[1] !== undefined;
+    const iEuroL3 = iHasEuroL3
+      ? getLine3Transition(istoricDraw.euroNumbers[0], istoricDraw.euroNumbers[1])
+      : NaN;
+    const vEuroL3 = vHasEuroL3
+      ? getLine3Transition(viitorDraw.euroNumbers[0], viitorDraw.euroNumbers[1])
+      : NaN;
+
+    const l1SumI = im.line1.reduce((acc, v) => acc + v, 0);
+    const l1SumV = vm.line1.reduce((acc, v) => acc + v, 0);
+    const l2SumI = im.line2.reduce((acc, v) => acc + v, 0);
+    const l2SumV = vm.line2.reduce((acc, v) => acc + v, 0);
+    const l3SumI = im.line3.reduce((acc, v) => acc + v, 0);
+    const l3SumV = vm.line3.reduce((acc, v) => acc + v, 0);
+
+    return {
+      main: istoricDraw.mainNumbers.map((v, i) => v === viitorDraw.mainNumbers[i]),
+      euro: istoricDraw.euroNumbers.map((v, i) => v === viitorDraw.euroNumbers[i]),
+      line1: im.line1.map((v, i) => v === vm.line1[i]),
+      euroLine1: im.euroInfo.map((info, i) => info.digitDiff === vm.euroInfo[i]?.digitDiff),
+      line2: im.line2.map((v, i) => v === vm.line2[i]),
+      euroLine2: iHasEuroL3 && vHasEuroL3 && iEuroL2 === vEuroL2,
+      line3: im.line3.map((v, i) => v === vm.line3[i]),
+      euroLine3:
+        iHasEuroL3 &&
+        vHasEuroL3 &&
+        iEuroL3 !== iEuroL2 &&
+        vEuroL3 !== vEuroL2 &&
+        iEuroL3 === vEuroL3,
+      line4: im.digitCounts.map((cnt, d) => (cnt > 0) === (vm.digitCounts[d] > 0)),
+      pi: im.p === vm.p,
+      halves: im.lowCount === vm.lowCount,
+      culori: im.culori === vm.culori,
+      parityCategories: {
+        PP: im.pp === vm.pp,
+        PI: im.pi === vm.pi,
+        IP: im.ip === vm.ip,
+        II: im.ii === vm.ii,
+      },
+      l1Sum: l1SumI === l1SumV,
+      l2Sum: l2SumI === l2SumV,
+      l3Sum: l3SumI === l3SumV,
+      l1Uniq: new Set(im.line1).size === new Set(vm.line1).size,
+      l2Uniq: new Set(im.line2).size === new Set(vm.line2).size,
+      l3Uniq: new Set(im.line3).size === new Set(vm.line3).size,
+      leftGap: iLeftGap === vLeftGap,
+      rightGap: iRightGap === vRightGap,
+      marginBalance: iMarginBal === vMarginBal,
+      l2Min: iMin === vMin,
+      l2Max: iMax === vMax,
+      consecutivePairs: iConsec === vConsec,
+    };
+  }, [istoricDraw, viitorDraw]);
 
   const renderInteractiveCard = (draw: Draw, drawNumber?: number) => (
     <DrawCard
       draw={draw}
       drawNumber={drawNumber}
-      highlightedNumbers={hasMainRule ? searchedNums : commonHighlights.main}
-      highlightedEuroNumbers={hasEuroRule ? searchedEuros : commonHighlights.euro}
-      highlightedLine1Diffs={hasL1Rule ? searchedLine1 : commonHighlights.l1}
+      highlightedNumbers={searchedNums}
+      highlightedEuroNumbers={searchedEuros}
+      highlightedLine1Diffs={searchedLine1}
       highlightedEuroLine1Diffs={searchedEuroLine1}
-      highlightedLine2Diffs={hasL2Rule ? searchedLine2 : commonHighlights.l2}
+      highlightedLine2Diffs={searchedLine2}
       highlightedEuroLine2Diffs={searchedEuroLine2}
-      highlightedLine3Diffs={hasL3Rule ? searchedLine3 : commonHighlights.l3}
+      highlightedLine3Diffs={searchedLine3}
       highlightedLine4Digits={searchedLine4}
+      matchedCompare={matchedCompare}
       highlightedMainPositions={config.posFilters.main}
       highlightedEuroPositions={config.posFilters.euro}
       highlightedLine1Positions={config.posFilters.line1}
