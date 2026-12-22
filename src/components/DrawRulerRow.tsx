@@ -11,11 +11,14 @@ interface DrawRulerRowProps {
   draw: Draw;
   drawNumber?: number;
   highlightedAdvancedRules?: AdvancedFilterRules;
+  highlightedPIEvenCounts?: number[];
   isActive?: boolean;
   showMidline?: boolean;
   numbersMode?: RulerNumbersMode;
+  showPI?: boolean;
   onActivate?: (date: string) => void;
   onOpenPreview?: (draw: Draw) => void;
+  onSelectPIEvenCount?: (evenCount: number) => void;
   onToggleAdvancedExactRule?: (key: AdvancedFilterRuleKey, value: number) => void;
 }
 
@@ -23,11 +26,14 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
   draw,
   drawNumber,
   highlightedAdvancedRules,
+  highlightedPIEvenCounts,
   isActive = false,
   showMidline = true,
   numbersMode = 'off',
+  showPI = true,
   onActivate,
   onOpenPreview,
+  onSelectPIEvenCount,
   onToggleAdvancedExactRule,
 }) => {
   if (draw.mainNumbers.length !== 5) return null;
@@ -190,55 +196,45 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
         </span>
       </div>
 
-      {/* Optional Compact numbers line (centered under the 1–50 track) */}
-      {numbersMode === 'compact' && (
-        <div className="flex items-center gap-1.5 pt-0.5 pb-0.5 leading-none font-mono-num tabular-nums">
-          <span className="w-[46px] sm:w-[50px] shrink-0 text-[9.5px] font-semibold text-amber-700 dark:text-amber-300 text-center">
-            {draw.date.slice(0, 5)}
-          </span>
-          <span className="w-[38px] sm:w-[40px] shrink-0" aria-hidden="true" />
-          <div className="flex-1 flex items-center justify-center gap-1.5 min-w-0 text-[10.5px] sm:text-[11px] font-bold">
-            <span className="inline-flex items-center gap-1">
-              {sortedMain.map((n, idx) => {
-                const origIdx = draw.mainNumbers.indexOf(n);
-                const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
-                const meta = PARITY_META[info.category];
-                return (
-                  <span
-                    key={`rn-${n}-${idx}`}
-                    className={`min-w-[19px] h-[16px] px-0.5 rounded inline-flex items-center justify-center text-white text-[10px] leading-none ${meta.bgClass}`}
-                  >
-                    {n}
-                  </span>
-                );
-              })}
+      {/* Optional P/I ratio slot (fits cleanly in the empty 38px column under ← gap) */}
+      {(() => {
+        const renderPISlot = () => {
+          if (!showPI) {
+            return <span className="w-[38px] sm:w-[40px] shrink-0" aria-hidden="true" />;
+          }
+          const isPIActive = highlightedPIEvenCounts?.includes(m.p) ?? false;
+          const label = `${m.p}P·${m.i}I`;
+          const cls = `font-mono-num text-[9px] sm:text-[9.5px] font-bold tabular-nums px-0.5 py-[1px] rounded border leading-none whitespace-nowrap select-none transition-colors ${
+            isPIActive
+              ? 'bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400'
+              : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 hover:text-slate-900 dark:hover:bg-[#1a253a] dark:hover:text-white'
+          }`;
+          if (onSelectPIEvenCount) {
+            return (
+              <span className="w-[38px] sm:w-[40px] shrink-0 inline-flex items-center justify-end">
+                <button
+                  type="button"
+                  aria-pressed={isPIActive}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onActivate?.(draw.date);
+                    onSelectPIEvenCount(m.p);
+                  }}
+                  title={`Filtrează după paritate ${m.p}P · ${m.i}I`}
+                  className={`${cls} cursor-pointer`}
+                >
+                  {label}
+                </button>
+              </span>
+            );
+          }
+          return (
+            <span className="w-[38px] sm:w-[40px] shrink-0 inline-flex items-center justify-end">
+              <span className={cls}>{label}</span>
             </span>
-            <span className="text-slate-400 dark:text-slate-500 font-semibold text-[10px]">
-              +
-            </span>
-            <span className="inline-flex items-center gap-1">
-              {draw.euroNumbers.map((n, idx) => {
-                const info = m.euroInfo[idx];
-                const meta = PARITY_META[info.category];
-                return (
-                  <span
-                    key={`re-${n}-${idx}`}
-                    className={`min-w-[18px] h-[16px] px-0.5 rounded-full inline-flex items-center justify-center text-white text-[10px] leading-none ${meta.bgClass}`}
-                  >
-                    {n}
-                  </span>
-                );
-              })}
-            </span>
-          </div>
-          <span className="w-[38px] sm:w-[40px] shrink-0" aria-hidden="true" />
-        </div>
-      )}
+          );
+        };
 
-      {/* Optional Halves numbers line split at the exact 1–25 | 26–50 midline, with e1 e2 fixed on the right */}
-      {numbersMode === 'halves' && (() => {
-        const lowNums = sortedMain.filter((n) => n <= 25);
-        const highNums = sortedMain.filter((n) => n > 25);
         const renderMainChip = (n: number, keyPrefix: string, idx: number) => {
           const origIdx = draw.mainNumbers.indexOf(n);
           const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
@@ -253,46 +249,202 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           );
         };
 
-        return (
-          <div className="flex items-center gap-1.5 pt-0.5 pb-0.5 leading-none font-mono-num tabular-nums">
-            <span className="w-[46px] sm:w-[50px] shrink-0 text-[9.5px] font-semibold text-amber-700 dark:text-amber-300 text-center">
-              {draw.date.slice(0, 5)}
-            </span>
-            <span className="w-[38px] sm:w-[40px] shrink-0" aria-hidden="true" />
-            <div className="relative flex-1 flex items-center min-w-0">
+        if (numbersMode === 'compact') {
+          return (
+            <div className="flex items-center gap-1.5 pt-0.5 pb-0.5 leading-none font-mono-num tabular-nums">
+              <span className="w-[46px] sm:w-[50px] shrink-0 text-[9.5px] font-semibold text-amber-700 dark:text-amber-300 text-center">
+                {draw.date.slice(0, 5)}
+              </span>
+              {renderPISlot()}
+              <div className="flex-1 flex items-center justify-center gap-1.5 min-w-0 text-[10.5px] sm:text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1">
+                  {sortedMain.map((n, idx) => renderMainChip(n, 'rn', idx))}
+                </span>
+                <span className="text-slate-400 dark:text-slate-500 font-semibold text-[10px]">
+                  +
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  {draw.euroNumbers.map((n, idx) => {
+                    const info = m.euroInfo[idx];
+                    const meta = PARITY_META[info.category];
+                    return (
+                      <span
+                        key={`re-${n}-${idx}`}
+                        className={`min-w-[18px] h-[16px] px-0.5 rounded-full inline-flex items-center justify-center text-white text-[10px] leading-none ${meta.bgClass}`}
+                      >
+                        {n}
+                      </span>
+                    );
+                  })}
+                </span>
+              </div>
+              <span className="w-[38px] sm:w-[40px] shrink-0" aria-hidden="true" />
+            </div>
+          );
+        }
+
+        if (numbersMode === 'halves') {
+          const lowNums = sortedMain.filter((n) => n <= 25);
+          const highNums = sortedMain.filter((n) => n > 25);
+
+          return (
+            <div className="flex items-center gap-1.5 pt-0.5 pb-0.5 leading-none font-mono-num tabular-nums">
+              <span className="w-[46px] sm:w-[50px] shrink-0 text-[9.5px] font-semibold text-amber-700 dark:text-amber-300 text-center">
+                {draw.date.slice(0, 5)}
+              </span>
+              {renderPISlot()}
+              <div className="relative flex-1 flex items-center min-w-0">
+                {showMidline && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-1.5 -bottom-1 left-1/2 -translate-x-1/2 w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80"
+                  />
+                )}
+                {/* 1–25 right-aligned to midline */}
+                <div className="w-1/2 flex items-center justify-end gap-[2px] sm:gap-1 pr-1.5 overflow-visible">
+                  {lowNums.map((n, idx) => renderMainChip(n, 'hl', idx))}
+                </div>
+                {/* 26–50 left-aligned from midline */}
+                <div className="w-1/2 flex items-center justify-start gap-[2px] sm:gap-1 pl-1.5 overflow-visible">
+                  {highNums.map((n, idx) => renderMainChip(n, 'hh', idx))}
+                </div>
+              </div>
+              {/* Fixed right column for Euro balls (e1 e2) */}
+              <span className="w-[38px] sm:w-[40px] shrink-0 inline-flex items-center justify-start gap-[2px] sm:gap-1">
+                {draw.euroNumbers.map((n, idx) => {
+                  const info = m.euroInfo[idx];
+                  const meta = PARITY_META[info.category];
+                  return (
+                    <span
+                      key={`he-${n}-${idx}`}
+                      title={`Euro E${idx + 1}: ${n} (${info.category})`}
+                      className={`min-w-[16px] sm:min-w-[18px] h-[16px] px-0.5 rounded-full inline-flex items-center justify-center text-white text-[9.5px] sm:text-[10px] font-bold leading-none shrink-0 ${meta.bgClass}`}
+                    >
+                      {n}
+                    </span>
+                  );
+                })}
+              </span>
+            </div>
+          );
+        }
+
+        if (numbersMode === 'halves_pi') {
+          const lowEven = sortedMain.filter((n) => n <= 25 && n % 2 === 0);
+          const lowOdd = sortedMain.filter((n) => n <= 25 && n % 2 !== 0);
+          const highEven = sortedMain.filter((n) => n > 25 && n % 2 === 0);
+          const highOdd = sortedMain.filter((n) => n > 25 && n % 2 !== 0);
+
+          const renderSplitRow = (
+            rowTag: 'P' | 'I',
+            left: number[],
+            right: number[],
+            prefix: string
+          ) => (
+            <div className="relative flex items-center min-h-[17px]">
               {showMidline && (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute -top-1.5 -bottom-1 left-1/2 -translate-x-1/2 w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80"
+                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80 ${
+                    rowTag === 'P' ? '-top-1.5 -bottom-0.5' : '-top-0.5 -bottom-1'
+                  }`}
                 />
               )}
-              {/* 1–25 right-aligned to midline (may borrow free space under ← gap if 5 low balls) */}
               <div className="w-1/2 flex items-center justify-end gap-[2px] sm:gap-1 pr-1.5 overflow-visible">
-                {lowNums.map((n, idx) => renderMainChip(n, 'hl', idx))}
+                {left.map((n, idx) => renderMainChip(n, `${prefix}l`, idx))}
               </div>
-              {/* 26–50 left-aligned from midline */}
               <div className="w-1/2 flex items-center justify-start gap-[2px] sm:gap-1 pl-1.5 overflow-visible">
-                {highNums.map((n, idx) => renderMainChip(n, 'hh', idx))}
+                {right.map((n, idx) => renderMainChip(n, `${prefix}h`, idx))}
               </div>
             </div>
-            {/* Fixed right column for Euro balls (e1 e2) */}
-            <span className="w-[38px] sm:w-[40px] shrink-0 inline-flex items-center justify-start gap-[2px] sm:gap-1">
-              {draw.euroNumbers.map((n, idx) => {
-                const info = m.euroInfo[idx];
-                const meta = PARITY_META[info.category];
-                return (
-                  <span
-                    key={`he-${n}-${idx}`}
-                    title={`Euro E${idx + 1}: ${n} (${info.category})`}
-                    className={`min-w-[16px] sm:min-w-[18px] h-[16px] px-0.5 rounded-full inline-flex items-center justify-center text-white text-[9.5px] sm:text-[10px] font-bold leading-none shrink-0 ${meta.bgClass}`}
-                  >
-                    {n}
-                  </span>
-                );
-              })}
-            </span>
-          </div>
-        );
+          );
+
+          const totalEven = lowEven.length + highEven.length;
+          const totalOdd = lowOdd.length + highOdd.length;
+          const isPIActive = highlightedPIEvenCounts?.includes(m.p) ?? false;
+
+          const renderRowLabel = (tag: 'P' | 'I', count: number) => {
+            const text = showPI ? `${count}${tag}` : tag;
+            const toneCls =
+              tag === 'P'
+                ? isPIActive
+                  ? 'bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400'
+                  : `border-transparent text-sky-700 dark:text-sky-300 hover:bg-slate-200/70 dark:hover:bg-[#1a253a] ${count === 0 ? 'opacity-45' : ''}`
+                : isPIActive
+                  ? 'bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400'
+                  : `border-transparent text-rose-700 dark:text-rose-300 hover:bg-slate-200/70 dark:hover:bg-[#1a253a] ${count === 0 ? 'opacity-45' : ''}`;
+            const cls = `font-mono-num text-[9.5px] sm:text-[10px] font-bold tabular-nums leading-none h-[16px] px-1 rounded border inline-flex items-center justify-center transition-colors select-none whitespace-nowrap ${toneCls}`;
+            const tip =
+              tag === 'P'
+                ? `${count} Pare în total (1–25: ${lowEven.length} · 26–50: ${highEven.length})`
+                : `${count} Impare în total (1–25: ${lowOdd.length} · 26–50: ${highOdd.length})`;
+
+            if (onSelectPIEvenCount) {
+              return (
+                <button
+                  type="button"
+                  aria-pressed={isPIActive}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onActivate?.(draw.date);
+                    onSelectPIEvenCount(m.p);
+                  }}
+                  title={`${tip} — click pentru filtrare ${m.p}P·${m.i}I`}
+                  className={`${cls} cursor-pointer`}
+                >
+                  {text}
+                </button>
+              );
+            }
+            return (
+              <span title={tip} className={cls}>
+                {text}
+              </span>
+            );
+          };
+
+          return (
+            <div className="flex items-stretch gap-1.5 pt-0.5 pb-0.5 leading-none font-mono-num tabular-nums">
+              {/* Date cleanly centered under #ID */}
+              <div className="w-[46px] sm:w-[50px] shrink-0 flex items-center justify-center">
+                <span className="text-[9.5px] font-semibold text-amber-700 dark:text-amber-300 leading-none">
+                  {draw.date.slice(0, 5)}
+                </span>
+              </div>
+
+              {/* Count + P / I row labels under ← margin (e.g. 4P / 1I) */}
+              <div className="w-[38px] sm:w-[40px] shrink-0 flex flex-col items-end justify-between py-[1px]">
+                {renderRowLabel('P', totalEven)}
+                {renderRowLabel('I', totalOdd)}
+              </div>
+
+              {/* Two rows (P then I), BOTH strictly aligned to the 1–25 | 26–50 golden midline */}
+              <div className="flex-1 flex flex-col gap-[2px] min-w-0">
+                {renderSplitRow('P', lowEven, highEven, 'hpe')}
+                {renderSplitRow('I', lowOdd, highOdd, 'hpo')}
+              </div>
+
+              {/* Fixed right column for Euro balls (e1 e2), vertically centered */}
+              <span className="w-[38px] sm:w-[40px] shrink-0 inline-flex items-center justify-start gap-[2px] sm:gap-1 self-center">
+                {draw.euroNumbers.map((n, idx) => {
+                  const info = m.euroInfo[idx];
+                  const meta = PARITY_META[info.category];
+                  return (
+                    <span
+                      key={`hpeu-${n}-${idx}`}
+                      title={`Euro E${idx + 1}: ${n} (${info.category})`}
+                      className={`min-w-[16px] sm:min-w-[18px] h-[16px] px-0.5 rounded-full inline-flex items-center justify-center text-white text-[9.5px] sm:text-[10px] font-bold leading-none shrink-0 ${meta.bgClass}`}
+                    >
+                      {n}
+                    </span>
+                  );
+                })}
+              </span>
+            </div>
+          );
+        }
+
+        return null;
       })()}
     </div>
   );

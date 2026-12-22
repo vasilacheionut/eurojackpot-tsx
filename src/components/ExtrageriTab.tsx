@@ -54,6 +54,7 @@ interface ExtrageriTabProps {
   mobileSnap?: boolean;
   rulerShowMidline?: boolean;
   rulerNumbersMode?: RulerNumbersMode;
+  rulerShowPI?: boolean;
   searchNumber: string;
   searchMatchMode: SearchMatchMode;
   searchEuro: string;
@@ -157,6 +158,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   mobileSnap = true,
   rulerShowMidline = true,
   rulerNumbersMode = 'off',
+  rulerShowPI = true,
   searchNumber,
   searchMatchMode,
   searchEuro,
@@ -2103,11 +2105,14 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 draw={draw}
                 drawNumber={drawNumberByDate.get(draw.date)}
                 highlightedAdvancedRules={advancedRules}
+                highlightedPIEvenCounts={headerFilters.piEvenCounts}
                 isActive={activeDrawDate === draw.date}
                 showMidline={rulerShowMidline}
                 numbersMode={rulerNumbersMode}
+                showPI={rulerShowPI}
                 onActivate={handleActivateDraw}
                 onOpenPreview={setPreviewDraw}
+                onSelectPIEvenCount={handleSelectPIEvenCount}
                 onToggleAdvancedExactRule={onToggleAdvancedExactRule}
               />
             ))}

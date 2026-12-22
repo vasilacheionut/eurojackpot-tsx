@@ -120,6 +120,7 @@ const STORAGE_KEY_EXTRAGERI_VIEW = 'ej_extrageri_view_v15';
 const STORAGE_KEY_MOBILE_SNAP = 'ej_mobile_snap_v15';
 const STORAGE_KEY_RULER_MIDLINE = 'ej_ruler_midline_v15';
 const STORAGE_KEY_RULER_NUMBERS = 'ej_ruler_numbers_v15';
+const STORAGE_KEY_RULER_PI = 'ej_ruler_pi_v15';
 const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
@@ -210,10 +211,18 @@ export default function App() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_RULER_NUMBERS);
       if (saved === 'halves') return 'halves';
+      if (saved === 'halves_pi' || saved === 'parity') return 'halves_pi';
       if (saved === 'compact' || saved === 'on') return 'compact';
       return 'off';
     } catch {
       return 'off';
+    }
+  });
+  const [rulerShowPI, setRulerShowPI] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_RULER_PI) !== 'off';
+    } catch {
+      return true;
     }
   });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -545,6 +554,14 @@ export default function App() {
       // ignore
     }
   }, [rulerNumbersMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_RULER_PI, rulerShowPI ? 'on' : 'off');
+    } catch {
+      // ignore
+    }
+  }, [rulerShowPI]);
 
   const handleToggleFixMode = useCallback(() => {
     const next = !fixMode;
@@ -1950,6 +1967,7 @@ export default function App() {
             mobileSnap={mobileSnap}
             rulerShowMidline={rulerShowMidline}
             rulerNumbersMode={rulerNumbersMode}
+            rulerShowPI={rulerShowPI}
             posFilters={posFilters}
             headerFilters={headerFilters}
             advancedRules={advancedRules}
@@ -2566,6 +2584,8 @@ export default function App() {
         onToggleRulerMidline={() => setRulerShowMidline((v) => !v)}
         rulerNumbersMode={rulerNumbersMode}
         onChangeRulerNumbersMode={setRulerNumbersMode}
+        rulerShowPI={rulerShowPI}
+        onToggleRulerPI={() => setRulerShowPI((v) => !v)}
         mobileSnap={mobileSnap}
         onToggleMobileSnap={() => setMobileSnap((v) => !v)}
         theme={theme}

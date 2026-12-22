@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 
 export type ExtrageriViewMode = 'full' | 'ruler';
-export type RulerNumbersMode = 'off' | 'compact' | 'halves';
+export type RulerNumbersMode = 'off' | 'compact' | 'halves' | 'halves_pi';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -24,6 +24,8 @@ interface SettingsModalProps {
   onToggleRulerMidline: () => void;
   rulerNumbersMode: RulerNumbersMode;
   onChangeRulerNumbersMode: (mode: RulerNumbersMode) => void;
+  rulerShowPI: boolean;
+  onToggleRulerPI: () => void;
   mobileSnap: boolean;
   onToggleMobileSnap: () => void;
   theme: 'dark' | 'light';
@@ -43,6 +45,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onToggleRulerMidline,
   rulerNumbersMode,
   onChangeRulerNumbersMode,
+  rulerShowPI,
+  onToggleRulerPI,
   mobileSnap,
   onToggleMobileSnap,
   theme,
@@ -188,14 +192,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     Numere afișate la rigle
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {rulerNumbersMode === 'halves'
-                      ? 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.'
-                      : rulerNumbersMode === 'compact'
-                        ? 'Afișează toate bilele 5+2 centrate sub fiecare riglă.'
-                        : 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)'}
+                    {rulerNumbersMode === 'halves_pi'
+                      ? 'Respectă jumătățile 1–25 | 26–50 și separă fiecare jumătate pe două rânduri: P (Pare) și I (Impare).'
+                      : rulerNumbersMode === 'halves'
+                        ? 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.'
+                        : rulerNumbersMode === 'compact'
+                          ? 'Afișează toate bilele 5+2 centrate sub fiecare riglă.'
+                          : 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)'}
                   </p>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     aria-pressed={rulerNumbersMode === 'off'}
@@ -220,8 +226,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     Pe jumătăți
                   </button>
+                  <button
+                    type="button"
+                    aria-pressed={rulerNumbersMode === 'halves_pi'}
+                    onClick={() => onChangeRulerNumbersMode('halves_pi')}
+                    className={`${segBtnCls(rulerNumbersMode === 'halves_pi')} px-2 text-[11.5px] whitespace-nowrap`}
+                  >
+                    Jum. + P/I
+                  </button>
                 </div>
               </div>
+
+              {rulerNumbersMode !== 'off' && (
+                <>
+                  <div className="border-t border-slate-200/75 dark:border-[#22304a]" />
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
+                        Arată raportul P/I (ex. 4P·1I)
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Afișat compact sub marginea stângă, clicabil pentru filtrare.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={rulerShowPI}
+                      aria-label="Arată raportul pare impare la rigle"
+                      onClick={onToggleRulerPI}
+                      className={switchTrackCls(rulerShowPI)}
+                    >
+                      <span className={switchThumbCls(rulerShowPI)} />
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
