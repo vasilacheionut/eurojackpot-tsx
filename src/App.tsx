@@ -75,6 +75,7 @@ import {
   SettingsModal,
   type ExtrageriViewMode,
   type RulerNumbersMode,
+  type RulerType,
 } from './components/SettingsModal';
 
 const Generator2Tab = React.lazy(() =>
@@ -118,6 +119,7 @@ const STORAGE_KEY_ZOOM = 'ej_zoom_v15';
 const STORAGE_KEY_FIX_MODE = 'ej_fix_mode_v15';
 const STORAGE_KEY_EXTRAGERI_VIEW = 'ej_extrageri_view_v15';
 const STORAGE_KEY_MOBILE_SNAP = 'ej_mobile_snap_v15';
+const STORAGE_KEY_RULER_TYPE = 'ej_ruler_type_v15';
 const STORAGE_KEY_RULER_MIDLINE = 'ej_ruler_midline_v15';
 const STORAGE_KEY_RULER_NUMBERS = 'ej_ruler_numbers_v15';
 const STORAGE_KEY_RULER_PI = 'ej_ruler_pi_v15';
@@ -198,6 +200,13 @@ export default function App() {
       return localStorage.getItem(STORAGE_KEY_MOBILE_SNAP) !== 'off';
     } catch {
       return true;
+    }
+  });
+  const [rulerType, setRulerType] = useState<RulerType>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_RULER_TYPE) === 'split' ? 'split' : 'standard';
+    } catch {
+      return 'standard';
     }
   });
   const [rulerShowMidline, setRulerShowMidline] = useState<boolean>(() => {
@@ -538,6 +547,14 @@ export default function App() {
       // ignore
     }
   }, [mobileSnap]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_RULER_TYPE, rulerType);
+    } catch {
+      // ignore
+    }
+  }, [rulerType]);
 
   useEffect(() => {
     try {
@@ -1965,6 +1982,7 @@ export default function App() {
             fixMode={fixMode}
             viewMode={extrageriViewMode}
             mobileSnap={mobileSnap}
+            rulerType={rulerType}
             rulerShowMidline={rulerShowMidline}
             rulerNumbersMode={rulerNumbersMode}
             rulerShowPI={rulerShowPI}
@@ -2580,6 +2598,8 @@ export default function App() {
         onClose={() => setIsSettingsOpen(false)}
         extrageriViewMode={extrageriViewMode}
         onChangeExtrageriViewMode={setExtrageriViewMode}
+        rulerType={rulerType}
+        onChangeRulerType={setRulerType}
         rulerShowMidline={rulerShowMidline}
         onToggleRulerMidline={() => setRulerShowMidline((v) => !v)}
         rulerNumbersMode={rulerNumbersMode}

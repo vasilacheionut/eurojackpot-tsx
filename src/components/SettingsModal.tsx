@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 export type ExtrageriViewMode = 'full' | 'ruler';
+export type RulerType = 'standard' | 'split';
 export type RulerNumbersMode = 'off' | 'compact' | 'halves' | 'halves_pi';
 
 interface SettingsModalProps {
@@ -20,6 +21,8 @@ interface SettingsModalProps {
   onClose: () => void;
   extrageriViewMode: ExtrageriViewMode;
   onChangeExtrageriViewMode: (mode: ExtrageriViewMode) => void;
+  rulerType: RulerType;
+  onChangeRulerType: (type: RulerType) => void;
   rulerShowMidline: boolean;
   onToggleRulerMidline: () => void;
   rulerNumbersMode: RulerNumbersMode;
@@ -41,6 +44,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
   extrageriViewMode,
   onChangeExtrageriViewMode,
+  rulerType,
+  onChangeRulerType,
   rulerShowMidline,
   onToggleRulerMidline,
   rulerNumbersMode,
@@ -162,6 +167,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Opțiuni mod „Doar riglă”
               </p>
+
+              <div className="space-y-2">
+                <div>
+                  <p className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
+                    Tip riglă
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {rulerType === 'split'
+                      ? 'Două rigle pe același rând (1–25 | 26–50), cu golurile interne la mijloc (ex. 3│6).'
+                      : 'O singură riglă 1–50 cu golurile stânga/dreapta pe margini.'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-pressed={rulerType === 'standard'}
+                    onClick={() => onChangeRulerType('standard')}
+                    className={`${segBtnCls(rulerType === 'standard')} px-2 text-[11.5px] whitespace-nowrap`}
+                  >
+                    Standard (1–50)
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={rulerType === 'split'}
+                    onClick={() => onChangeRulerType('split')}
+                    className={`${segBtnCls(rulerType === 'split')} px-2 text-[11.5px] whitespace-nowrap`}
+                  >
+                    2 grupe (1–25 | 26–50)
+                  </button>
+                </div>
+              </div>
+
+              <div className="border-t border-slate-200/75 dark:border-[#22304a]" />
 
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">

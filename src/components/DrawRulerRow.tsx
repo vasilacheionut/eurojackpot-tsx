@@ -5,7 +5,7 @@ import type {
   Draw,
 } from '../types/eurojackpot';
 import { getDrawMetrics, PARITY_META } from '../utils/eurojackpotMath';
-import type { RulerNumbersMode } from './SettingsModal';
+import type { RulerNumbersMode, RulerType } from './SettingsModal';
 
 interface DrawRulerRowProps {
   draw: Draw;
@@ -13,6 +13,7 @@ interface DrawRulerRowProps {
   highlightedAdvancedRules?: AdvancedFilterRules;
   highlightedPIEvenCounts?: number[];
   isActive?: boolean;
+  rulerType?: RulerType;
   showMidline?: boolean;
   numbersMode?: RulerNumbersMode;
   showPI?: boolean;
@@ -28,6 +29,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
   highlightedAdvancedRules,
   highlightedPIEvenCounts,
   isActive = false,
+  rulerType = 'standard',
   showMidline = true,
   numbersMode = 'off',
   showPI = true,
@@ -46,6 +48,16 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
   const toPct = (v: number) => Math.max(0, Math.min(100, ((v - 1) / 49) * 100));
   const spanLeft = toPct(sortedMain[0]);
   const spanWidth = Math.max(0, toPct(sortedMain[4]) - spanLeft);
+
+  const isSplit = rulerType === 'split';
+  const lowNums = isSplit ? sortedMain.filter((n) => n <= 25) : [];
+  const highNums = isSplit ? sortedMain.filter((n) => n > 25) : [];
+  const lowLeftGap = lowNums.length > 0 ? lowNums[0] - 1 : null;
+  const lowRightGap = lowNums.length > 0 ? 25 - lowNums[lowNums.length - 1] : null;
+  const highLeftGap = highNums.length > 0 ? highNums[0] - 26 : null;
+  const highRightGap = highNums.length > 0 ? 50 - highNums[highNums.length - 1] : null;
+  const toLowPct = (v: number) => Math.max(0, Math.min(100, ((v - 1) / 24) * 100));
+  const toHighPct = (v: number) => Math.max(0, Math.min(100, ((v - 26) / 24) * 100));
 
   const isAdvExactActive = (key: AdvancedFilterRuleKey, value: number): boolean => {
     const r = highlightedAdvancedRules?.[key];
@@ -103,9 +115,16 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           </button>
         </span>
 
-        {/* Fixed-width left margin column so all 1–50 tracks align vertically */}
+        {/* Fixed-width left margin column so all tracks align vertically */}
         <span className="w-[38px] sm:w-[40px] shrink-0 inline-flex items-center justify-end">
-          {onToggleAdvancedExactRule ? (
+          {isSplit && lowLeftGap === null ? (
+            <span
+              title="Niciun număr în 1–25"
+              className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-400/70 dark:text-slate-500/70 tabular-nums select-none leading-tight"
+            >
+              ← —
+            </span>
+          ) : onToggleAdvancedExactRule ? (
             <button
               type="button"
               aria-pressed={leftActive}
@@ -129,49 +148,175 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           )}
         </span>
 
-        {/* 1–50 Ruler track matching DrawCard exactly */}
-        <div
-          className="relative flex-1 h-3.5 flex items-center min-w-0"
-          title={`${draw.date}${drawNumber !== undefined ? ` #${drawNumber}` : ''} · ${sortedMain.join('–')}`}
-        >
-          {/* Continuous vertical midline dividing 1–25 vs 26–50 (x = 25.5 -> 50%) */}
-          {showMidline && (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-1 -bottom-1.5 left-1/2 -translate-x-1/2 w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80 z-[2]"
-            />
-          )}
-          <div className="relative w-full h-1.5 rounded-full bg-slate-300/95 ring-1 ring-inset ring-slate-400/55 dark:bg-slate-600/80 dark:ring-slate-500/45 overflow-hidden z-[1]">
-            <div
-              className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85 rounded-full"
-              style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
-            />
-          </div>
-          {sortedMain.map((n, idx) => {
-            const origIdx = draw.mainNumbers.indexOf(n);
-            const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
-            const meta = PARITY_META[info.category];
-            const prevGap = idx > 0 ? gaps[idx - 1] : null;
-            const nextGap = idx < 4 ? gaps[idx] : null;
-            const tip = [
-              `Bila ${n} (${info.category})`,
-              prevGap !== null ? `pas ← ${prevGap}` : `gol stânga ${leftGap}`,
-              nextGap !== null ? `pas → ${nextGap}` : `gol dreapta ${rightGap}`,
-            ].join(' · ');
-            return (
-              <span
-                key={`rr-${n}-${idx}`}
-                title={tip}
-                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
-                style={{ left: `${toPct(n)}%`, zIndex: idx + 3 }}
-              />
-            );
-          })}
-        </div>
+        {/* Ruler track: either Standard (1–50) or compact 2-group (1–25 | 26–50 with inner gaps) */}
+        {isSplit ? (
+          <div
+            className="relative flex-1 h-3.5 flex items-center gap-1.5 min-w-0"
+            title={`${draw.date}${drawNumber !== undefined ? ` #${drawNumber}` : ''} · 1–25: ${lowNums.length ? lowNums.join('–') : '—'} | 26–50: ${highNums.length ? highNums.join('–') : '—'}`}
+          >
+            {/* Left mini-track (1–25) */}
+            <div className="relative flex-1 h-3.5 flex items-center min-w-0">
+              <div className="relative w-full h-1.5 rounded-full bg-slate-300/95 ring-1 ring-inset ring-slate-400/55 dark:bg-slate-600/80 dark:ring-slate-500/45 overflow-hidden z-[1]">
+                {lowNums.length > 1 && (
+                  <div
+                    className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85 rounded-full"
+                    style={{
+                      left: `${toLowPct(lowNums[0])}%`,
+                      width: `${Math.max(0, toLowPct(lowNums[lowNums.length - 1]) - toLowPct(lowNums[0]))}%`,
+                    }}
+                  />
+                )}
+              </div>
+              {lowNums.map((n, idx) => {
+                const origIdx = draw.mainNumbers.indexOf(n);
+                const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
+                const meta = PARITY_META[info.category];
+                const tip = [
+                  `Bila ${n} (${info.category}) · 1–25`,
+                  idx === 0 ? `gol stânga ${lowLeftGap}` : `pas ← ${n - lowNums[idx - 1]}`,
+                  idx === lowNums.length - 1
+                    ? `gol până la 25: ${lowRightGap}`
+                    : `pas → ${lowNums[idx + 1] - n}`,
+                ].join(' · ');
+                return (
+                  <span
+                    key={`rrs-l-${n}-${idx}`}
+                    title={tip}
+                    className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
+                    style={{ left: `${toLowPct(n)}%`, zIndex: idx + 3 }}
+                  />
+                );
+              })}
+            </div>
 
-        {/* Fixed-width right margin column so all 1–50 tracks align vertically */}
+            {/* Center inner gaps (25−maxLow │ minHigh−26) anchored strictly on the 50% midline */}
+            <div className="relative w-[40px] sm:w-[46px] shrink-0 h-3.5 flex items-center font-mono-num text-[9.5px] sm:text-[10.5px] font-bold tabular-nums leading-none select-none">
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute -top-1 -bottom-1.5 left-1/2 -translate-x-1/2 z-[2] ${
+                  showMidline
+                    ? 'w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80'
+                    : 'w-[1px] bg-slate-400/50 dark:bg-slate-500/50'
+                }`}
+              />
+              <span
+                title={
+                  lowRightGap !== null
+                    ? `Gol dreapta 1–25: 25 − ${lowNums[lowNums.length - 1]} = ${lowRightGap}`
+                    : 'Niciun număr în 1–25'
+                }
+                className={`w-1/2 text-right pr-1 ${
+                  lowRightGap === null
+                    ? 'text-slate-400/70 dark:text-slate-500/70'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {lowRightGap !== null ? lowRightGap : '—'}
+              </span>
+              <span
+                title={
+                  highLeftGap !== null
+                    ? `Gol stânga 26–50: ${highNums[0]} − 26 = ${highLeftGap}`
+                    : 'Niciun număr în 26–50'
+                }
+                className={`w-1/2 text-left pl-1 ${
+                  highLeftGap === null
+                    ? 'text-slate-400/70 dark:text-slate-500/70'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {highLeftGap !== null ? highLeftGap : '—'}
+              </span>
+            </div>
+
+            {/* Right mini-track (26–50) */}
+            <div className="relative flex-1 h-3.5 flex items-center min-w-0">
+              <div className="relative w-full h-1.5 rounded-full bg-slate-300/95 ring-1 ring-inset ring-slate-400/55 dark:bg-slate-600/80 dark:ring-slate-500/45 overflow-hidden z-[1]">
+                {highNums.length > 1 && (
+                  <div
+                    className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85 rounded-full"
+                    style={{
+                      left: `${toHighPct(highNums[0])}%`,
+                      width: `${Math.max(0, toHighPct(highNums[highNums.length - 1]) - toHighPct(highNums[0]))}%`,
+                    }}
+                  />
+                )}
+              </div>
+              {highNums.map((n, idx) => {
+                const origIdx = draw.mainNumbers.indexOf(n);
+                const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
+                const meta = PARITY_META[info.category];
+                const tip = [
+                  `Bila ${n} (${info.category}) · 26–50`,
+                  idx === 0
+                    ? `gol de la 26: ${highLeftGap}`
+                    : `pas ← ${n - highNums[idx - 1]}`,
+                  idx === highNums.length - 1
+                    ? `gol dreapta ${highRightGap}`
+                    : `pas → ${highNums[idx + 1] - n}`,
+                ].join(' · ');
+                return (
+                  <span
+                    key={`rrs-h-${n}-${idx}`}
+                    title={tip}
+                    className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
+                    style={{ left: `${toHighPct(n)}%`, zIndex: idx + 3 }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div
+            className="relative flex-1 h-3.5 flex items-center min-w-0"
+            title={`${draw.date}${drawNumber !== undefined ? ` #${drawNumber}` : ''} · ${sortedMain.join('–')}`}
+          >
+            {/* Continuous vertical midline dividing 1–25 vs 26–50 (x = 25.5 -> 50%) */}
+            {showMidline && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-1 -bottom-1.5 left-1/2 -translate-x-1/2 w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80 z-[2]"
+              />
+            )}
+            <div className="relative w-full h-1.5 rounded-full bg-slate-300/95 ring-1 ring-inset ring-slate-400/55 dark:bg-slate-600/80 dark:ring-slate-500/45 overflow-hidden z-[1]">
+              <div
+                className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85 rounded-full"
+                style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
+              />
+            </div>
+            {sortedMain.map((n, idx) => {
+              const origIdx = draw.mainNumbers.indexOf(n);
+              const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
+              const meta = PARITY_META[info.category];
+              const prevGap = idx > 0 ? gaps[idx - 1] : null;
+              const nextGap = idx < 4 ? gaps[idx] : null;
+              const tip = [
+                `Bila ${n} (${info.category})`,
+                prevGap !== null ? `pas ← ${prevGap}` : `gol stânga ${leftGap}`,
+                nextGap !== null ? `pas → ${nextGap}` : `gol dreapta ${rightGap}`,
+              ].join(' · ');
+              return (
+                <span
+                  key={`rr-${n}-${idx}`}
+                  title={tip}
+                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
+                  style={{ left: `${toPct(n)}%`, zIndex: idx + 3 }}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        {/* Fixed-width right margin column so all tracks align vertically */}
         <span className="w-[38px] sm:w-[40px] shrink-0 inline-flex items-center justify-start">
-          {onToggleAdvancedExactRule ? (
+          {isSplit && highRightGap === null ? (
+            <span
+              title="Niciun număr în 26–50"
+              className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-400/70 dark:text-slate-500/70 tabular-nums select-none leading-tight"
+            >
+              — →
+            </span>
+          ) : onToggleAdvancedExactRule ? (
             <button
               type="button"
               aria-pressed={rightActive}
