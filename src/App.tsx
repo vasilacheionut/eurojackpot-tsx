@@ -1670,13 +1670,13 @@ export default function App() {
     <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#eef2f7] text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 w-full h-[48px] md:h-16 overflow-x-clip bg-white/95 dark:bg-[#0b1220]/90 border-b border-slate-200/80 dark:border-slate-800/70 backdrop-blur-md">
-        <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto h-full px-2 sm:px-6 flex items-center justify-between gap-1.5 sm:gap-3 md:gap-4 lg:gap-8">
+        <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto h-full px-1.5 min-[390px]:px-2 sm:px-6 flex items-center justify-between gap-1 min-[390px]:gap-1.5 sm:gap-3 md:gap-4 lg:gap-8">
           <button
             type="button"
             onClick={handleGoHome}
             aria-label="Acasă — Reîncarcă pagina"
             title="Acasă"
-            className="h-[34px] w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
             <Home className="w-4 h-4" />
           </button>
@@ -1706,7 +1706,7 @@ export default function App() {
 
           <div className="flex-1 min-w-0 md:flex-initial flex items-center gap-1 sm:gap-1.5 md:gap-2">
             <div className="flex-1 min-w-0 md:flex-initial overflow-x-auto no-scrollbar touch-scroll-x">
-              <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 w-max ml-auto">
+              <div className="flex items-center gap-0.5 min-[390px]:gap-1 sm:gap-1.5 md:gap-2 w-max ml-auto">
                 <PWAInstallButton />
                 <OfflineIndicator />
                 <button
@@ -1714,7 +1714,7 @@ export default function App() {
                   onClick={() => setIsAdvisorOpen(true)}
                   aria-label="Deschide Asistentul & Optimizatorul Local"
                   title="Asistent local"
-                  className="h-[34px] w-[32px] sm:w-auto sm:px-2 md:w-[38px] md:px-0 lg:w-auto lg:px-2.5 md:h-auto md:min-h-[38px] md:py-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-auto sm:px-2 md:w-[38px] md:px-0 lg:w-auto lg:px-2.5 md:h-auto md:min-h-[38px] md:py-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-blue-600 dark:text-sky-400 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Bot className="w-4 h-4 shrink-0" />
                   <span className="hidden sm:inline md:hidden lg:inline text-slate-800 dark:text-slate-100">
@@ -1739,13 +1739,13 @@ export default function App() {
                           : 'Activează Simulare istorică pe ultima extragere anterioară'
                       }
                       title={isSimulating ? 'Simulare ON' : 'Simulare OFF'}
-                      className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
+                      className={`h-[32px] min-[390px]:h-[34px] px-1 min-[390px]:px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[10px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-0.5 min-[390px]:gap-1 sm:gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:pointer-events-none ${
                         isSimulating
                           ? 'border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-400/85 dark:bg-amber-950/55 dark:text-amber-300 dark:hover:bg-amber-950/75'
                           : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
                       }`}
                     >
-                      <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                      <Clock className="w-3 h-3 min-[390px]:w-3.5 min-[390px]:h-3.5 sm:w-4 sm:h-4 shrink-0" />
                       <span>
                         <span className="sm:hidden">Sim.</span>
                         <span className="hidden sm:inline">Simulare</span>{' '}
@@ -1766,16 +1766,16 @@ export default function App() {
                       : 'Activează modul Fix pe coloane și cifre exacte L4'
                   }
                   title={fixMode ? 'Fix ON (coloane)' : 'Fix OFF (aleator)'}
-                  className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`h-[32px] min-[390px]:h-[34px] px-1 min-[390px]:px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[10px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-0.5 min-[390px]:gap-1 sm:gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
                     fixMode
                       ? 'border-indigo-500 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/80 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-950/80'
                       : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   {fixMode ? (
-                    <Pin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <Pin className="w-3 h-3 min-[390px]:w-3.5 min-[390px]:h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   ) : (
-                    <PinOff className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <PinOff className="w-3 h-3 min-[390px]:w-3.5 min-[390px]:h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   )}
                   <span>
                     Fix{' '}
@@ -1789,16 +1789,16 @@ export default function App() {
                   onClick={() => setZoomOn((z) => !z)}
                   aria-label={zoomOn ? 'Dezactivează zoom și revino la minimum' : 'Activează zoom pe mobil'}
                   title={zoomOn ? 'Zoom ON' : 'Zoom OFF'}
-                  className={`h-[34px] px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[11px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`h-[32px] min-[390px]:h-[34px] px-1 min-[390px]:px-1.5 sm:px-2.5 md:h-auto md:min-h-[38px] md:px-2.5 md:py-1.5 rounded-lg md:rounded-xl border text-[10px] min-[390px]:text-[12px] sm:text-[13px] font-mono-num font-bold inline-flex items-center justify-center gap-0.5 min-[390px]:gap-1 sm:gap-1.5 transition-[background-color,border-color,color] duration-[160ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
                     zoomOn
                       ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
                       : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   {zoomOn ? (
-                    <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <ZoomIn className="w-3 h-3 min-[390px]:w-3.5 min-[390px]:h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   ) : (
-                    <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <ZoomOut className="w-3 h-3 min-[390px]:w-3.5 min-[390px]:h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   )}
                   <span className="inline-block w-[3ch] text-center">
                     {zoomOn ? 'ON' : 'OFF'}
@@ -1811,7 +1811,7 @@ export default function App() {
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               aria-label={theme === 'dark' ? 'Comută la tema luminoasă' : 'Comută la tema întunecată'}
               title={theme === 'dark' ? 'Temă luminoasă' : 'Temă întunecată'}
-              className="h-[34px] w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-800 dark:text-slate-100 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-800 dark:text-slate-100 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4 text-amber-400" />
@@ -1839,7 +1839,7 @@ export default function App() {
       />
 
       {/* Main Content */}
-      <main className="flex-1 w-full overflow-x-clip max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 pt-2 sm:pt-5 pb-24 md:pb-5">
+      <main className="flex-1 w-full overflow-x-clip max-w-7xl 2xl:max-w-[1600px] mx-auto px-3 sm:px-6 pt-1 sm:pt-5 pb-24 md:pb-5">
         {activeTab === 'extrageri' && (
           <ExtrageriTab
             allDraws={scopedDraws}

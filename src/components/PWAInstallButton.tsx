@@ -17,7 +17,7 @@ export const PWAInstallButton: React.FC = () => {
         onClick={install}
         aria-label="Instalează aplicația"
         title="Instalează aplicația"
-        className="h-[34px] w-[32px] sm:w-auto sm:px-2.5 md:h-auto md:min-h-[38px] md:px-3 md:py-1.5 rounded-lg md:rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-auto sm:px-2.5 md:h-auto md:min-h-[38px] md:px-3 md:py-1.5 rounded-lg md:rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
         <span className="hidden sm:inline">Instalează PWA</span>
@@ -33,7 +33,7 @@ export const PWAInstallButton: React.FC = () => {
           onClick={() => setShowIOSGuide(true)}
           aria-label="Instalează pe iOS"
           title="Instalează pe iOS"
-          className="h-[34px] w-[32px] sm:w-auto sm:px-2.5 md:h-auto md:min-h-[38px] md:px-3 md:py-1.5 rounded-lg md:rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-100 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+          className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-auto sm:px-2.5 md:h-auto md:min-h-[38px] md:px-3 md:py-1.5 rounded-lg md:rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-100 dark:bg-[#1b273d] text-slate-800 dark:text-slate-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden sm:inline">Instalează iOS</span>

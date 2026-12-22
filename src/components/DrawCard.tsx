@@ -532,14 +532,14 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       }}
       data-draw-date={draw.date}
       data-active-card={isActive ? 'true' : undefined}
-      className={`rounded-2xl border px-2.5 py-3.5 sm:p-4 lg:p-3.5 transition-[background-color,border-color,box-shadow] duration-150 overflow-x-clip ${
+      className={`rounded-2xl border px-2.5 py-2 sm:p-4 lg:p-3.5 transition-[background-color,border-color,box-shadow] duration-150 overflow-x-clip ${
         isActive
           ? 'bg-sky-50/75 dark:bg-[#15243e] border-sky-500 dark:border-sky-400 ring-2 ring-sky-500/30 dark:ring-sky-400/35 shadow-md shadow-sky-500/15 dark:shadow-sky-950/50'
           : 'bg-white dark:bg-[#131c2e] border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs'
       }`}
     >
       {/* Line 1: Date · #draw · P/I · Interval halves (single consistent row) */}
-      <div className="flex items-center justify-between gap-1 min-[390px]:gap-1.5 py-0.5 whitespace-nowrap">
+      <div className="flex items-center justify-between gap-1 min-[390px]:gap-1.5 py-0 sm:py-0.5 whitespace-nowrap">
         <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 min-w-0 shrink-0">
           <span className="font-display font-bold text-[12.5px] min-[390px]:text-[13.5px] sm:text-[15px] 2xl:text-[14px] text-slate-900 dark:text-slate-100 tabular-nums">
             {draw.date}
@@ -626,7 +626,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       </div>
 
       {/* Line 2: Culori X/4 · Parity category counts (single consistent row) */}
-      <div className="flex items-center justify-between gap-2 mt-1 pt-1.5 pb-2.5 mb-3 border-b border-slate-200/75 dark:border-[#22304a] text-xs min-[350px]:text-[13px] font-semibold whitespace-nowrap overflow-x-auto">
+      <div className="flex items-center justify-between gap-2 mt-0.5 pt-1 pb-1.5 mb-1.5 sm:mt-1 sm:pt-1.5 sm:pb-2.5 sm:mb-3 border-b border-slate-200/75 dark:border-[#22304a] text-xs min-[350px]:text-[13px] font-semibold whitespace-nowrap overflow-x-auto">
         <div className="flex items-center gap-1.5 px-1.5">
           {(() => {
             const isCuloriHighlighted =
@@ -735,12 +735,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       <div
         className={`grid items-center justify-items-center ${
           stickyMainRow
-            ? `sticky top-[145px] md:top-[167px] z-[10] lg:static lg:w-full -mx-2.5 px-2.5 py-2 mb-1.5 sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0 lg:py-0 lg:mb-3 backdrop-blur-md border-b border-slate-200/60 dark:border-[#22304a]/70 lg:border-b-0 ${
+            ? `sticky top-[137px] md:top-[167px] z-[10] lg:static lg:w-full -mx-2.5 px-2.5 py-1 mb-1 sm:-mx-4 sm:px-4 sm:py-2 sm:mb-1.5 lg:mx-0 lg:px-0 lg:py-0 lg:mb-3 backdrop-blur-md border-b border-slate-200/60 dark:border-[#22304a]/70 lg:border-b-0 ${
                 isActive
                   ? 'bg-sky-50/95 dark:bg-[#15243e]/95'
                   : 'bg-white/95 dark:bg-[#131c2e]/95'
               }`
-            : 'w-full mb-3'
+            : 'w-full mb-2 sm:mb-3'
         }`}
         style={{
           gridTemplateColumns:
@@ -769,7 +769,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
 
       {/* 14-Column Centered Analytical Ball Matrix (L1, L2, L3) */}
       <div
-        className="grid w-full items-center justify-items-center gap-y-3"
+        className="grid w-full items-center justify-items-center gap-y-1.5 sm:gap-y-3"
         style={{
           gridTemplateColumns:
             '22px minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr) minmax(0,0.42fr) minmax(0,1fr) minmax(0,0.18fr) minmax(0,1fr)',
@@ -938,7 +938,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             }`;
 
           return (
-            <div className="mt-3 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/45 dark:bg-[#101e3b]/65 px-2.5 py-2 space-y-1.5">
+            <div className="mt-2 sm:mt-3 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/45 dark:bg-[#101e3b]/65 px-2 sm:px-2.5 py-1.5 sm:py-2 space-y-1 sm:space-y-1.5">
               {/* Row 1: Explicit Panel Identity ([L2] Riglă 1–50) + Span & Balance */}
               <div className="flex items-center justify-between gap-2 leading-none">
                 <span
@@ -1030,7 +1030,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                     ← {leftGap}
                   </span>
                 )}
-                <div className="relative flex-1 h-3.5 flex items-center min-w-0">
+                <div className="relative flex-1 h-3 sm:h-3.5 flex items-center min-w-0">
                   <div className="relative w-full h-1.5 rounded-full bg-slate-200/90 dark:bg-slate-700/75 overflow-hidden">
                     <div
                       className="absolute top-0 bottom-0 bg-blue-500/80 dark:bg-sky-400/80 rounded-full"
@@ -1082,7 +1082,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
               <div className="flex items-center justify-between gap-1.5 text-[10px] font-mono-num text-slate-500 dark:text-slate-400 leading-none">
                 <span
                   title="Capătul minim al intervalului 1–50"
-                  className="w-[22px] h-[22px] rounded-full border border-slate-300/90 dark:border-slate-600/80 bg-white/85 dark:bg-[#131c2e]/85 text-[9.5px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 tabular-nums select-none shadow-2xs"
+                  className="w-[20px] h-[20px] sm:w-[22px] sm:h-[22px] rounded-full border border-slate-300/90 dark:border-slate-600/80 bg-white/85 dark:bg-[#131c2e]/85 text-[9.5px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 tabular-nums select-none shadow-2xs"
                 >
                   1
                 </span>
@@ -1157,7 +1157,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                 </span>
                 <span
                   title="Capătul maxim al intervalului 1–50"
-                  className="w-[22px] h-[22px] rounded-full border border-slate-300/90 dark:border-slate-600/80 bg-white/85 dark:bg-[#131c2e]/85 text-[9.5px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 tabular-nums select-none shadow-2xs"
+                  className="w-[20px] h-[20px] sm:w-[22px] sm:h-[22px] rounded-full border border-slate-300/90 dark:border-slate-600/80 bg-white/85 dark:bg-[#131c2e]/85 text-[9.5px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 tabular-nums select-none shadow-2xs"
                 >
                   50
                 </span>
@@ -1236,11 +1236,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         ];
 
         return (
-          <div className="mt-3.5 grid grid-cols-3 gap-1.5 font-mono-num">
+          <div className="mt-2 sm:mt-3.5 grid grid-cols-3 gap-1.5 font-mono-num">
             {items.map((item) => (
               <div
                 key={item.label}
-                className={`flex items-center justify-between gap-1 pl-1.5 min-[390px]:pl-2 pr-1 py-1 rounded-xl border text-[11px] min-[380px]:text-[12.5px] leading-none whitespace-nowrap select-none ${item.cls}`}
+                className={`flex items-center justify-between gap-1 pl-1.5 min-[390px]:pl-2 pr-1 py-0.5 sm:py-1 rounded-xl border text-[11px] min-[380px]:text-[12.5px] leading-none whitespace-nowrap select-none ${item.cls}`}
               >
                 <span
                   {...makeLongPress(item.label === 'L1' ? 'l1' : item.label === 'L2' ? 'l2' : 'l3')}
@@ -1256,7 +1256,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       aria-pressed={item.sumActive}
                       title={`${item.sumTitle} (ține apăsat pentru detalii)`}
                       onClick={() => item.onSum?.(item.sum)}
-                      className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                         item.sumActive
                           ? `${item.activeCls} ${item.sumMatched ? SUM_MATCH_OUTER_CLS : ''}`
                           : `${item.inactiveBtnCls} ${item.sumMatched ? SUM_AUTO_MATCH_OUTER_CLS : ''}`
@@ -1267,7 +1267,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   ) : (
                     <span
                       {...makeLongPress('sum', { line: item.label as 'L1' | 'L2' | 'L3' })}
-                      className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
+                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
                     >
                       Σ{item.sum}
                     </span>
@@ -1279,7 +1279,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       aria-pressed={item.uniqActive}
                       title={`${item.uniqTitle} (ține apăsat pentru detalii)`}
                       onClick={() => item.onUniq?.(item.uniq)}
-                      className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                         item.uniqActive
                           ? `${item.activeCls} ${item.uniqMatched ? SUM_MATCH_OUTER_CLS : ''}`
                           : `${item.inactiveBtnCls} ${item.uniqMatched ? SUM_AUTO_MATCH_OUTER_CLS : ''}`
@@ -1290,7 +1290,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   ) : (
                     <span
                       {...makeLongPress('unique', { line: item.label as 'L1' | 'L2' | 'L3' })}
-                      className={`min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
+                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
                     >
                       U{item.uniq}
                     </span>
@@ -1303,8 +1303,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       })()}
 
       {/* Line 4: Singular Digits 0–9 Spectrum (5 main numbers only, no leading zero) */}
-      <div className="mt-3 pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11.5px] min-[380px]:text-[13px] text-slate-600 dark:text-slate-400">
+      <div className="mt-2 pt-1.5 sm:mt-3 sm:pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] space-y-1 sm:space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] min-[380px]:text-[12.5px] sm:text-[13px] text-slate-600 dark:text-slate-400">
           <span
             {...makeLongPress('l4')}
             className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap select-none"
@@ -1336,7 +1336,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                 ? highlightedLine4Digits.includes(digit)
                 : false;
               const isCompareMatch = Boolean(matchedCompare?.line4?.[digit]);
-              const tileCls = `rounded-lg py-1 font-mono-num select-none transition-all ${
+              const tileCls = `rounded-lg py-0.5 sm:py-1 font-mono-num select-none transition-all ${
                 isHighlighted
                   ? isCompareMatch
                     ? 'bg-emerald-600 text-white border border-emerald-600 ring-[1.5px] ring-amber-400 outline-[2px] outline-solid outline-offset-[1.5px] outline-emerald-500 dark:border-emerald-500 dark:ring-amber-400 dark:outline-emerald-400 relative z-10'
@@ -1354,11 +1354,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   : `Cifra ${digit}: lipsește (0 apariții)`;
               const content = (
                 <>
-                  <div className="text-xs leading-none font-semibold opacity-90">
+                  <div className="text-[11px] sm:text-xs leading-none font-semibold opacity-90">
                     {digit}
                   </div>
                   <div
-                    className={`text-[13px] leading-tight mt-0.5 ${
+                    className={`text-[12px] sm:text-[13px] leading-tight mt-0 sm:mt-0.5 ${
                       isPresent || isHighlighted ? 'font-bold' : 'font-medium'
                     }`}
                   >
