@@ -36,6 +36,8 @@ import {
   type SearchMatchMode,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
+import { DrawRulerRow } from './DrawRulerRow';
+import type { ExtrageriViewMode } from './SettingsModal';
 import {
   DrawLabelInfoModal,
   type DrawLabelInfoPayload,
@@ -48,6 +50,8 @@ interface ExtrageriTabProps {
   availableYears: number[];
   selectedYear: string;
   fixMode: boolean;
+  viewMode?: ExtrageriViewMode;
+  mobileSnap?: boolean;
   searchNumber: string;
   searchMatchMode: SearchMatchMode;
   searchEuro: string;
@@ -147,6 +151,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   availableYears,
   selectedYear,
   fixMode,
+  viewMode = 'full',
+  mobileSnap = true,
   searchNumber,
   searchMatchMode,
   searchEuro,
@@ -204,11 +210,15 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.add('extrageri-snap');
+    if (mobileSnap && viewMode === 'full') {
+      root.classList.add('extrageri-snap');
+    } else {
+      root.classList.remove('extrageri-snap');
+    }
     return () => {
       root.classList.remove('extrageri-snap');
     };
-  }, []);
+  }, [mobileSnap, viewMode]);
 
   const getStickyRowDates = useCallback((): string[] => {
     const grid = cardsGridRef.current;
@@ -2070,6 +2080,44 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             Resetează filtrele
           </button>
         </div>
+      ) : viewMode === 'ruler' ? (
+        <>
+          <div
+            ref={cardsGridRef}
+            className="flex flex-col gap-0 -mx-3 sm:mx-0"
+          >
+            {visibleDraws.map((draw) => (
+              <DrawRulerRow
+                key={draw.date}
+                draw={draw}
+                drawNumber={drawNumberByDate.get(draw.date)}
+                highlightedAdvancedRules={advancedRules}
+                isActive={activeDrawDate === draw.date}
+                onActivate={handleActivateDraw}
+                onToggleAdvancedExactRule={onToggleAdvancedExactRule}
+              />
+            ))}
+          </div>
+
+          {hasMore && (
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-[#26354f] shadow-sm dark:shadow-xs text-[13px] font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1b273d] transition-colors cursor-pointer"
+              >
+                Încarcă încă {Math.min(PAGE_SIZE, filteredDraws.length - visibleCount)} extrageri
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisibleCount(filteredDraws.length)}
+                className="min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-semibold text-blue-600 dark:text-sky-400 hover:underline cursor-pointer"
+              >
+                Afișează toate ({filteredDraws.length})
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <>
           <div

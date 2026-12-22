@@ -545,7 +545,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             {draw.date}
           </span>
           {drawNumber !== undefined && (
-            <span className="font-mono-num text-[9.5px] min-[390px]:text-[10.5px] 2xl:text-[10px] font-semibold px-1 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-[#1a253a] dark:text-slate-400 dark:border-[#26354f] leading-none">
+            <span
+              className={`font-mono-num text-[9.5px] min-[390px]:text-[10.5px] 2xl:text-[10px] px-1 py-0.5 rounded-md border leading-none transition-colors ${
+                isActive
+                  ? 'bg-sky-500 text-white border-sky-500 dark:bg-sky-400 dark:text-slate-950 dark:border-sky-400 font-bold shadow-2xs'
+                  : 'bg-slate-100 text-slate-600 border-slate-200/80 dark:bg-[#1a253a] dark:text-slate-400 dark:border-[#26354f] font-semibold'
+              }`}
+            >
               #{drawNumber}
             </span>
           )}

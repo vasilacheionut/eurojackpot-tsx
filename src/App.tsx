@@ -16,6 +16,7 @@ import {
   Bot,
   Clock,
   Columns2,
+  Settings,
 } from 'lucide-react';
 import type {
   AdvancedFilterRules,
@@ -70,6 +71,7 @@ import { ExtrageriTab } from './components/ExtrageriTab';
 import { CutoffSelectorBar } from './components/CutoffSelectorBar';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { SettingsModal, type ExtrageriViewMode } from './components/SettingsModal';
 
 const Generator2Tab = React.lazy(() =>
   import('./components/Generator2Tab').then((m) => ({ default: m.Generator2Tab }))
@@ -110,6 +112,8 @@ const STORAGE_KEY_DRAWS_CUSTOM = 'ej_draws_custom_v14';
 const STORAGE_KEY_THEME = 'ej_theme_v14';
 const STORAGE_KEY_ZOOM = 'ej_zoom_v15';
 const STORAGE_KEY_FIX_MODE = 'ej_fix_mode_v15';
+const STORAGE_KEY_EXTRAGERI_VIEW = 'ej_extrageri_view_v15';
+const STORAGE_KEY_MOBILE_SNAP = 'ej_mobile_snap_v15';
 const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
 const STORAGE_KEY_FILTER_PRESETS = 'ej_filter_presets_v14';
@@ -175,6 +179,21 @@ export default function App() {
       return true;
     }
   });
+  const [extrageriViewMode, setExtrageriViewMode] = useState<ExtrageriViewMode>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_EXTRAGERI_VIEW) === 'ruler' ? 'ruler' : 'full';
+    } catch {
+      return 'full';
+    }
+  });
+  const [mobileSnap, setMobileSnap] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_MOBILE_SNAP) !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const [allDraws, setAllDraws] = useState<Draw[]>([]);
   const [cutoffDate, setCutoffDate] = useState<string>(() => {
@@ -471,6 +490,22 @@ export default function App() {
       // ignore
     }
   }, [fixMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_EXTRAGERI_VIEW, extrageriViewMode);
+    } catch {
+      // ignore
+    }
+  }, [extrageriViewMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_MOBILE_SNAP, mobileSnap ? 'on' : 'off');
+    } catch {
+      // ignore
+    }
+  }, [mobileSnap]);
 
   const handleToggleFixMode = useCallback(() => {
     const next = !fixMode;
@@ -1819,6 +1854,15 @@ export default function App() {
                 <Moon className="w-4 h-4 text-slate-700" />
               )}
             </button>
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(true)}
+              aria-label="Deschide setările aplicației"
+              title="Setări"
+              className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </header>
@@ -1863,6 +1907,8 @@ export default function App() {
             line4MatchMode={line4MatchMode}
             line4Exact={line4Exact}
             fixMode={fixMode}
+            viewMode={extrageriViewMode}
+            mobileSnap={mobileSnap}
             posFilters={posFilters}
             headerFilters={headerFilters}
             advancedRules={advancedRules}
@@ -2470,6 +2516,20 @@ export default function App() {
           />
         </Suspense>
       )}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        extrageriViewMode={extrageriViewMode}
+        onChangeExtrageriViewMode={setExtrageriViewMode}
+        mobileSnap={mobileSnap}
+        onToggleMobileSnap={() => setMobileSnap((v) => !v)}
+        theme={theme}
+        onChangeTheme={setTheme}
+        fixMode={fixMode}
+        onToggleFixMode={handleToggleFixMode}
+        zoomOn={zoomOn}
+        onToggleZoom={() => setZoomOn((z) => !z)}
+      />
     </div>
   );
 }

@@ -1,0 +1,281 @@
+import React, { useEffect } from 'react';
+import {
+  LayoutGrid,
+  Moon,
+  Pin,
+  PinOff,
+  Rows3,
+  Settings,
+  Sun,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+
+export type ExtrageriViewMode = 'full' | 'ruler';
+
+interface SettingsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  extrageriViewMode: ExtrageriViewMode;
+  onChangeExtrageriViewMode: (mode: ExtrageriViewMode) => void;
+  mobileSnap: boolean;
+  onToggleMobileSnap: () => void;
+  theme: 'dark' | 'light';
+  onChangeTheme: (theme: 'dark' | 'light') => void;
+  fixMode: boolean;
+  onToggleFixMode: () => void;
+  zoomOn: boolean;
+  onToggleZoom: () => void;
+}
+
+export const SettingsModal: React.FC<SettingsModalProps> = ({
+  isOpen,
+  onClose,
+  extrageriViewMode,
+  onChangeExtrageriViewMode,
+  mobileSnap,
+  onToggleMobileSnap,
+  theme,
+  onChangeTheme,
+  fixMode,
+  onToggleFixMode,
+  zoomOn,
+  onToggleZoom,
+}) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const isRulerMode = extrageriViewMode === 'ruler';
+
+  const segBtnCls = (active: boolean) =>
+    `flex-1 min-h-[38px] px-3 py-1.5 rounded-lg border text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+      active
+        ? 'border-sky-500 bg-sky-50 text-sky-800 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-200'
+        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-[#26354f] dark:bg-[#1a253a] dark:text-slate-300 dark:hover:bg-[#22304a]'
+    }`;
+
+  const switchTrackCls = (on: boolean, disabled = false) =>
+    `relative inline-flex h-[26px] w-[48px] shrink-0 items-center rounded-full border transition-colors ${
+      disabled
+        ? 'cursor-not-allowed opacity-45 border-slate-300 bg-slate-200 dark:border-slate-700 dark:bg-slate-800'
+        : on
+          ? 'cursor-pointer border-sky-500 bg-sky-500 dark:border-sky-400 dark:bg-sky-400'
+          : 'cursor-pointer border-slate-300 bg-slate-200 dark:border-[#334669] dark:bg-[#1b273d]'
+    }`;
+
+  const switchThumbCls = (on: boolean) =>
+    `inline-block h-[20px] w-[20px] rounded-full bg-white shadow-xs transition-transform ${
+      on ? 'translate-x-[24px]' : 'translate-x-[2px]'
+    }`;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-3 sm:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-md max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-[#26354f] shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="px-4 py-3 border-b border-slate-200 dark:border-[#22304a] flex items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 min-w-0">
+            <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] inline-flex items-center justify-center text-blue-600 dark:text-sky-400 shrink-0">
+              <Settings className="w-4 h-4" />
+            </span>
+            <h2
+              id="settings-modal-title"
+              className="font-display font-bold text-base text-slate-900 dark:text-white truncate"
+            >
+              Setări aplicație
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Închide setările"
+            className="min-h-[34px] min-w-[34px] rounded-lg inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-[#1b273d] dark:hover:bg-[#243451] text-slate-600 dark:text-slate-300 transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-4 space-y-4 overflow-y-auto thin-scrollbar">
+          {/* Extrageri View Mode */}
+          <div className="space-y-2">
+            <div>
+              <p className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
+                Afișare panou Extrageri
+              </p>
+              <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Alege între biletele complete sau doar riglele 1–50 aliniate una sub alta, fără borduri și fără spații.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={extrageriViewMode === 'full'}
+                onClick={() => onChangeExtrageriViewMode('full')}
+                className={segBtnCls(extrageriViewMode === 'full')}
+              >
+                <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                <span>Complet</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={extrageriViewMode === 'ruler'}
+                onClick={() => onChangeExtrageriViewMode('ruler')}
+                className={segBtnCls(extrageriViewMode === 'ruler')}
+              >
+                <Rows3 className="w-3.5 h-3.5 shrink-0" />
+                <span>Doar riglă</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-200/80 dark:border-[#22304a]" />
+
+          {/* Mobile Scroll Snap */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
+                Snap automat pe mobil
+              </p>
+              <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                {isRulerMode
+                  ? 'Dezactivat automat în modul „Doar riglă”.'
+                  : 'Aliniază fiecare bilet exact sub bara de filtre la oprirea derulării.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!isRulerMode && mobileSnap}
+              aria-label="Snap automat pe mobil"
+              disabled={isRulerMode}
+              onClick={onToggleMobileSnap}
+              className={switchTrackCls(mobileSnap && !isRulerMode, isRulerMode)}
+            >
+              <span className={switchThumbCls(mobileSnap && !isRulerMode)} />
+            </button>
+          </div>
+
+          <div className="border-t border-slate-200/80 dark:border-[#22304a]" />
+
+          {/* Theme */}
+          <div className="space-y-2">
+            <p className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
+              Temă aspect
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={theme === 'dark'}
+                onClick={() => onChangeTheme('dark')}
+                className={segBtnCls(theme === 'dark')}
+              >
+                <Moon className="w-3.5 h-3.5 shrink-0" />
+                <span>Întunecat</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={theme === 'light'}
+                onClick={() => onChangeTheme('light')}
+                className={segBtnCls(theme === 'light')}
+              >
+                <Sun className="w-3.5 h-3.5 shrink-0" />
+                <span>Luminos</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-200/80 dark:border-[#22304a]" />
+
+          {/* Fix Mode */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 inline-flex items-center gap-2">
+              {fixMode ? (
+                <Pin className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              ) : (
+                <PinOff className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+              )}
+              <div>
+                <p className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
+                  Mod Fix (coloane &amp; L4 exact)
+                </p>
+                <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
+                  {fixMode ? 'Activ — filtrează exact pe poziție.' : 'Oprit — căutare aleatorie.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={fixMode}
+              aria-label="Mod Fix"
+              onClick={onToggleFixMode}
+              className={switchTrackCls(fixMode)}
+            >
+              <span className={switchThumbCls(fixMode)} />
+            </button>
+          </div>
+
+          {/* Zoom Mode */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 inline-flex items-center gap-2">
+              {zoomOn ? (
+                <ZoomIn className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+              ) : (
+                <ZoomOut className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+              )}
+              <div>
+                <p className="text-[13px] font-bold text-slate-900 dark:text-slate-100">
+                  Zoom pe mobil
+                </p>
+                <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
+                  {zoomOn ? 'Activ — permite mărirea cu două degete.' : 'Blocat la scara minimă (1.0).'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={zoomOn}
+              aria-label="Zoom pe mobil"
+              onClick={onToggleZoom}
+              className={switchTrackCls(zoomOn)}
+            >
+              <span className={switchThumbCls(zoomOn)} />
+            </button>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-4 py-3 border-t border-slate-200 dark:border-[#22304a] bg-slate-50/70 dark:bg-[#0f1729]/70 flex items-center justify-between gap-3">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Preferințele se salvează automat local.
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[36px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[12.5px] font-bold transition-colors cursor-pointer shrink-0"
+          >
+            Gata
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
