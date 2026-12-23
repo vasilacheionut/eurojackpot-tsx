@@ -2716,6 +2716,7 @@ export default function App() {
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+        activeAppTab={activeTab}
         extrageriViewMode={extrageriViewMode}
         onChangeExtrageriViewMode={setExtrageriViewMode}
         rulerType={rulerType}
