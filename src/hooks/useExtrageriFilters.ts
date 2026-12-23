@@ -49,6 +49,66 @@ export interface ClickedSlotHint {
   added: boolean;
 }
 
+export type BlockGapSide = 'left' | 'right' | 'empty';
+
+export interface BlockGapFilter {
+  /** Block index 0..9 corresponding to 1–5, 6–10, ..., 46–50 */
+  blockIndex: number;
+  side: BlockGapSide;
+  /** Exact gap (0..4) when side is 'left' or 'right' */
+  value?: number;
+}
+
+function normalizeBlockGapFilters(raw: unknown): BlockGapFilter[] {
+  if (!Array.isArray(raw)) return [];
+  const valid: BlockGapFilter[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Partial<BlockGapFilter>;
+    if (
+      typeof obj.blockIndex !== 'number' ||
+      !Number.isInteger(obj.blockIndex) ||
+      obj.blockIndex < 0 ||
+      obj.blockIndex > 9
+    ) {
+      continue;
+    }
+    if (obj.side === 'empty') {
+      valid.push({ blockIndex: obj.blockIndex, side: 'empty' });
+    } else if (
+      (obj.side === 'left' || obj.side === 'right') &&
+      typeof obj.value === 'number' &&
+      Number.isInteger(obj.value) &&
+      obj.value >= 0 &&
+      obj.value <= 4
+    ) {
+      valid.push({ blockIndex: obj.blockIndex, side: obj.side, value: obj.value });
+    }
+  }
+  return valid;
+}
+
+function matchesBlockGapFilters(draw: Draw, filters: BlockGapFilter[]): boolean {
+  if (filters.length === 0) return true;
+  if (draw.mainNumbers.length !== 5) return false;
+  const sorted = [...draw.mainNumbers].sort((a, b) => a - b);
+  for (const f of filters) {
+    const start = f.blockIndex * 5 + 1;
+    const end = start + 4;
+    const inBlock = sorted.filter((n) => n >= start && n <= end);
+    if (f.side === 'empty') {
+      if (inBlock.length !== 0) return false;
+    } else if (f.side === 'left') {
+      if (inBlock.length === 0 || inBlock[0] - start !== f.value) return false;
+    } else if (f.side === 'right') {
+      if (inBlock.length === 0 || end - inBlock[inBlock.length - 1] !== f.value) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 const STORAGE_KEY_FILTERS = 'ej_filters_state_v14';
 
 interface StoredFiltersSnapshot {
@@ -72,6 +132,7 @@ interface StoredFiltersSnapshot {
   posFilters: PositionalFilters;
   headerFilters: HeaderQuickFilters;
   advancedRules: AdvancedFilterRules;
+  blockGapFilters: BlockGapFilter[];
 }
 
 function loadSavedFiltersSnapshot(): StoredFiltersSnapshot {
@@ -96,6 +157,7 @@ function loadSavedFiltersSnapshot(): StoredFiltersSnapshot {
     posFilters: normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS),
     headerFilters: DEFAULT_HEADER_QUICK_FILTERS,
     advancedRules: DEFAULT_ADVANCED_RULES,
+    blockGapFilters: [],
   };
 
   try {
@@ -130,6 +192,7 @@ function loadSavedFiltersSnapshot(): StoredFiltersSnapshot {
         saved.modalRules && typeof saved.modalRules === 'object'
           ? normalizeAdvancedRules(saved.modalRules)
           : DEFAULT_ADVANCED_RULES,
+      blockGapFilters: normalizeBlockGapFilters(saved.blockGapFilters),
     };
   } catch {
     return defaults;
@@ -182,6 +245,9 @@ export function useExtrageriFilters(allDraws: Draw[]) {
   const [advancedRules, setAdvancedRules] = useState<AdvancedFilterRules>(
     initial.advancedRules
   );
+  const [blockGapFilters, setBlockGapFilters] = useState<BlockGapFilter[]>(
+    initial.blockGapFilters
+  );
   const rememberedPosRef = useRef<PositionalFilters>(
     normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS)
   );
@@ -211,6 +277,7 @@ export function useExtrageriFilters(allDraws: Draw[]) {
           posFilters,
           headerFilters,
           modalRules: advancedRules,
+          blockGapFilters,
         })
       );
     } catch {
@@ -237,6 +304,7 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     posFilters,
     headerFilters,
     advancedRules,
+    blockGapFilters,
   ]);
 
   const updateFieldMemory = (
@@ -594,11 +662,47 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     rememberedPosRef.current = normalizePositionalFilters(null);
     setHeaderFilters(DEFAULT_HEADER_QUICK_FILTERS);
     setAdvancedRules(DEFAULT_ADVANCED_RULES);
+    setBlockGapFilters([]);
     try {
       localStorage.removeItem(STORAGE_KEY_FILTERS);
     } catch {
       // ignore
     }
+  }, []);
+
+  const toggleBlockGapFilter = useCallback(
+    (blockIndex: number, side: BlockGapSide, value?: number) => {
+      setBlockGapFilters((prev) => {
+        const isSame = prev.some(
+          (f) =>
+            f.blockIndex === blockIndex &&
+            f.side === side &&
+            (side === 'empty' || f.value === value)
+        );
+        if (isSame) {
+          return prev.filter(
+            (f) => !(f.blockIndex === blockIndex && f.side === side)
+          );
+        }
+        const filtered = prev.filter((f) => {
+          if (f.blockIndex !== blockIndex) return true;
+          if (side === 'empty' || f.side === 'empty') return false;
+          return f.side !== side;
+        });
+        const nextEntry: BlockGapFilter =
+          side === 'empty' ? { blockIndex, side } : { blockIndex, side, value };
+        return [...filtered, nextEntry].sort((a, b) => {
+          if (a.blockIndex !== b.blockIndex) return a.blockIndex - b.blockIndex;
+          const order = { left: 0, right: 1, empty: 2 };
+          return order[a.side] - order[b.side];
+        });
+      });
+    },
+    []
+  );
+
+  const clearBlockGapFilters = useCallback(() => {
+    setBlockGapFilters([]);
   }, []);
 
   const filteredDraws = useMemo(() => {
@@ -624,6 +728,7 @@ export function useExtrageriFilters(allDraws: Draw[]) {
       }
       if (!matchesPositionalFilters(draw, posFilters)) return false;
       if (!matchesHeaderQuickFilters(draw, headerFilters)) return false;
+      if (!matchesBlockGapFilters(draw, blockGapFilters)) return false;
       return matchesAdvancedRules(draw, advancedRules);
     });
   }, [
@@ -647,6 +752,7 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     line4Exact,
     posFilters,
     headerFilters,
+    blockGapFilters,
     advancedRules,
   ]);
 
@@ -679,6 +785,9 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     setHeaderFilters,
     advancedRules,
     setAdvancedRules,
+    blockGapFilters,
+    toggleBlockGapFilter,
+    clearBlockGapFilters,
     filteredDraws,
     handleNumberChange,
     handleEuroChange,

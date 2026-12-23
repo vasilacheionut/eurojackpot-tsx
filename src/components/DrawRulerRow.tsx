@@ -5,6 +5,7 @@ import type {
   Draw,
 } from '../types/eurojackpot';
 import { getDrawMetrics, PARITY_META } from '../utils/eurojackpotMath';
+import type { BlockGapFilter, BlockGapSide } from '../hooks/useExtrageriFilters';
 import type { RulerMatrixCells, RulerNumbersMode, RulerType } from './SettingsModal';
 
 const LEFT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 1);
@@ -36,6 +37,7 @@ interface DrawRulerRowProps {
   drawNumber?: number;
   highlightedAdvancedRules?: AdvancedFilterRules;
   highlightedPIEvenCounts?: number[];
+  blockGapFilters?: BlockGapFilter[];
   isActive?: boolean;
   rulerType?: RulerType;
   showMidline?: boolean;
@@ -46,6 +48,11 @@ interface DrawRulerRowProps {
   onOpenPreview?: (draw: Draw) => void;
   onSelectPIEvenCount?: (evenCount: number) => void;
   onToggleAdvancedExactRule?: (key: AdvancedFilterRuleKey, value: number) => void;
+  onToggleBlockGapFilter?: (
+    blockIndex: number,
+    side: BlockGapSide,
+    value?: number
+  ) => void;
 }
 
 export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
@@ -53,6 +60,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
   drawNumber,
   highlightedAdvancedRules,
   highlightedPIEvenCounts,
+  blockGapFilters,
   isActive = false,
   rulerType = 'standard',
   showMidline = true,
@@ -63,6 +71,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
   onOpenPreview,
   onSelectPIEvenCount,
   onToggleAdvancedExactRule,
+  onToggleBlockGapFilter,
 }) => {
   if (draw.mainNumbers.length !== 5) return null;
 
@@ -108,8 +117,13 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
     }
   };
 
-  if (numbersMode === 'matrix_ip' || numbersMode === 'matrix_ip_gaps') {
+  if (
+    numbersMode === 'matrix_ip' ||
+    numbersMode === 'matrix_ip_gaps' ||
+    numbersMode === 'matrix_ip_g5'
+  ) {
     const showGapsLayer = numbersMode === 'matrix_ip_gaps';
+    const showBlockGapsLayer = numbersMode === 'matrix_ip_g5';
     const mainIndexMap = new Map<number, number>();
     draw.mainNumbers.forEach((n, i) => mainIndexMap.set(n, i));
     const isPIActive = highlightedPIEvenCounts?.includes(m.p) ?? false;
@@ -284,6 +298,140 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
       );
     };
 
+    const isBlockFilterActive = (
+      blockIndex: number,
+      side: BlockGapSide,
+      value?: number
+    ) =>
+      Boolean(
+        blockGapFilters?.some(
+          (f) =>
+            f.blockIndex === blockIndex &&
+            f.side === side &&
+            (side === 'empty' || f.value === value)
+        )
+      );
+
+    const renderHalfBlockGapStrip = (side: 'low' | 'high') => {
+      const startBlock = side === 'low' ? 0 : 5;
+      return (
+        <div className="grid grid-cols-5 h-[16px] rounded-[2px] border-t border-slate-300/60 dark:border-slate-700/55 bg-slate-100/75 dark:bg-slate-900/50 font-mono-num text-[8.5px] sm:text-[9px] leading-none tabular-nums select-none">
+          {Array.from({ length: 5 }, (_, offset) => {
+            const blockIdx = startBlock + offset;
+            const start = blockIdx * 5 + 1;
+            const end = start + 4;
+            const inBlock = sortedMain.filter((n) => n >= start && n <= end);
+
+            if (inBlock.length === 0) {
+              const emptyActive = isBlockFilterActive(blockIdx, 'empty');
+              const cls = `h-full w-full flex items-center justify-center rounded-[2px] font-semibold transition-colors ${
+                emptyActive
+                  ? 'bg-sky-600 text-white ring-1 ring-inset ring-amber-400'
+                  : 'text-slate-400/75 dark:text-slate-500/75 hover:bg-slate-200/75 dark:hover:bg-[#1a253a]'
+              }`;
+              return (
+                <div key={`g5-${blockIdx}`} className="h-full min-w-0 px-[1px]">
+                  {onToggleBlockGapFilter ? (
+                    <button
+                      type="button"
+                      aria-pressed={emptyActive}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onActivate?.(draw.date);
+                        onToggleBlockGapFilter(blockIdx, 'empty');
+                      }}
+                      title={`Bloc ${start}–${end} gol (0 bile) — click pentru filtrare`}
+                      className={`${cls} cursor-pointer`}
+                    >
+                      —
+                    </button>
+                  ) : (
+                    <span className={cls}>—</span>
+                  )}
+                </div>
+              );
+            }
+
+            const bLeft = inBlock[0] - start;
+            const bRight = end - inBlock[inBlock.length - 1];
+            const leftIsOuter = blockIdx === 0;
+            const leftIsMid = blockIdx === 5;
+            const rightIsMid = blockIdx === 4;
+            const rightIsOuter = blockIdx === 9;
+            const lActive = isBlockFilterActive(blockIdx, 'left', bLeft);
+            const rActive = isBlockFilterActive(blockIdx, 'right', bRight);
+
+            const edgeBtnTone = (
+              active: boolean,
+              isOuter: boolean,
+              isMid: boolean
+            ) => {
+              if (active) {
+                return 'bg-sky-600 text-white ring-1 ring-amber-400';
+              }
+              if (isOuter) {
+                return 'text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/15 dark:hover:bg-cyan-400/15';
+              }
+              if (isMid) {
+                return 'text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 dark:hover:bg-amber-400/15';
+              }
+              return 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#1a253a]';
+            };
+
+            const btnBase =
+              'h-[13px] min-w-[11px] px-[2px] rounded-[2px] inline-flex items-center justify-center font-bold leading-none transition-colors';
+
+            return (
+              <div
+                key={`g5-${blockIdx}`}
+                className="h-full min-w-0 px-[2px] sm:px-[3px] flex items-center justify-between gap-[1px]"
+              >
+                {onToggleBlockGapFilter ? (
+                  <button
+                    type="button"
+                    aria-pressed={lActive}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onActivate?.(draw.date);
+                      onToggleBlockGapFilter(blockIdx, 'left', bLeft);
+                    }}
+                    title={`Bloc ${start}–${end} · gol stânga ${start} = ${bLeft} (${inBlock[0]} − ${start}) — click pentru filtrare`}
+                    className={`${btnBase} cursor-pointer ${edgeBtnTone(lActive, leftIsOuter, leftIsMid)}`}
+                  >
+                    {bLeft}
+                  </button>
+                ) : (
+                  <span className={`${btnBase} ${edgeBtnTone(false, leftIsOuter, leftIsMid)}`}>
+                    {bLeft}
+                  </span>
+                )}
+
+                {onToggleBlockGapFilter ? (
+                  <button
+                    type="button"
+                    aria-pressed={rActive}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onActivate?.(draw.date);
+                      onToggleBlockGapFilter(blockIdx, 'right', bRight);
+                    }}
+                    title={`Bloc ${start}–${end} · gol dreapta ${end} = ${bRight} (${end} − ${inBlock[inBlock.length - 1]}) — click pentru filtrare`}
+                    className={`${btnBase} cursor-pointer ${edgeBtnTone(rActive, rightIsOuter, rightIsMid)}`}
+                  >
+                    {bRight}
+                  </button>
+                ) : (
+                  <span className={`${btnBase} ${edgeBtnTone(false, rightIsOuter, rightIsMid)}`}>
+                    {bRight}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      );
+    };
+
     const renderHalfMatrixRow = (nums: number[], rowParity: 'odd' | 'even') => (
       <div className="grid grid-cols-[repeat(25,minmax(0,1fr))] h-[18px] sm:h-[19px] items-center rounded-[2px] bg-slate-200/70 dark:bg-slate-800/45">
         {nums.map((n) => {
@@ -403,6 +551,14 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
               G
             </span>
           )}
+          {showBlockGapsLayer && (
+            <span
+              title="Goluri pe fiecare bloc de 5 (1/50: cyan · 25|26: galben) — click pentru filtrare"
+              className="font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 inline-flex items-center justify-end text-slate-600 dark:text-slate-300 select-none whitespace-nowrap"
+            >
+              G5
+            </span>
+          )}
         </div>
 
         {/* 50-column staggered matrix split at 1–25 | 26–50 (I top, P bottom) */}
@@ -423,6 +579,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
               {renderHalfMatrixRow(LEFT_HALF_NUMS, 'odd')}
               {renderHalfMatrixRow(LEFT_HALF_NUMS, 'even')}
               {showGapsLayer && renderHalfGapStrip(mLowNums, 'low')}
+              {showBlockGapsLayer && renderHalfBlockGapStrip('low')}
             </div>
           </div>
 
@@ -448,6 +605,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
               {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'odd')}
               {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'even')}
               {showGapsLayer && renderHalfGapStrip(mHighNums, 'high')}
+              {showBlockGapsLayer && renderHalfBlockGapStrip('high')}
             </div>
           </div>
         </div>

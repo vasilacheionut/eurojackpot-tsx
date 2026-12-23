@@ -223,6 +223,7 @@ export default function App() {
   const [rulerNumbersMode, setRulerNumbersMode] = useState<RulerNumbersMode>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_RULER_NUMBERS);
+      if (saved === 'matrix_ip_g5') return 'matrix_ip_g5';
       if (saved === 'matrix_ip_gaps') return 'matrix_ip_gaps';
       if (saved === 'matrix_ip') return 'matrix_ip';
       if (saved === 'halves') return 'halves';
@@ -314,6 +315,9 @@ export default function App() {
     setHeaderFilters,
     advancedRules,
     setAdvancedRules,
+    blockGapFilters,
+    toggleBlockGapFilter,
+    clearBlockGapFilters,
     filteredDraws,
     handleNumberChange,
     handleEuroChange,
@@ -2059,6 +2063,7 @@ export default function App() {
             posFilters={posFilters}
             headerFilters={headerFilters}
             advancedRules={advancedRules}
+            blockGapFilters={blockGapFilters}
             savedNumberPresets={savedNumberPresets}
             isLoading={isLoading}
             onYearChange={setSelectedYear}
@@ -2079,6 +2084,8 @@ export default function App() {
             onOpenAdvancedModal={handleOpenAdvancedModal}
             onRemoveAdvancedRule={handleRemoveAdvancedRule}
             onToggleAdvancedExactRule={handleToggleAdvancedExactRule}
+            onToggleBlockGapFilter={toggleBlockGapFilter}
+            onClearBlockGapFilters={clearBlockGapFilters}
             onResetFilters={handleResetFilters}
           />
         )}

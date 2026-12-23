@@ -20,7 +20,8 @@ export type RulerNumbersMode =
   | 'halves'
   | 'halves_pi'
   | 'matrix_ip'
-  | 'matrix_ip_gaps';
+  | 'matrix_ip_gaps'
+  | 'matrix_ip_g5';
 export type RulerMatrixCells = 'dots' | 'numbers';
 
 interface SettingsModalProps {
@@ -245,17 +246,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     Numere afișate la rigle
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {rulerNumbersMode === 'matrix_ip_gaps'
-                      ? 'Matricea I/P completă + rândul G cu golurile marginale (←X, până la 25, de la 26, Y→) și pașii dintre bile consecutive.'
-                      : rulerNumbersMode === 'matrix_ip'
-                        ? 'Grilă fixă 1–50 pe 2 rânduri consecutive (I sus, P jos): fiecare bilă stă exact în coloana ei. Ideal pe telefon rotit.'
-                        : rulerNumbersMode === 'halves_pi'
-                          ? 'Respectă jumătățile 1–25 | 26–50 și separă fiecare jumătate pe două rânduri: P (Pare) și I (Impare).'
-                          : rulerNumbersMode === 'halves'
-                            ? 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.'
-                            : rulerNumbersMode === 'compact'
-                              ? 'Afișează toate bilele 5+2 centrate sub fiecare riglă.'
-                              : 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)'}
+                    {rulerNumbersMode === 'matrix_ip_g5'
+                      ? 'Matricea I/P + rândul G5 cu golurile stânga/dreapta în fiecare bloc de 5 (1–5, 6–10…46–50). Fiecare valoare și bloc gol se poate filtra cu un click.'
+                      : rulerNumbersMode === 'matrix_ip_gaps'
+                        ? 'Matricea I/P completă + rândul G cu golurile marginale (←X, până la 25, de la 26, Y→) și pașii dintre bile consecutive.'
+                        : rulerNumbersMode === 'matrix_ip'
+                          ? 'Grilă fixă 1–50 pe 2 rânduri consecutive (I sus, P jos): fiecare bilă stă exact în coloana ei. Ideal pe telefon rotit.'
+                          : rulerNumbersMode === 'halves_pi'
+                            ? 'Respectă jumătățile 1–25 | 26–50 și separă fiecare jumătate pe două rânduri: P (Pare) și I (Impare).'
+                            : rulerNumbersMode === 'halves'
+                              ? 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.'
+                              : rulerNumbersMode === 'compact'
+                                ? 'Afișează toate bilele 5+2 centrate sub fiecare riglă.'
+                                : 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)'}
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -307,10 +310,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     Matrice + Goluri
                   </button>
+                  <button
+                    type="button"
+                    aria-pressed={rulerNumbersMode === 'matrix_ip_g5'}
+                    onClick={() => onChangeRulerNumbersMode('matrix_ip_g5')}
+                    className={`${segBtnCls(rulerNumbersMode === 'matrix_ip_g5')} col-span-2 px-2 text-[11.5px] whitespace-nowrap`}
+                  >
+                    Matrice + G5 (goluri pe blocuri de 5)
+                  </button>
                 </div>
               </div>
 
-              {(rulerNumbersMode === 'matrix_ip' || rulerNumbersMode === 'matrix_ip_gaps') && (
+              {(rulerNumbersMode === 'matrix_ip' ||
+                rulerNumbersMode === 'matrix_ip_gaps' ||
+                rulerNumbersMode === 'matrix_ip_g5') && (
                 <>
                   <div className="border-t border-slate-200/75 dark:border-[#22304a]" />
                   <div className="space-y-2">

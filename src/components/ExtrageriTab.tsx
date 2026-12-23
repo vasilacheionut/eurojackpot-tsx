@@ -47,7 +47,11 @@ import {
   DrawLabelInfoModal,
   type DrawLabelInfoPayload,
 } from './DrawLabelInfoModal';
-import type { ClickedSlotHint } from '../hooks/useExtrageriFilters';
+import type {
+  BlockGapFilter,
+  BlockGapSide,
+  ClickedSlotHint,
+} from '../hooks/useExtrageriFilters';
 
 interface ExtrageriTabProps {
   allDraws: Draw[];
@@ -81,6 +85,7 @@ interface ExtrageriTabProps {
   posFilters: PositionalFilters;
   headerFilters: HeaderQuickFilters;
   advancedRules: AdvancedFilterRules;
+  blockGapFilters?: BlockGapFilter[];
   savedNumberPresets: SavedNumberListPreset[];
   isLoading: boolean;
   onYearChange: (year: string) => void;
@@ -105,6 +110,12 @@ interface ExtrageriTabProps {
   onOpenAdvancedModal: () => void;
   onRemoveAdvancedRule: (key: AdvancedFilterRuleKey) => void;
   onToggleAdvancedExactRule?: (key: AdvancedFilterRuleKey, value: number) => void;
+  onToggleBlockGapFilter?: (
+    blockIndex: number,
+    side: BlockGapSide,
+    value?: number
+  ) => void;
+  onClearBlockGapFilters?: () => void;
   onResetFilters: () => void;
 }
 
@@ -187,6 +198,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   posFilters,
   headerFilters,
   advancedRules,
+  blockGapFilters = [],
   savedNumberPresets,
   isLoading,
   onYearChange,
@@ -207,6 +219,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   onOpenAdvancedModal,
   onRemoveAdvancedRule,
   onToggleAdvancedExactRule,
+  onToggleBlockGapFilter,
+  onClearBlockGapFilters,
   onResetFilters,
 }) => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -749,7 +763,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   const hasAnyFilterActive =
     selectedYear !== 'all' ||
     hasQuickNumberSelection ||
-    activeAdvCount > 0;
+    activeAdvCount > 0 ||
+    blockGapFilters.length > 0;
   const showConfirmReset = confirmResetOpen && hasAnyFilterActive;
 
   const collapsedActiveParts: string[] = [];
@@ -2104,7 +2119,58 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       ) : viewMode === 'ruler' ? (
         <>
-          {(rulerNumbersMode === 'matrix_ip' || rulerNumbersMode === 'matrix_ip_gaps') && (
+          {blockGapFilters.length > 0 && (
+            <div className="-mx-3 sm:mx-0 flex flex-wrap items-center gap-1 px-1.5 sm:px-2 py-1 bg-slate-100/90 dark:bg-[#0f1729]/90 border-b border-slate-300/70 dark:border-[#26354f] font-mono-num text-[10px] font-bold">
+              <span className="text-slate-500 dark:text-slate-400 mr-0.5 select-none">
+                G5:
+              </span>
+              {blockGapFilters.map((f) => {
+                const start = f.blockIndex * 5 + 1;
+                const end = start + 4;
+                const isOuter =
+                  (f.blockIndex === 0 && f.side === 'left') ||
+                  (f.blockIndex === 9 && f.side === 'right');
+                const isMid =
+                  (f.blockIndex === 4 && f.side === 'right') ||
+                  (f.blockIndex === 5 && f.side === 'left');
+                const toneCls = isOuter
+                  ? 'border-cyan-500/50 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 dark:border-cyan-400/50 dark:bg-cyan-950/50 dark:text-cyan-200 dark:hover:bg-cyan-900/60'
+                  : isMid
+                    ? 'border-amber-500/50 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-400/50 dark:bg-amber-950/50 dark:text-amber-200 dark:hover:bg-amber-900/60'
+                    : 'border-sky-500/45 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-400/45 dark:bg-sky-950/50 dark:text-sky-200 dark:hover:bg-sky-900/60';
+                const label =
+                  f.side === 'empty'
+                    ? `${start}–${end}: gol`
+                    : f.side === 'left'
+                      ? `${start}–${end}: ←${f.value}`
+                      : `${start}–${end}: ${f.value}→`;
+                return (
+                  <button
+                    key={`g5chip-${f.blockIndex}-${f.side}`}
+                    type="button"
+                    onClick={() => onToggleBlockGapFilter?.(f.blockIndex, f.side, f.value)}
+                    title="Elimină filtrul G5"
+                    className={`inline-flex items-center gap-1 px-1.5 py-[2px] rounded border transition-colors cursor-pointer ${toneCls}`}
+                  >
+                    <span>{label}</span>
+                    <X className="w-2.5 h-2.5 opacity-80" />
+                  </button>
+                );
+              })}
+              {blockGapFilters.length >= 2 && onClearBlockGapFilters && (
+                <button
+                  type="button"
+                  onClick={onClearBlockGapFilters}
+                  className="ml-auto px-1.5 py-[2px] rounded text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-slate-200/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                >
+                  Șterge G5
+                </button>
+              )}
+            </div>
+          )}
+          {(rulerNumbersMode === 'matrix_ip' ||
+            rulerNumbersMode === 'matrix_ip_gaps' ||
+            rulerNumbersMode === 'matrix_ip_g5') && (
             <div
               aria-hidden="true"
               className="landscape-matrix-header sticky top-[137px] md:top-[167px] lg:top-[115px] z-[12] -mx-3 sm:mx-0 flex items-center gap-1 sm:gap-1.5 px-1 sm:px-2 py-1 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-300/80 dark:border-[#26354f] font-mono-num text-[8.5px] sm:text-[9px] font-bold text-slate-500 dark:text-slate-400 leading-none select-none"
@@ -2332,6 +2398,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 drawNumber={drawNumberByDate.get(draw.date)}
                 highlightedAdvancedRules={advancedRules}
                 highlightedPIEvenCounts={headerFilters.piEvenCounts}
+                blockGapFilters={blockGapFilters}
                 isActive={activeDrawDate === draw.date}
                 rulerType={rulerType}
                 showMidline={rulerShowMidline}
@@ -2342,6 +2409,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onOpenPreview={setPreviewDraw}
                 onSelectPIEvenCount={handleSelectPIEvenCount}
                 onToggleAdvancedExactRule={onToggleAdvancedExactRule}
+                onToggleBlockGapFilter={onToggleBlockGapFilter}
               />
             ))}
           </div>
