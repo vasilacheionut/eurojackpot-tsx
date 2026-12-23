@@ -2104,7 +2104,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       ) : viewMode === 'ruler' ? (
         <>
-          {rulerNumbersMode === 'matrix_ip' && (
+          {(rulerNumbersMode === 'matrix_ip' || rulerNumbersMode === 'matrix_ip_gaps') && (
             <div
               aria-hidden="true"
               className="landscape-matrix-header sticky top-[137px] md:top-[167px] lg:top-[115px] z-[12] -mx-3 sm:mx-0 flex items-center gap-1 sm:gap-1.5 px-1 sm:px-2 py-1 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-300/80 dark:border-[#26354f] font-mono-num text-[8.5px] sm:text-[9px] font-bold text-slate-500 dark:text-slate-400 leading-none select-none"
@@ -2294,7 +2294,15 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                   </div>
                 </div>
               </div>
-              <span className="w-[36px] sm:w-[42px] shrink-0 text-center">E</span>
+              <span
+                className={`${
+                  rulerNumbersMode === 'matrix_ip_gaps'
+                    ? 'w-[42px] sm:w-[48px]'
+                    : 'w-[36px] sm:w-[42px]'
+                } shrink-0 text-center`}
+              >
+                {rulerNumbersMode === 'matrix_ip_gaps' ? 'E / G' : 'E'}
+              </span>
             </div>
           )}
           <div

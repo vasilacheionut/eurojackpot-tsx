@@ -14,7 +14,13 @@ import {
 
 export type ExtrageriViewMode = 'full' | 'ruler';
 export type RulerType = 'standard' | 'split';
-export type RulerNumbersMode = 'off' | 'compact' | 'halves' | 'halves_pi' | 'matrix_ip';
+export type RulerNumbersMode =
+  | 'off'
+  | 'compact'
+  | 'halves'
+  | 'halves_pi'
+  | 'matrix_ip'
+  | 'matrix_ip_gaps';
 export type RulerMatrixCells = 'dots' | 'numbers';
 
 interface SettingsModalProps {
@@ -239,15 +245,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     Numere afișate la rigle
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {rulerNumbersMode === 'matrix_ip'
-                      ? 'Grilă fixă 1–50 pe 2 rânduri consecutive (I sus, P jos): fiecare bilă stă exact în coloana ei. Ideal pe telefon rotit.'
-                      : rulerNumbersMode === 'halves_pi'
-                        ? 'Respectă jumătățile 1–25 | 26–50 și separă fiecare jumătate pe două rânduri: P (Pare) și I (Impare).'
-                        : rulerNumbersMode === 'halves'
-                          ? 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.'
-                          : rulerNumbersMode === 'compact'
-                            ? 'Afișează toate bilele 5+2 centrate sub fiecare riglă.'
-                            : 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)'}
+                    {rulerNumbersMode === 'matrix_ip_gaps'
+                      ? 'Matricea I/P completă + harta lipsurilor pe cele 10 blocuri de 5 (0 = bloc gol), totalul L și cele 4 goluri (1–25 | 26–50).'
+                      : rulerNumbersMode === 'matrix_ip'
+                        ? 'Grilă fixă 1–50 pe 2 rânduri consecutive (I sus, P jos): fiecare bilă stă exact în coloana ei. Ideal pe telefon rotit.'
+                        : rulerNumbersMode === 'halves_pi'
+                          ? 'Respectă jumătățile 1–25 | 26–50 și separă fiecare jumătate pe două rânduri: P (Pare) și I (Impare).'
+                          : rulerNumbersMode === 'halves'
+                            ? 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.'
+                            : rulerNumbersMode === 'compact'
+                              ? 'Afișează toate bilele 5+2 centrate sub fiecare riglă.'
+                              : 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)'}
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -287,14 +295,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     aria-pressed={rulerNumbersMode === 'matrix_ip'}
                     onClick={() => onChangeRulerNumbersMode('matrix_ip')}
-                    className={`${segBtnCls(rulerNumbersMode === 'matrix_ip')} col-span-2 px-2 text-[11.5px] whitespace-nowrap`}
+                    className={`${segBtnCls(rulerNumbersMode === 'matrix_ip')} px-2 text-[11.5px] whitespace-nowrap`}
                   >
-                    Matrice I/P (1–50 pe poziție)
+                    Matrice I/P
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={rulerNumbersMode === 'matrix_ip_gaps'}
+                    onClick={() => onChangeRulerNumbersMode('matrix_ip_gaps')}
+                    className={`${segBtnCls(rulerNumbersMode === 'matrix_ip_gaps')} px-2 text-[11.5px] whitespace-nowrap`}
+                  >
+                    Matrice + Goluri
                   </button>
                 </div>
               </div>
 
-              {rulerNumbersMode === 'matrix_ip' && (
+              {(rulerNumbersMode === 'matrix_ip' || rulerNumbersMode === 'matrix_ip_gaps') && (
                 <>
                   <div className="border-t border-slate-200/75 dark:border-[#22304a]" />
                   <div className="space-y-2">
