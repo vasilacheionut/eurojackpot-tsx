@@ -49,14 +49,40 @@ export interface ClickedSlotHint {
   added: boolean;
 }
 
-export type BlockGapSide = 'left' | 'right' | 'empty';
+export type BlockGapSide = 'left' | 'right';
 
 export interface BlockGapFilter {
   /** Block index 0..9 corresponding to 1–5, 6–10, ..., 46–50 */
   blockIndex: number;
+  /** 'left' = from block start (1,6,11..46) forward; 'right' = from block end (5,10,15..50) backward */
   side: BlockGapSide;
-  /** Exact gap (0..4) when side is 'left' or 'right' */
-  value?: number;
+  /** Exact distance (0..24) to nearest drawn ball in the same half, or null for '—' (none) */
+  value: number | null;
+}
+
+export function computeBlockSeparatorGaps(
+  sortedMain: number[],
+  blockIndex: number
+): { leftGap: number | null; rightGap: number | null } {
+  const start = blockIndex * 5 + 1;
+  const end = start + 4;
+  const halfStart = blockIndex < 5 ? 1 : 26;
+  const halfEnd = blockIndex < 5 ? 25 : 50;
+  const halfNums = sortedMain.filter((n) => n >= halfStart && n <= halfEnd);
+
+  const nextBall = halfNums.find((n) => n >= start);
+  const leftGap = nextBall !== undefined ? nextBall - start : null;
+
+  let prevBall: number | undefined;
+  for (let i = halfNums.length - 1; i >= 0; i--) {
+    if (halfNums[i] <= end) {
+      prevBall = halfNums[i];
+      break;
+    }
+  }
+  const rightGap = prevBall !== undefined ? end - prevBall : null;
+
+  return { leftGap, rightGap };
 }
 
 function normalizeBlockGapFilters(raw: unknown): BlockGapFilter[] {
@@ -73,14 +99,14 @@ function normalizeBlockGapFilters(raw: unknown): BlockGapFilter[] {
     ) {
       continue;
     }
-    if (obj.side === 'empty') {
-      valid.push({ blockIndex: obj.blockIndex, side: 'empty' });
+    if (obj.side !== 'left' && obj.side !== 'right') continue;
+    if (obj.value === null) {
+      valid.push({ blockIndex: obj.blockIndex, side: obj.side, value: null });
     } else if (
-      (obj.side === 'left' || obj.side === 'right') &&
       typeof obj.value === 'number' &&
       Number.isInteger(obj.value) &&
       obj.value >= 0 &&
-      obj.value <= 4
+      obj.value <= 24
     ) {
       valid.push({ blockIndex: obj.blockIndex, side: obj.side, value: obj.value });
     }
@@ -93,18 +119,9 @@ function matchesBlockGapFilters(draw: Draw, filters: BlockGapFilter[]): boolean 
   if (draw.mainNumbers.length !== 5) return false;
   const sorted = [...draw.mainNumbers].sort((a, b) => a - b);
   for (const f of filters) {
-    const start = f.blockIndex * 5 + 1;
-    const end = start + 4;
-    const inBlock = sorted.filter((n) => n >= start && n <= end);
-    if (f.side === 'empty') {
-      if (inBlock.length !== 0) return false;
-    } else if (f.side === 'left') {
-      if (inBlock.length === 0 || inBlock[0] - start !== f.value) return false;
-    } else if (f.side === 'right') {
-      if (inBlock.length === 0 || end - inBlock[inBlock.length - 1] !== f.value) {
-        return false;
-      }
-    }
+    const { leftGap, rightGap } = computeBlockSeparatorGaps(sorted, f.blockIndex);
+    const actual = f.side === 'left' ? leftGap : rightGap;
+    if (actual !== f.value) return false;
   }
   return true;
 }
@@ -671,30 +688,26 @@ export function useExtrageriFilters(allDraws: Draw[]) {
   }, []);
 
   const toggleBlockGapFilter = useCallback(
-    (blockIndex: number, side: BlockGapSide, value?: number) => {
+    (blockIndex: number, side: BlockGapSide, value: number | null) => {
       setBlockGapFilters((prev) => {
         const isSame = prev.some(
           (f) =>
             f.blockIndex === blockIndex &&
             f.side === side &&
-            (side === 'empty' || f.value === value)
+            f.value === value
         );
         if (isSame) {
           return prev.filter(
             (f) => !(f.blockIndex === blockIndex && f.side === side)
           );
         }
-        const filtered = prev.filter((f) => {
-          if (f.blockIndex !== blockIndex) return true;
-          if (side === 'empty' || f.side === 'empty') return false;
-          return f.side !== side;
-        });
-        const nextEntry: BlockGapFilter =
-          side === 'empty' ? { blockIndex, side } : { blockIndex, side, value };
+        const filtered = prev.filter(
+          (f) => !(f.blockIndex === blockIndex && f.side === side)
+        );
+        const nextEntry: BlockGapFilter = { blockIndex, side, value };
         return [...filtered, nextEntry].sort((a, b) => {
           if (a.blockIndex !== b.blockIndex) return a.blockIndex - b.blockIndex;
-          const order = { left: 0, right: 1, empty: 2 };
-          return order[a.side] - order[b.side];
+          return a.side === 'left' ? -1 : b.side === 'left' ? 1 : 0;
         });
       });
     },

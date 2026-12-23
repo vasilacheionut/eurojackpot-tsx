@@ -247,7 +247,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     {rulerNumbersMode === 'matrix_ip_g5'
-                      ? 'Matricea I/P + rândul G5 cu golurile stânga/dreapta în fiecare bloc de 5 (1–5, 6–10…46–50). Fiecare valoare și bloc gol se poate filtra cu un click.'
+                      ? 'Matricea I/P + rândul G5 cu distanțele la fiecare separator de 5 (exact ca la 1, 25|26 și 50). Apasă pe orice valoare pentru filtrare.'
                       : rulerNumbersMode === 'matrix_ip_gaps'
                         ? 'Matricea I/P completă + rândul G cu golurile marginale (←X, până la 25, de la 26, Y→) și pașii dintre bile consecutive.'
                         : rulerNumbersMode === 'matrix_ip'

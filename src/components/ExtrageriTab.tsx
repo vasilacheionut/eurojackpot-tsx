@@ -113,7 +113,7 @@ interface ExtrageriTabProps {
   onToggleBlockGapFilter?: (
     blockIndex: number,
     side: BlockGapSide,
-    value?: number
+    value: number | null
   ) => void;
   onClearBlockGapFilters?: () => void;
   onResetFilters: () => void;
@@ -2138,12 +2138,13 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                   : isMid
                     ? 'border-amber-500/50 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-400/50 dark:bg-amber-950/50 dark:text-amber-200 dark:hover:bg-amber-900/60'
                     : 'border-sky-500/45 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-400/45 dark:bg-sky-950/50 dark:text-sky-200 dark:hover:bg-sky-900/60';
+                const sep = f.side === 'left' ? start : end;
                 const label =
-                  f.side === 'empty'
-                    ? `${start}–${end}: gol`
+                  f.value === null
+                    ? `${sep}: —`
                     : f.side === 'left'
-                      ? `${start}–${end}: ←${f.value}`
-                      : `${start}–${end}: ${f.value}→`;
+                      ? `${sep}: ←${f.value}`
+                      : `${sep}: ${f.value}→`;
                 return (
                   <button
                     key={`g5chip-${f.blockIndex}-${f.side}`}

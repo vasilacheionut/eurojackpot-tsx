@@ -5,7 +5,11 @@ import type {
   Draw,
 } from '../types/eurojackpot';
 import { getDrawMetrics, PARITY_META } from '../utils/eurojackpotMath';
-import type { BlockGapFilter, BlockGapSide } from '../hooks/useExtrageriFilters';
+import {
+  computeBlockSeparatorGaps,
+  type BlockGapFilter,
+  type BlockGapSide,
+} from '../hooks/useExtrageriFilters';
 import type { RulerMatrixCells, RulerNumbersMode, RulerType } from './SettingsModal';
 
 const LEFT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 1);
@@ -51,7 +55,7 @@ interface DrawRulerRowProps {
   onToggleBlockGapFilter?: (
     blockIndex: number,
     side: BlockGapSide,
-    value?: number
+    value: number | null
   ) => void;
 }
 
@@ -301,59 +305,30 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
     const isBlockFilterActive = (
       blockIndex: number,
       side: BlockGapSide,
-      value?: number
+      value: number | null
     ) =>
       Boolean(
         blockGapFilters?.some(
           (f) =>
             f.blockIndex === blockIndex &&
             f.side === side &&
-            (side === 'empty' || f.value === value)
+            f.value === value
         )
       );
 
     const renderHalfBlockGapStrip = (side: 'low' | 'high') => {
       const startBlock = side === 'low' ? 0 : 5;
       return (
-        <div className="grid grid-cols-5 h-[16px] rounded-[2px] border-t border-slate-300/60 dark:border-slate-700/55 bg-slate-100/75 dark:bg-slate-900/50 font-mono-num text-[8.5px] sm:text-[9px] leading-none tabular-nums select-none">
+        <div className="grid grid-cols-5 h-[16px] rounded-[2px] border-t border-slate-300/60 dark:border-slate-700/55 bg-slate-100/75 dark:bg-slate-900/50 font-mono-num text-[7.5px] sm:text-[9px] leading-none tabular-nums select-none">
           {Array.from({ length: 5 }, (_, offset) => {
             const blockIdx = startBlock + offset;
             const start = blockIdx * 5 + 1;
             const end = start + 4;
-            const inBlock = sortedMain.filter((n) => n >= start && n <= end);
+            const halfStart = blockIdx < 5 ? 1 : 26;
+            const halfEnd = blockIdx < 5 ? 25 : 50;
+            const { leftGap: bLeft, rightGap: bRight } =
+              computeBlockSeparatorGaps(sortedMain, blockIdx);
 
-            if (inBlock.length === 0) {
-              const emptyActive = isBlockFilterActive(blockIdx, 'empty');
-              const cls = `h-full w-full flex items-center justify-center rounded-[2px] font-semibold transition-colors ${
-                emptyActive
-                  ? 'bg-sky-600 text-white ring-1 ring-inset ring-amber-400'
-                  : 'text-slate-400/75 dark:text-slate-500/75 hover:bg-slate-200/75 dark:hover:bg-[#1a253a]'
-              }`;
-              return (
-                <div key={`g5-${blockIdx}`} className="h-full min-w-0 px-[1px]">
-                  {onToggleBlockGapFilter ? (
-                    <button
-                      type="button"
-                      aria-pressed={emptyActive}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onActivate?.(draw.date);
-                        onToggleBlockGapFilter(blockIdx, 'empty');
-                      }}
-                      title={`Bloc ${start}–${end} gol (0 bile) — click pentru filtrare`}
-                      className={`${cls} cursor-pointer`}
-                    >
-                      —
-                    </button>
-                  ) : (
-                    <span className={cls}>—</span>
-                  )}
-                </div>
-              );
-            }
-
-            const bLeft = inBlock[0] - start;
-            const bRight = end - inBlock[inBlock.length - 1];
             const leftIsOuter = blockIdx === 0;
             const leftIsMid = blockIdx === 5;
             const rightIsMid = blockIdx === 4;
@@ -363,11 +338,15 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
 
             const edgeBtnTone = (
               active: boolean,
+              isEmpty: boolean,
               isOuter: boolean,
               isMid: boolean
             ) => {
               if (active) {
                 return 'bg-sky-600 text-white ring-1 ring-amber-400';
+              }
+              if (isEmpty) {
+                return 'text-slate-400/75 dark:text-slate-500/75 hover:bg-slate-200/75 dark:hover:bg-[#1a253a]';
               }
               if (isOuter) {
                 return 'text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/15 dark:hover:bg-cyan-400/15';
@@ -379,12 +358,23 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
             };
 
             const btnBase =
-              'h-[13px] min-w-[11px] px-[2px] rounded-[2px] inline-flex items-center justify-center font-bold leading-none transition-colors';
+              'h-[13px] min-w-[10px] sm:min-w-[12px] px-[1.5px] sm:px-[2.5px] rounded-[2px] inline-flex items-center justify-center font-bold leading-none transition-colors';
+
+            const leftLabel = bLeft !== null ? String(bLeft) : '—';
+            const rightLabel = bRight !== null ? String(bRight) : '—';
+            const leftTitle =
+              bLeft !== null
+                ? `Separator ${start}: ${bLeft} până la prima bilă ≥ ${start} (în ${halfStart}–${halfEnd}) — click pentru filtrare`
+                : `Separator ${start}: nicio bilă în ${start}–${halfEnd} — click pentru filtrare`;
+            const rightTitle =
+              bRight !== null
+                ? `Separator ${end}: ${bRight} de la ultima bilă ≤ ${end} (în ${halfStart}–${halfEnd}) — click pentru filtrare`
+                : `Separator ${end}: nicio bilă în ${halfStart}–${end} — click pentru filtrare`;
 
             return (
               <div
                 key={`g5-${blockIdx}`}
-                className="h-full min-w-0 px-[2px] sm:px-[3px] flex items-center justify-between gap-[1px]"
+                className="h-full min-w-0 px-[1px] sm:px-[3px] flex items-center justify-between gap-[1px]"
               >
                 {onToggleBlockGapFilter ? (
                   <button
@@ -395,14 +385,27 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                       onActivate?.(draw.date);
                       onToggleBlockGapFilter(blockIdx, 'left', bLeft);
                     }}
-                    title={`Bloc ${start}–${end} · gol stânga ${start} = ${bLeft} (${inBlock[0]} − ${start}) — click pentru filtrare`}
-                    className={`${btnBase} cursor-pointer ${edgeBtnTone(lActive, leftIsOuter, leftIsMid)}`}
+                    title={leftTitle}
+                    className={`${btnBase} cursor-pointer ${edgeBtnTone(
+                      lActive,
+                      bLeft === null,
+                      leftIsOuter,
+                      leftIsMid
+                    )}`}
                   >
-                    {bLeft}
+                    {leftLabel}
                   </button>
                 ) : (
-                  <span className={`${btnBase} ${edgeBtnTone(false, leftIsOuter, leftIsMid)}`}>
-                    {bLeft}
+                  <span
+                    title={leftTitle}
+                    className={`${btnBase} ${edgeBtnTone(
+                      false,
+                      bLeft === null,
+                      leftIsOuter,
+                      leftIsMid
+                    )}`}
+                  >
+                    {leftLabel}
                   </span>
                 )}
 
@@ -415,14 +418,27 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                       onActivate?.(draw.date);
                       onToggleBlockGapFilter(blockIdx, 'right', bRight);
                     }}
-                    title={`Bloc ${start}–${end} · gol dreapta ${end} = ${bRight} (${end} − ${inBlock[inBlock.length - 1]}) — click pentru filtrare`}
-                    className={`${btnBase} cursor-pointer ${edgeBtnTone(rActive, rightIsOuter, rightIsMid)}`}
+                    title={rightTitle}
+                    className={`${btnBase} cursor-pointer ${edgeBtnTone(
+                      rActive,
+                      bRight === null,
+                      rightIsOuter,
+                      rightIsMid
+                    )}`}
                   >
-                    {bRight}
+                    {rightLabel}
                   </button>
                 ) : (
-                  <span className={`${btnBase} ${edgeBtnTone(false, rightIsOuter, rightIsMid)}`}>
-                    {bRight}
+                  <span
+                    title={rightTitle}
+                    className={`${btnBase} ${edgeBtnTone(
+                      false,
+                      bRight === null,
+                      rightIsOuter,
+                      rightIsMid
+                    )}`}
+                  >
+                    {rightLabel}
                   </span>
                 )}
               </div>
@@ -553,7 +569,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           )}
           {showBlockGapsLayer && (
             <span
-              title="Goluri pe fiecare bloc de 5 (1/50: cyan · 25|26: galben) — click pentru filtrare"
+              title="Distanțe la fiecare separator de 5 (ca la 1, 25|26, 50) — click pentru filtrare"
               className="font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 inline-flex items-center justify-end text-slate-600 dark:text-slate-300 select-none whitespace-nowrap"
             >
               G5
