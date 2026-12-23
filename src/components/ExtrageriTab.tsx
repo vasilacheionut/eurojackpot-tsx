@@ -2161,28 +2161,64 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
 
                 {/* Full staggered 1–50 header on landscape / tablet / desktop (I top, P bottom) */}
                 <div className="hidden sm:flex flex-1 min-w-0 items-stretch">
-                  <div className="flex-1 min-w-0 flex flex-col gap-[3px] pr-[6px]">
-                    <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
-                      {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => (
+                  <div className="flex-1 min-w-0 pr-[6px]">
+                    <div className="relative flex flex-col gap-[3px]">
+                      {(['0%', '20%', '40%', '60%', '80%'] as const).map((pct) => (
                         <span
-                          key={`mh-ol-${n}`}
-                          className={`flex items-center justify-center overflow-visible whitespace-nowrap ${
-                            n === 25 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700/85 dark:text-rose-300/80'
-                          }`}
-                        >
-                          {n % 2 !== 0 ? n : null}
-                        </span>
+                          key={`mhg-l-${pct}`}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-1 -bottom-1 w-[1px] bg-slate-400/75 dark:bg-slate-500/65"
+                          style={{ left: pct }}
+                        />
                       ))}
-                    </div>
-                    <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
-                      {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => (
-                        <span
-                          key={`mh-el-${n}`}
-                          className="flex items-center justify-center overflow-visible whitespace-nowrap text-sky-700/85 dark:text-sky-300/80"
-                        >
-                          {n % 2 === 0 ? n : null}
-                        </span>
-                      ))}
+                      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                        {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => {
+                          const mod = n % 5;
+                          const edgeCls =
+                            mod === 1
+                              ? 'justify-start pl-[2px]'
+                              : mod === 0
+                                ? 'justify-end pr-[2px]'
+                                : 'justify-center';
+                          return (
+                            <span
+                              key={`mh-ol-${n}`}
+                              className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
+                                n === 25 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700/85 dark:text-rose-300/80'
+                              }`}
+                            >
+                              {n % 2 !== 0 ? (
+                                <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                  {n}
+                                </span>
+                              ) : null}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                        {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => {
+                          const mod = n % 5;
+                          const edgeCls =
+                            mod === 1
+                              ? 'justify-start pl-[2px]'
+                              : mod === 0
+                                ? 'justify-end pr-[2px]'
+                                : 'justify-center';
+                          return (
+                            <span
+                              key={`mh-el-${n}`}
+                              className={`flex items-center overflow-visible whitespace-nowrap text-sky-700/85 dark:text-sky-300/80 ${edgeCls}`}
+                            >
+                              {n % 2 === 0 ? (
+                                <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                  {n}
+                                </span>
+                              ) : null}
+                            </span>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                   <span
@@ -2192,28 +2228,68 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                         : 'bg-slate-400/45 dark:bg-slate-500/45'
                     }`}
                   />
-                  <div className="flex-1 min-w-0 flex flex-col gap-[3px] pl-[6px]">
-                    <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
-                      {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => (
+                  <div className="flex-1 min-w-0 pl-[6px]">
+                    <div className="relative flex flex-col gap-[3px]">
+                      {(['20%', '40%', '60%', '80%'] as const).map((pct) => (
                         <span
-                          key={`mh-or-${n}`}
-                          className="flex items-center justify-center overflow-visible whitespace-nowrap text-rose-700/85 dark:text-rose-300/80"
-                        >
-                          {n % 2 !== 0 ? n : null}
-                        </span>
+                          key={`mhg-r-${pct}`}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-1 -bottom-1 w-[1px] bg-slate-400/75 dark:bg-slate-500/65"
+                          style={{ left: pct }}
+                        />
                       ))}
-                    </div>
-                    <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
-                      {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => (
-                        <span
-                          key={`mh-er-${n}`}
-                          className={`flex items-center justify-center overflow-visible whitespace-nowrap ${
-                            n === 26 ? 'text-amber-700 dark:text-amber-300' : 'text-sky-700/85 dark:text-sky-300/80'
-                          }`}
-                        >
-                          {n % 2 === 0 ? n : null}
-                        </span>
-                      ))}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-1 -bottom-1 right-0 w-[1px] bg-slate-400/75 dark:bg-slate-500/65"
+                      />
+                      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                        {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => {
+                          const mod = n % 5;
+                          const edgeCls =
+                            mod === 1
+                              ? 'justify-start pl-[2px]'
+                              : mod === 0
+                                ? 'justify-end pr-[2px]'
+                                : 'justify-center';
+                          return (
+                            <span
+                              key={`mh-or-${n}`}
+                              className={`flex items-center overflow-visible whitespace-nowrap text-rose-700/85 dark:text-rose-300/80 ${edgeCls}`}
+                            >
+                              {n % 2 !== 0 ? (
+                                <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                  {n}
+                                </span>
+                              ) : null}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                        {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => {
+                          const mod = n % 5;
+                          const edgeCls =
+                            mod === 1
+                              ? 'justify-start pl-[2px]'
+                              : mod === 0
+                                ? 'justify-end pr-[2px]'
+                                : 'justify-center';
+                          return (
+                            <span
+                              key={`mh-er-${n}`}
+                              className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
+                                n === 26 ? 'text-amber-700 dark:text-amber-300' : 'text-sky-700/85 dark:text-sky-300/80'
+                              }`}
+                            >
+                              {n % 2 === 0 ? (
+                                <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                  {n}
+                                </span>
+                              ) : null}
+                            </span>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </div>

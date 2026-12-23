@@ -9,7 +9,27 @@ import type { RulerMatrixCells, RulerNumbersMode, RulerType } from './SettingsMo
 
 const LEFT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 1);
 const RIGHT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 26);
-const MAJOR_GUIDE_NUMS = new Set([5, 10, 15, 20, 30, 35, 40, 45]);
+const LEFT_DIVIDERS: Array<{ key: string; style: React.CSSProperties }> = [
+  { key: '0', style: { left: '0%' } },
+  { key: '20', style: { left: '20%' } },
+  { key: '40', style: { left: '40%' } },
+  { key: '60', style: { left: '60%' } },
+  { key: '80', style: { left: '80%' } },
+];
+const RIGHT_DIVIDERS: Array<{ key: string; style: React.CSSProperties }> = [
+  { key: '20', style: { left: '20%' } },
+  { key: '40', style: { left: '40%' } },
+  { key: '60', style: { left: '60%' } },
+  { key: '80', style: { left: '80%' } },
+  { key: '100', style: { right: '0px' } },
+];
+
+function getBlockEdgePosCls(n: number): string {
+  const mod = n % 5;
+  if (mod === 1) return 'sm:justify-start sm:pl-[2px]';
+  if (mod === 0) return 'sm:justify-end sm:pr-[2px]';
+  return 'sm:justify-center';
+}
 
 interface DrawRulerRowProps {
   draw: Draw;
@@ -134,14 +154,11 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
     };
 
     const renderHalfMatrixRow = (nums: number[], rowParity: 'odd' | 'even') => (
-      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))] h-[17px] sm:h-[18px] items-center rounded-[2px] bg-slate-200/45 dark:bg-slate-800/40">
+      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))] h-[18px] sm:h-[19px] items-center rounded-[2px] bg-slate-200/70 dark:bg-slate-800/45">
         {nums.map((n) => {
           const matchesRow = (n % 2 !== 0) === (rowParity === 'odd');
           const origIdx = matchesRow ? mainIndexMap.get(n) : undefined;
-          const isGuide = MAJOR_GUIDE_NUMS.has(n);
-          const guideCls = isGuide
-            ? 'border-r border-slate-300/75 dark:border-slate-600/60'
-            : '';
+          const edgeCls = getBlockEdgePosCls(n);
 
           if (origIdx !== undefined) {
             const info = m.mainInfo[origIdx];
@@ -150,15 +167,15 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
               <span
                 key={`mx-${n}`}
                 title={`Bila ${n} (${info.category}) · poziția ${n}/50`}
-                className={`relative h-full flex items-center justify-center overflow-visible ${guideCls}`}
+                className={`relative h-full flex items-center justify-center overflow-visible ${edgeCls}`}
               >
                 {/* Narrow portrait dot */}
                 <span
-                  className={`sm:hidden w-2 h-2 rounded-full ring-1 ring-white dark:ring-[#131c2e] shadow-2xs z-[4] shrink-0 ${meta.bgClass}`}
+                  className={`sm:hidden w-2 h-2 rounded-[2px] ring-1 ring-white dark:ring-[#131c2e] shadow-2xs z-[4] shrink-0 ${meta.bgClass}`}
                 />
-                {/* Landscape / tablet / desktop readable number pill centered on exact slot */}
+                {/* Crisp square badge centered cleanly inside its 5-column box */}
                 <span
-                  className={`hidden sm:inline-flex min-w-[16px] h-[16px] px-[2px] rounded items-center justify-center text-white font-mono-num text-[9px] lg:text-[9.5px] font-bold leading-none tabular-nums shadow-2xs z-[5] shrink-0 ${meta.bgClass}`}
+                  className={`hidden sm:inline-flex w-[15px] h-[15px] lg:w-[16px] lg:h-[16px] rounded-[3px] items-center justify-center text-center text-white font-mono-num text-[8.5px] lg:text-[9px] font-bold leading-none tabular-nums shadow-2xs z-[5] shrink-0 ${meta.bgClass}`}
                 >
                   {n}
                 </span>
@@ -169,7 +186,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           return (
             <span
               key={`mx-${n}`}
-              className={`relative h-full flex items-center justify-center overflow-visible ${guideCls}`}
+              className={`relative h-full flex items-center justify-center overflow-visible ${edgeCls}`}
             >
               {matchesRow && (
                 matrixCells === 'numbers' ? (
@@ -182,7 +199,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                     {/* Faint number in its exact matrix slot on landscape / tablet / desktop */}
                     <span
                       aria-hidden="true"
-                      className="hidden sm:inline-block font-mono-num text-[8.5px] lg:text-[9px] font-medium leading-none tabular-nums text-slate-500/60 dark:text-slate-400/45 select-none whitespace-nowrap"
+                      className="hidden sm:inline-flex w-[15px] lg:w-[16px] items-center justify-center text-center font-mono-num text-[8px] lg:text-[8.5px] font-medium leading-none tabular-nums text-slate-500/60 dark:text-slate-400/45 select-none whitespace-nowrap shrink-0"
                     >
                       {n}
                     </span>
@@ -190,9 +207,17 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="w-[2.5px] h-[2.5px] sm:w-[3px] sm:h-[3px] rounded-full bg-slate-400/55 dark:bg-slate-500/50"
+                    className="sm:hidden w-[2.5px] h-[2.5px] rounded-full bg-slate-400/55 dark:bg-slate-500/50"
                   />
                 )
+              )}
+              {matchesRow && matrixCells !== 'numbers' && (
+                <span
+                  aria-hidden="true"
+                  className="hidden sm:inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0"
+                >
+                  <span className="w-[3px] h-[3px] rounded-full bg-slate-400/55 dark:bg-slate-500/50" />
+                </span>
               )}
             </span>
           );
@@ -246,9 +271,19 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           className="relative flex-1 min-w-0 flex items-stretch"
           title={`${draw.date}${drawNumber !== undefined ? ` #${drawNumber}` : ''} · ${sortedMain.join('–')}`}
         >
-          <div className="flex-1 min-w-0 flex flex-col justify-between gap-[2px] pr-[4px] sm:pr-[6px]">
-            {renderHalfMatrixRow(LEFT_HALF_NUMS, 'odd')}
-            {renderHalfMatrixRow(LEFT_HALF_NUMS, 'even')}
+          <div className="flex-1 min-w-0 pr-[4px] sm:pr-[6px]">
+            <div className="relative flex flex-col justify-between gap-[2px]">
+              {LEFT_DIVIDERS.map(({ key, style }) => (
+                <span
+                  key={`gd-l-${key}`}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-[3px] -bottom-[3px] w-[1px] bg-slate-400/75 dark:bg-slate-500/65 z-[2]"
+                  style={style}
+                />
+              ))}
+              {renderHalfMatrixRow(LEFT_HALF_NUMS, 'odd')}
+              {renderHalfMatrixRow(LEFT_HALF_NUMS, 'even')}
+            </div>
           </div>
 
           <span
@@ -260,9 +295,19 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
             }`}
           />
 
-          <div className="flex-1 min-w-0 flex flex-col justify-between gap-[2px] pl-[4px] sm:pl-[6px]">
-            {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'odd')}
-            {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'even')}
+          <div className="flex-1 min-w-0 pl-[4px] sm:pl-[6px]">
+            <div className="relative flex flex-col justify-between gap-[2px]">
+              {RIGHT_DIVIDERS.map(({ key, style }) => (
+                <span
+                  key={`gd-r-${key}`}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-[3px] -bottom-[3px] w-[1px] bg-slate-400/75 dark:bg-slate-500/65 z-[2]"
+                  style={style}
+                />
+              ))}
+              {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'odd')}
+              {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'even')}
+            </div>
           </div>
         </div>
 
