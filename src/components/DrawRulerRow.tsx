@@ -114,20 +114,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
     draw.mainNumbers.forEach((n, i) => mainIndexMap.set(n, i));
     const isPIActive = highlightedPIEvenCounts?.includes(m.p) ?? false;
 
-    // Split 1–50 into 10 exact blocks of 5 (0: 1–5, ..., 4: 21–25, 5: 26–30, ..., 9: 46–50)
-    const blockCounts = Array(10).fill(0) as number[];
-    const blockNums: number[][] = Array.from({ length: 10 }, () => []);
-    for (const n of sortedMain) {
-      const b = Math.floor((n - 1) / 5);
-      blockCounts[b] += 1;
-      blockNums[b].push(n);
-    }
-    const emptyBlockCount = blockCounts.filter((c) => c === 0).length;
-    const emptyBlockLabels = blockCounts
-      .map((c, idx) => (c === 0 ? `${idx * 5 + 1}–${idx * 5 + 5}` : null))
-      .filter((v): v is string => v !== null);
-
-    // Exact 4 boundary gaps for 1–25 | 26–50
+    // Exact 4 boundary gaps + consecutive steps (pas) inside each half (1–25 | 26–50)
     const mLowNums = sortedMain.filter((n) => n <= 25);
     const mHighNums = sortedMain.filter((n) => n > 25);
     const mLowL = mLowNums.length > 0 ? mLowNums[0] - 1 : null;
@@ -175,34 +162,127 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
       );
     };
 
-    const renderBlockStrip = (startBlock: number) => (
-      <div className="grid grid-cols-5 h-[13px] items-center rounded-[2px] border-t border-slate-300/60 dark:border-slate-700/55 bg-slate-100/75 dark:bg-slate-900/50 font-mono-num text-[8.5px] sm:text-[9px] leading-none tabular-nums select-none">
-        {[0, 1, 2, 3, 4].map((offset) => {
-          const bIdx = startBlock + offset;
-          const cnt = blockCounts[bIdx];
-          const from = bIdx * 5 + 1;
-          const to = bIdx * 5 + 5;
-          const isEmpty = cnt === 0;
-          return (
-            <span
-              key={`bs-${bIdx}`}
-              title={
-                isEmpty
-                  ? `Bloc ${from}–${to}: lipsă (0 bile)`
-                  : `Bloc ${from}–${to}: ${cnt} ${cnt === 1 ? 'bilă' : 'bile'} (${blockNums[bIdx].join(', ')})`
-              }
-              className={`h-full flex items-center justify-center font-bold ${
-                isEmpty
-                  ? 'text-amber-700/60 dark:text-amber-300/50 bg-amber-500/[0.08] dark:bg-amber-400/[0.07]'
-                  : 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/[0.08] dark:bg-emerald-400/[0.10]'
+    const renderHalfGapStrip = (nums: number[], side: 'low' | 'high') => {
+      if (nums.length === 0) {
+        return (
+          <div
+            className="h-[16px] flex items-center justify-center rounded-[2px] border-t border-slate-300/60 dark:border-slate-700/55 bg-slate-100/75 dark:bg-slate-900/50 font-mono-num text-[8.5px] font-semibold text-slate-400/75 dark:text-slate-500/75 leading-none select-none"
+            title={side === 'low' ? 'Niciun număr în 1–25' : 'Niciun număr în 26–50'}
+          >
+            —
+          </div>
+        );
+      }
+
+      const startGap = side === 'low' ? mLowL! : mHighL!;
+      const endGap = side === 'low' ? mLowR! : mHighR!;
+
+      return (
+        <div className="h-[16px] px-1 flex items-center justify-between gap-1 rounded-[2px] border-t border-slate-300/60 dark:border-slate-700/55 bg-slate-100/75 dark:bg-slate-900/50 font-mono-num text-[8.5px] sm:text-[9px] leading-none tabular-nums select-none overflow-hidden">
+          {/* Outer left (clickable leftGap filter) or midline gap from 26 */}
+          {side === 'low' && onToggleAdvancedExactRule ? (
+            <button
+              type="button"
+              aria-pressed={leftActive}
+              onClick={(e) => {
+                e.stopPropagation();
+                onActivate?.(draw.date);
+                onToggleAdvancedExactRule('leftGap', leftGap);
+              }}
+              title={`Filtrează Gol stânga = ${leftGap} (${nums[0]} − 1)`}
+              className={`shrink-0 px-0.5 rounded font-bold cursor-pointer transition-colors ${
+                leftActive
+                  ? 'bg-sky-600 text-white'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#1a253a]'
               }`}
             >
-              {isEmpty ? '0' : cnt}
+              ←{startGap}
+            </button>
+          ) : (
+            <span
+              title={
+                side === 'low'
+                  ? `Gol stânga 1–25: ${nums[0]} − 1 = ${startGap}`
+                  : `Gol de la 26: ${nums[0]} − 26 = ${startGap}`
+              }
+              className={`shrink-0 font-bold ${
+                side === 'high'
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              {side === 'low' ? `←${startGap}` : startGap}
             </span>
-          );
-        })}
-      </div>
-    );
+          )}
+
+          {/* Ball refs (sm+) & exact consecutive steps (pas) */}
+          <div className="flex-1 min-w-0 flex items-center justify-center gap-0.5 sm:gap-1">
+            {nums.map((n, idx) => {
+              const origIdx = mainIndexMap.get(n);
+              const meta =
+                origIdx !== undefined
+                  ? PARITY_META[m.mainInfo[origIdx].category]
+                  : PARITY_META.PP;
+              const step = idx > 0 ? n - nums[idx - 1] : null;
+              return (
+                <React.Fragment key={`gs-${side}-${n}`}>
+                  {step !== null && (
+                    <span
+                      title={`Pas între ${nums[idx - 1]} și ${n}: ${n} − ${nums[idx - 1]} = ${step}`}
+                      className="inline-flex items-center justify-center px-[3px] py-[1px] rounded-[2px] border border-slate-300/75 dark:border-slate-600/70 bg-white/85 dark:bg-slate-800/85 text-slate-800 dark:text-slate-100 font-bold leading-none shrink-0"
+                    >
+                      {step}
+                    </span>
+                  )}
+                  <span
+                    title={`Bila ${n}`}
+                    className={`hidden sm:inline-flex min-w-[13px] h-[12px] px-[2px] rounded-[2px] items-center justify-center text-white text-[7.5px] font-bold leading-none shrink-0 ${meta.bgClass}`}
+                  >
+                    {n}
+                  </span>
+                </React.Fragment>
+              );
+            })}
+          </div>
+
+          {/* Midline gap to 25 or outer right (clickable rightGap filter) */}
+          {side === 'high' && onToggleAdvancedExactRule ? (
+            <button
+              type="button"
+              aria-pressed={rightActive}
+              onClick={(e) => {
+                e.stopPropagation();
+                onActivate?.(draw.date);
+                onToggleAdvancedExactRule('rightGap', rightGap);
+              }}
+              title={`Filtrează Gol dreapta = ${rightGap} (50 − ${nums[nums.length - 1]})`}
+              className={`shrink-0 px-0.5 rounded font-bold cursor-pointer transition-colors ${
+                rightActive
+                  ? 'bg-sky-600 text-white'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#1a253a]'
+              }`}
+            >
+              {endGap}→
+            </button>
+          ) : (
+            <span
+              title={
+                side === 'low'
+                  ? `Gol până la 25: 25 − ${nums[nums.length - 1]} = ${endGap}`
+                  : `Gol dreapta 26–50: 50 − ${nums[nums.length - 1]} = ${endGap}`
+              }
+              className={`shrink-0 font-bold ${
+                side === 'low'
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-slate-700 dark:text-slate-200'
+              }`}
+            >
+              {side === 'high' ? `${endGap}→` : endGap}
+            </span>
+          )}
+        </div>
+      );
+    };
 
     const renderHalfMatrixRow = (nums: number[], rowParity: 'odd' | 'even') => (
       <div className="grid grid-cols-[repeat(25,minmax(0,1fr))] h-[18px] sm:h-[19px] items-center rounded-[2px] bg-slate-200/70 dark:bg-slate-800/45">
@@ -210,10 +290,6 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           const matchesRow = (n % 2 !== 0) === (rowParity === 'odd');
           const origIdx = matchesRow ? mainIndexMap.get(n) : undefined;
           const edgeCls = getBlockEdgePosCls(n);
-          const isEmptyBlock = showGapsLayer && blockCounts[Math.floor((n - 1) / 5)] === 0;
-          const emptyWashCls = isEmptyBlock
-            ? 'bg-amber-500/[0.06] dark:bg-amber-400/[0.05]'
-            : '';
 
           if (origIdx !== undefined) {
             const info = m.mainInfo[origIdx];
@@ -241,7 +317,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           return (
             <span
               key={`mx-${n}`}
-              className={`relative h-full flex items-center justify-center overflow-visible ${edgeCls} ${emptyWashCls}`}
+              className={`relative h-full flex items-center justify-center overflow-visible ${edgeCls}`}
             >
               {matchesRow && (
                 matrixCells === 'numbers' ? (
@@ -315,20 +391,16 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           </span>
         </div>
 
-        {/* I (top) / P (bottom) count labels + optional L (empty 5-blocks) */}
+        {/* I (top) / P (bottom) count labels + optional G (goluri & pași) */}
         <div className="w-[26px] sm:w-[30px] shrink-0 flex flex-col items-end justify-between py-[1px]">
           {renderCountLabel('I', m.i)}
           {renderCountLabel('P', m.p)}
           {showGapsLayer && (
             <span
-              title={
-                emptyBlockLabels.length > 0
-                  ? `${emptyBlockCount} blocuri de 5 lipsă: ${emptyBlockLabels.join(', ')}`
-                  : 'Niciun bloc de 5 lipsă'
-              }
-              className="font-mono-num text-[8.5px] sm:text-[9px] font-bold tabular-nums leading-none h-[13px] px-0.5 inline-flex items-center justify-end text-amber-700 dark:text-amber-300 select-none whitespace-nowrap"
+              title="Goluri marginale și pași între bilele consecutive (1–25 | 26–50)"
+              className="font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 inline-flex items-center justify-end text-slate-600 dark:text-slate-300 select-none whitespace-nowrap"
             >
-              {emptyBlockCount}L
+              G
             </span>
           )}
         </div>
@@ -350,7 +422,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
               ))}
               {renderHalfMatrixRow(LEFT_HALF_NUMS, 'odd')}
               {renderHalfMatrixRow(LEFT_HALF_NUMS, 'even')}
-              {showGapsLayer && renderBlockStrip(0)}
+              {showGapsLayer && renderHalfGapStrip(mLowNums, 'low')}
             </div>
           </div>
 
@@ -375,113 +447,27 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
               ))}
               {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'odd')}
               {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'even')}
-              {showGapsLayer && renderBlockStrip(5)}
+              {showGapsLayer && renderHalfGapStrip(mHighNums, 'high')}
             </div>
           </div>
         </div>
 
-        {/* Fixed right Euro column (+ optional 4 exact margin/midline gaps underneath) */}
-        <div
-          className={`${
-            showGapsLayer ? 'w-[42px] sm:w-[48px]' : 'w-[36px] sm:w-[42px]'
-          } shrink-0 flex flex-col items-center justify-center gap-1 self-center`}
-        >
-          <span className="inline-flex items-center justify-center gap-[2px] sm:gap-1">
-            {draw.euroNumbers.map((n, idx) => {
-              const info = m.euroInfo[idx];
-              const meta = PARITY_META[info.category];
-              return (
-                <span
-                  key={`mxe-${n}-${idx}`}
-                  title={`Euro E${idx + 1}: ${n} (${info.category})`}
-                  className={`min-w-[16px] sm:min-w-[18px] h-[16px] px-0.5 rounded-full inline-flex items-center justify-center text-white font-mono-num text-[9.5px] sm:text-[10px] font-bold leading-none shrink-0 ${meta.bgClass}`}
-                >
-                  {n}
-                </span>
-              );
-            })}
-          </span>
-          {showGapsLayer && (
-            <div className="w-full flex flex-col gap-[2px] font-mono-num text-[8px] sm:text-[8.5px] font-bold leading-none tabular-nums select-none">
-              <div className="flex items-center justify-between px-[1px]">
-                {mLowL !== null && onToggleAdvancedExactRule ? (
-                  <button
-                    type="button"
-                    aria-pressed={leftActive}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onActivate?.(draw.date);
-                      onToggleAdvancedExactRule('leftGap', leftGap);
-                    }}
-                    title={`Filtrează Gol stânga = ${leftGap} (1–25)`}
-                    className={`rounded px-[2px] cursor-pointer transition-colors ${
-                      leftActive
-                        ? 'bg-sky-600 text-white'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#1a253a]'
-                    }`}
-                  >
-                    ←{mLowL}
-                  </button>
-                ) : (
-                  <span
-                    title={mLowL !== null ? `Gol stânga 1–25: ${mLowL}` : '1–25 gol'}
-                    className={mLowL === null ? 'text-slate-400/70' : 'text-slate-700 dark:text-slate-200'}
-                  >
-                    ←{mLowL ?? '—'}
-                  </span>
-                )}
-                <span
-                  title={mLowR !== null ? `Gol până la 25: ${mLowR}` : '1–25 gol'}
-                  className={
-                    mLowR === null
-                      ? 'text-slate-400/70'
-                      : 'text-amber-700 dark:text-amber-300'
-                  }
-                >
-                  {mLowR ?? '—'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between px-[1px]">
-                <span
-                  title={mHighL !== null ? `Gol de la 26: ${mHighL}` : '26–50 gol'}
-                  className={
-                    mHighL === null
-                      ? 'text-slate-400/70'
-                      : 'text-amber-700 dark:text-amber-300'
-                  }
-                >
-                  {mHighL ?? '—'}
-                </span>
-                {mHighR !== null && onToggleAdvancedExactRule ? (
-                  <button
-                    type="button"
-                    aria-pressed={rightActive}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onActivate?.(draw.date);
-                      onToggleAdvancedExactRule('rightGap', rightGap);
-                    }}
-                    title={`Filtrează Gol dreapta = ${rightGap} (26–50)`}
-                    className={`rounded px-[2px] cursor-pointer transition-colors ${
-                      rightActive
-                        ? 'bg-sky-600 text-white'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#1a253a]'
-                    }`}
-                  >
-                    {mHighR}→
-                  </button>
-                ) : (
-                  <span
-                    title={mHighR !== null ? `Gol dreapta 26–50: ${mHighR}` : '26–50 gol'}
-                    className={mHighR === null ? 'text-slate-400/70' : 'text-slate-700 dark:text-slate-200'}
-                  >
-                    {mHighR ?? '—'}→
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+        {/* Fixed right Euro column */}
+        <span className="w-[36px] sm:w-[42px] shrink-0 inline-flex items-center justify-center gap-[2px] sm:gap-1 self-center">
+          {draw.euroNumbers.map((n, idx) => {
+            const info = m.euroInfo[idx];
+            const meta = PARITY_META[info.category];
+            return (
+              <span
+                key={`mxe-${n}-${idx}`}
+                title={`Euro E${idx + 1}: ${n} (${info.category})`}
+                className={`min-w-[16px] sm:min-w-[18px] h-[16px] px-0.5 rounded-full inline-flex items-center justify-center text-white font-mono-num text-[9.5px] sm:text-[10px] font-bold leading-none shrink-0 ${meta.bgClass}`}
+              >
+                {n}
+              </span>
+            );
+          })}
+        </span>
       </div>
     );
   }

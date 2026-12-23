@@ -2294,15 +2294,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                   </div>
                 </div>
               </div>
-              <span
-                className={`${
-                  rulerNumbersMode === 'matrix_ip_gaps'
-                    ? 'w-[42px] sm:w-[48px]'
-                    : 'w-[36px] sm:w-[42px]'
-                } shrink-0 text-center`}
-              >
-                {rulerNumbersMode === 'matrix_ip_gaps' ? 'E / G' : 'E'}
-              </span>
+              <span className="w-[36px] sm:w-[42px] shrink-0 text-center">E</span>
             </div>
           )}
           <div

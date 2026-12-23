@@ -246,7 +246,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     {rulerNumbersMode === 'matrix_ip_gaps'
-                      ? 'Matricea I/P completă + harta lipsurilor pe cele 10 blocuri de 5 (0 = bloc gol), totalul L și cele 4 goluri (1–25 | 26–50).'
+                      ? 'Matricea I/P completă + rândul G cu golurile marginale (←X, până la 25, de la 26, Y→) și pașii dintre bile consecutive.'
                       : rulerNumbersMode === 'matrix_ip'
                         ? 'Grilă fixă 1–50 pe 2 rânduri consecutive (I sus, P jos): fiecare bilă stă exact în coloana ei. Ideal pe telefon rotit.'
                         : rulerNumbersMode === 'halves_pi'
