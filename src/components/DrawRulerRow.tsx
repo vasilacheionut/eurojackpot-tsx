@@ -336,7 +336,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
             const lActive = isBlockFilterActive(blockIdx, 'left', bLeft);
             const rActive = isBlockFilterActive(blockIdx, 'right', bRight);
 
-            const edgeBtnTone = (
+            const edgePillTone = (
               active: boolean,
               isEmpty: boolean,
               isOuter: boolean,
@@ -346,19 +346,19 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                 return 'bg-sky-600 text-white ring-1 ring-amber-400';
               }
               if (isEmpty) {
-                return 'text-slate-400/75 dark:text-slate-500/75 hover:bg-slate-200/75 dark:hover:bg-[#1a253a]';
+                return 'text-slate-400/75 dark:text-slate-500/75 group-hover:bg-slate-200/75 dark:group-hover:bg-[#1a253a]';
               }
               if (isOuter) {
-                return 'text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/15 dark:hover:bg-cyan-400/15';
+                return 'text-cyan-700 dark:text-cyan-300 group-hover:bg-cyan-500/15 dark:group-hover:bg-cyan-400/15';
               }
               if (isMid) {
-                return 'text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 dark:hover:bg-amber-400/15';
+                return 'text-amber-700 dark:text-amber-300 group-hover:bg-amber-500/15 dark:group-hover:bg-amber-400/15';
               }
-              return 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#1a253a]';
+              return 'text-slate-700 dark:text-slate-200 group-hover:bg-slate-200/80 dark:group-hover:bg-[#1a253a]';
             };
 
-            const btnBase =
-              'h-[13px] min-w-[10px] sm:min-w-[12px] px-[1.5px] sm:px-[2.5px] rounded-[2px] inline-flex items-center justify-center font-bold leading-none transition-colors';
+            const pillBase =
+              'h-[13px] min-w-[8px] sm:min-w-[10px] px-[1px] sm:px-[1.5px] rounded-[2px] inline-flex items-center justify-center font-bold leading-none transition-colors';
 
             const leftLabel = bLeft !== null ? String(bLeft) : '—';
             const rightLabel = bRight !== null ? String(bRight) : '—';
@@ -371,10 +371,17 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                 ? `Separator ${end}: ${bRight} de la ultima bilă ≤ ${end} (în ${halfStart}–${halfEnd}) — click pentru filtrare`
                 : `Separator ${end}: nicio bilă în ${halfStart}–${end} — click pentru filtrare`;
 
+            const leftSideAlign = leftIsMid
+              ? '-ml-[3px] sm:-ml-[4.5px] justify-start pl-[1px]'
+              : 'justify-start pl-[1.5px] sm:pl-[2px]';
+            const rightSideAlign = rightIsMid
+              ? '-mr-[3px] sm:-mr-[4.5px] justify-end pr-[1px]'
+              : 'justify-end pr-[1.5px] sm:pr-[2px]';
+
             return (
               <div
                 key={`g5-${blockIdx}`}
-                className="h-full min-w-0 px-[1px] sm:px-[3px] flex items-center justify-between gap-[1px]"
+                className="h-full min-w-0 flex items-stretch overflow-visible"
               >
                 {onToggleBlockGapFilter ? (
                   <button
@@ -386,26 +393,34 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                       onToggleBlockGapFilter(blockIdx, 'left', bLeft);
                     }}
                     title={leftTitle}
-                    className={`${btnBase} cursor-pointer ${edgeBtnTone(
-                      lActive,
-                      bLeft === null,
-                      leftIsOuter,
-                      leftIsMid
-                    )}`}
+                    className={`group flex-1 min-w-0 h-full flex items-center cursor-pointer focus:outline-none ${leftSideAlign}`}
                   >
-                    {leftLabel}
+                    <span
+                      className={`${pillBase} ${edgePillTone(
+                        lActive,
+                        bLeft === null,
+                        leftIsOuter,
+                        leftIsMid
+                      )}`}
+                    >
+                      {leftLabel}
+                    </span>
                   </button>
                 ) : (
                   <span
                     title={leftTitle}
-                    className={`${btnBase} ${edgeBtnTone(
-                      false,
-                      bLeft === null,
-                      leftIsOuter,
-                      leftIsMid
-                    )}`}
+                    className={`group flex-1 min-w-0 h-full flex items-center ${leftSideAlign}`}
                   >
-                    {leftLabel}
+                    <span
+                      className={`${pillBase} ${edgePillTone(
+                        false,
+                        bLeft === null,
+                        leftIsOuter,
+                        leftIsMid
+                      )}`}
+                    >
+                      {leftLabel}
+                    </span>
                   </span>
                 )}
 
@@ -419,26 +434,34 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                       onToggleBlockGapFilter(blockIdx, 'right', bRight);
                     }}
                     title={rightTitle}
-                    className={`${btnBase} cursor-pointer ${edgeBtnTone(
-                      rActive,
-                      bRight === null,
-                      rightIsOuter,
-                      rightIsMid
-                    )}`}
+                    className={`group flex-1 min-w-0 h-full flex items-center cursor-pointer focus:outline-none ${rightSideAlign}`}
                   >
-                    {rightLabel}
+                    <span
+                      className={`${pillBase} ${edgePillTone(
+                        rActive,
+                        bRight === null,
+                        rightIsOuter,
+                        rightIsMid
+                      )}`}
+                    >
+                      {rightLabel}
+                    </span>
                   </button>
                 ) : (
                   <span
                     title={rightTitle}
-                    className={`${btnBase} ${edgeBtnTone(
-                      false,
-                      bRight === null,
-                      rightIsOuter,
-                      rightIsMid
-                    )}`}
+                    className={`group flex-1 min-w-0 h-full flex items-center ${rightSideAlign}`}
                   >
-                    {rightLabel}
+                    <span
+                      className={`${pillBase} ${edgePillTone(
+                        false,
+                        bRight === null,
+                        rightIsOuter,
+                        rightIsMid
+                      )}`}
+                    >
+                      {rightLabel}
+                    </span>
                   </span>
                 )}
               </div>
