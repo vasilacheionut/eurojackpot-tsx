@@ -5,7 +5,7 @@ import type {
   Draw,
 } from '../types/eurojackpot';
 import { getDrawMetrics, PARITY_META } from '../utils/eurojackpotMath';
-import type { RulerNumbersMode, RulerType } from './SettingsModal';
+import type { RulerMatrixCells, RulerNumbersMode, RulerType } from './SettingsModal';
 
 const LEFT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 1);
 const RIGHT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 26);
@@ -20,6 +20,7 @@ interface DrawRulerRowProps {
   rulerType?: RulerType;
   showMidline?: boolean;
   numbersMode?: RulerNumbersMode;
+  matrixCells?: RulerMatrixCells;
   showPI?: boolean;
   onActivate?: (date: string) => void;
   onOpenPreview?: (draw: Draw) => void;
@@ -36,6 +37,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
   rulerType = 'standard',
   showMidline = true,
   numbersMode = 'off',
+  matrixCells = 'dots',
   showPI = true,
   onActivate,
   onOpenPreview,
@@ -156,7 +158,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                 />
                 {/* Landscape / tablet / desktop readable number pill centered on exact slot */}
                 <span
-                  className={`hidden sm:inline-flex min-w-[16px] h-[16px] px-[2px] rounded items-center justify-center text-white font-mono-num text-[9px] lg:text-[9.5px] font-bold leading-none tabular-nums shadow-2xs z-[4] shrink-0 ${meta.bgClass}`}
+                  className={`hidden sm:inline-flex min-w-[16px] h-[16px] px-[2px] rounded items-center justify-center text-white font-mono-num text-[9px] lg:text-[9.5px] font-bold leading-none tabular-nums shadow-2xs z-[5] shrink-0 ${meta.bgClass}`}
                 >
                   {n}
                 </span>
@@ -167,13 +169,30 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           return (
             <span
               key={`mx-${n}`}
-              className={`h-full flex items-center justify-center ${guideCls}`}
+              className={`relative h-full flex items-center justify-center overflow-visible ${guideCls}`}
             >
               {matchesRow && (
-                <span
-                  aria-hidden="true"
-                  className="w-[2.5px] h-[2.5px] sm:w-[3px] sm:h-[3px] rounded-full bg-slate-400/55 dark:bg-slate-500/50"
-                />
+                matrixCells === 'numbers' ? (
+                  <>
+                    {/* Keep crisp dots on narrow portrait (< 640px) */}
+                    <span
+                      aria-hidden="true"
+                      className="sm:hidden w-[2.5px] h-[2.5px] rounded-full bg-slate-400/55 dark:bg-slate-500/50"
+                    />
+                    {/* Faint number in its exact matrix slot on landscape / tablet / desktop */}
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:inline-block font-mono-num text-[8.5px] lg:text-[9px] font-medium leading-none tabular-nums text-slate-500/60 dark:text-slate-400/45 select-none whitespace-nowrap"
+                    >
+                      {n}
+                    </span>
+                  </>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="w-[2.5px] h-[2.5px] sm:w-[3px] sm:h-[3px] rounded-full bg-slate-400/55 dark:bg-slate-500/50"
+                  />
+                )
               )}
             </span>
           );

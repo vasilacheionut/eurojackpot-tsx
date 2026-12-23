@@ -75,6 +75,7 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import {
   SettingsModal,
   type ExtrageriViewMode,
+  type RulerMatrixCells,
   type RulerNumbersMode,
   type RulerType,
 } from './components/SettingsModal';
@@ -123,6 +124,7 @@ const STORAGE_KEY_MOBILE_SNAP = 'ej_mobile_snap_v15';
 const STORAGE_KEY_RULER_TYPE = 'ej_ruler_type_v15';
 const STORAGE_KEY_RULER_MIDLINE = 'ej_ruler_midline_v15';
 const STORAGE_KEY_RULER_NUMBERS = 'ej_ruler_numbers_v15';
+const STORAGE_KEY_RULER_MATRIX_CELLS = 'ej_ruler_matrix_cells_v15';
 const STORAGE_KEY_RULER_PI = 'ej_ruler_pi_v15';
 const STORAGE_KEY_HIDE_BARS_LANDSCAPE = 'ej_hide_bars_landscape_v15';
 const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
@@ -228,6 +230,15 @@ export default function App() {
       return 'off';
     } catch {
       return 'off';
+    }
+  });
+  const [rulerMatrixCells, setRulerMatrixCells] = useState<RulerMatrixCells>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_RULER_MATRIX_CELLS) === 'numbers'
+        ? 'numbers'
+        : 'dots';
+    } catch {
+      return 'dots';
     }
   });
   const [rulerShowPI, setRulerShowPI] = useState<boolean>(() => {
@@ -582,6 +593,14 @@ export default function App() {
       // ignore
     }
   }, [rulerNumbersMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_RULER_MATRIX_CELLS, rulerMatrixCells);
+    } catch {
+      // ignore
+    }
+  }, [rulerMatrixCells]);
 
   useEffect(() => {
     try {
@@ -2034,6 +2053,7 @@ export default function App() {
             rulerType={rulerType}
             rulerShowMidline={rulerShowMidline}
             rulerNumbersMode={rulerNumbersMode}
+            rulerMatrixCells={rulerMatrixCells}
             rulerShowPI={rulerShowPI}
             posFilters={posFilters}
             headerFilters={headerFilters}
@@ -2653,6 +2673,8 @@ export default function App() {
         onToggleRulerMidline={() => setRulerShowMidline((v) => !v)}
         rulerNumbersMode={rulerNumbersMode}
         onChangeRulerNumbersMode={setRulerNumbersMode}
+        rulerMatrixCells={rulerMatrixCells}
+        onChangeRulerMatrixCells={setRulerMatrixCells}
         rulerShowPI={rulerShowPI}
         onToggleRulerPI={() => setRulerShowPI((v) => !v)}
         hideBarsLandscape={hideBarsLandscape}

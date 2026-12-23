@@ -37,7 +37,12 @@ import {
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
 import { DrawRulerRow } from './DrawRulerRow';
-import type { ExtrageriViewMode, RulerNumbersMode, RulerType } from './SettingsModal';
+import type {
+  ExtrageriViewMode,
+  RulerMatrixCells,
+  RulerNumbersMode,
+  RulerType,
+} from './SettingsModal';
 import {
   DrawLabelInfoModal,
   type DrawLabelInfoPayload,
@@ -55,6 +60,7 @@ interface ExtrageriTabProps {
   rulerType?: RulerType;
   rulerShowMidline?: boolean;
   rulerNumbersMode?: RulerNumbersMode;
+  rulerMatrixCells?: RulerMatrixCells;
   rulerShowPI?: boolean;
   searchNumber: string;
   searchMatchMode: SearchMatchMode;
@@ -160,6 +166,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   rulerType = 'standard',
   rulerShowMidline = true,
   rulerNumbersMode = 'off',
+  rulerMatrixCells = 'dots',
   rulerShowPI = true,
   searchNumber,
   searchMatchMode,
@@ -2100,49 +2107,115 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           {rulerNumbersMode === 'matrix_ip' && (
             <div
               aria-hidden="true"
-              className="landscape-matrix-header sticky top-[137px] md:top-[167px] lg:top-[115px] z-[12] -mx-3 sm:mx-0 flex items-center gap-1 sm:gap-1.5 px-1 sm:px-2 py-1 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-300/80 dark:border-[#26354f] font-mono-num text-[8.5px] sm:text-[9.5px] font-bold text-slate-500 dark:text-slate-400 leading-none select-none"
+              className="landscape-matrix-header sticky top-[137px] md:top-[167px] lg:top-[115px] z-[12] -mx-3 sm:mx-0 flex items-center gap-1 sm:gap-1.5 px-1 sm:px-2 py-1 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-300/80 dark:border-[#26354f] font-mono-num text-[8.5px] sm:text-[9px] font-bold text-slate-500 dark:text-slate-400 leading-none select-none"
             >
               <span className="w-[42px] sm:w-[48px] shrink-0 text-center">#</span>
-              <span className="w-[26px] sm:w-[30px] shrink-0 text-right pr-0.5">
-                <span className="text-rose-700 dark:text-rose-300">I</span>
-                <span className="opacity-50">/</span>
-                <span className="text-sky-700 dark:text-sky-300">P</span>
+              <span className="w-[26px] sm:w-[30px] shrink-0 flex flex-col items-end justify-center gap-[3px] pr-0.5 leading-none">
+                <span className="hidden sm:inline text-rose-700 dark:text-rose-300">I</span>
+                <span className="hidden sm:inline text-sky-700 dark:text-sky-300">P</span>
+                <span className="sm:hidden">
+                  <span className="text-rose-700 dark:text-rose-300">I</span>
+                  <span className="opacity-50">/</span>
+                  <span className="text-sky-700 dark:text-sky-300">P</span>
+                </span>
               </span>
-              <div className="flex-1 min-w-0 flex items-center">
-                <div className="flex-1 min-w-0 grid grid-cols-[repeat(25,minmax(0,1fr))] pr-[4px] sm:pr-[6px]">
-                  {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => (
-                    <span
-                      key={`mh-l-${n}`}
-                      className="flex items-center justify-center overflow-visible whitespace-nowrap"
-                    >
-                      {n === 1 || n === 5 || n === 10 || n === 15 || n === 20 || n === 25 ? (
-                        <span className={n === 25 ? 'text-amber-700 dark:text-amber-300' : ''}>
-                          {n}
-                        </span>
-                      ) : null}
-                    </span>
-                  ))}
+              <div className="flex-1 min-w-0 flex items-stretch">
+                {/* Compact milestone header on narrow portrait (< 640px) */}
+                <div className="sm:hidden flex-1 min-w-0 flex items-center">
+                  <div className="flex-1 min-w-0 grid grid-cols-[repeat(25,minmax(0,1fr))] pr-[4px]">
+                    {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => (
+                      <span
+                        key={`mh-sl-${n}`}
+                        className="flex items-center justify-center overflow-visible whitespace-nowrap"
+                      >
+                        {n === 1 || n === 5 || n === 10 || n === 15 || n === 20 || n === 25 ? (
+                          <span className={n === 25 ? 'text-amber-700 dark:text-amber-300' : ''}>
+                            {n}
+                          </span>
+                        ) : null}
+                      </span>
+                    ))}
+                  </div>
+                  <span
+                    className={`w-[1.5px] h-3 shrink-0 ${
+                      rulerShowMidline
+                        ? 'bg-amber-600/80 dark:bg-amber-400/80'
+                        : 'bg-slate-400/45 dark:bg-slate-500/45'
+                    }`}
+                  />
+                  <div className="flex-1 min-w-0 grid grid-cols-[repeat(25,minmax(0,1fr))] pl-[4px]">
+                    {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => (
+                      <span
+                        key={`mh-sr-${n}`}
+                        className="flex items-center justify-center overflow-visible whitespace-nowrap"
+                      >
+                        {n === 26 || n === 30 || n === 35 || n === 40 || n === 45 || n === 50 ? (
+                          <span className={n === 26 ? 'text-amber-700 dark:text-amber-300' : ''}>
+                            {n}
+                          </span>
+                        ) : null}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <span
-                  className={`w-[1.5px] h-3 shrink-0 ${
-                    rulerShowMidline
-                      ? 'bg-amber-600/80 dark:bg-amber-400/80'
-                      : 'bg-slate-400/45 dark:bg-slate-500/45'
-                  }`}
-                />
-                <div className="flex-1 min-w-0 grid grid-cols-[repeat(25,minmax(0,1fr))] pl-[4px] sm:pl-[6px]">
-                  {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => (
-                    <span
-                      key={`mh-r-${n}`}
-                      className="flex items-center justify-center overflow-visible whitespace-nowrap"
-                    >
-                      {n === 26 || n === 30 || n === 35 || n === 40 || n === 45 || n === 50 ? (
-                        <span className={n === 26 ? 'text-amber-700 dark:text-amber-300' : ''}>
-                          {n}
+
+                {/* Full staggered 1–50 header on landscape / tablet / desktop (I top, P bottom) */}
+                <div className="hidden sm:flex flex-1 min-w-0 items-stretch">
+                  <div className="flex-1 min-w-0 flex flex-col gap-[3px] pr-[6px]">
+                    <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                      {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => (
+                        <span
+                          key={`mh-ol-${n}`}
+                          className={`flex items-center justify-center overflow-visible whitespace-nowrap ${
+                            n === 25 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700/85 dark:text-rose-300/80'
+                          }`}
+                        >
+                          {n % 2 !== 0 ? n : null}
                         </span>
-                      ) : null}
-                    </span>
-                  ))}
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                      {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => (
+                        <span
+                          key={`mh-el-${n}`}
+                          className="flex items-center justify-center overflow-visible whitespace-nowrap text-sky-700/85 dark:text-sky-300/80"
+                        >
+                          {n % 2 === 0 ? n : null}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <span
+                    className={`w-[1.5px] shrink-0 -my-1 ${
+                      rulerShowMidline
+                        ? 'bg-amber-600/80 dark:bg-amber-400/80'
+                        : 'bg-slate-400/45 dark:bg-slate-500/45'
+                    }`}
+                  />
+                  <div className="flex-1 min-w-0 flex flex-col gap-[3px] pl-[6px]">
+                    <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                      {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => (
+                        <span
+                          key={`mh-or-${n}`}
+                          className="flex items-center justify-center overflow-visible whitespace-nowrap text-rose-700/85 dark:text-rose-300/80"
+                        >
+                          {n % 2 !== 0 ? n : null}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                      {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => (
+                        <span
+                          key={`mh-er-${n}`}
+                          className={`flex items-center justify-center overflow-visible whitespace-nowrap ${
+                            n === 26 ? 'text-amber-700 dark:text-amber-300' : 'text-sky-700/85 dark:text-sky-300/80'
+                          }`}
+                        >
+                          {n % 2 === 0 ? n : null}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
               <span className="w-[36px] sm:w-[42px] shrink-0 text-center">E</span>
@@ -2163,6 +2236,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 rulerType={rulerType}
                 showMidline={rulerShowMidline}
                 numbersMode={rulerNumbersMode}
+                matrixCells={rulerMatrixCells}
                 showPI={rulerShowPI}
                 onActivate={handleActivateDraw}
                 onOpenPreview={setPreviewDraw}

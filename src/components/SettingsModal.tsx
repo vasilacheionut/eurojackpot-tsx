@@ -15,6 +15,7 @@ import {
 export type ExtrageriViewMode = 'full' | 'ruler';
 export type RulerType = 'standard' | 'split';
 export type RulerNumbersMode = 'off' | 'compact' | 'halves' | 'halves_pi' | 'matrix_ip';
+export type RulerMatrixCells = 'dots' | 'numbers';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -27,6 +28,8 @@ interface SettingsModalProps {
   onToggleRulerMidline: () => void;
   rulerNumbersMode: RulerNumbersMode;
   onChangeRulerNumbersMode: (mode: RulerNumbersMode) => void;
+  rulerMatrixCells: RulerMatrixCells;
+  onChangeRulerMatrixCells: (mode: RulerMatrixCells) => void;
   rulerShowPI: boolean;
   onToggleRulerPI: () => void;
   hideBarsLandscape: boolean;
@@ -52,6 +55,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onToggleRulerMidline,
   rulerNumbersMode,
   onChangeRulerNumbersMode,
+  rulerMatrixCells,
+  onChangeRulerMatrixCells,
   rulerShowPI,
   onToggleRulerPI,
   hideBarsLandscape,
@@ -288,6 +293,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </button>
                 </div>
               </div>
+
+              {rulerNumbersMode === 'matrix_ip' && (
+                <>
+                  <div className="border-t border-slate-200/75 dark:border-[#22304a]" />
+                  <div className="space-y-2">
+                    <div>
+                      <p className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
+                        Celule goale în matrice
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        {rulerMatrixCells === 'numbers'
+                          ? 'Afișează discret toate numerele (I sus, P jos) pe poziția lor și evidențiază doar bilele ieșite.'
+                          : 'Afișează puncte discrete în locurile goale pentru citire rapidă a tiparelor.'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-pressed={rulerMatrixCells === 'dots'}
+                        onClick={() => onChangeRulerMatrixCells('dots')}
+                        className={`${segBtnCls(rulerMatrixCells === 'dots')} px-2 text-[11.5px] whitespace-nowrap`}
+                      >
+                        Puncte
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={rulerMatrixCells === 'numbers'}
+                        onClick={() => onChangeRulerMatrixCells('numbers')}
+                        className={`${segBtnCls(rulerMatrixCells === 'numbers')} px-2 text-[11.5px] whitespace-nowrap`}
+                      >
+                        Toate numerele
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
 
               {rulerNumbersMode !== 'off' && (
                 <>
