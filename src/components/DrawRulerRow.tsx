@@ -83,6 +83,9 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
   onToggleAdvancedExactRule,
   onToggleBlockGapFilter,
 }) => {
+  const [showG5Details, setShowG5Details] = React.useState(false);
+  const [showG3Details, setShowG3Details] = React.useState(false);
+
   if (draw.mainNumbers.length !== 5) return null;
 
   const m = getDrawMetrics(draw);
@@ -592,18 +595,115 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
       </div>
     );
 
+    const renderEliminatedHalfStrip = (
+      side: 'low' | 'high',
+      layer: BlockGapLayer
+    ) => {
+      const startBlock = side === 'low' ? 0 : 5;
+      const isG3 = layer === 'g3';
+      return (
+        <div
+          className={`grid grid-cols-5 h-[19px] sm:h-[21px] items-center rounded-[2px] border-t border-slate-300/60 dark:border-slate-700/55 font-mono-num leading-none tabular-nums select-none ${
+            isG3
+              ? 'bg-emerald-500/[0.06] dark:bg-emerald-400/[0.06]'
+              : 'bg-slate-200/55 dark:bg-slate-800/50'
+          }`}
+        >
+          {Array.from({ length: 5 }, (_, offset) => {
+            const blockIdx = startBlock + offset;
+            const leftNum = isG3 ? blockIdx * 5 + 2 : blockIdx * 5 + 1;
+            const rightNum = isG3 ? blockIdx * 5 + 4 : blockIdx * 5 + 5;
+            const leftIsOuter = blockIdx === 0;
+            const leftIsMid = blockIdx === 5;
+            const rightIsMid = blockIdx === 4;
+            const rightIsOuter = blockIdx === 9;
+
+            const renderElimNum = (
+              n: number,
+              isOuter: boolean,
+              isMid: boolean,
+              align: 'left' | 'right'
+            ) => {
+              const origIdx = mainIndexMap.get(n);
+              const isHit = origIdx !== undefined;
+              const hitRing = isOuter
+                ? 'ring-1 ring-cyan-400 shadow-[0_0_5px_rgba(34,211,238,0.45)]'
+                : isMid
+                  ? 'ring-1 ring-amber-400 shadow-[0_0_5px_rgba(251,191,36,0.45)]'
+                  : 'ring-1 ring-emerald-400/90';
+              const mutedTone = isOuter
+                ? 'text-cyan-700/80 dark:text-cyan-300/70 font-semibold'
+                : isMid
+                  ? 'text-amber-700/85 dark:text-amber-300/75 font-semibold'
+                  : isG3
+                    ? 'text-emerald-800/70 dark:text-emerald-200/60 font-medium'
+                    : 'text-slate-600/75 dark:text-slate-400/65 font-medium';
+
+              return (
+                <span
+                  key={`elim-${layer}-${n}`}
+                  title={
+                    isHit
+                      ? `Bila ${n} (${m.mainInfo[origIdx].category}) — extrasă din stratul ${isG3 ? 'G3' : 'G5'}`
+                      : `Număr eliminat ${n} (strat ${isG3 ? 'G3' : 'G5'})`
+                  }
+                  className={`flex-1 min-w-0 h-full inline-flex items-center ${
+                    align === 'left'
+                      ? 'justify-start pl-[1px] sm:pl-[2px]'
+                      : 'justify-end pr-[1px] sm:pr-[2px]'
+                  }`}
+                >
+                  {isHit ? (
+                    <span
+                      className={`inline-flex items-center justify-center min-w-[11px] min-[380px]:min-w-[12px] sm:min-w-[15px] h-[13px] sm:h-[15px] px-[1px] rounded-[3px] text-white text-[7px] min-[380px]:text-[7.5px] sm:text-[8.5px] font-bold leading-none tracking-tighter sm:tracking-normal ${PARITY_META[m.mainInfo[origIdx].category].bgClass} ${hitRing}`}
+                    >
+                      {n}
+                    </span>
+                  ) : (
+                    <span
+                      className={`text-[7px] min-[380px]:text-[7.5px] sm:text-[9px] leading-none tracking-tighter sm:tracking-normal ${mutedTone}`}
+                    >
+                      {n}
+                    </span>
+                  )}
+                </span>
+              );
+            };
+
+            return (
+              <div
+                key={`elim-blk-${layer}-${blockIdx}`}
+                className="h-full min-w-0 flex items-center"
+              >
+                {renderElimNum(leftNum, leftIsOuter, leftIsMid, 'left')}
+                {renderElimNum(rightNum, rightIsOuter, rightIsMid, 'right')}
+              </div>
+            );
+          })}
+        </div>
+      );
+    };
+
+    const g5HitCount = sortedMain.filter((n) => n % 5 === 1 || n % 5 === 0).length;
+    const g3HitCount = sortedMain.filter((n) => n % 5 === 2 || n % 5 === 4).length;
+    const isG5Open = showBlockGapsLayer && showG5Details;
+    const isG3Open = showG3Layer && showG3Details;
+    const anyElimOpen = isG5Open || isG3Open;
+    const bothElimOpen = showG3Layer && isG5Open && isG3Open;
+
     return (
       <div
         data-draw-date={draw.date}
         data-active-card={isActive ? 'true' : undefined}
         onClick={() => onActivate?.(draw.date)}
         onDoubleClick={() => onOpenPreview?.(draw)}
-        className={`snap-start flex items-stretch gap-1 sm:gap-1.5 px-1 sm:px-2 py-[3px] border-b border-slate-200/55 dark:border-slate-700/35 transition-colors cursor-pointer select-none ${
+        className={`snap-start flex flex-col border-b border-slate-200/55 dark:border-slate-700/35 transition-colors cursor-pointer select-none ${
           isActive
             ? 'bg-sky-500/[0.18] dark:bg-sky-400/20 ring-1 ring-inset ring-sky-500/55 dark:ring-sky-400/60 shadow-[inset_3px_0_0_0_#0ea5e9] dark:shadow-[inset_3px_0_0_0_#38bdf8]'
             : 'odd:bg-transparent even:bg-slate-900/[0.03] dark:even:bg-white/[0.025] hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.04]'
         }`}
       >
+        <div className="flex items-stretch gap-1 sm:gap-1.5 px-1 sm:px-2 py-[3px]">
         {/* Fixed #ID + amber date */}
         <div className="w-[42px] sm:w-[48px] shrink-0 flex flex-col items-center justify-center gap-0.5">
           <button
@@ -640,20 +740,42 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
             </span>
           )}
           {showG3Layer && (
-            <span
-              title="Strat 2 (G3): separatoarele 2,4 | 7,9 | 12,14 | 17,19 | 22,24 ║ 27,29 | 32,34 | 37,39 | 42,44 | 47,49 — click pentru filtrare"
-              className="font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 inline-flex items-center justify-end text-emerald-700 dark:text-emerald-300 select-none whitespace-nowrap"
+            <button
+              type="button"
+              aria-expanded={isG3Open}
+              onClick={(e) => {
+                e.stopPropagation();
+                onActivate?.(draw.date);
+                setShowG3Details((prev) => !prev);
+              }}
+              title="Click pentru a vedea toate cele 20 de numere eliminate din stratul G3 (2,4 | 7,9 | … | 47,49)"
+              className={`font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 rounded border inline-flex items-center justify-end transition-colors cursor-pointer select-none whitespace-nowrap ${
+                isG3Open
+                  ? 'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-400 ring-1 ring-amber-400/70'
+                  : 'border-transparent text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 dark:hover:bg-emerald-400/15'
+              }`}
             >
               G3
-            </span>
+            </button>
           )}
           {showBlockGapsLayer && (
-            <span
-              title="Strat 1 (G5): separatoarele 1,5 | 6,10 | 11,15 | 16,20 | 21,25 ║ 26,30 | 31,35 | 36,40 | 41,45 | 46,50 — click pentru filtrare"
-              className="font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 inline-flex items-center justify-end text-slate-600 dark:text-slate-300 select-none whitespace-nowrap"
+            <button
+              type="button"
+              aria-expanded={isG5Open}
+              onClick={(e) => {
+                e.stopPropagation();
+                onActivate?.(draw.date);
+                setShowG5Details((prev) => !prev);
+              }}
+              title="Click pentru a vedea toate cele 20 de numere eliminate din stratul G5 (1,5 | 6,10 | … | 46,50)"
+              className={`font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 rounded border inline-flex items-center justify-end transition-colors cursor-pointer select-none whitespace-nowrap ${
+                isG5Open
+                  ? 'bg-slate-700 text-white border-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:border-slate-200 ring-1 ring-amber-400/70'
+                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-200/75 dark:hover:bg-[#1a253a]'
+              }`}
             >
               G5
-            </span>
+            </button>
           )}
         </div>
 
@@ -760,6 +882,139 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
             );
           })}
         </span>
+        </div>
+
+        {/* Inline full list of eliminated numbers (20 per layer / 40 combined) aligned directly under the 5+5 columns */}
+        {anyElimOpen && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-stretch gap-1 sm:gap-1.5 px-1 sm:px-2 pb-[4px] pt-[1px] cursor-default"
+          >
+            {/* Left summary spacer matching #ID width */}
+            <div className="w-[42px] sm:w-[48px] shrink-0 flex flex-col items-center justify-center gap-[2px]">
+              {showG3Layer ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (bothElimOpen) {
+                      setShowG3Details(false);
+                      setShowG5Details(false);
+                    } else {
+                      setShowG3Details(true);
+                      setShowG5Details(true);
+                    }
+                  }}
+                  title={
+                    bothElimOpen
+                      ? 'Ascunde ambele liste (40 numere)'
+                      : 'Arată toate cele 40 de numere eliminate (G3 + G5)'
+                  }
+                  className={`w-full py-[2px] px-0.5 rounded border font-mono-num text-[8px] sm:text-[8.5px] font-bold leading-none tabular-nums transition-colors cursor-pointer ${
+                    bothElimOpen
+                      ? 'bg-amber-500/20 text-amber-800 border-amber-500/50 dark:bg-amber-400/20 dark:text-amber-200 dark:border-amber-400/50'
+                      : 'bg-slate-200/70 text-slate-700 border-slate-300/80 hover:bg-slate-300/70 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700/80 dark:hover:bg-slate-700/80'
+                  }`}
+                >
+                  {bothElimOpen ? '40 nr' : '+40'}
+                </button>
+              ) : (
+                <span className="font-mono-num text-[8px] sm:text-[8.5px] font-bold text-slate-600 dark:text-slate-300 leading-none tabular-nums">
+                  G5 · 20
+                </span>
+              )}
+              {bothElimOpen && (
+                <span className="font-mono-num text-[7.5px] font-semibold text-slate-500 dark:text-slate-400 leading-none tabular-nums">
+                  {g3HitCount + g5HitCount}/40
+                </span>
+              )}
+            </div>
+
+            {/* Layer labels matching I/P/G3/G5 column */}
+            <div className="w-[26px] sm:w-[30px] shrink-0 flex flex-col justify-around py-[1px]">
+              {isG3Open && (
+                <span
+                  title={`${g3HitCount} bile ieșite din cele 20 eliminate (strat G3)`}
+                  className="font-mono-num text-[7.5px] sm:text-[8px] font-bold leading-none h-[19px] sm:h-[21px] inline-flex items-center justify-end text-emerald-700 dark:text-emerald-300 tabular-nums whitespace-nowrap"
+                >
+                  {g3HitCount}/20
+                </span>
+              )}
+              {isG5Open && (
+                <span
+                  title={`${g5HitCount} bile ieșite din cele 20 eliminate (strat G5)`}
+                  className="font-mono-num text-[7.5px] sm:text-[8px] font-bold leading-none h-[19px] sm:h-[21px] inline-flex items-center justify-end text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap"
+                >
+                  {g5HitCount}/20
+                </span>
+              )}
+            </div>
+
+            {/* Aligned 5+5 eliminated numbers grid */}
+            <div className="relative flex-1 min-w-0 flex items-stretch">
+              <div className="flex-1 min-w-0 pr-[4px] sm:pr-[6px]">
+                <div className="relative flex flex-col gap-[2px]">
+                  {LEFT_DIVIDERS.map(({ key, style }) => (
+                    <span
+                      key={`ed-l-${key}`}
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute -top-[1px] -bottom-[2px] w-[1px] z-[2] ${
+                        (showMidOnlyMatrix || showCenterOnlyMatrix) && key === '0'
+                          ? 'bg-cyan-600/80 dark:bg-cyan-400/80'
+                          : 'bg-slate-400/65 dark:bg-slate-500/55'
+                      }`}
+                      style={style}
+                    />
+                  ))}
+                  {isG3Open && renderEliminatedHalfStrip('low', 'g3')}
+                  {isG5Open && renderEliminatedHalfStrip('low', 'g5')}
+                </div>
+              </div>
+
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none relative w-[1.5px] shrink-0 -my-[1px] z-[2] ${
+                  showMidline
+                    ? 'bg-amber-600/80 dark:bg-amber-400/80'
+                    : 'bg-slate-400/45 dark:bg-slate-500/45'
+                }`}
+              />
+
+              <div className="flex-1 min-w-0 pl-[4px] sm:pl-[6px]">
+                <div className="relative flex flex-col gap-[2px]">
+                  {RIGHT_DIVIDERS.map(({ key, style }) => (
+                    <span
+                      key={`ed-r-${key}`}
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute -top-[1px] -bottom-[2px] w-[1px] z-[2] ${
+                        (showMidOnlyMatrix || showCenterOnlyMatrix) && key === '100'
+                          ? 'bg-cyan-600/80 dark:bg-cyan-400/80'
+                          : 'bg-slate-400/65 dark:bg-slate-500/55'
+                      }`}
+                      style={style}
+                    />
+                  ))}
+                  {isG3Open && renderEliminatedHalfStrip('high', 'g3')}
+                  {isG5Open && renderEliminatedHalfStrip('high', 'g5')}
+                </div>
+              </div>
+            </div>
+
+            {/* Right close button matching E column width */}
+            <div className="w-[36px] sm:w-[42px] shrink-0 flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowG3Details(false);
+                  setShowG5Details(false);
+                }}
+                title="Închide lista numerelor eliminate"
+                className="w-[22px] h-[18px] rounded border border-slate-300/75 dark:border-slate-600/70 bg-white/70 dark:bg-slate-800/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center cursor-pointer transition-colors"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
