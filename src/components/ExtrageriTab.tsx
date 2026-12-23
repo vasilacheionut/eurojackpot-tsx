@@ -2202,7 +2202,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                                 ? 'text-cyan-700 dark:text-cyan-300'
                                 : n === 25
                                   ? 'text-amber-700 dark:text-amber-300'
-                                  : ''
+                                  : 'text-slate-900 dark:text-white'
                             }
                           >
                             {n}
@@ -2231,7 +2231,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                                 ? 'text-cyan-700 dark:text-cyan-300'
                                 : n === 26
                                   ? 'text-amber-700 dark:text-amber-300'
-                                  : ''
+                                  : 'text-slate-900 dark:text-white'
                             }
                           >
                             {n}
@@ -2271,7 +2271,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                                   ? 'text-cyan-700 dark:text-cyan-300'
                                   : n === 25
                                     ? 'text-amber-700 dark:text-amber-300'
-                                    : 'text-rose-700/85 dark:text-rose-300/80'
+                                    : mod === 1 || mod === 0
+                                      ? 'text-slate-900 dark:text-white'
+                                      : 'text-rose-700/85 dark:text-rose-300/80'
                               }`}
                             >
                               {n % 2 !== 0 ? (
@@ -2295,7 +2297,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                           return (
                             <span
                               key={`mh-el-${n}`}
-                              className={`flex items-center overflow-visible whitespace-nowrap text-sky-700/85 dark:text-sky-300/80 ${edgeCls}`}
+                              className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
+                                mod === 1 || mod === 0
+                                  ? 'text-slate-900 dark:text-white'
+                                  : 'text-sky-700/85 dark:text-sky-300/80'
+                              }`}
                             >
                               {n % 2 === 0 ? (
                                 <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
@@ -2341,7 +2347,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                           return (
                             <span
                               key={`mh-or-${n}`}
-                              className={`flex items-center overflow-visible whitespace-nowrap text-rose-700/85 dark:text-rose-300/80 ${edgeCls}`}
+                              className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
+                                mod === 1 || mod === 0
+                                  ? 'text-slate-900 dark:text-white'
+                                  : 'text-rose-700/85 dark:text-rose-300/80'
+                              }`}
                             >
                               {n % 2 !== 0 ? (
                                 <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
@@ -2369,7 +2379,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                                   ? 'text-cyan-700 dark:text-cyan-300'
                                   : n === 26
                                     ? 'text-amber-700 dark:text-amber-300'
-                                    : 'text-sky-700/85 dark:text-sky-300/80'
+                                    : mod === 1 || mod === 0
+                                      ? 'text-slate-900 dark:text-white'
+                                      : 'text-sky-700/85 dark:text-sky-300/80'
                               }`}
                             >
                               {n % 2 === 0 ? (
