@@ -49,6 +49,7 @@ import {
 } from './DrawLabelInfoModal';
 import type {
   BlockGapFilter,
+  BlockGapLayer,
   BlockGapSide,
   ClickedSlotHint,
 } from '../hooks/useExtrageriFilters';
@@ -113,7 +114,8 @@ interface ExtrageriTabProps {
   onToggleBlockGapFilter?: (
     blockIndex: number,
     side: BlockGapSide,
-    value: number | null
+    value: number | null,
+    layer?: BlockGapLayer
   ) => void;
   onClearBlockGapFilters?: () => void;
   onResetFilters: () => void;
@@ -2119,60 +2121,77 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </div>
       ) : viewMode === 'ruler' ? (
         <>
-          {blockGapFilters.length > 0 && (
-            <div className="-mx-3 sm:mx-0 flex flex-wrap items-center gap-1 px-1.5 sm:px-2 py-1 bg-slate-100/90 dark:bg-[#0f1729]/90 border-b border-slate-300/70 dark:border-[#26354f] font-mono-num text-[10px] font-bold">
-              <span className="text-slate-500 dark:text-slate-400 mr-0.5 select-none">
-                G5:
-              </span>
-              {blockGapFilters.map((f) => {
-                const start = f.blockIndex * 5 + 1;
-                const end = start + 4;
-                const isOuter =
-                  (f.blockIndex === 0 && f.side === 'left') ||
-                  (f.blockIndex === 9 && f.side === 'right');
-                const isMid =
-                  (f.blockIndex === 4 && f.side === 'right') ||
-                  (f.blockIndex === 5 && f.side === 'left');
-                const toneCls = isOuter
-                  ? 'border-cyan-500/50 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 dark:border-cyan-400/50 dark:bg-cyan-950/50 dark:text-cyan-200 dark:hover:bg-cyan-900/60'
-                  : isMid
-                    ? 'border-amber-500/50 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-400/50 dark:bg-amber-950/50 dark:text-amber-200 dark:hover:bg-amber-900/60'
-                    : 'border-sky-500/45 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-400/45 dark:bg-sky-950/50 dark:text-sky-200 dark:hover:bg-sky-900/60';
-                const sep = f.side === 'left' ? start : end;
-                const label =
-                  f.value === null
-                    ? `${sep}: —`
-                    : f.side === 'left'
-                      ? `${sep}: ←${f.value}`
-                      : `${sep}: ${f.value}→`;
-                return (
+          {blockGapFilters.length > 0 && (() => {
+            const hasG3 = blockGapFilters.some((f) => f.layer === 'g3');
+            const hasG5 = blockGapFilters.some((f) => (f.layer ?? 'g5') === 'g5');
+            const barTitle = hasG3 && hasG5 ? 'G3/G5:' : hasG3 ? 'G3:' : 'G5:';
+            return (
+              <div className="-mx-3 sm:mx-0 flex flex-wrap items-center gap-1 px-1.5 sm:px-2 py-1 bg-slate-100/90 dark:bg-[#0f1729]/90 border-b border-slate-300/70 dark:border-[#26354f] font-mono-num text-[10px] font-bold">
+                <span className="text-slate-500 dark:text-slate-400 mr-0.5 select-none">
+                  {barTitle}
+                </span>
+                {blockGapFilters.map((f) => {
+                  const layer: BlockGapLayer = f.layer === 'g3' ? 'g3' : 'g5';
+                  const start =
+                    layer === 'g3' ? f.blockIndex * 5 + 2 : f.blockIndex * 5 + 1;
+                  const end = layer === 'g3' ? f.blockIndex * 5 + 4 : start + 4;
+                  const isOuter =
+                    (f.blockIndex === 0 && f.side === 'left') ||
+                    (f.blockIndex === 9 && f.side === 'right');
+                  const isMid =
+                    (f.blockIndex === 4 && f.side === 'right') ||
+                    (f.blockIndex === 5 && f.side === 'left');
+                  const toneCls = isOuter
+                    ? 'border-cyan-500/50 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 dark:border-cyan-400/50 dark:bg-cyan-950/50 dark:text-cyan-200 dark:hover:bg-cyan-900/60'
+                    : isMid
+                      ? 'border-amber-500/50 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-400/50 dark:bg-amber-950/50 dark:text-amber-200 dark:hover:bg-amber-900/60'
+                      : layer === 'g3'
+                        ? 'border-emerald-500/45 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-400/45 dark:bg-emerald-950/50 dark:text-emerald-200 dark:hover:bg-emerald-900/60'
+                        : 'border-sky-500/45 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-400/45 dark:bg-sky-950/50 dark:text-sky-200 dark:hover:bg-sky-900/60';
+                  const sep = f.side === 'left' ? start : end;
+                  const label =
+                    f.value === null
+                      ? `${sep}: —`
+                      : f.side === 'left'
+                        ? `${sep}: ←${f.value}`
+                        : `${sep}: ${f.value}→`;
+                  return (
+                    <button
+                      key={`${layer}chip-${f.blockIndex}-${f.side}`}
+                      type="button"
+                      onClick={() =>
+                        onToggleBlockGapFilter?.(f.blockIndex, f.side, f.value, layer)
+                      }
+                      title={`Elimină filtrul ${layer.toUpperCase()}`}
+                      className={`inline-flex items-center gap-1 px-1.5 py-[2px] rounded border transition-colors cursor-pointer ${toneCls}`}
+                    >
+                      {hasG3 && hasG5 && (
+                        <span className="opacity-65 text-[8.5px]">
+                          {layer.toUpperCase()}
+                        </span>
+                      )}
+                      <span>{label}</span>
+                      <X className="w-2.5 h-2.5 opacity-80" />
+                    </button>
+                  );
+                })}
+                {blockGapFilters.length >= 2 && onClearBlockGapFilters && (
                   <button
-                    key={`g5chip-${f.blockIndex}-${f.side}`}
                     type="button"
-                    onClick={() => onToggleBlockGapFilter?.(f.blockIndex, f.side, f.value)}
-                    title="Elimină filtrul G5"
-                    className={`inline-flex items-center gap-1 px-1.5 py-[2px] rounded border transition-colors cursor-pointer ${toneCls}`}
+                    onClick={onClearBlockGapFilters}
+                    className="ml-auto px-1.5 py-[2px] rounded text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-slate-200/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
                   >
-                    <span>{label}</span>
-                    <X className="w-2.5 h-2.5 opacity-80" />
+                    Șterge
                   </button>
-                );
-              })}
-              {blockGapFilters.length >= 2 && onClearBlockGapFilters && (
-                <button
-                  type="button"
-                  onClick={onClearBlockGapFilters}
-                  className="ml-auto px-1.5 py-[2px] rounded text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-slate-200/70 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
-                >
-                  Șterge G5
-                </button>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            );
+          })()}
           {(rulerNumbersMode === 'matrix_ip' ||
             rulerNumbersMode === 'matrix_ip_gaps' ||
             rulerNumbersMode === 'matrix_ip_g5' ||
-            rulerNumbersMode === 'matrix_ip_g5_mid') && (
+            rulerNumbersMode === 'matrix_ip_g5_mid' ||
+            rulerNumbersMode === 'matrix_ip_g5_mid40') && (
             <div
               aria-hidden="true"
               className="landscape-matrix-header sticky top-[137px] md:top-[167px] lg:top-[115px] z-[12] -mx-3 sm:mx-0 flex items-center gap-1 sm:gap-1.5 px-1 sm:px-2 py-1 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-300/80 dark:border-[#26354f] font-mono-num text-[8.5px] sm:text-[9px] font-bold text-slate-500 dark:text-slate-400 leading-none select-none"
@@ -2244,7 +2263,89 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 </div>
 
                 {/* Full staggered header on landscape / tablet / desktop (I top, P bottom) */}
-                {rulerNumbersMode === 'matrix_ip_g5_mid' ? (
+                {rulerNumbersMode === 'matrix_ip_g5_mid40' ? (
+                  <div className="hidden sm:flex flex-1 min-w-0 items-stretch">
+                    <div className="flex-1 min-w-0 pr-[6px]">
+                      <div className="relative flex flex-col gap-[3px]">
+                        {(['0%', '20%', '40%', '60%', '80%'] as const).map((pct) => (
+                          <span
+                            key={`mhg-cl-${pct}`}
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute -top-1 -bottom-1 w-[1px] ${
+                              pct === '0%'
+                                ? 'bg-cyan-600/80 dark:bg-cyan-400/80'
+                                : 'bg-slate-400/75 dark:bg-slate-500/65'
+                            }`}
+                            style={{ left: pct }}
+                          />
+                        ))}
+                        <div className="grid grid-cols-5">
+                          {[3, 8, 13, 18, 23].map((n) => (
+                            <span
+                              key={`mh-col-${n}`}
+                              className="flex items-center justify-center overflow-visible whitespace-nowrap text-rose-700/95 dark:text-rose-300"
+                            >
+                              {n % 2 !== 0 ? n : null}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-5">
+                          {[3, 8, 13, 18, 23].map((n) => (
+                            <span
+                              key={`mh-cel-${n}`}
+                              className="flex items-center justify-center overflow-visible whitespace-nowrap text-sky-700/95 dark:text-sky-300"
+                            >
+                              {n % 2 === 0 ? n : null}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={`w-[1.5px] shrink-0 -my-1 ${
+                        rulerShowMidline
+                          ? 'bg-amber-600/80 dark:bg-amber-400/80'
+                          : 'bg-slate-400/45 dark:bg-slate-500/45'
+                      }`}
+                    />
+                    <div className="flex-1 min-w-0 pl-[6px]">
+                      <div className="relative flex flex-col gap-[3px]">
+                        {(['20%', '40%', '60%', '80%'] as const).map((pct) => (
+                          <span
+                            key={`mhg-cr-${pct}`}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -top-1 -bottom-1 w-[1px] bg-slate-400/75 dark:bg-slate-500/65"
+                            style={{ left: pct }}
+                          />
+                        ))}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-1 -bottom-1 right-0 w-[1px] bg-cyan-600/80 dark:bg-cyan-400/80"
+                        />
+                        <div className="grid grid-cols-5">
+                          {[28, 33, 38, 43, 48].map((n) => (
+                            <span
+                              key={`mh-cor-${n}`}
+                              className="flex items-center justify-center overflow-visible whitespace-nowrap text-rose-700/95 dark:text-rose-300"
+                            >
+                              {n % 2 !== 0 ? n : null}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-5">
+                          {[28, 33, 38, 43, 48].map((n) => (
+                            <span
+                              key={`mh-cer-${n}`}
+                              className="flex items-center justify-center overflow-visible whitespace-nowrap text-sky-700/95 dark:text-sky-300"
+                            >
+                              {n % 2 === 0 ? n : null}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : rulerNumbersMode === 'matrix_ip_g5_mid' ? (
                   <div className="hidden sm:flex flex-1 min-w-0 items-stretch">
                     <div className="flex-1 min-w-0 pr-[6px]">
                       <div className="relative flex flex-col gap-[3px]">

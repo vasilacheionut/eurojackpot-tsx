@@ -8,6 +8,7 @@ import { getDrawMetrics, PARITY_META } from '../utils/eurojackpotMath';
 import {
   computeBlockSeparatorGaps,
   type BlockGapFilter,
+  type BlockGapLayer,
   type BlockGapSide,
 } from '../hooks/useExtrageriFilters';
 import type { RulerMatrixCells, RulerNumbersMode, RulerType } from './SettingsModal';
@@ -16,6 +17,8 @@ const LEFT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 1);
 const RIGHT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 26);
 const LEFT_HALF_MID_NUMS = LEFT_HALF_NUMS.filter((n) => n % 5 !== 1 && n % 5 !== 0);
 const RIGHT_HALF_MID_NUMS = RIGHT_HALF_NUMS.filter((n) => n % 5 !== 1 && n % 5 !== 0);
+const LEFT_HALF_CENTER_NUMS = LEFT_HALF_NUMS.filter((n) => n % 5 === 3);
+const RIGHT_HALF_CENTER_NUMS = RIGHT_HALF_NUMS.filter((n) => n % 5 === 3);
 const LEFT_DIVIDERS: Array<{ key: string; style: React.CSSProperties }> = [
   { key: '0', style: { left: '0%' } },
   { key: '20', style: { left: '20%' } },
@@ -57,7 +60,8 @@ interface DrawRulerRowProps {
   onToggleBlockGapFilter?: (
     blockIndex: number,
     side: BlockGapSide,
-    value: number | null
+    value: number | null,
+    layer?: BlockGapLayer
   ) => void;
 }
 
@@ -127,12 +131,15 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
     numbersMode === 'matrix_ip' ||
     numbersMode === 'matrix_ip_gaps' ||
     numbersMode === 'matrix_ip_g5' ||
-    numbersMode === 'matrix_ip_g5_mid'
+    numbersMode === 'matrix_ip_g5_mid' ||
+    numbersMode === 'matrix_ip_g5_mid40'
   ) {
     const showGapsLayer = numbersMode === 'matrix_ip_gaps';
     const showMidOnlyMatrix = numbersMode === 'matrix_ip_g5_mid';
+    const showCenterOnlyMatrix = numbersMode === 'matrix_ip_g5_mid40';
+    const showG3Layer = showCenterOnlyMatrix;
     const showBlockGapsLayer =
-      numbersMode === 'matrix_ip_g5' || showMidOnlyMatrix;
+      numbersMode === 'matrix_ip_g5' || showMidOnlyMatrix || showCenterOnlyMatrix;
     const mainIndexMap = new Map<number, number>();
     draw.mainNumbers.forEach((n, i) => mainIndexMap.set(n, i));
     const isPIActive = highlightedPIEvenCounts?.includes(m.p) ?? false;
@@ -310,36 +317,48 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
     const isBlockFilterActive = (
       blockIndex: number,
       side: BlockGapSide,
-      value: number | null
+      value: number | null,
+      layer: BlockGapLayer = 'g5'
     ) =>
       Boolean(
         blockGapFilters?.some(
           (f) =>
+            (f.layer ?? 'g5') === layer &&
             f.blockIndex === blockIndex &&
             f.side === side &&
             f.value === value
         )
       );
 
-    const renderHalfBlockGapStrip = (side: 'low' | 'high') => {
+    const renderHalfBlockGapStrip = (
+      side: 'low' | 'high',
+      layer: BlockGapLayer = 'g5'
+    ) => {
       const startBlock = side === 'low' ? 0 : 5;
+      const isG3 = layer === 'g3';
       return (
-        <div className="grid grid-cols-5 h-[16px] rounded-[2px] border-t border-slate-300/60 dark:border-slate-700/55 bg-slate-100/75 dark:bg-slate-900/50 font-mono-num text-[7.5px] sm:text-[9px] leading-none tabular-nums select-none">
+        <div
+          className={`grid grid-cols-5 h-[16px] rounded-[2px] border-t border-slate-300/60 dark:border-slate-700/55 font-mono-num text-[7.5px] sm:text-[9px] leading-none tabular-nums select-none ${
+            isG3
+              ? 'bg-slate-200/55 dark:bg-slate-800/45'
+              : 'bg-slate-100/75 dark:bg-slate-900/50'
+          }`}
+        >
           {Array.from({ length: 5 }, (_, offset) => {
             const blockIdx = startBlock + offset;
-            const start = blockIdx * 5 + 1;
-            const end = start + 4;
+            const start = isG3 ? blockIdx * 5 + 2 : blockIdx * 5 + 1;
+            const end = isG3 ? blockIdx * 5 + 4 : start + 4;
             const halfStart = blockIdx < 5 ? 1 : 26;
             const halfEnd = blockIdx < 5 ? 25 : 50;
             const { leftGap: bLeft, rightGap: bRight } =
-              computeBlockSeparatorGaps(sortedMain, blockIdx);
+              computeBlockSeparatorGaps(sortedMain, blockIdx, layer);
 
             const leftIsOuter = blockIdx === 0;
             const leftIsMid = blockIdx === 5;
             const rightIsMid = blockIdx === 4;
             const rightIsOuter = blockIdx === 9;
-            const lActive = isBlockFilterActive(blockIdx, 'left', bLeft);
-            const rActive = isBlockFilterActive(blockIdx, 'right', bRight);
+            const lActive = isBlockFilterActive(blockIdx, 'left', bLeft, layer);
+            const rActive = isBlockFilterActive(blockIdx, 'right', bRight, layer);
 
             const edgePillTone = (
               active: boolean,
@@ -376,18 +395,19 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
 
             const leftLabel = bLeft !== null ? String(bLeft) : '—';
             const rightLabel = bRight !== null ? String(bRight) : '—';
+            const layerTag = isG3 ? 'G3' : 'G5';
             const leftTitle =
               bLeft === 0
-                ? `Separator ${start}: bila ${start} a ieșit! (dist. 0) — click pentru filtrare`
+                ? `${layerTag} Separator ${start}: bila ${start} a ieșit! (dist. 0) — click pentru filtrare`
                 : bLeft !== null
-                  ? `Separator ${start}: ${bLeft} până la prima bilă ≥ ${start} (în ${halfStart}–${halfEnd}) — click pentru filtrare`
-                  : `Separator ${start}: nicio bilă în ${start}–${halfEnd} — click pentru filtrare`;
+                  ? `${layerTag} Separator ${start}: ${bLeft} până la prima bilă ≥ ${start} (în ${halfStart}–${halfEnd}) — click pentru filtrare`
+                  : `${layerTag} Separator ${start}: nicio bilă în ${start}–${halfEnd} — click pentru filtrare`;
             const rightTitle =
               bRight === 0
-                ? `Separator ${end}: bila ${end} a ieșit! (dist. 0) — click pentru filtrare`
+                ? `${layerTag} Separator ${end}: bila ${end} a ieșit! (dist. 0) — click pentru filtrare`
                 : bRight !== null
-                  ? `Separator ${end}: ${bRight} de la ultima bilă ≤ ${end} (în ${halfStart}–${halfEnd}) — click pentru filtrare`
-                  : `Separator ${end}: nicio bilă în ${halfStart}–${end} — click pentru filtrare`;
+                  ? `${layerTag} Separator ${end}: ${bRight} de la ultima bilă ≤ ${end} (în ${halfStart}–${halfEnd}) — click pentru filtrare`
+                  : `${layerTag} Separator ${end}: nicio bilă în ${halfStart}–${end} — click pentru filtrare`;
 
             const leftSideAlign = leftIsMid
               ? '-ml-[3px] sm:-ml-[4.5px] justify-start pl-[1px]'
@@ -398,7 +418,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
 
             return (
               <div
-                key={`g5-${blockIdx}`}
+                key={`${layer}-${blockIdx}`}
                 className="h-full min-w-0 flex items-stretch overflow-visible"
               >
                 {onToggleBlockGapFilter ? (
@@ -408,7 +428,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                     onClick={(e) => {
                       e.stopPropagation();
                       onActivate?.(draw.date);
-                      onToggleBlockGapFilter(blockIdx, 'left', bLeft);
+                      onToggleBlockGapFilter(blockIdx, 'left', bLeft, layer);
                     }}
                     title={leftTitle}
                     className={`group flex-1 min-w-0 h-full flex items-center cursor-pointer focus:outline-none ${leftSideAlign}`}
@@ -449,7 +469,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                     onClick={(e) => {
                       e.stopPropagation();
                       onActivate?.(draw.date);
-                      onToggleBlockGapFilter(blockIdx, 'right', bRight);
+                      onToggleBlockGapFilter(blockIdx, 'right', bRight, layer);
                     }}
                     title={rightTitle}
                     className={`group flex-1 min-w-0 h-full flex items-center cursor-pointer focus:outline-none ${rightSideAlign}`}
@@ -492,15 +512,20 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
     const renderHalfMatrixRow = (nums: number[], rowParity: 'odd' | 'even') => (
       <div
         className={`grid h-[18px] sm:h-[19px] items-center rounded-[2px] bg-slate-200/70 dark:bg-slate-800/45 ${
-          showMidOnlyMatrix
-            ? 'grid-cols-[repeat(15,minmax(0,1fr))]'
-            : 'grid-cols-[repeat(25,minmax(0,1fr))]'
+          showCenterOnlyMatrix
+            ? 'grid-cols-5'
+            : showMidOnlyMatrix
+              ? 'grid-cols-[repeat(15,minmax(0,1fr))]'
+              : 'grid-cols-[repeat(25,minmax(0,1fr))]'
         }`}
       >
         {nums.map((n) => {
           const matchesRow = (n % 2 !== 0) === (rowParity === 'odd');
           const origIdx = matchesRow ? mainIndexMap.get(n) : undefined;
-          const edgeCls = showMidOnlyMatrix ? 'justify-center' : getBlockEdgePosCls(n);
+          const edgeCls =
+            showMidOnlyMatrix || showCenterOnlyMatrix
+              ? 'justify-center'
+              : getBlockEdgePosCls(n);
 
           if (origIdx !== undefined) {
             const info = m.mainInfo[origIdx];
@@ -614,9 +639,17 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
               G
             </span>
           )}
+          {showG3Layer && (
+            <span
+              title="Strat 2 (G3): separatoarele 2,4 | 7,9 | 12,14 | 17,19 | 22,24 ║ 27,29 | 32,34 | 37,39 | 42,44 | 47,49 — click pentru filtrare"
+              className="font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 inline-flex items-center justify-end text-emerald-700 dark:text-emerald-300 select-none whitespace-nowrap"
+            >
+              G3
+            </span>
+          )}
           {showBlockGapsLayer && (
             <span
-              title="Distanțe la fiecare separator de 5 (ca la 1, 25|26, 50) — click pentru filtrare"
+              title="Strat 1 (G5): separatoarele 1,5 | 6,10 | 11,15 | 16,20 | 21,25 ║ 26,30 | 31,35 | 36,40 | 41,45 | 46,50 — click pentru filtrare"
               className="font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 inline-flex items-center justify-end text-slate-600 dark:text-slate-300 select-none whitespace-nowrap"
             >
               G5
@@ -624,7 +657,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
           )}
         </div>
 
-        {/* 50-column staggered matrix split at 1–25 | 26–50 (I top, P bottom) */}
+        {/* Staggered matrix split at 1–25 | 26–50 (I top, P bottom) */}
         <div
           className="relative flex-1 min-w-0 flex items-stretch"
           title={`${draw.date}${drawNumber !== undefined ? ` #${drawNumber}` : ''} · ${sortedMain.join('–')}`}
@@ -636,7 +669,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                   key={`gd-l-${key}`}
                   aria-hidden="true"
                   className={`pointer-events-none absolute -top-[3px] -bottom-[3px] w-[1px] z-[2] ${
-                    showMidOnlyMatrix && key === '0'
+                    (showMidOnlyMatrix || showCenterOnlyMatrix) && key === '0'
                       ? 'bg-cyan-600/80 dark:bg-cyan-400/80'
                       : 'bg-slate-400/75 dark:bg-slate-500/65'
                   }`}
@@ -644,15 +677,24 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                 />
               ))}
               {renderHalfMatrixRow(
-                showMidOnlyMatrix ? LEFT_HALF_MID_NUMS : LEFT_HALF_NUMS,
+                showCenterOnlyMatrix
+                  ? LEFT_HALF_CENTER_NUMS
+                  : showMidOnlyMatrix
+                    ? LEFT_HALF_MID_NUMS
+                    : LEFT_HALF_NUMS,
                 'odd'
               )}
               {renderHalfMatrixRow(
-                showMidOnlyMatrix ? LEFT_HALF_MID_NUMS : LEFT_HALF_NUMS,
+                showCenterOnlyMatrix
+                  ? LEFT_HALF_CENTER_NUMS
+                  : showMidOnlyMatrix
+                    ? LEFT_HALF_MID_NUMS
+                    : LEFT_HALF_NUMS,
                 'even'
               )}
               {showGapsLayer && renderHalfGapStrip(mLowNums, 'low')}
-              {showBlockGapsLayer && renderHalfBlockGapStrip('low')}
+              {showG3Layer && renderHalfBlockGapStrip('low', 'g3')}
+              {showBlockGapsLayer && renderHalfBlockGapStrip('low', 'g5')}
             </div>
           </div>
 
@@ -672,7 +714,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                   key={`gd-r-${key}`}
                   aria-hidden="true"
                   className={`pointer-events-none absolute -top-[3px] -bottom-[3px] w-[1px] z-[2] ${
-                    showMidOnlyMatrix && key === '100'
+                    (showMidOnlyMatrix || showCenterOnlyMatrix) && key === '100'
                       ? 'bg-cyan-600/80 dark:bg-cyan-400/80'
                       : 'bg-slate-400/75 dark:bg-slate-500/65'
                   }`}
@@ -680,15 +722,24 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                 />
               ))}
               {renderHalfMatrixRow(
-                showMidOnlyMatrix ? RIGHT_HALF_MID_NUMS : RIGHT_HALF_NUMS,
+                showCenterOnlyMatrix
+                  ? RIGHT_HALF_CENTER_NUMS
+                  : showMidOnlyMatrix
+                    ? RIGHT_HALF_MID_NUMS
+                    : RIGHT_HALF_NUMS,
                 'odd'
               )}
               {renderHalfMatrixRow(
-                showMidOnlyMatrix ? RIGHT_HALF_MID_NUMS : RIGHT_HALF_NUMS,
+                showCenterOnlyMatrix
+                  ? RIGHT_HALF_CENTER_NUMS
+                  : showMidOnlyMatrix
+                    ? RIGHT_HALF_MID_NUMS
+                    : RIGHT_HALF_NUMS,
                 'even'
               )}
               {showGapsLayer && renderHalfGapStrip(mHighNums, 'high')}
-              {showBlockGapsLayer && renderHalfBlockGapStrip('high')}
+              {showG3Layer && renderHalfBlockGapStrip('high', 'g3')}
+              {showBlockGapsLayer && renderHalfBlockGapStrip('high', 'g5')}
             </div>
           </div>
         </div>

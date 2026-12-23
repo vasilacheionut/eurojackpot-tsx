@@ -22,7 +22,8 @@ export type RulerNumbersMode =
   | 'matrix_ip'
   | 'matrix_ip_gaps'
   | 'matrix_ip_g5'
-  | 'matrix_ip_g5_mid';
+  | 'matrix_ip_g5_mid'
+  | 'matrix_ip_g5_mid40';
 export type RulerMatrixCells = 'dots' | 'numbers';
 
 interface SettingsModalProps {
@@ -247,21 +248,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     Numere afișate la rigle
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {rulerNumbersMode === 'matrix_ip_g5_mid'
-                      ? 'Ascunde cele 20 de numere de pe separatoare (1, 5, 6, 10…50) și repartizează aerisit cele 30 rămase. Bilele de pe separatoare apar evidențiate ca pătrățel 0 în G5.'
-                      : rulerNumbersMode === 'matrix_ip_g5'
-                        ? 'Matricea I/P + rândul G5 cu distanțele la fiecare separator de 5 (exact ca la 1, 25|26 și 50). Valorile 0 sunt marcate în pătrățel luminos.'
-                        : rulerNumbersMode === 'matrix_ip_gaps'
-                          ? 'Matricea I/P completă + rândul G cu golurile marginale (←X, până la 25, de la 26, Y→) și pașii dintre bile consecutive.'
-                          : rulerNumbersMode === 'matrix_ip'
-                            ? 'Grilă fixă 1–50 pe 2 rânduri consecutive (I sus, P jos): fiecare bilă stă exact în coloana ei. Ideal pe telefon rotit.'
-                            : rulerNumbersMode === 'halves_pi'
-                              ? 'Respectă jumătățile 1–25 | 26–50 și separă fiecare jumătate pe două rânduri: P (Pare) și I (Impare).'
-                              : rulerNumbersMode === 'halves'
-                                ? 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.'
-                                : rulerNumbersMode === 'compact'
-                                  ? 'Afișează toate bilele 5+2 centrate sub fiecare riglă.'
-                                  : 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)'}
+                    {rulerNumbersMode === 'matrix_ip_g5_mid40'
+                      ? 'Ascunde încă 20 de numere (40 total) și păstrează doar cele 10 centre (3, 8, 13, 18, 23 | 28, 33, 38, 43, 48). Rândurile G3 și G5 aprind ca pătrățel 0 orice bilă ascunsă.'
+                      : rulerNumbersMode === 'matrix_ip_g5_mid'
+                        ? 'Ascunde cele 20 de numere de pe separatoare (1, 5, 6, 10…50) și repartizează aerisit cele 30 rămase. Bilele de pe separatoare apar evidențiate ca pătrățel 0 în G5.'
+                        : rulerNumbersMode === 'matrix_ip_g5'
+                          ? 'Matricea I/P + rândul G5 cu distanțele la fiecare separator de 5 (exact ca la 1, 25|26 și 50). Valorile 0 sunt marcate în pătrățel luminos.'
+                          : rulerNumbersMode === 'matrix_ip_gaps'
+                            ? 'Matricea I/P completă + rândul G cu golurile marginale (←X, până la 25, de la 26, Y→) și pașii dintre bile consecutive.'
+                            : rulerNumbersMode === 'matrix_ip'
+                              ? 'Grilă fixă 1–50 pe 2 rânduri consecutive (I sus, P jos): fiecare bilă stă exact în coloana ei. Ideal pe telefon rotit.'
+                              : rulerNumbersMode === 'halves_pi'
+                                ? 'Respectă jumătățile 1–25 | 26–50 și separă fiecare jumătate pe două rânduri: P (Pare) și I (Impare).'
+                                : rulerNumbersMode === 'halves'
+                                  ? 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.'
+                                  : rulerNumbersMode === 'compact'
+                                    ? 'Afișează toate bilele 5+2 centrate sub fiecare riglă.'
+                                    : 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)'}
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -329,13 +332,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     Matrice −20
                   </button>
+                  <button
+                    type="button"
+                    aria-pressed={rulerNumbersMode === 'matrix_ip_g5_mid40'}
+                    onClick={() => onChangeRulerNumbersMode('matrix_ip_g5_mid40')}
+                    className={`${segBtnCls(rulerNumbersMode === 'matrix_ip_g5_mid40')} col-span-2 px-2 text-[11.5px] whitespace-nowrap`}
+                  >
+                    Matrice −40 (doar cele 10 centre + G3/G5)
+                  </button>
                 </div>
               </div>
 
               {(rulerNumbersMode === 'matrix_ip' ||
                 rulerNumbersMode === 'matrix_ip_gaps' ||
                 rulerNumbersMode === 'matrix_ip_g5' ||
-                rulerNumbersMode === 'matrix_ip_g5_mid') && (
+                rulerNumbersMode === 'matrix_ip_g5_mid' ||
+                rulerNumbersMode === 'matrix_ip_g5_mid40') && (
                 <>
                   <div className="border-t border-slate-200/75 dark:border-[#22304a]" />
                   <div className="space-y-2">

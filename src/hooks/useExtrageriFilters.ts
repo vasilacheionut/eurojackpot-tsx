@@ -50,22 +50,26 @@ export interface ClickedSlotHint {
 }
 
 export type BlockGapSide = 'left' | 'right';
+export type BlockGapLayer = 'g5' | 'g3';
 
 export interface BlockGapFilter {
-  /** Block index 0..9 corresponding to 1–5, 6–10, ..., 46–50 */
+  /** Block index 0..9 corresponding to blocks 1–5 … 46–50 (or 2–4 … 47–49 for g3) */
   blockIndex: number;
-  /** 'left' = from block start (1,6,11..46) forward; 'right' = from block end (5,10,15..50) backward */
+  /** 'left' = from block start forward; 'right' = from block end backward */
   side: BlockGapSide;
   /** Exact distance (0..24) to nearest drawn ball in the same half, or null for '—' (none) */
   value: number | null;
+  /** Separator layer: 'g5' (default: 1,5..46,50) or 'g3' (2,4..47,49) */
+  layer?: BlockGapLayer;
 }
 
 export function computeBlockSeparatorGaps(
   sortedMain: number[],
-  blockIndex: number
+  blockIndex: number,
+  layer: BlockGapLayer = 'g5'
 ): { leftGap: number | null; rightGap: number | null } {
-  const start = blockIndex * 5 + 1;
-  const end = start + 4;
+  const start = layer === 'g3' ? blockIndex * 5 + 2 : blockIndex * 5 + 1;
+  const end = layer === 'g3' ? blockIndex * 5 + 4 : start + 4;
   const halfStart = blockIndex < 5 ? 1 : 26;
   const halfEnd = blockIndex < 5 ? 25 : 50;
   const halfNums = sortedMain.filter((n) => n >= halfStart && n <= halfEnd);
@@ -100,15 +104,21 @@ function normalizeBlockGapFilters(raw: unknown): BlockGapFilter[] {
       continue;
     }
     if (obj.side !== 'left' && obj.side !== 'right') continue;
+    const layer: BlockGapLayer = obj.layer === 'g3' ? 'g3' : 'g5';
     if (obj.value === null) {
-      valid.push({ blockIndex: obj.blockIndex, side: obj.side, value: null });
+      valid.push({ blockIndex: obj.blockIndex, side: obj.side, value: null, layer });
     } else if (
       typeof obj.value === 'number' &&
       Number.isInteger(obj.value) &&
       obj.value >= 0 &&
       obj.value <= 24
     ) {
-      valid.push({ blockIndex: obj.blockIndex, side: obj.side, value: obj.value });
+      valid.push({
+        blockIndex: obj.blockIndex,
+        side: obj.side,
+        value: obj.value,
+        layer,
+      });
     }
   }
   return valid;
@@ -119,7 +129,12 @@ function matchesBlockGapFilters(draw: Draw, filters: BlockGapFilter[]): boolean 
   if (draw.mainNumbers.length !== 5) return false;
   const sorted = [...draw.mainNumbers].sort((a, b) => a - b);
   for (const f of filters) {
-    const { leftGap, rightGap } = computeBlockSeparatorGaps(sorted, f.blockIndex);
+    const layer: BlockGapLayer = f.layer === 'g3' ? 'g3' : 'g5';
+    const { leftGap, rightGap } = computeBlockSeparatorGaps(
+      sorted,
+      f.blockIndex,
+      layer
+    );
     const actual = f.side === 'left' ? leftGap : rightGap;
     if (actual !== f.value) return false;
   }
@@ -688,24 +703,34 @@ export function useExtrageriFilters(allDraws: Draw[]) {
   }, []);
 
   const toggleBlockGapFilter = useCallback(
-    (blockIndex: number, side: BlockGapSide, value: number | null) => {
+    (
+      blockIndex: number,
+      side: BlockGapSide,
+      value: number | null,
+      layer: BlockGapLayer = 'g5'
+    ) => {
       setBlockGapFilters((prev) => {
+        const matchLayer = (f: BlockGapFilter) => (f.layer ?? 'g5') === layer;
         const isSame = prev.some(
           (f) =>
+            matchLayer(f) &&
             f.blockIndex === blockIndex &&
             f.side === side &&
             f.value === value
         );
         if (isSame) {
           return prev.filter(
-            (f) => !(f.blockIndex === blockIndex && f.side === side)
+            (f) => !(matchLayer(f) && f.blockIndex === blockIndex && f.side === side)
           );
         }
         const filtered = prev.filter(
-          (f) => !(f.blockIndex === blockIndex && f.side === side)
+          (f) => !(matchLayer(f) && f.blockIndex === blockIndex && f.side === side)
         );
-        const nextEntry: BlockGapFilter = { blockIndex, side, value };
+        const nextEntry: BlockGapFilter = { blockIndex, side, value, layer };
         return [...filtered, nextEntry].sort((a, b) => {
+          const la = a.layer ?? 'g5';
+          const lb = b.layer ?? 'g5';
+          if (la !== lb) return la === 'g3' ? -1 : 1;
           if (a.blockIndex !== b.blockIndex) return a.blockIndex - b.blockIndex;
           return a.side === 'left' ? -1 : b.side === 'left' ? 1 : 0;
         });
