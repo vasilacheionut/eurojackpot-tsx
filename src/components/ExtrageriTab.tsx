@@ -39,6 +39,7 @@ import { DrawCard } from './DrawCard';
 import { DrawRulerRow } from './DrawRulerRow';
 import type {
   ExtrageriViewMode,
+  RulerEliminatedMode,
   RulerMatrixCells,
   RulerNumbersMode,
   RulerType,
@@ -66,6 +67,8 @@ interface ExtrageriTabProps {
   rulerShowMidline?: boolean;
   rulerNumbersMode?: RulerNumbersMode;
   rulerMatrixCells?: RulerMatrixCells;
+  rulerEliminatedMode?: RulerEliminatedMode;
+  onChangeRulerEliminatedMode?: (mode: RulerEliminatedMode) => void;
   rulerShowPI?: boolean;
   searchNumber: string;
   searchMatchMode: SearchMatchMode;
@@ -180,6 +183,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   rulerShowMidline = true,
   rulerNumbersMode = 'off',
   rulerMatrixCells = 'dots',
+  rulerEliminatedMode = 'always',
+  onChangeRulerEliminatedMode,
   rulerShowPI = true,
   searchNumber,
   searchMatchMode,
@@ -2193,10 +2198,42 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             rulerNumbersMode === 'matrix_ip_g5_mid' ||
             rulerNumbersMode === 'matrix_ip_g5_mid40') && (
             <div
-              aria-hidden="true"
               className="landscape-matrix-header sticky top-[137px] md:top-[167px] lg:top-[115px] z-[12] -mx-3 sm:mx-0 flex items-center gap-1 sm:gap-1.5 px-1 sm:px-2 py-1 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-300/80 dark:border-[#26354f] font-mono-num text-[8.5px] sm:text-[9px] font-bold text-slate-500 dark:text-slate-400 leading-none select-none"
             >
-              <span className="w-[42px] sm:w-[48px] shrink-0 text-center">#</span>
+              {(rulerNumbersMode === 'matrix_ip_g5' ||
+                rulerNumbersMode === 'matrix_ip_g5_mid' ||
+                rulerNumbersMode === 'matrix_ip_g5_mid40') &&
+              onChangeRulerEliminatedMode ? (
+                <div className="w-[42px] sm:w-[48px] shrink-0 flex items-center justify-center">
+                  <button
+                    type="button"
+                    aria-pressed={rulerEliminatedMode === 'always'}
+                    onClick={() =>
+                      onChangeRulerEliminatedMode(
+                        rulerEliminatedMode === 'always' ? 'click' : 'always'
+                      )
+                    }
+                    title={
+                      rulerEliminatedMode === 'always'
+                        ? `Listele ${
+                            rulerNumbersMode === 'matrix_ip_g5_mid40' ? 'G3/G5 (40 nr.)' : 'G5 (20 nr.)'
+                          } sunt afișate mereu — click pentru mod compact (la click)`
+                        : `Arată permanent listele ${
+                            rulerNumbersMode === 'matrix_ip_g5_mid40' ? 'G3/G5 (40 nr.)' : 'G5 (20 nr.)'
+                          } pe toate extragerile`
+                    }
+                    className={`w-full py-[3px] px-1 rounded border font-mono-num text-[8px] sm:text-[8.5px] font-bold leading-none tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                      rulerEliminatedMode === 'always'
+                        ? 'bg-amber-500/20 text-amber-800 border-amber-500/60 dark:bg-amber-400/20 dark:text-amber-200 dark:border-amber-400/60'
+                        : 'bg-slate-200/75 text-slate-600 border-slate-300/80 hover:bg-slate-300/75 dark:bg-[#1a253a] dark:text-slate-300 dark:border-[#26354f] dark:hover:bg-[#243451]'
+                    }`}
+                  >
+                    {rulerNumbersMode === 'matrix_ip_g5_mid40' ? '40 nr' : 'G5 nr'}
+                  </button>
+                </div>
+              ) : (
+                <span className="w-[42px] sm:w-[48px] shrink-0 text-center">#</span>
+              )}
               <span className="w-[26px] sm:w-[30px] shrink-0 flex flex-col items-end justify-center gap-[3px] pr-0.5 leading-none">
                 <span className="hidden sm:inline text-rose-700 dark:text-rose-300">I</span>
                 <span className="hidden sm:inline text-sky-700 dark:text-sky-300">P</span>
@@ -2627,6 +2664,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 showMidline={rulerShowMidline}
                 numbersMode={rulerNumbersMode}
                 matrixCells={rulerMatrixCells}
+                eliminatedMode={rulerEliminatedMode}
                 showPI={rulerShowPI}
                 onActivate={handleActivateDraw}
                 onOpenPreview={setPreviewDraw}

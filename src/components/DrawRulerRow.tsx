@@ -11,7 +11,12 @@ import {
   type BlockGapLayer,
   type BlockGapSide,
 } from '../hooks/useExtrageriFilters';
-import type { RulerMatrixCells, RulerNumbersMode, RulerType } from './SettingsModal';
+import type {
+  RulerEliminatedMode,
+  RulerMatrixCells,
+  RulerNumbersMode,
+  RulerType,
+} from './SettingsModal';
 
 const LEFT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 1);
 const RIGHT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 26);
@@ -52,6 +57,7 @@ interface DrawRulerRowProps {
   showMidline?: boolean;
   numbersMode?: RulerNumbersMode;
   matrixCells?: RulerMatrixCells;
+  eliminatedMode?: RulerEliminatedMode;
   showPI?: boolean;
   onActivate?: (date: string) => void;
   onOpenPreview?: (draw: Draw) => void;
@@ -76,6 +82,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
   showMidline = true,
   numbersMode = 'off',
   matrixCells = 'dots',
+  eliminatedMode = 'click',
   showPI = true,
   onActivate,
   onOpenPreview,
@@ -686,8 +693,9 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
 
     const g5HitCount = sortedMain.filter((n) => n % 5 === 1 || n % 5 === 0).length;
     const g3HitCount = sortedMain.filter((n) => n % 5 === 2 || n % 5 === 4).length;
-    const isG5Open = showBlockGapsLayer && showG5Details;
-    const isG3Open = showG3Layer && showG3Details;
+    const alwaysShowElim = eliminatedMode === 'always';
+    const isG5Open = showBlockGapsLayer && (alwaysShowElim || showG5Details);
+    const isG3Open = showG3Layer && (alwaysShowElim || showG3Details);
     const anyElimOpen = isG5Open || isG3Open;
     const bothElimOpen = showG3Layer && isG5Open && isG3Open;
 
@@ -740,42 +748,60 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
             </span>
           )}
           {showG3Layer && (
-            <button
-              type="button"
-              aria-expanded={isG3Open}
-              onClick={(e) => {
-                e.stopPropagation();
-                onActivate?.(draw.date);
-                setShowG3Details((prev) => !prev);
-              }}
-              title="Click pentru a vedea toate cele 20 de numere eliminate din stratul G3 (2,4 | 7,9 | … | 47,49)"
-              className={`font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 rounded border inline-flex items-center justify-end transition-colors cursor-pointer select-none whitespace-nowrap ${
-                isG3Open
-                  ? 'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-400 ring-1 ring-amber-400/70'
-                  : 'border-transparent text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 dark:hover:bg-emerald-400/15'
-              }`}
-            >
-              G3
-            </button>
+            alwaysShowElim ? (
+              <span
+                title="Strat 2 (G3): lista completă de 20 numere eliminate (2,4 | 7,9 | … | 47,49)"
+                className="font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 rounded border border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:border-emerald-400/45 dark:bg-emerald-400/15 dark:text-emerald-300 inline-flex items-center justify-end select-none whitespace-nowrap"
+              >
+                G3
+              </span>
+            ) : (
+              <button
+                type="button"
+                aria-expanded={isG3Open}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onActivate?.(draw.date);
+                  setShowG3Details((prev) => !prev);
+                }}
+                title="Click pentru a vedea toate cele 20 de numere eliminate din stratul G3 (2,4 | 7,9 | … | 47,49)"
+                className={`font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 rounded border inline-flex items-center justify-end transition-colors cursor-pointer select-none whitespace-nowrap ${
+                  isG3Open
+                    ? 'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-400 ring-1 ring-amber-400/70'
+                    : 'border-transparent text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 dark:hover:bg-emerald-400/15'
+                }`}
+              >
+                G3
+              </button>
+            )
           )}
           {showBlockGapsLayer && (
-            <button
-              type="button"
-              aria-expanded={isG5Open}
-              onClick={(e) => {
-                e.stopPropagation();
-                onActivate?.(draw.date);
-                setShowG5Details((prev) => !prev);
-              }}
-              title="Click pentru a vedea toate cele 20 de numere eliminate din stratul G5 (1,5 | 6,10 | … | 46,50)"
-              className={`font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 rounded border inline-flex items-center justify-end transition-colors cursor-pointer select-none whitespace-nowrap ${
-                isG5Open
-                  ? 'bg-slate-700 text-white border-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:border-slate-200 ring-1 ring-amber-400/70'
-                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-200/75 dark:hover:bg-[#1a253a]'
-              }`}
-            >
-              G5
-            </button>
+            alwaysShowElim ? (
+              <span
+                title="Strat 1 (G5): lista completă de 20 numere eliminate (1,5 | 6,10 | … | 46,50)"
+                className="font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 rounded border border-slate-400/45 bg-slate-200/70 text-slate-700 dark:border-slate-500/45 dark:bg-slate-700/40 dark:text-slate-200 inline-flex items-center justify-end select-none whitespace-nowrap"
+              >
+                G5
+              </span>
+            ) : (
+              <button
+                type="button"
+                aria-expanded={isG5Open}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onActivate?.(draw.date);
+                  setShowG5Details((prev) => !prev);
+                }}
+                title="Click pentru a vedea toate cele 20 de numere eliminate din stratul G5 (1,5 | 6,10 | … | 46,50)"
+                className={`font-mono-num text-[8.5px] sm:text-[9px] font-bold leading-none h-[16px] px-0.5 rounded border inline-flex items-center justify-end transition-colors cursor-pointer select-none whitespace-nowrap ${
+                  isG5Open
+                    ? 'bg-slate-700 text-white border-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:border-slate-200 ring-1 ring-amber-400/70'
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-200/75 dark:hover:bg-[#1a253a]'
+                }`}
+              >
+                G5
+              </button>
+            )
           )}
         </div>
 
@@ -887,44 +913,61 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
         {/* Inline full list of eliminated numbers (20 per layer / 40 combined) aligned directly under the 5+5 columns */}
         {anyElimOpen && (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex items-stretch gap-1 sm:gap-1.5 px-1 sm:px-2 pb-[4px] pt-[1px] cursor-default"
+            onClick={(e) => {
+              if (!alwaysShowElim) e.stopPropagation();
+            }}
+            className={`flex items-stretch gap-1 sm:gap-1.5 px-1 sm:px-2 pb-[3px] pt-[1px] ${
+              alwaysShowElim ? '' : 'cursor-default'
+            }`}
           >
             {/* Left summary spacer matching #ID width */}
             <div className="w-[42px] sm:w-[48px] shrink-0 flex flex-col items-center justify-center gap-[2px]">
               {showG3Layer ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (bothElimOpen) {
-                      setShowG3Details(false);
-                      setShowG5Details(false);
-                    } else {
-                      setShowG3Details(true);
-                      setShowG5Details(true);
-                    }
-                  }}
-                  title={
-                    bothElimOpen
-                      ? 'Ascunde ambele liste (40 numere)'
-                      : 'Arată toate cele 40 de numere eliminate (G3 + G5)'
-                  }
-                  className={`w-full py-[2px] px-0.5 rounded border font-mono-num text-[8px] sm:text-[8.5px] font-bold leading-none tabular-nums transition-colors cursor-pointer ${
-                    bothElimOpen
-                      ? 'bg-amber-500/20 text-amber-800 border-amber-500/50 dark:bg-amber-400/20 dark:text-amber-200 dark:border-amber-400/50'
-                      : 'bg-slate-200/70 text-slate-700 border-slate-300/80 hover:bg-slate-300/70 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700/80 dark:hover:bg-slate-700/80'
-                  }`}
-                >
-                  {bothElimOpen ? '40 nr' : '+40'}
-                </button>
+                alwaysShowElim ? (
+                  <>
+                    <span className="font-mono-num text-[7.5px] sm:text-[8px] font-bold text-amber-700 dark:text-amber-300 leading-none tabular-nums">
+                      40 nr
+                    </span>
+                    <span className="font-mono-num text-[7.5px] font-semibold text-slate-500 dark:text-slate-400 leading-none tabular-nums">
+                      {g3HitCount + g5HitCount}/40
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (bothElimOpen) {
+                          setShowG3Details(false);
+                          setShowG5Details(false);
+                        } else {
+                          setShowG3Details(true);
+                          setShowG5Details(true);
+                        }
+                      }}
+                      title={
+                        bothElimOpen
+                          ? 'Ascunde ambele liste (40 numere)'
+                          : 'Arată toate cele 40 de numere eliminate (G3 + G5)'
+                      }
+                      className={`w-full py-[2px] px-0.5 rounded border font-mono-num text-[8px] sm:text-[8.5px] font-bold leading-none tabular-nums transition-colors cursor-pointer ${
+                        bothElimOpen
+                          ? 'bg-amber-500/20 text-amber-800 border-amber-500/50 dark:bg-amber-400/20 dark:text-amber-200 dark:border-amber-400/50'
+                          : 'bg-slate-200/70 text-slate-700 border-slate-300/80 hover:bg-slate-300/70 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700/80 dark:hover:bg-slate-700/80'
+                      }`}
+                    >
+                      {bothElimOpen ? '40 nr' : '+40'}
+                    </button>
+                    {bothElimOpen && (
+                      <span className="font-mono-num text-[7.5px] font-semibold text-slate-500 dark:text-slate-400 leading-none tabular-nums">
+                        {g3HitCount + g5HitCount}/40
+                      </span>
+                    )}
+                  </>
+                )
               ) : (
                 <span className="font-mono-num text-[8px] sm:text-[8.5px] font-bold text-slate-600 dark:text-slate-300 leading-none tabular-nums">
                   G5 · 20
-                </span>
-              )}
-              {bothElimOpen && (
-                <span className="font-mono-num text-[7.5px] font-semibold text-slate-500 dark:text-slate-400 leading-none tabular-nums">
-                  {g3HitCount + g5HitCount}/40
                 </span>
               )}
             </div>
@@ -999,19 +1042,21 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
               </div>
             </div>
 
-            {/* Right close button matching E column width */}
+            {/* Right close button (only when manually opened in 'click' mode) matching E column width */}
             <div className="w-[36px] sm:w-[42px] shrink-0 flex items-center justify-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowG3Details(false);
-                  setShowG5Details(false);
-                }}
-                title="Închide lista numerelor eliminate"
-                className="w-[22px] h-[18px] rounded border border-slate-300/75 dark:border-slate-600/70 bg-white/70 dark:bg-slate-800/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center cursor-pointer transition-colors"
-              >
-                ×
-              </button>
+              {!alwaysShowElim && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowG3Details(false);
+                    setShowG5Details(false);
+                  }}
+                  title="Închide lista numerelor eliminate"
+                  className="w-[22px] h-[18px] rounded border border-slate-300/75 dark:border-slate-600/70 bg-white/70 dark:bg-slate-800/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  ×
+                </button>
+              )}
             </div>
           </div>
         )}

@@ -25,6 +25,7 @@ export type RulerNumbersMode =
   | 'matrix_ip_g5_mid'
   | 'matrix_ip_g5_mid40';
 export type RulerMatrixCells = 'dots' | 'numbers';
+export type RulerEliminatedMode = 'click' | 'always';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -39,6 +40,8 @@ interface SettingsModalProps {
   onChangeRulerNumbersMode: (mode: RulerNumbersMode) => void;
   rulerMatrixCells: RulerMatrixCells;
   onChangeRulerMatrixCells: (mode: RulerMatrixCells) => void;
+  rulerEliminatedMode: RulerEliminatedMode;
+  onChangeRulerEliminatedMode: (mode: RulerEliminatedMode) => void;
   rulerShowPI: boolean;
   onToggleRulerPI: () => void;
   hideBarsLandscape: boolean;
@@ -66,6 +69,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onChangeRulerNumbersMode,
   rulerMatrixCells,
   onChangeRulerMatrixCells,
+  rulerEliminatedMode,
+  onChangeRulerEliminatedMode,
   rulerShowPI,
   onToggleRulerPI,
   hideBarsLandscape,
@@ -377,6 +382,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         className={`${segBtnCls(rulerMatrixCells === 'numbers')} px-2 text-[11.5px] whitespace-nowrap`}
                       >
                         Toate numerele
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {(rulerNumbersMode === 'matrix_ip_g5' ||
+                rulerNumbersMode === 'matrix_ip_g5_mid' ||
+                rulerNumbersMode === 'matrix_ip_g5_mid40') && (
+                <>
+                  <div className="border-t border-slate-200/75 dark:border-[#22304a]" />
+                  <div className="space-y-2">
+                    <div>
+                      <p className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
+                        Liste eliminate (G3 / G5)
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        {rulerEliminatedMode === 'always'
+                          ? 'Afișează permanent pe fiecare extragere lista completă de 20 (G5) sau 40 (G3 + G5) numere eliminate.'
+                          : 'Rânduri compacte: deschizi lista completă doar când apeși pe G3 sau G5.'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-pressed={rulerEliminatedMode === 'click'}
+                        onClick={() => onChangeRulerEliminatedMode('click')}
+                        className={`${segBtnCls(rulerEliminatedMode === 'click')} px-2 text-[11.5px] whitespace-nowrap`}
+                      >
+                        La click
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={rulerEliminatedMode === 'always'}
+                        onClick={() => onChangeRulerEliminatedMode('always')}
+                        className={`${segBtnCls(rulerEliminatedMode === 'always')} px-2 text-[11.5px] whitespace-nowrap`}
+                      >
+                        Mereu afișate
                       </button>
                     </div>
                   </div>
