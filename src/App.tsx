@@ -128,6 +128,7 @@ const STORAGE_KEY_RULER_NUMBERS = 'ej_ruler_numbers_v15';
 const STORAGE_KEY_RULER_MATRIX_CELLS = 'ej_ruler_matrix_cells_v15';
 const STORAGE_KEY_RULER_ELIMINATED = 'ej_ruler_eliminated_v15';
 const STORAGE_KEY_RULER_PI = 'ej_ruler_pi_v15';
+const STORAGE_KEY_STICKY_MAIN_NUMBERS = 'ej_sticky_main_numbers_v15';
 const STORAGE_KEY_HIDE_BARS_LANDSCAPE = 'ej_hide_bars_landscape_v15';
 const STORAGE_KEY_GENERATOR2 = 'ej_generator2_state_v14';
 const STORAGE_KEY_NUMBER_PRESETS = 'ej_number_presets_v14';
@@ -259,6 +260,13 @@ export default function App() {
   const [rulerShowPI, setRulerShowPI] = useState<boolean>(() => {
     try {
       return localStorage.getItem(STORAGE_KEY_RULER_PI) !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const [stickyMainNumbers, setStickyMainNumbers] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_STICKY_MAIN_NUMBERS) !== 'off';
     } catch {
       return true;
     }
@@ -635,6 +643,17 @@ export default function App() {
       // ignore
     }
   }, [rulerShowPI]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_STICKY_MAIN_NUMBERS,
+        stickyMainNumbers ? 'on' : 'off'
+      );
+    } catch {
+      // ignore
+    }
+  }, [stickyMainNumbers]);
 
   useEffect(() => {
     try {
@@ -2083,6 +2102,7 @@ export default function App() {
             rulerEliminatedMode={rulerEliminatedMode}
             onChangeRulerEliminatedMode={setRulerEliminatedMode}
             rulerShowPI={rulerShowPI}
+            stickyMainNumbers={stickyMainNumbers}
             posFilters={posFilters}
             headerFilters={headerFilters}
             advancedRules={advancedRules}
@@ -2710,6 +2730,8 @@ export default function App() {
         onChangeRulerEliminatedMode={setRulerEliminatedMode}
         rulerShowPI={rulerShowPI}
         onToggleRulerPI={() => setRulerShowPI((v) => !v)}
+        stickyMainNumbers={stickyMainNumbers}
+        onToggleStickyMainNumbers={() => setStickyMainNumbers((v) => !v)}
         hideBarsLandscape={hideBarsLandscape}
         onToggleHideBarsLandscape={() => {
           setHideBarsLandscape((v) => !v);

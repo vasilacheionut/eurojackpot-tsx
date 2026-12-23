@@ -44,6 +44,8 @@ interface SettingsModalProps {
   onChangeRulerEliminatedMode: (mode: RulerEliminatedMode) => void;
   rulerShowPI: boolean;
   onToggleRulerPI: () => void;
+  stickyMainNumbers: boolean;
+  onToggleStickyMainNumbers: () => void;
   hideBarsLandscape: boolean;
   onToggleHideBarsLandscape: () => void;
   mobileSnap: boolean;
@@ -73,6 +75,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onChangeRulerEliminatedMode,
   rulerShowPI,
   onToggleRulerPI,
+  stickyMainNumbers,
+  onToggleStickyMainNumbers,
   hideBarsLandscape,
   onToggleHideBarsLandscape,
   mobileSnap,
@@ -183,6 +187,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Full Mode Options */}
+          {!isRulerMode && (
+            <div className="rounded-xl border border-slate-200/90 dark:border-[#26354f] bg-slate-50/70 dark:bg-[#0f1729]/65 p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
+                    Numere extragere sticky (5 + E1 E2)
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {stickyMainNumbers
+                      ? 'Activ — rândul B rămâne fixat sus când derulezi biletul.'
+                      : 'Oprit — rândul B derulează normal împreună cu restul biletului.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={stickyMainNumbers}
+                  aria-label="Numere extragere sticky"
+                  onClick={onToggleStickyMainNumbers}
+                  className={switchTrackCls(stickyMainNumbers)}
+                >
+                  <span className={switchThumbCls(stickyMainNumbers)} />
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Ruler Mode Options */}
           {isRulerMode && (

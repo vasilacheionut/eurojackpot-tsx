@@ -70,6 +70,7 @@ interface ExtrageriTabProps {
   rulerEliminatedMode?: RulerEliminatedMode;
   onChangeRulerEliminatedMode?: (mode: RulerEliminatedMode) => void;
   rulerShowPI?: boolean;
+  stickyMainNumbers?: boolean;
   searchNumber: string;
   searchMatchMode: SearchMatchMode;
   searchEuro: string;
@@ -186,6 +187,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   rulerEliminatedMode = 'always',
   onChangeRulerEliminatedMode,
   rulerShowPI = true,
+  stickyMainNumbers = true,
   searchNumber,
   searchMatchMode,
   searchEuro,
@@ -2753,7 +2755,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onLongPressInfo={setInfoModalPayload}
                 isActive={activeDrawDate === draw.date}
                 onActivate={handleActivateDraw}
-                stickyMainRow
+                stickyMainRow={stickyMainNumbers}
               />
             ))}
           </div>
