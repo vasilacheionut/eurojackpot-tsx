@@ -14,6 +14,8 @@ import type { RulerMatrixCells, RulerNumbersMode, RulerType } from './SettingsMo
 
 const LEFT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 1);
 const RIGHT_HALF_NUMS = Array.from({ length: 25 }, (_, i) => i + 26);
+const LEFT_HALF_MID_NUMS = LEFT_HALF_NUMS.filter((n) => n % 5 !== 1 && n % 5 !== 0);
+const RIGHT_HALF_MID_NUMS = RIGHT_HALF_NUMS.filter((n) => n % 5 !== 1 && n % 5 !== 0);
 const LEFT_DIVIDERS: Array<{ key: string; style: React.CSSProperties }> = [
   { key: '0', style: { left: '0%' } },
   { key: '20', style: { left: '20%' } },
@@ -124,10 +126,13 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
   if (
     numbersMode === 'matrix_ip' ||
     numbersMode === 'matrix_ip_gaps' ||
-    numbersMode === 'matrix_ip_g5'
+    numbersMode === 'matrix_ip_g5' ||
+    numbersMode === 'matrix_ip_g5_mid'
   ) {
     const showGapsLayer = numbersMode === 'matrix_ip_gaps';
-    const showBlockGapsLayer = numbersMode === 'matrix_ip_g5';
+    const showMidOnlyMatrix = numbersMode === 'matrix_ip_g5_mid';
+    const showBlockGapsLayer =
+      numbersMode === 'matrix_ip_g5' || showMidOnlyMatrix;
     const mainIndexMap = new Map<number, number>();
     draw.mainNumbers.forEach((n, i) => mainIndexMap.set(n, i));
     const isPIActive = highlightedPIEvenCounts?.includes(m.p) ?? false;
@@ -338,15 +343,24 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
 
             const edgePillTone = (
               active: boolean,
-              isEmpty: boolean,
+              value: number | null,
               isOuter: boolean,
               isMid: boolean
             ) => {
               if (active) {
                 return 'bg-sky-600 text-white ring-1 ring-amber-400';
               }
-              if (isEmpty) {
+              if (value === null) {
                 return 'text-slate-400/75 dark:text-slate-500/75 group-hover:bg-slate-200/75 dark:group-hover:bg-[#1a253a]';
+              }
+              if (value === 0) {
+                if (isOuter) {
+                  return 'bg-cyan-500/25 text-cyan-800 ring-1 ring-cyan-500/75 shadow-[0_0_5px_rgba(34,211,238,0.35)] dark:bg-cyan-400/25 dark:text-cyan-200 dark:ring-cyan-400/80';
+                }
+                if (isMid) {
+                  return 'bg-amber-500/25 text-amber-800 ring-1 ring-amber-500/75 shadow-[0_0_5px_rgba(251,191,36,0.35)] dark:bg-amber-400/25 dark:text-amber-200 dark:ring-amber-400/80';
+                }
+                return 'bg-emerald-500/20 text-emerald-800 ring-1 ring-emerald-500/70 shadow-[0_0_5px_rgba(52,211,153,0.3)] dark:bg-emerald-400/20 dark:text-emerald-200 dark:ring-emerald-400/75';
               }
               if (isOuter) {
                 return 'text-cyan-700 dark:text-cyan-300 group-hover:bg-cyan-500/15 dark:group-hover:bg-cyan-400/15';
@@ -358,18 +372,22 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
             };
 
             const pillBase =
-              'h-[13px] min-w-[8px] sm:min-w-[10px] px-[1px] sm:px-[1.5px] rounded-[2px] inline-flex items-center justify-center font-bold leading-none transition-colors';
+              'h-[13px] min-w-[11px] sm:min-w-[13px] px-[1.5px] sm:px-[2px] rounded-[3px] inline-flex items-center justify-center font-bold leading-none transition-colors';
 
             const leftLabel = bLeft !== null ? String(bLeft) : '—';
             const rightLabel = bRight !== null ? String(bRight) : '—';
             const leftTitle =
-              bLeft !== null
-                ? `Separator ${start}: ${bLeft} până la prima bilă ≥ ${start} (în ${halfStart}–${halfEnd}) — click pentru filtrare`
-                : `Separator ${start}: nicio bilă în ${start}–${halfEnd} — click pentru filtrare`;
+              bLeft === 0
+                ? `Separator ${start}: bila ${start} a ieșit! (dist. 0) — click pentru filtrare`
+                : bLeft !== null
+                  ? `Separator ${start}: ${bLeft} până la prima bilă ≥ ${start} (în ${halfStart}–${halfEnd}) — click pentru filtrare`
+                  : `Separator ${start}: nicio bilă în ${start}–${halfEnd} — click pentru filtrare`;
             const rightTitle =
-              bRight !== null
-                ? `Separator ${end}: ${bRight} de la ultima bilă ≤ ${end} (în ${halfStart}–${halfEnd}) — click pentru filtrare`
-                : `Separator ${end}: nicio bilă în ${halfStart}–${end} — click pentru filtrare`;
+              bRight === 0
+                ? `Separator ${end}: bila ${end} a ieșit! (dist. 0) — click pentru filtrare`
+                : bRight !== null
+                  ? `Separator ${end}: ${bRight} de la ultima bilă ≤ ${end} (în ${halfStart}–${halfEnd}) — click pentru filtrare`
+                  : `Separator ${end}: nicio bilă în ${halfStart}–${end} — click pentru filtrare`;
 
             const leftSideAlign = leftIsMid
               ? '-ml-[3px] sm:-ml-[4.5px] justify-start pl-[1px]'
@@ -398,7 +416,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                     <span
                       className={`${pillBase} ${edgePillTone(
                         lActive,
-                        bLeft === null,
+                        bLeft,
                         leftIsOuter,
                         leftIsMid
                       )}`}
@@ -414,7 +432,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                     <span
                       className={`${pillBase} ${edgePillTone(
                         false,
-                        bLeft === null,
+                        bLeft,
                         leftIsOuter,
                         leftIsMid
                       )}`}
@@ -439,7 +457,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                     <span
                       className={`${pillBase} ${edgePillTone(
                         rActive,
-                        bRight === null,
+                        bRight,
                         rightIsOuter,
                         rightIsMid
                       )}`}
@@ -455,7 +473,7 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                     <span
                       className={`${pillBase} ${edgePillTone(
                         false,
-                        bRight === null,
+                        bRight,
                         rightIsOuter,
                         rightIsMid
                       )}`}
@@ -472,11 +490,17 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
     };
 
     const renderHalfMatrixRow = (nums: number[], rowParity: 'odd' | 'even') => (
-      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))] h-[18px] sm:h-[19px] items-center rounded-[2px] bg-slate-200/70 dark:bg-slate-800/45">
+      <div
+        className={`grid h-[18px] sm:h-[19px] items-center rounded-[2px] bg-slate-200/70 dark:bg-slate-800/45 ${
+          showMidOnlyMatrix
+            ? 'grid-cols-[repeat(15,minmax(0,1fr))]'
+            : 'grid-cols-[repeat(25,minmax(0,1fr))]'
+        }`}
+      >
         {nums.map((n) => {
           const matchesRow = (n % 2 !== 0) === (rowParity === 'odd');
           const origIdx = matchesRow ? mainIndexMap.get(n) : undefined;
-          const edgeCls = getBlockEdgePosCls(n);
+          const edgeCls = showMidOnlyMatrix ? 'justify-center' : getBlockEdgePosCls(n);
 
           if (origIdx !== undefined) {
             const info = m.mainInfo[origIdx];
@@ -611,12 +635,22 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                 <span
                   key={`gd-l-${key}`}
                   aria-hidden="true"
-                  className="pointer-events-none absolute -top-[3px] -bottom-[3px] w-[1px] bg-slate-400/75 dark:bg-slate-500/65 z-[2]"
+                  className={`pointer-events-none absolute -top-[3px] -bottom-[3px] w-[1px] z-[2] ${
+                    showMidOnlyMatrix && key === '0'
+                      ? 'bg-cyan-600/80 dark:bg-cyan-400/80'
+                      : 'bg-slate-400/75 dark:bg-slate-500/65'
+                  }`}
                   style={style}
                 />
               ))}
-              {renderHalfMatrixRow(LEFT_HALF_NUMS, 'odd')}
-              {renderHalfMatrixRow(LEFT_HALF_NUMS, 'even')}
+              {renderHalfMatrixRow(
+                showMidOnlyMatrix ? LEFT_HALF_MID_NUMS : LEFT_HALF_NUMS,
+                'odd'
+              )}
+              {renderHalfMatrixRow(
+                showMidOnlyMatrix ? LEFT_HALF_MID_NUMS : LEFT_HALF_NUMS,
+                'even'
+              )}
               {showGapsLayer && renderHalfGapStrip(mLowNums, 'low')}
               {showBlockGapsLayer && renderHalfBlockGapStrip('low')}
             </div>
@@ -637,12 +671,22 @@ export const DrawRulerRow: React.FC<DrawRulerRowProps> = React.memo(({
                 <span
                   key={`gd-r-${key}`}
                   aria-hidden="true"
-                  className="pointer-events-none absolute -top-[3px] -bottom-[3px] w-[1px] bg-slate-400/75 dark:bg-slate-500/65 z-[2]"
+                  className={`pointer-events-none absolute -top-[3px] -bottom-[3px] w-[1px] z-[2] ${
+                    showMidOnlyMatrix && key === '100'
+                      ? 'bg-cyan-600/80 dark:bg-cyan-400/80'
+                      : 'bg-slate-400/75 dark:bg-slate-500/65'
+                  }`}
                   style={style}
                 />
               ))}
-              {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'odd')}
-              {renderHalfMatrixRow(RIGHT_HALF_NUMS, 'even')}
+              {renderHalfMatrixRow(
+                showMidOnlyMatrix ? RIGHT_HALF_MID_NUMS : RIGHT_HALF_NUMS,
+                'odd'
+              )}
+              {renderHalfMatrixRow(
+                showMidOnlyMatrix ? RIGHT_HALF_MID_NUMS : RIGHT_HALF_NUMS,
+                'even'
+              )}
               {showGapsLayer && renderHalfGapStrip(mHighNums, 'high')}
               {showBlockGapsLayer && renderHalfBlockGapStrip('high')}
             </div>

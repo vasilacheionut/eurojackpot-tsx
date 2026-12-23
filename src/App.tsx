@@ -223,6 +223,7 @@ export default function App() {
   const [rulerNumbersMode, setRulerNumbersMode] = useState<RulerNumbersMode>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_RULER_NUMBERS);
+      if (saved === 'matrix_ip_g5_mid') return 'matrix_ip_g5_mid';
       if (saved === 'matrix_ip_g5') return 'matrix_ip_g5';
       if (saved === 'matrix_ip_gaps') return 'matrix_ip_gaps';
       if (saved === 'matrix_ip') return 'matrix_ip';

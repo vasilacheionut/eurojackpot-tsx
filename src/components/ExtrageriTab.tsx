@@ -2171,7 +2171,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
           )}
           {(rulerNumbersMode === 'matrix_ip' ||
             rulerNumbersMode === 'matrix_ip_gaps' ||
-            rulerNumbersMode === 'matrix_ip_g5') && (
+            rulerNumbersMode === 'matrix_ip_g5' ||
+            rulerNumbersMode === 'matrix_ip_g5_mid') && (
             <div
               aria-hidden="true"
               className="landscape-matrix-header sticky top-[137px] md:top-[167px] lg:top-[115px] z-[12] -mx-3 sm:mx-0 flex items-center gap-1 sm:gap-1.5 px-1 sm:px-2 py-1 bg-[#eef2f7]/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-300/80 dark:border-[#26354f] font-mono-num text-[8.5px] sm:text-[9px] font-bold text-slate-500 dark:text-slate-400 leading-none select-none"
@@ -2242,160 +2243,268 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                   </div>
                 </div>
 
-                {/* Full staggered 1–50 header on landscape / tablet / desktop (I top, P bottom) */}
-                <div className="hidden sm:flex flex-1 min-w-0 items-stretch">
-                  <div className="flex-1 min-w-0 pr-[6px]">
-                    <div className="relative flex flex-col gap-[3px]">
-                      {(['0%', '20%', '40%', '60%', '80%'] as const).map((pct) => (
-                        <span
-                          key={`mhg-l-${pct}`}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -top-1 -bottom-1 w-[1px] bg-slate-400/75 dark:bg-slate-500/65"
-                          style={{ left: pct }}
-                        />
-                      ))}
-                      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
-                        {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => {
-                          const mod = n % 5;
-                          const edgeCls =
-                            mod === 1
-                              ? 'justify-start pl-[2px]'
-                              : mod === 0
-                                ? 'justify-end pr-[2px]'
-                                : 'justify-center';
-                          return (
-                            <span
-                              key={`mh-ol-${n}`}
-                              className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
-                                n === 1
-                                  ? 'text-cyan-700 dark:text-cyan-300'
-                                  : n === 25
-                                    ? 'text-amber-700 dark:text-amber-300'
-                                    : mod === 1 || mod === 0
-                                      ? 'text-slate-900 dark:text-white'
-                                      : 'text-rose-700/85 dark:text-rose-300/80'
-                              }`}
-                            >
-                              {n % 2 !== 0 ? (
-                                <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
-                                  {n}
-                                </span>
-                              ) : null}
-                            </span>
-                          );
-                        })}
+                {/* Full staggered header on landscape / tablet / desktop (I top, P bottom) */}
+                {rulerNumbersMode === 'matrix_ip_g5_mid' ? (
+                  <div className="hidden sm:flex flex-1 min-w-0 items-stretch">
+                    <div className="flex-1 min-w-0 pr-[6px]">
+                      <div className="relative flex flex-col gap-[3px]">
+                        {(['0%', '20%', '40%', '60%', '80%'] as const).map((pct) => (
+                          <span
+                            key={`mhg-ml-${pct}`}
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute -top-1 -bottom-1 w-[1px] ${
+                              pct === '0%'
+                                ? 'bg-cyan-600/80 dark:bg-cyan-400/80'
+                                : 'bg-slate-400/75 dark:bg-slate-500/65'
+                            }`}
+                            style={{ left: pct }}
+                          />
+                        ))}
+                        <div className="grid grid-cols-[repeat(15,minmax(0,1fr))]">
+                          {Array.from({ length: 25 }, (_, i) => i + 1)
+                            .filter((n) => n % 5 !== 1 && n % 5 !== 0)
+                            .map((n) => (
+                              <span
+                                key={`mh-mol-${n}`}
+                                className="flex items-center justify-center overflow-visible whitespace-nowrap text-rose-700/90 dark:text-rose-300/85"
+                              >
+                                {n % 2 !== 0 ? (
+                                  <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                    {n}
+                                  </span>
+                                ) : null}
+                              </span>
+                            ))}
+                        </div>
+                        <div className="grid grid-cols-[repeat(15,minmax(0,1fr))]">
+                          {Array.from({ length: 25 }, (_, i) => i + 1)
+                            .filter((n) => n % 5 !== 1 && n % 5 !== 0)
+                            .map((n) => (
+                              <span
+                                key={`mh-mel-${n}`}
+                                className="flex items-center justify-center overflow-visible whitespace-nowrap text-sky-700/90 dark:text-sky-300/85"
+                              >
+                                {n % 2 === 0 ? (
+                                  <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                    {n}
+                                  </span>
+                                ) : null}
+                              </span>
+                            ))}
+                        </div>
                       </div>
-                      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
-                        {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => {
-                          const mod = n % 5;
-                          const edgeCls =
-                            mod === 1
-                              ? 'justify-start pl-[2px]'
-                              : mod === 0
-                                ? 'justify-end pr-[2px]'
-                                : 'justify-center';
-                          return (
-                            <span
-                              key={`mh-el-${n}`}
-                              className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
-                                mod === 1 || mod === 0
-                                  ? 'text-slate-900 dark:text-white'
-                                  : 'text-sky-700/85 dark:text-sky-300/80'
-                              }`}
-                            >
-                              {n % 2 === 0 ? (
-                                <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
-                                  {n}
-                                </span>
-                              ) : null}
-                            </span>
-                          );
-                        })}
+                    </div>
+                    <span
+                      className={`w-[1.5px] shrink-0 -my-1 ${
+                        rulerShowMidline
+                          ? 'bg-amber-600/80 dark:bg-amber-400/80'
+                          : 'bg-slate-400/45 dark:bg-slate-500/45'
+                      }`}
+                    />
+                    <div className="flex-1 min-w-0 pl-[6px]">
+                      <div className="relative flex flex-col gap-[3px]">
+                        {(['20%', '40%', '60%', '80%'] as const).map((pct) => (
+                          <span
+                            key={`mhg-mr-${pct}`}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -top-1 -bottom-1 w-[1px] bg-slate-400/75 dark:bg-slate-500/65"
+                            style={{ left: pct }}
+                          />
+                        ))}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-1 -bottom-1 right-0 w-[1px] bg-cyan-600/80 dark:bg-cyan-400/80"
+                        />
+                        <div className="grid grid-cols-[repeat(15,minmax(0,1fr))]">
+                          {Array.from({ length: 25 }, (_, i) => i + 26)
+                            .filter((n) => n % 5 !== 1 && n % 5 !== 0)
+                            .map((n) => (
+                              <span
+                                key={`mh-mor-${n}`}
+                                className="flex items-center justify-center overflow-visible whitespace-nowrap text-rose-700/90 dark:text-rose-300/85"
+                              >
+                                {n % 2 !== 0 ? (
+                                  <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                    {n}
+                                  </span>
+                                ) : null}
+                              </span>
+                            ))}
+                        </div>
+                        <div className="grid grid-cols-[repeat(15,minmax(0,1fr))]">
+                          {Array.from({ length: 25 }, (_, i) => i + 26)
+                            .filter((n) => n % 5 !== 1 && n % 5 !== 0)
+                            .map((n) => (
+                              <span
+                                key={`mh-mer-${n}`}
+                                className="flex items-center justify-center overflow-visible whitespace-nowrap text-sky-700/90 dark:text-sky-300/85"
+                              >
+                                {n % 2 === 0 ? (
+                                  <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                    {n}
+                                  </span>
+                                ) : null}
+                              </span>
+                            ))}
+                        </div>
                       </div>
                     </div>
                   </div>
-                  <span
-                    className={`w-[1.5px] shrink-0 -my-1 ${
-                      rulerShowMidline
-                        ? 'bg-amber-600/80 dark:bg-amber-400/80'
-                        : 'bg-slate-400/45 dark:bg-slate-500/45'
-                    }`}
-                  />
-                  <div className="flex-1 min-w-0 pl-[6px]">
-                    <div className="relative flex flex-col gap-[3px]">
-                      {(['20%', '40%', '60%', '80%'] as const).map((pct) => (
-                        <span
-                          key={`mhg-r-${pct}`}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -top-1 -bottom-1 w-[1px] bg-slate-400/75 dark:bg-slate-500/65"
-                          style={{ left: pct }}
-                        />
-                      ))}
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -top-1 -bottom-1 right-0 w-[1px] bg-slate-400/75 dark:bg-slate-500/65"
-                      />
-                      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
-                        {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => {
-                          const mod = n % 5;
-                          const edgeCls =
-                            mod === 1
-                              ? 'justify-start pl-[2px]'
-                              : mod === 0
-                                ? 'justify-end pr-[2px]'
-                                : 'justify-center';
-                          return (
-                            <span
-                              key={`mh-or-${n}`}
-                              className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
-                                mod === 1 || mod === 0
-                                  ? 'text-slate-900 dark:text-white'
-                                  : 'text-rose-700/85 dark:text-rose-300/80'
-                              }`}
-                            >
-                              {n % 2 !== 0 ? (
-                                <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
-                                  {n}
-                                </span>
-                              ) : null}
-                            </span>
-                          );
-                        })}
+                ) : (
+                  <div className="hidden sm:flex flex-1 min-w-0 items-stretch">
+                    <div className="flex-1 min-w-0 pr-[6px]">
+                      <div className="relative flex flex-col gap-[3px]">
+                        {(['0%', '20%', '40%', '60%', '80%'] as const).map((pct) => (
+                          <span
+                            key={`mhg-l-${pct}`}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -top-1 -bottom-1 w-[1px] bg-slate-400/75 dark:bg-slate-500/65"
+                            style={{ left: pct }}
+                          />
+                        ))}
+                        <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                          {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => {
+                            const mod = n % 5;
+                            const edgeCls =
+                              mod === 1
+                                ? 'justify-start pl-[2px]'
+                                : mod === 0
+                                  ? 'justify-end pr-[2px]'
+                                  : 'justify-center';
+                            return (
+                              <span
+                                key={`mh-ol-${n}`}
+                                className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
+                                  n === 1
+                                    ? 'text-cyan-700 dark:text-cyan-300'
+                                    : n === 25
+                                      ? 'text-amber-700 dark:text-amber-300'
+                                      : mod === 1 || mod === 0
+                                        ? 'text-slate-900 dark:text-white'
+                                        : 'text-rose-700/85 dark:text-rose-300/80'
+                                }`}
+                              >
+                                {n % 2 !== 0 ? (
+                                  <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                    {n}
+                                  </span>
+                                ) : null}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                          {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => {
+                            const mod = n % 5;
+                            const edgeCls =
+                              mod === 1
+                                ? 'justify-start pl-[2px]'
+                                : mod === 0
+                                  ? 'justify-end pr-[2px]'
+                                  : 'justify-center';
+                            return (
+                              <span
+                                key={`mh-el-${n}`}
+                                className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
+                                  mod === 1 || mod === 0
+                                    ? 'text-slate-900 dark:text-white'
+                                    : 'text-sky-700/85 dark:text-sky-300/80'
+                                }`}
+                              >
+                                {n % 2 === 0 ? (
+                                  <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                    {n}
+                                  </span>
+                                ) : null}
+                              </span>
+                            );
+                          })}
+                        </div>
                       </div>
-                      <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
-                        {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => {
-                          const mod = n % 5;
-                          const edgeCls =
-                            mod === 1
-                              ? 'justify-start pl-[2px]'
-                              : mod === 0
-                                ? 'justify-end pr-[2px]'
-                                : 'justify-center';
-                          return (
-                            <span
-                              key={`mh-er-${n}`}
-                              className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
-                                n === 50
-                                  ? 'text-cyan-700 dark:text-cyan-300'
-                                  : n === 26
-                                    ? 'text-amber-700 dark:text-amber-300'
-                                    : mod === 1 || mod === 0
-                                      ? 'text-slate-900 dark:text-white'
-                                      : 'text-sky-700/85 dark:text-sky-300/80'
-                              }`}
-                            >
-                              {n % 2 === 0 ? (
-                                <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
-                                  {n}
-                                </span>
-                              ) : null}
-                            </span>
-                          );
-                        })}
+                    </div>
+                    <span
+                      className={`w-[1.5px] shrink-0 -my-1 ${
+                        rulerShowMidline
+                          ? 'bg-amber-600/80 dark:bg-amber-400/80'
+                          : 'bg-slate-400/45 dark:bg-slate-500/45'
+                      }`}
+                    />
+                    <div className="flex-1 min-w-0 pl-[6px]">
+                      <div className="relative flex flex-col gap-[3px]">
+                        {(['20%', '40%', '60%', '80%'] as const).map((pct) => (
+                          <span
+                            key={`mhg-r-${pct}`}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -top-1 -bottom-1 w-[1px] bg-slate-400/75 dark:bg-slate-500/65"
+                            style={{ left: pct }}
+                          />
+                        ))}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-1 -bottom-1 right-0 w-[1px] bg-slate-400/75 dark:bg-slate-500/65"
+                        />
+                        <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                          {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => {
+                            const mod = n % 5;
+                            const edgeCls =
+                              mod === 1
+                                ? 'justify-start pl-[2px]'
+                                : mod === 0
+                                  ? 'justify-end pr-[2px]'
+                                  : 'justify-center';
+                            return (
+                              <span
+                                key={`mh-or-${n}`}
+                                className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
+                                  mod === 1 || mod === 0
+                                    ? 'text-slate-900 dark:text-white'
+                                    : 'text-rose-700/85 dark:text-rose-300/80'
+                                }`}
+                              >
+                                {n % 2 !== 0 ? (
+                                  <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                    {n}
+                                  </span>
+                                ) : null}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        <div className="grid grid-cols-[repeat(25,minmax(0,1fr))]">
+                          {Array.from({ length: 25 }, (_, i) => i + 26).map((n) => {
+                            const mod = n % 5;
+                            const edgeCls =
+                              mod === 1
+                                ? 'justify-start pl-[2px]'
+                                : mod === 0
+                                  ? 'justify-end pr-[2px]'
+                                  : 'justify-center';
+                            return (
+                              <span
+                                key={`mh-er-${n}`}
+                                className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
+                                  n === 50
+                                    ? 'text-cyan-700 dark:text-cyan-300'
+                                    : n === 26
+                                      ? 'text-amber-700 dark:text-amber-300'
+                                      : mod === 1 || mod === 0
+                                        ? 'text-slate-900 dark:text-white'
+                                        : 'text-sky-700/85 dark:text-sky-300/80'
+                                }`}
+                              >
+                                {n % 2 === 0 ? (
+                                  <span className="inline-flex w-[15px] lg:w-[16px] items-center justify-center shrink-0">
+                                    {n}
+                                  </span>
+                                ) : null}
+                              </span>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
               <span className="w-[36px] sm:w-[42px] shrink-0 text-center">E</span>
             </div>
