@@ -2129,7 +2129,15 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                         className="flex items-center justify-center overflow-visible whitespace-nowrap"
                       >
                         {n === 1 || n === 5 || n === 10 || n === 15 || n === 20 || n === 25 ? (
-                          <span className={n === 25 ? 'text-amber-700 dark:text-amber-300' : ''}>
+                          <span
+                            className={
+                              n === 1
+                                ? 'text-cyan-700 dark:text-cyan-300'
+                                : n === 25
+                                  ? 'text-amber-700 dark:text-amber-300'
+                                  : ''
+                            }
+                          >
                             {n}
                           </span>
                         ) : null}
@@ -2150,7 +2158,15 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                         className="flex items-center justify-center overflow-visible whitespace-nowrap"
                       >
                         {n === 26 || n === 30 || n === 35 || n === 40 || n === 45 || n === 50 ? (
-                          <span className={n === 26 ? 'text-amber-700 dark:text-amber-300' : ''}>
+                          <span
+                            className={
+                              n === 50
+                                ? 'text-cyan-700 dark:text-cyan-300'
+                                : n === 26
+                                  ? 'text-amber-700 dark:text-amber-300'
+                                  : ''
+                            }
+                          >
                             {n}
                           </span>
                         ) : null}
@@ -2184,7 +2200,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                             <span
                               key={`mh-ol-${n}`}
                               className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
-                                n === 25 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700/85 dark:text-rose-300/80'
+                                n === 1
+                                  ? 'text-cyan-700 dark:text-cyan-300'
+                                  : n === 25
+                                    ? 'text-amber-700 dark:text-amber-300'
+                                    : 'text-rose-700/85 dark:text-rose-300/80'
                               }`}
                             >
                               {n % 2 !== 0 ? (
@@ -2278,7 +2298,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                             <span
                               key={`mh-er-${n}`}
                               className={`flex items-center overflow-visible whitespace-nowrap ${edgeCls} ${
-                                n === 26 ? 'text-amber-700 dark:text-amber-300' : 'text-sky-700/85 dark:text-sky-300/80'
+                                n === 50
+                                  ? 'text-cyan-700 dark:text-cyan-300'
+                                  : n === 26
+                                    ? 'text-amber-700 dark:text-amber-300'
+                                    : 'text-sky-700/85 dark:text-sky-300/80'
                               }`}
                             >
                               {n % 2 === 0 ? (
