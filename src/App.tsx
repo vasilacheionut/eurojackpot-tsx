@@ -1922,6 +1922,79 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const isRulerModeActive = activeTab === 'extrageri' && extrageriViewMode === 'ruler';
+
+  const headerRightActions = (
+    <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
+      <button
+        type="button"
+        onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        aria-label={theme === 'dark' ? 'Comută la tema luminoasă' : 'Comută la tema întunecată'}
+        title={theme === 'dark' ? 'Temă luminoasă' : 'Temă întunecată'}
+        className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-800 dark:text-slate-100 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+      >
+        {theme === 'dark' ? (
+          <Sun className="w-4 h-4 text-amber-400" />
+        ) : (
+          <Moon className="w-4 h-4 text-slate-700" />
+        )}
+      </button>
+      {activeTab === 'extrageri' && hideBarsLandscape && (
+        <button
+          type="button"
+          onClick={() => setShowLandscapeBarsTemp((v) => !v)}
+          aria-pressed={showLandscapeBarsTemp}
+          aria-label={
+            showLandscapeBarsTemp
+              ? 'Ascunde barele Istoric și Filtre'
+              : 'Arată temporar barele Istoric și Filtre'
+          }
+          title={showLandscapeBarsTemp ? 'Ascunde barele' : 'Arată Istoric & Filtre'}
+          className={`landscape-only-btn h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border items-center justify-center transition-colors shrink-0 cursor-pointer ${
+            showLandscapeBarsTemp
+              ? 'border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300'
+              : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+          }`}
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+        </button>
+      )}
+      {activeTab === 'extrageri' && (
+        <button
+          type="button"
+          onClick={() => setExtrageriViewMode(isRulerModeActive ? 'full' : 'ruler')}
+          aria-pressed={isRulerModeActive}
+          aria-label={
+            isRulerModeActive
+              ? 'Dezactivează modul Doar riglă și revino la Complet'
+              : 'Activează modul Doar riglă'
+          }
+          title={
+            isRulerModeActive
+              ? 'Mod Doar riglă activ — apasă pentru Complet'
+              : 'Comută la Doar riglă'
+          }
+          className={`h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+            isRulerModeActive
+              ? 'border-sky-500 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300 dark:hover:bg-sky-500/30'
+              : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+          }`}
+        >
+          <Rows3 className="w-4 h-4" />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => setIsSettingsOpen(true)}
+        aria-label="Deschide setările aplicației"
+        title="Setări"
+        className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+      >
+        <Settings className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#eef2f7] text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
       {/* Top Bar */}
@@ -1991,39 +2064,8 @@ export default function App() {
               </div>
             </div>
 
-            {/* Both quick switches pinned right, identical to the normal header bar */}
-            <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
-              {hideBarsLandscape && (
-                <button
-                  type="button"
-                  onClick={() => setShowLandscapeBarsTemp((v) => !v)}
-                  aria-pressed={showLandscapeBarsTemp}
-                  aria-label={
-                    showLandscapeBarsTemp
-                      ? 'Ascunde barele Istoric și Filtre'
-                      : 'Arată temporar barele Istoric și Filtre'
-                  }
-                  title={showLandscapeBarsTemp ? 'Ascunde barele' : 'Arată Istoric & Filtre'}
-                  className={`landscape-only-btn h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border items-center justify-center transition-colors shrink-0 cursor-pointer ${
-                    showLandscapeBarsTemp
-                      ? 'border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300'
-                      : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  <SlidersHorizontal className="w-4 h-4" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setExtrageriViewMode('full')}
-                aria-pressed={true}
-                aria-label="Dezactivează modul Doar riglă și revino la Complet"
-                title="Mod Doar riglă activ — apasă pentru Complet"
-                className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-sky-500 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300 dark:hover:bg-sky-500/30 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-              >
-                <Rows3 className="w-4 h-4" />
-              </button>
-            </div>
+            {/* Shared 4-button group pinned right, identical to the normal header bar */}
+            {headerRightActions}
           </div>
         ) : (
         <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto h-full px-1.5 min-[390px]:px-2 sm:px-6 flex items-center justify-between gap-1 min-[390px]:gap-1.5 sm:gap-3 md:gap-4 lg:gap-8">
@@ -2162,60 +2204,7 @@ export default function App() {
                 </button>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              aria-label={theme === 'dark' ? 'Comută la tema luminoasă' : 'Comută la tema întunecată'}
-              title={theme === 'dark' ? 'Temă luminoasă' : 'Temă întunecată'}
-              className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-800 dark:text-slate-100 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4 text-slate-700" />
-              )}
-            </button>
-            {activeTab === 'extrageri' && hideBarsLandscape && (
-              <button
-                type="button"
-                onClick={() => setShowLandscapeBarsTemp((v) => !v)}
-                aria-pressed={showLandscapeBarsTemp}
-                aria-label={
-                  showLandscapeBarsTemp
-                    ? 'Ascunde barele Istoric și Filtre'
-                    : 'Arată temporar barele Istoric și Filtre'
-                }
-                title={showLandscapeBarsTemp ? 'Ascunde barele' : 'Arată Istoric & Filtre'}
-                className={`landscape-only-btn h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border items-center justify-center transition-colors shrink-0 cursor-pointer ${
-                  showLandscapeBarsTemp
-                    ? 'border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300'
-                    : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
-                }`}
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-              </button>
-            )}
-            {activeTab === 'extrageri' && (
-              <button
-                type="button"
-                onClick={() => setExtrageriViewMode('ruler')}
-                aria-pressed={false}
-                aria-label="Activează modul Doar riglă"
-                title="Comută la Doar riglă"
-                className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-              >
-                <Rows3 className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setIsSettingsOpen(true)}
-              aria-label="Deschide setările aplicației"
-              title="Setări"
-              className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
+            {headerRightActions}
           </div>
         </div>
         )}
