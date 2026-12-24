@@ -741,7 +741,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       <div
         className={`grid items-center justify-items-center ${
           stickyMainRow
-            ? `sticky top-[137px] md:top-[167px] z-[10] lg:static lg:w-full -mx-2.5 px-2.5 py-1 mb-1 sm:-mx-4 sm:px-4 sm:py-2 sm:mb-1.5 lg:mx-0 lg:px-0 lg:py-0 lg:mb-3 backdrop-blur-md border-b border-slate-200/60 dark:border-[#22304a]/70 lg:border-b-0 ${
+            ? `landscape-sticky-ball-row sticky top-[137px] md:top-[167px] z-[10] lg:static lg:w-full -mx-2.5 px-2.5 py-1 mb-1 sm:-mx-4 sm:px-4 sm:py-2 sm:mb-1.5 lg:mx-0 lg:px-0 lg:py-0 lg:mb-3 backdrop-blur-md border-b border-slate-200/60 dark:border-[#22304a]/70 lg:border-b-0 ${
                 isActive
                   ? 'bg-sky-50/95 dark:bg-[#15243e]/95'
                   : 'bg-white/95 dark:bg-[#131c2e]/95'

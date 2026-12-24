@@ -18,6 +18,7 @@ import {
   Columns2,
   Settings,
   SlidersHorizontal,
+  Rows3,
 } from 'lucide-react';
 import type {
   AdvancedFilterRules,
@@ -145,6 +146,58 @@ function parseDrawTimestamp(dateStr: string): number {
   return Date.UTC(yyyy, mm - 1, dd);
 }
 
+const RULER_NUMBER_BAR_OPTIONS: Array<{
+  mode: RulerNumbersMode;
+  label: string;
+  title: string;
+}> = [
+  {
+    mode: 'off',
+    label: 'Oprit',
+    title: 'Afișează doar riglele. (Tap pe #ID-ul activ sau dublu-click deschide biletul complet.)',
+  },
+  {
+    mode: 'compact',
+    label: 'Compact',
+    title: 'Afișează toate bilele 5+2 centrate sub fiecare riglă.',
+  },
+  {
+    mode: 'halves',
+    label: 'Pe jumătăți',
+    title: 'Împarte numerele exact de o parte și de alta a liniei de mijloc (1–25 | 26–50), cu e1 e2 în dreapta.',
+  },
+  {
+    mode: 'halves_pi',
+    label: 'Jum. + P/I',
+    title: 'Respectă jumătățile 1–25 | 26–50 și separă fiecare jumătate pe două rânduri: P (Pare) și I (Impare).',
+  },
+  {
+    mode: 'matrix_ip',
+    label: 'Matrice I/P',
+    title: 'Grilă fixă 1–50 pe 2 rânduri consecutive (I sus, P jos): fiecare bilă stă exact în coloana ei.',
+  },
+  {
+    mode: 'matrix_ip_gaps',
+    label: 'Matrice + Goluri',
+    title: 'Matricea I/P completă + rândul G cu golurile marginale și pașii dintre bile consecutive.',
+  },
+  {
+    mode: 'matrix_ip_g5',
+    label: 'Matrice + G5',
+    title: 'Matricea I/P + rândul G5 cu distanțele la fiecare separator de 5.',
+  },
+  {
+    mode: 'matrix_ip_g5_mid',
+    label: 'Matrice −20',
+    title: 'Ascunde cele 20 de numere de pe separatoare și repartizează aerisit cele 30 rămase.',
+  },
+  {
+    mode: 'matrix_ip_g5_mid40',
+    label: 'Matrice −40 (doar cele 10 centre + G3/G5)',
+    title: 'Ascunde încă 20 de numere (40 total) și păstrează doar cele 10 centre (3, 8, 13, 18, 23 | 28, 33, 38, 43, 48).',
+  },
+];
+
 const DESKTOP_NAV_ITEMS: Array<{
   id: TabId;
   label: string;
@@ -211,9 +264,11 @@ export default function App() {
   });
   const [rulerType, setRulerType] = useState<RulerType>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEY_RULER_TYPE) === 'split' ? 'split' : 'standard';
+      return localStorage.getItem(STORAGE_KEY_RULER_TYPE) === 'standard'
+        ? 'standard'
+        : 'split';
     } catch {
-      return 'standard';
+      return 'split';
     }
   });
   const [rulerShowMidline, setRulerShowMidline] = useState<boolean>(() => {
@@ -1871,6 +1926,106 @@ export default function App() {
     <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#eef2f7] text-slate-900 dark:bg-[#0b1220] dark:text-slate-100">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 w-full h-[48px] md:h-16 overflow-x-clip bg-white/95 dark:bg-[#0b1220]/90 border-b border-slate-200/80 dark:border-slate-800/70 backdrop-blur-md">
+        {activeTab === 'extrageri' && extrageriViewMode === 'ruler' ? (
+          <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto h-full px-1.5 min-[390px]:px-2 sm:px-6 flex items-center gap-1.5 sm:gap-2">
+            {/* Horizontally scrollable ruler controls */}
+            <div className="flex-1 min-w-0 overflow-x-auto no-scrollbar touch-scroll-x overscroll-x-contain">
+              <div className="flex items-center gap-1.5 w-max py-1">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 pl-0.5 pr-0.5 whitespace-nowrap shrink-0">
+                  Tip riglă
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={rulerType === 'standard'}
+                  onClick={() => setRulerType('standard')}
+                  title="O singură riglă 1–50 cu golurile stânga/dreapta pe margini."
+                  className={`h-[30px] md:h-[34px] px-2.5 rounded-lg border text-[11.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    rulerType === 'standard'
+                      ? 'border-sky-500 bg-sky-50 text-sky-800 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-200'
+                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-[#26354f] dark:bg-[#1a253a] dark:text-slate-300 dark:hover:bg-[#22304a]'
+                  }`}
+                >
+                  Standard (1–50)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={rulerType === 'split'}
+                  onClick={() => setRulerType('split')}
+                  title="Două rigle pe același rând (1–25 | 26–50), cu golurile interne la mijloc."
+                  className={`h-[30px] md:h-[34px] px-2.5 rounded-lg border text-[11.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    rulerType === 'split'
+                      ? 'border-sky-500 bg-sky-50 text-sky-800 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-200'
+                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-[#26354f] dark:bg-[#1a253a] dark:text-slate-300 dark:hover:bg-[#22304a]'
+                  }`}
+                >
+                  2 grupe (1–25 | 26–50)
+                </button>
+
+                <span
+                  aria-hidden="true"
+                  className="w-[1px] h-5 bg-slate-300/90 dark:bg-[#2c3d5c] mx-0.5 shrink-0"
+                />
+
+                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 pr-0.5 whitespace-nowrap shrink-0">
+                  Numere
+                </span>
+                {RULER_NUMBER_BAR_OPTIONS.map(({ mode, label, title }) => {
+                  const isActive = rulerNumbersMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={isActive}
+                      title={title}
+                      onClick={() => setRulerNumbersMode(mode)}
+                      className={`h-[30px] md:h-[34px] px-2.5 rounded-lg border text-[11.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                        isActive
+                          ? 'border-sky-500 bg-sky-50 text-sky-800 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-200'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-[#26354f] dark:bg-[#1a253a] dark:text-slate-300 dark:hover:bg-[#22304a]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Both quick switches pinned right, identical to the normal header bar */}
+            <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
+              {hideBarsLandscape && (
+                <button
+                  type="button"
+                  onClick={() => setShowLandscapeBarsTemp((v) => !v)}
+                  aria-pressed={showLandscapeBarsTemp}
+                  aria-label={
+                    showLandscapeBarsTemp
+                      ? 'Ascunde barele Istoric și Filtre'
+                      : 'Arată temporar barele Istoric și Filtre'
+                  }
+                  title={showLandscapeBarsTemp ? 'Ascunde barele' : 'Arată Istoric & Filtre'}
+                  className={`landscape-only-btn h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                    showLandscapeBarsTemp
+                      ? 'border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300'
+                      : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setExtrageriViewMode('full')}
+                aria-pressed={true}
+                aria-label="Dezactivează modul Doar riglă și revino la Complet"
+                title="Mod Doar riglă activ — apasă pentru Complet"
+                className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-sky-500 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300 dark:hover:bg-sky-500/30 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                <Rows3 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto h-full px-1.5 min-[390px]:px-2 sm:px-6 flex items-center justify-between gap-1 min-[390px]:gap-1.5 sm:gap-3 md:gap-4 lg:gap-8">
           <button
             type="button"
@@ -2040,6 +2195,18 @@ export default function App() {
                 <SlidersHorizontal className="w-4 h-4" />
               </button>
             )}
+            {activeTab === 'extrageri' && (
+              <button
+                type="button"
+                onClick={() => setExtrageriViewMode('ruler')}
+                aria-pressed={false}
+                aria-label="Activează modul Doar riglă"
+                title="Comută la Doar riglă"
+                className="h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                <Rows3 className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setIsSettingsOpen(true)}
@@ -2051,6 +2218,7 @@ export default function App() {
             </button>
           </div>
         </div>
+        )}
       </header>
 
       {/* Permanently Fixed History Selector Bar below Top Menu */}
