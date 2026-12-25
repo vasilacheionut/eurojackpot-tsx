@@ -2094,12 +2094,21 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             <button
               type="button"
               aria-pressed={config.generateMode === 'all'}
-              onClick={() =>
-                onChangeConfig({
-                  ...config,
-                  generateMode: 'all',
-                  maxAllVariants: config.maxAllVariants ?? 1000,
-                })
+              onClick={() => {
+                if (config.generateMode === 'all') {
+                  handlePrimaryGenerate();
+                } else {
+                  onChangeConfig({
+                    ...config,
+                    generateMode: 'all',
+                    maxAllVariants: config.maxAllVariants ?? 1000,
+                  });
+                }
+              }}
+              title={
+                config.generateMode === 'all'
+                  ? 'Apasă din nou pentru a regenera toate variantele'
+                  : 'Comută pe enumerare completă (Toate)'
               }
               className={`h-[32px] px-2.5 rounded-lg text-[11.5px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 config.generateMode === 'all'
@@ -2703,13 +2712,17 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <button
                     type="button"
                     aria-pressed={config.generateMode === 'all'}
-                    onClick={() =>
-                      onChangeConfig({
-                        ...config,
-                        generateMode: 'all',
-                        maxAllVariants: config.maxAllVariants ?? 1000,
-                      })
-                    }
+                    onClick={() => {
+                      if (config.generateMode === 'all') {
+                        handlePrimaryGenerate();
+                      } else {
+                        onChangeConfig({
+                          ...config,
+                          generateMode: 'all',
+                          maxAllVariants: config.maxAllVariants ?? 1000,
+                        });
+                      }
+                    }}
                     className={`shrink-0 min-h-[28px] px-2 sm:px-2.5 rounded-lg text-[10.5px] min-[390px]:text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
                       config.generateMode === 'all'
                         ? 'bg-blue-600 text-white shadow-xs'
@@ -3180,6 +3193,19 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   </strong>
                 </span>
               )}
+              <button
+                type="button"
+                onClick={handleScrollToVariants}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[12px] font-semibold font-mono-num tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                  genFeedbackFlash
+                    ? 'border-emerald-500 bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                    : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                }`}
+              >
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                <span>{generatedCombos.length.toLocaleString('ro-RO')} var.</span>
+                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+              </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
@@ -4319,13 +4345,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                             <Sparkles className="w-4 h-4 shrink-0" />
                           )}
                           <span>
-                            {isTargetGenerateMode
-                              ? 'Generează'
-                              : config.generateMode === 'all'
-                                ? 'Generează toate'
-                                : lockedCount > 0
-                                  ? `Regenerează (${config.count - lockedCount} libere)`
-                                  : 'Generează'}
+                            {genFeedbackFlash && generatedCombos.length > 0
+                              ? `✓ ${generatedCombos.length.toLocaleString('ro-RO')} generate`
+                              : isTargetGenerateMode
+                                ? 'Generează'
+                                : config.generateMode === 'all'
+                                  ? 'Generează toate'
+                                  : lockedCount > 0
+                                    ? `Regenerează (${config.count - lockedCount} libere)`
+                                    : 'Generează'}
                           </span>
                         </>
                       )}
@@ -4555,13 +4583,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     <Sparkles className="w-[18px] h-[18px] shrink-0" />
                   )}
                   <span>
-                    {isTargetGenerateMode
-                      ? 'Generează'
-                      : config.generateMode === 'all'
-                        ? 'Generează toate'
-                        : lockedCount > 0
-                          ? `Regenerează (${config.count - lockedCount} libere)`
-                          : 'Generează'}
+                    {genFeedbackFlash && generatedCombos.length > 0
+                      ? `✓ ${generatedCombos.length.toLocaleString('ro-RO')} variante generate`
+                      : isTargetGenerateMode
+                        ? 'Generează'
+                        : config.generateMode === 'all'
+                          ? 'Generează toate'
+                          : lockedCount > 0
+                            ? `Regenerează (${config.count - lockedCount} libere)`
+                            : 'Generează'}
                   </span>
                 </>
               )}
