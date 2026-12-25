@@ -1590,4 +1590,4 @@ npm test
 npm run build
 ```
 
-> **Următorul pas:** continuă cu **`CONSTRUIESTE_PARTEA_3.md`** (Etapele 18–24) pentru a adăuga scraper-ul real Playwright (`scraper.py`), modalele interactive, sertarul mobil `MobileFilterSheet`, tab-ul `BacktestTab`, `MatricePatternDistributions`, `Optimizatorul local`, PWA Offline, `React.lazy`, `DespreTab` și checklist-ul final de publicare.
+> **Următorul pas:** continuă cu **`CONSTRUIESTE_PARTEA_3.md`** (Etapele 18–24) pentru a adăuga scraper-ul real Playwright (`scraper.py`), modalele interactive, sertarul mobil `MobileFilterSheet`, tab-ul `BacktestTab`, `MatricePatternDistributions`, `Optimizatorul local` + **`repeatStats.ts` (`Repetări & ancore`)**, modul **`Doar riglă` (`Matrice −40`, `G3/G5` permanente)**, **`SettingsModal` pe tab-uri**, **`Compară` / `Generator`** (culori direct pe card, `Ambele` de la `768px`, sortare independentă `Live/Țintă`), PWA Offline, `React.lazy`, `DespreTab` și checklist-ul final de publicare.

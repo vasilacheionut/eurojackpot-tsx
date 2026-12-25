@@ -7,6 +7,7 @@ import {
   Copy,
   History,
   RotateCcw,
+  Sparkles,
   Target,
 } from 'lucide-react';
 import type {
@@ -43,6 +44,7 @@ import {
   type DrawLabelInfoPayload,
 } from './DrawLabelInfoModal';
 import {
+  buildBalancedRepeatAnchorConfig,
   computeRepeatStats,
   type RepeatCategory,
 } from '../utils/repeatStats';
@@ -64,6 +66,7 @@ interface ComparatieTabProps {
   config: Generator2Config;
   fixMode: boolean;
   onChangeConfig: (next: Generator2Config) => void;
+  onApplyRepeatAnchors?: (next: Generator2Config) => void;
 }
 
 function uniqueSorted(values: number[]): number[] {
@@ -92,6 +95,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   config,
   fixMode,
   onChangeConfig,
+  onApplyRepeatAnchors,
 }) => {
   const [view, setView] = useState<'istoric' | 'viitor' | 'both'>(() =>
     typeof window !== 'undefined' && window.innerWidth >= 768 ? 'both' : 'istoric'
@@ -863,6 +867,20 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-1 shrink-0">
+              {onApplyRepeatAnchors && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const anchor = buildBalancedRepeatAnchorConfig(repeatHistoryDraws, config);
+                    onApplyRepeatAnchors(anchor.config);
+                  }}
+                  title="Aplică ancorele stabile din statistica repetărilor și generează variante în Generator"
+                  className="h-[28px] px-2.5 rounded-lg border border-blue-500 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors mr-1"
+                >
+                  <Sparkles className="w-3 h-3 shrink-0" />
+                  <span>Generează cu ancore</span>
+                </button>
+              )}
               {([
                 { id: 'all', label: `Toate (${repeatStats.items.length})` },
                 { id: 'now', label: `Acum (${repeatStats.currentHitCount})` },

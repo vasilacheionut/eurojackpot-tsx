@@ -1610,7 +1610,7 @@ npm run lint
 # 2. Suită de teste unitare automate (42 teste în repo-ul complet)
 npm test
 
-# 3. Validare bază de date JSON (1.014 extrageri în repo-ul complet)
+# 3. Validare bază de date JSON (1.015 extrageri în repo-ul complet)
 python3 validate_draws.py
 
 # 4. Build final de producție + PWA Workbox în dist/
@@ -1625,12 +1625,12 @@ npm run build
 | :--- | :--- |
 | **Core & Config** | `vite.config.ts` (143), `src/index.css` (172), `index.html` (28), `src/main.tsx` (21), `src/App.tsx` (2.412) |
 | **Tipuri & Hook-uri** | `src/types/eurojackpot.ts` (247), `src/hooks/useExtrageriFilters.ts` (698), `src/hooks/usePWAInstall.ts` (59), `src/hooks/useOnlineStatus.ts` (22) |
-| **Matematică, Solver & Optimizator Local** | `src/utils/generator2Solver.ts` (2.686), `src/utils/eurojackpotMath.ts` (2.315), `src/utils/localAdvisor.ts` (2.902), `src/utils/presetStorage.ts` (109) |
-| **Tab-uri principale** | `src/components/Generator2Tab.tsx` (5.134), `src/components/MatriceTab.tsx`, `src/components/ExtrageriTab.tsx` (2.157), `src/components/DespreTab.tsx`, `src/components/ComparatieTab.tsx` (725), `src/components/JsonTab.tsx`, `src/components/BacktestTab.tsx` |
-| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx`, `src/components/MatricePatternDistributions.tsx`, `src/components/AdvancedFiltersModal.tsx`, `src/components/LocalAdvisorModal.tsx` (1.811), `src/components/DrawCard.tsx` (1.322), `src/components/DrawLabelInfoModal.tsx` (615), `src/components/BacktestPanel.tsx`, `src/components/SimulationJournalPanel.tsx`, `src/components/CutoffSelectorBar.tsx` (270), `src/components/MobileFilterSheet.tsx`, `src/components/PWAInstallButton.tsx`, `src/components/OfflineIndicator.tsx` |
+| **Matematică, Solver & Optimizator Local** | `src/utils/generator2Solver.ts`, `src/utils/eurojackpotMath.ts`, `src/utils/localAdvisor.ts`, `src/utils/repeatStats.ts` (analiză repetări consecutive 28 filtre & ancore stabile), `src/utils/presetStorage.ts` |
+| **Tab-uri principale** | `src/components/Generator2Tab.tsx`, `src/components/MatriceTab.tsx`, `src/components/ExtrageriTab.tsx`, `src/components/DespreTab.tsx`, `src/components/ComparatieTab.tsx`, `src/components/JsonTab.tsx`, `src/components/BacktestTab.tsx` |
+| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx`, `src/components/MatricePatternDistributions.tsx`, `src/components/AdvancedFiltersModal.tsx`, `src/components/LocalAdvisorModal.tsx`, `src/components/SettingsModal.tsx` (pe tab-uri glisabile), `src/components/DrawCard.tsx` (`accentTheme` emerald/amber), `src/components/DrawRulerRow.tsx` (`Matrice −40` & liste `G3/G5`), `src/components/DrawLabelInfoModal.tsx`, `src/components/BacktestPanel.tsx`, `src/components/SimulationJournalPanel.tsx`, `src/components/CutoffSelectorBar.tsx`, `src/components/MobileFilterSheet.tsx`, `src/components/PWAInstallButton.tsx`, `src/components/OfflineIndicator.tsx` |
 | **Python & Teste** | `scraper.py`, `validate_draws.py`, `generate_icons.py`, `tests/eurojackpotMath.test.ts` |
 
-*(Include datele din `public/draws.json` — **1.014 extrageri**, `23.03.2012 – 18.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
+*(Include datele din `public/draws.json` — **1.015 extrageri**, `23.03.2012 – 22.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
 
 ### Cum urci pe GitHub și îl publici live gratuit:
 ```bash
@@ -1651,4 +1651,4 @@ git push -u origin main
 1. **`STUDIAZA.md`** — teoria, arhitectura, algoritmii și 10 întrebări de interviu IT cu răspunsuri;
 2. **`CONSTRUIESTE.md`** — fundația completă de la 0 (Etapele 1–10: Vite 8, Tailwind v4, Tipuri, Matematică 2D, Teste, Solver CSP, `DrawCard`, `Cutoff`, `Matrice`, `Generator`);
 3. **`CONSTRUIESTE_PARTEA_2.md`** — extensia de nivel avansat (Etapele 11–17: `Fix ON/OFF`, `useExtrageriFilters`, `Walk-Forward Backtest`, `JsonTab`, GitHub Actions);
-4. **`CONSTRUIESTE_PARTEA_3.md`** — finalizarea completă (Etapele 18–24: `scraper.py` Playwright, Modale cu **47 de reguli**, **`Tipare · Bile · L1 · L2 · L3 · L4`** & `Σ/U`, pagina **`Compară`** (`ComparatieTab.tsx`: `Istoric` vs. `Viitor` cronologic — `penultima → ultima` în `Simulare OFF`, aliniat 1:1 cu Generator în `Simulare ON`, antet compact pe mobil cu copiere doar pictogramă, carduri interactive legate la **Generator**), **`DrawLabelInfoModal.tsx`** (apăsare lungă ~0,5 s), `DrawCard` evidențiat curat doar prin **contur albastru** (fără eticheta scrisă `Activ`), `CutoffSelectorBar` cu **`−10 / +10`** doar pe desktop (`sm+`) și `Prezent / Prez.`, `Generator2Tab` cu mod **`Ambele`** implicit și persistent în `Simulare ON` pe desktop, sortare independentă `Live`/`Țintă`, `Generează`/`Copiază` integrate și card `huntStats` separat, `BacktestTab` + **`SimulationJournalPanel`**, `MatricePatternDistributions`, `localAdvisor` cu **Amprenta L1 (5+2)** + **19 comenzi rapide**, PWA Offline `registerSW` exclusiv în producție, `React.lazy`, `DespreTab` actualizat cu **10 capitole sticky**).
+4. **`CONSTRUIESTE_PARTEA_3.md`** — finalizarea completă (Etapele 18–24: `scraper.py` Playwright, Modale cu **47 de reguli**, **`Doar riglă`** cu switch direct & 4 butoane fixe în antet, **`Matrice −40`**, liste **`G3/G5`** permanente, `stickyMainNumbers`, **`SettingsModal`** pe tab-uri glisabile, pagina **`Compară`** cu culori direct pe card, `Ambele` pe tabletă `≥768px` și panoul **`Repetări`** + **`Generează cu ancore`**, **`DrawLabelInfoModal.tsx`**, `Generator2Tab` cu culori direct pe card, `Ambele` de la `768px`, sortare **Live / Țintă** independentă în `Simulare ON` și țintă ascunsă implicit, `BacktestTab` + **`SimulationJournalPanel`**, `MatricePatternDistributions`, `localAdvisor` + **`repeatStats.ts`** cu **20 comenzi rapide** incl. **`Repetări & ancore`**, PWA Offline, `React.lazy`, `DespreTab` actualizat).

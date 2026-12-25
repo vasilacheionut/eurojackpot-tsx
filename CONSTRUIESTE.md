@@ -5,7 +5,7 @@
 >
 > Ca să nu îți dau cod incomplet cu `// ... restul codului`, acest fișier **CONSTRUIESTE.md** (**Partea 1**) te duce **linie cu linie de la un folder gol până la o aplicație 100% funcțională, testată și compilabilă**, cu **exact aceeași arhitectură și aceleași formule matematice** (`PP/PI/IP/II`, `L1–L4`, `Cutoff în timp`, `Generator CSP cu Backtracking`, `Matrice Top 10`, `Dark/Light mode`, `Validator Python`, `Teste automate`).
 >
-> După ce termini și rulezi acest nucleu complet, continuă cu **`CONSTRUIESTE_PARTEA_2.md`** (`Fix ON/OFF` pozițional, `useExtrageriFilters`, `Walk-Forward Backtest`, `JsonTab`, GitHub Actions) și **`CONSTRUIESTE_PARTEA_3.md`** (`scraper.py` Playwright, Modale, `MobileFilterSheet`, `BacktestTab`, `MatricePatternDistributions`, `Optimizator local`, `PWA + React.lazy`, `DespreTab`).
+> După ce termini și rulezi acest nucleu complet, continuă cu **`CONSTRUIESTE_PARTEA_2.md`** (`Fix ON/OFF` pozițional, `useExtrageriFilters`, `Walk-Forward Backtest`, `JsonTab`, GitHub Actions) și **`CONSTRUIESTE_PARTEA_3.md`** (`scraper.py` Playwright, Modale, `MobileFilterSheet`, `BacktestTab`, `MatricePatternDistributions`, `Optimizator local`, **`repeatStats.ts`**, **`Doar riglă` / `Matrice −40`**, **`SettingsModal`** pe tab-uri, `Compară` & `Generator` cu culori direct pe card, `PWA + React.lazy`, `DespreTab`). Archive curentă: **1.015 extrageri** (`23.03.2012 – 22.12.2026`).
 
 ---
 

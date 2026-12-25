@@ -471,3 +471,187 @@ export function buildBalancedRepeatAnchorConfig(
     matchPct,
   };
 }
+
+export interface RepeatAnchorProfile {
+  id: 'ancore_stabile' | 'ancore_stranse' | 'ecou_ultima';
+  title: string;
+  badge: string;
+  tagline: string;
+  explanation: string;
+  metricLabel: string;
+  metricValue: string;
+  supportsStaticBacktest: boolean;
+  config: Generator2Config;
+}
+
+/**
+ * Turns consecutive-draw repeat statistics into 3 actionable, honest Generator
+ * presets calculated strictly from `scopedDraws` (newest first, zero lookahead).
+ */
+export function buildRepeatAnchorProfiles(
+  scopedDraws: Draw[],
+  currentConfig: Generator2Config
+): RepeatAnchorProfile[] {
+  if (scopedDraws.length === 0) return [];
+
+  const culoriCounts = new Map<number, number>();
+  const l2UniqCounts = new Map<number, number>();
+  const l1UniqCounts = new Map<number, number>();
+  const l3UniqCounts = new Map<number, number>();
+  const pCounts = new Map<number, number>();
+  const lowCounts = new Map<number, number>();
+
+  for (const d of scopedDraws) {
+    const m = getDrawMetrics(d);
+    culoriCounts.set(m.culori, (culoriCounts.get(m.culori) ?? 0) + 1);
+    const l2u = new Set(m.line2).size;
+    const l1u = new Set(m.line1).size;
+    const l3u = new Set(m.line3).size;
+    l2UniqCounts.set(l2u, (l2UniqCounts.get(l2u) ?? 0) + 1);
+    l1UniqCounts.set(l1u, (l1UniqCounts.get(l1u) ?? 0) + 1);
+    l3UniqCounts.set(l3u, (l3UniqCounts.get(l3u) ?? 0) + 1);
+    pCounts.set(m.p, (pCounts.get(m.p) ?? 0) + 1);
+    lowCounts.set(m.lowCount, (lowCounts.get(m.lowCount) ?? 0) + 1);
+  }
+
+  const pickTopKeys = (map: Map<number, number>, take: number, fallback: number[]) => {
+    const sorted = Array.from(map.entries())
+      .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+      .slice(0, take)
+      .map(([k]) => k)
+      .sort((a, b) => a - b);
+    return sorted.length > 0 ? sorted : fallback;
+  };
+
+  const topCulori = pickTopKeys(culoriCounts, 2, [3, 4]);
+  const topL2Uniq = pickTopKeys(l2UniqCounts, 2, [3, 4]);
+  const topL1Uniq = pickTopKeys(l1UniqCounts, 2, [3, 4]);
+  const topL3Uniq = pickTopKeys(l3UniqCounts, 2, [3, 4]);
+  const topPI = pickTopKeys(pCounts, 2, [2, 3]);
+  const topLow = pickTopKeys(lowCounts, 2, [2, 3]);
+
+  const totalDraws = scopedDraws.length;
+
+  // 1. Ancore stabile (broad structural core)
+  const stableRes = buildBalancedRepeatAnchorConfig(scopedDraws, currentConfig);
+
+  // 2. Ancore strânse (core + P/I + Jumătăți + L4 ≥ 5 cifre distincte)
+  const tightConfig = normalizeGenerator2Config({
+    ...currentConfig,
+    excludeLatest: true,
+    headerFilters: {
+      ...currentConfig.headerFilters,
+      culoriCounts: topCulori,
+      l2Uniques: topL2Uniq,
+      l1Uniques: topL1Uniq,
+      l3Uniques: topL3Uniq,
+      piEvenCounts: topPI,
+      halvesLowCounts: topLow,
+    },
+    advancedRules: {
+      ...currentConfig.advancedRules,
+      consecutivePairs: {
+        ...DEFAULT_ADVANCED_RULES.consecutivePairs,
+        op: '<=' as const,
+        val: '1',
+      },
+      distinctDigits: {
+        ...DEFAULT_ADVANCED_RULES.distinctDigits,
+        op: '>=' as const,
+        val: '5',
+      },
+    },
+  });
+  const tightMatches = countGenerator2HistoricalMatches(tightConfig, scopedDraws);
+  const tightPct = totalDraws > 0 ? ((tightMatches / totalDraws) * 100).toFixed(1) : '0.0';
+
+  // 3. Ecou ultima extragere (uses exact consecutive-pair stats for ≥1 Main AND ≥1 Euro + Culori + Lipite ≤1)
+  const latestDraw = scopedDraws[0];
+  const latestMainSorted = [...latestDraw.mainNumbers].sort((a, b) => a - b);
+  const latestEuroSorted = [...latestDraw.euroNumbers].sort((a, b) => a - b);
+  const totalPairs = Math.max(0, scopedDraws.length - 1);
+  let bothEchoHits = 0;
+  let fullEchoHits = 0;
+  let mainEchoHits = 0;
+  let euroEchoHits = 0;
+  for (let i = 0; i < totalPairs; i++) {
+    // scopedDraws is newest-first: i is next, i+1 is previous
+    const next = scopedDraws[i];
+    const prev = scopedDraws[i + 1];
+    const hasMain = next.mainNumbers.some((n) => prev.mainNumbers.includes(n));
+    const hasEuro = next.euroNumbers.some((e) => prev.euroNumbers.includes(e));
+    if (hasMain) mainEchoHits++;
+    if (hasEuro) euroEchoHits++;
+    if (hasMain && hasEuro) {
+      bothEchoHits++;
+      const nm = getDrawMetrics(next);
+      const nextConsec = nm.line2.filter((g) => g === 1).length;
+      if (topCulori.includes(nm.culori) && nextConsec <= 1) {
+        fullEchoHits++;
+      }
+    }
+  }
+  const mainEchoPct = totalPairs > 0 ? ((mainEchoHits / totalPairs) * 100).toFixed(1) : '0.0';
+  const euroEchoPct = totalPairs > 0 ? ((euroEchoHits / totalPairs) * 100).toFixed(1) : '0.0';
+  const bothEchoPct = totalPairs > 0 ? ((bothEchoHits / totalPairs) * 100).toFixed(1) : '0.0';
+  const fullEchoPct = totalPairs > 0 ? ((fullEchoHits / totalPairs) * 100).toFixed(1) : '0.0';
+
+  const echoConfig = normalizeGenerator2Config({
+    ...currentConfig,
+    excludeLatest: false,
+    searchNumber: latestMainSorted.join(', '),
+    searchMatchMode: 'any',
+    searchEuro: latestEuroSorted.join(', '),
+    euroMatchMode: 'any',
+    headerFilters: {
+      ...currentConfig.headerFilters,
+      culoriCounts: topCulori,
+    },
+    advancedRules: {
+      ...currentConfig.advancedRules,
+      consecutivePairs: {
+        ...DEFAULT_ADVANCED_RULES.consecutivePairs,
+        op: '<=' as const,
+        val: '1',
+      },
+    },
+  });
+
+  return [
+    {
+      id: 'ancore_stabile',
+      title: 'Ancore stabile (structură)',
+      badge: 'Recomandat',
+      tagline: stableRes.description,
+      explanation:
+        'Păstrează familiile cu cea mai mare rată stabilă din analiza repetărilor (Culori, L1–L3 Unice și Lipite ≤1), fără să copieze ultima extragere.',
+      metricLabel: 'Istoric',
+      metricValue: `${stableRes.matches}/${totalDraws} (${stableRes.matchPct}%)`,
+      supportsStaticBacktest: true,
+      config: stableRes.config,
+    },
+    {
+      id: 'ancore_stranse',
+      title: 'Ancore strânse + echilibru',
+      badge: 'Focusat',
+      tagline: `${stableRes.description} · ${topPI.join('/')}P · 1–25: ${topLow.join('/')} · L4 ≥5 · Fără ultima`,
+      explanation:
+        'Restrânge spațiul combinând ancorele stabile cu paritate echilibrată, jumătăți 1–25 / 26–50 și cel puțin 5 cifre distincte pe Linia 4.',
+      metricLabel: 'Istoric',
+      metricValue: `${tightMatches}/${totalDraws} (${tightPct}%)`,
+      supportsStaticBacktest: true,
+      config: tightConfig,
+    },
+    {
+      id: 'ecou_ultima',
+      title: `Ecou din ultima (#${totalDraws} · ${latestDraw.date.slice(0, 5)})`,
+      badge: 'Contextual',
+      tagline: `≥1 din [${latestMainSorted.join(', ')}] · ≥1 Euro din [${latestEuroSorted.join(', ')}] · Culori ${topCulori.join('/')} · Lipite ≤1`,
+      explanation: `Perechi consecutive: ≥1 principal (${mainEchoPct}%), ≥1 Euro (${euroEchoPct}%), ambele (${bothEchoPct}%). Rata de mai sus include și Culori ${topCulori.join('/')} + Lipite ≤1. Destinat exclusiv extragerii următoare.`,
+      metricLabel: 'Toate cond.',
+      metricValue: `${fullEchoHits}/${totalPairs} (${fullEchoPct}%)`,
+      supportsStaticBacktest: false,
+      config: echoConfig,
+    },
+  ];
+}

@@ -445,8 +445,10 @@ Ordinea logică de construcție a componentelor:
 | Întrebare rapidă | Răspuns într-o frază |
 | :--- | :--- |
 | **Ce tip de aplicație e?** | React 19 + TypeScript + Vite 8 + Tailwind v4 PWA (offline-first). |
-| **Unde e logica de business?** | `src/utils/eurojackpotMath.ts` (matematică & filtre) și `src/utils/generator2Solver.ts` (CSP + Backtest). |
+| **Unde e logica de business?** | `src/utils/eurojackpotMath.ts` (matematică & filtre), `src/utils/generator2Solver.ts` (CSP + Backtest) și `src/utils/repeatStats.ts` (repetări consecutive vs. bază). |
 | **Ce structuri de date optimizează viteza?** | Lookup Table static (`0..50`), `WeakMap` pentru cache pe `Draw`, `Set<string>` pentru duplicate istorice în $O(1)$. |
 | **Ce algoritm folosește Generatorul?** | Compilare domenii + Arc Consistency pe `L2`/`L3` + Backtracking cu Forward Checking și MRV (plus Fast-Path aleator). |
-| **Cum se actualizează datele?** | GitHub Actions rulează `scraper.py` (Playwright) marți/vineri -> `validate_draws.py` -> commit -> deploy pe GitHub Pages. |
-| **Cum verifici că nu ai stricat nimic?** | `npm run lint` (TypeScript strict), `npm test` (40 teste unitare), `npm run build` (bundle producție + PWA). |
+| **Cum se actualizează datele?** | GitHub Actions rulează `scraper.py` (Playwright) marți/vineri -> `validate_draws.py` -> commit -> deploy pe GitHub Pages (`1.015` extrageri, `23.03.2012 – 22.12.2026`). |
+| **Cum verifici că nu ai stricat nimic?** | `npm run lint` (TypeScript strict), `npm test` (teste unitare), `npm run build` (bundle producție + PWA). |
+
+> **Actualizare recentă (UI & analiză):** **Extrageri** include switch-ul direct **`Doar riglă`** (cu gruparea fixă de **4 butoane** în dreapta antetului, **`Matrice −40`**, liste **`G3/G5`** permanente și `stickyMainNumbers`), **Setări** pe tab-uri glisabile orizontal, **Compară** & **Generator** cu culori/efect luminos **direct pe cardurile `DrawCard`** (`accentTheme`), mod **`Ambele`** de la **`768px` (tabletă)**, sortare **Live / Țintă** deblocată în `Simulare ON`, țintă ascunsă implicit la pornirea simulării și modulul **`repeatStats.ts`** (panoul **`Repetări`** în Compară + **`Repetări & ancore`** în Asistent).

@@ -345,7 +345,7 @@ export default function App() {
     }
   });
   const [genVerifyView, setGenVerifyView] = useState<'live' | 'target' | 'both'>(() =>
-    typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'live'
+    typeof window !== 'undefined' && window.innerWidth >= 768 ? 'both' : 'live'
   );
   const [simulationJournal, setSimulationJournal] = useState<SimulationJournalEntry[]>(() => {
     try {
@@ -1676,9 +1676,9 @@ export default function App() {
       const isNowSimulating = nextSlice.cutoffIndex > 0 && nextSlice.nextTargetDraw !== null;
       if (!wasSimulating && isNowSimulating) {
         setGenVerifyView(
-          typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'target'
+          typeof window !== 'undefined' && window.innerWidth >= 768 ? 'both' : 'target'
         );
-        setGenRevealTarget(true);
+        setGenRevealTarget(false);
       }
       syncLiveToLatestVisibleDraw(nextSlice.scopedDraws);
       runGenerator2WithDraws(generator2Config, nextSlice.scopedDraws);
@@ -2382,6 +2382,7 @@ export default function App() {
               config={generator2Config}
               fixMode={fixMode}
               onChangeConfig={handleChangeGenerator2Config}
+              onApplyRepeatAnchors={handleApplyAdvisorConfig}
             />
           </Suspense>
         )}

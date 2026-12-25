@@ -215,7 +215,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [isVerifyPanelCollapsed, setIsVerifyPanelCollapsed] = useState(false);
   const [infoModalPayload, setInfoModalPayload] = useState<DrawLabelInfoPayload | null>(null);
   const [localVerifyView, setLocalVerifyView] = useState<'live' | 'target' | 'both'>(() =>
-    typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'live'
+    typeof window !== 'undefined' && window.innerWidth >= 768 ? 'both' : 'live'
   );
   const verifyView = verifyViewProp ?? localVerifyView;
   const setVerifyView = onChangeVerifyView ?? setLocalVerifyView;
@@ -688,7 +688,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const handleSelectVerifyPanel = useCallback(
     (panel: 'live' | 'target') => {
       setSelectedVerifyPanel(panel);
-      const nextSortSource: 'live' | 'target' = nextTargetDraw ? 'target' : panel;
+      const nextSortSource: 'live' | 'target' =
+        panel === 'target' && !nextTargetDraw ? 'live' : panel;
       if (sortSource !== nextSortSource) {
         setSortSource(nextSortSource);
         onChangeLiveViewFilter(nextSortSource === 'target' ? targetSortMode : liveSortMode);
@@ -785,13 +786,15 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   }, [nextTargetDraw, generatedCombos]);
 
   const effectiveSortSource: 'live' | 'target' =
-    nextTargetDraw && targetEvalResult
-      ? 'target'
-      : hasLiveSelection && liveEvalResult
-        ? 'live'
-        : nextTargetDraw
-          ? 'target'
-          : 'live';
+    sortSource === 'live' && hasLiveSelection && liveEvalResult
+      ? 'live'
+      : nextTargetDraw && targetEvalResult
+        ? 'target'
+        : hasLiveSelection && liveEvalResult
+          ? 'live'
+          : nextTargetDraw
+            ? 'target'
+            : 'live';
 
   const activeViewFilter: 'default' | 'best' | 'winners' =
     effectiveSortSource === 'target' ? targetSortMode : liveSortMode;
@@ -802,10 +805,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     size: 'sm' | 'md' = 'sm'
   ) => {
     const savedMode = panel === 'target' ? targetSortMode : liveSortMode;
-    const isSelected =
-      panel === 'target'
-        ? savedMode === mode
-        : !nextTargetDraw && savedMode === mode;
+    const isSelected = savedMode === mode;
     const isPanelActive = effectiveSortSource === panel;
     const base =
       size === 'sm'
@@ -828,12 +828,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     source: 'live' | 'target',
     mode: 'default' | 'best' | 'winners'
   ) => {
-    if (nextTargetDraw) {
-      setTargetSortMode(mode);
-      setSortSource('target');
-      onChangeLiveViewFilter(mode);
-      return;
-    }
     if (source === 'target') {
       setTargetSortMode(mode);
     } else {
@@ -1482,10 +1476,17 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
   const totalActiveFilterCount = advancedActiveCount + selectorActiveCount;
 
-  const renderInteractiveDrawCard = (draw: Draw, drawNumber?: number) => (
+  const renderInteractiveDrawCard = (
+    draw: Draw,
+    drawNumber?: number,
+    accentTheme: 'default' | 'emerald' | 'amber' = 'default',
+    isPanelActive = false
+  ) => (
     <DrawCard
       draw={draw}
       drawNumber={drawNumber}
+      accentTheme={accentTheme}
+      isActive={isPanelActive}
       highlightedNumbers={targetSearchedNums}
       highlightedEuroNumbers={targetSearchedEuros}
       highlightedLine1Diffs={targetSearchedLine1}
@@ -2146,7 +2147,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     >
                       {preset.label}
                     </span>
-                    <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug truncate">
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
                       {preset.description}
                     </span>
                   </div>
@@ -3226,12 +3227,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
               data-panel-active={isLiveCardActive ? 'true' : 'false'}
               onPointerDownCapture={() => handleSelectVerifyPanel('live')}
               onFocusCapture={() => handleSelectVerifyPanel('live')}
-              className={`flex flex-col gap-2.5 transition-[border-color,box-shadow,background-color] duration-200 ${
-                hasUnifiedVerifyPanel
-                  ? isLiveCardActive
-                    ? 'p-3 sm:p-3.5 rounded-xl border border-emerald-400 dark:border-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/25 ring-2 ring-emerald-400/55 shadow-[0_0_24px_rgba(16,185,129,0.45)] h-full'
-                    : 'p-3 sm:p-3.5 rounded-xl border border-emerald-500/35 dark:border-emerald-500/30 bg-emerald-50/35 dark:bg-emerald-950/10 hover:border-emerald-500/60 h-full'
-                  : ''
+              className={`flex flex-col gap-2.5 h-full rounded-2xl border p-2 sm:p-2.5 transition-all ${
+                !hasUnifiedVerifyPanel || isLiveCardActive
+                  ? 'border-emerald-500/60 bg-emerald-500/[0.045] dark:bg-emerald-500/[0.04] ring-1 ring-emerald-500/20 shadow-[0_0_20px_-4px_rgba(16,185,129,0.22)]'
+                  : 'border-emerald-500/25 bg-emerald-500/[0.015] dark:bg-emerald-500/[0.012] opacity-95 hover:border-emerald-500/45'
               }`}
             >
               {/* Row 1 (Selector + Buttons): In Ambele mode, split into 2 crisp fixed lines matching Țintă */}
@@ -3575,7 +3574,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
                   {liveDrawObject && (
                     <div className="max-w-[440px] w-full">
-                      {renderInteractiveDrawCard(liveDrawObject, liveDrawNumber)}
+                      {renderInteractiveDrawCard(
+                        liveDrawObject,
+                        liveDrawNumber,
+                        'emerald',
+                        hasUnifiedVerifyPanel && isLiveCardActive
+                      )}
                     </div>
                   )}
 
@@ -3630,7 +3634,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 >
                   {liveDrawObject && (
                     <div className="max-w-[440px] w-full">
-                      {renderInteractiveDrawCard(liveDrawObject, liveDrawNumber)}
+                      {renderInteractiveDrawCard(
+                        liveDrawObject,
+                        liveDrawNumber,
+                        'emerald',
+                        hasUnifiedVerifyPanel && isLiveCardActive
+                      )}
                     </div>
                   )}
 
@@ -3728,12 +3737,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 data-panel-active={isTargetCardActive ? 'true' : 'false'}
                 onPointerDownCapture={() => handleSelectVerifyPanel('target')}
                 onFocusCapture={() => handleSelectVerifyPanel('target')}
-                className={`flex flex-col gap-2.5 transition-[border-color,box-shadow,background-color] duration-200 ${
-                  hasUnifiedVerifyPanel
-                    ? isTargetCardActive
-                      ? 'p-3 sm:p-3.5 rounded-xl border border-amber-400 dark:border-amber-300 bg-amber-50/60 dark:bg-amber-950/25 ring-2 ring-amber-400/55 shadow-[0_0_24px_rgba(245,158,11,0.45)] h-full'
-                      : 'p-3 sm:p-3.5 rounded-xl border border-amber-400/45 dark:border-amber-500/35 bg-amber-50/30 dark:bg-amber-950/10 hover:border-amber-400/75 h-full'
-                    : ''
+                className={`flex flex-col gap-2.5 h-full rounded-2xl border p-2 sm:p-2.5 transition-all ${
+                  !hasUnifiedVerifyPanel || isTargetCardActive
+                    ? 'border-amber-500/60 bg-amber-500/[0.045] dark:bg-amber-500/[0.04] ring-1 ring-amber-500/20 shadow-[0_0_20px_-4px_rgba(245,158,11,0.22)]'
+                    : 'border-amber-500/25 bg-amber-500/[0.015] dark:bg-amber-500/[0.012] opacity-95 hover:border-amber-500/45'
                 }`}
               >
                 {/* Row 1 (Identity + Action Buttons): In Ambele mode, mirror Live's exact 2-line toolbar */}
@@ -3987,7 +3994,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
 
                       {/* Row 4: Target DrawCard (aligned horizontally with Live DrawCard) */}
                       <div className="max-w-[440px] w-full">
-                        {renderInteractiveDrawCard(nextTargetDraw)}
+                        {renderInteractiveDrawCard(
+                          nextTargetDraw,
+                          undefined,
+                          'amber',
+                          hasUnifiedVerifyPanel && isTargetCardActive
+                        )}
                       </div>
 
                       {/* Row 5 + 6: Identical Categorii + Sort bar pinned to bottom flush with Live */}
@@ -4035,7 +4047,12 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   ) : (
                     <div className="pt-2 border-t border-amber-400/30 grid grid-cols-1 xl:grid-cols-[minmax(0,410px)_1fr] gap-3 items-start">
                       <div className="max-w-[440px] w-full">
-                        {renderInteractiveDrawCard(nextTargetDraw)}
+                        {renderInteractiveDrawCard(
+                          nextTargetDraw,
+                          undefined,
+                          'amber',
+                          hasUnifiedVerifyPanel && isTargetCardActive
+                        )}
                       </div>
                       <div className="rounded-xl border border-amber-400/35 bg-white/75 dark:bg-[#131c2e]/85 p-3 space-y-2.5">
                         {generatedCombos.length > 0 && targetEvalResult && (
@@ -4236,7 +4253,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                         setVerifyView('both');
                         setIsVerifyPanelCollapsed(false);
                       }}
-                      className={`hidden lg:inline-flex min-h-[32px] px-2.5 rounded-lg text-xs font-bold items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                      className={`hidden md:inline-flex min-h-[32px] px-2.5 rounded-lg text-xs font-bold items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                         effectiveVerifyView === 'both'
                           ? 'bg-blue-600 text-white shadow-xs'
                           : 'text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300'
@@ -4343,8 +4360,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <div
                     className={
                       isBothLayout
-                        ? 'p-2 sm:p-2.5 grid grid-cols-1 lg:grid-cols-2 gap-2.5'
-                        : 'p-2 sm:p-2.5'
+                        ? 'p-2 sm:p-3 grid grid-cols-1 md:grid-cols-2 gap-3 lg:gap-4'
+                        : 'p-2 sm:p-3'
                     }
                   >
                     {livePaneContent}

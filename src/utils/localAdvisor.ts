@@ -24,6 +24,7 @@ import {
 } from './generator2Solver';
 import {
   buildBalancedRepeatAnchorConfig,
+  buildRepeatAnchorProfiles,
   computeRepeatStats,
 } from './repeatStats';
 
@@ -2532,6 +2533,7 @@ export function answerAdvisorPrompt(
   ) {
     const rep = computeRepeatStats(ctx.scopedDraws);
     if (rep.totalPairs > 0) {
+      const profiles = buildRepeatAnchorProfiles(ctx.scopedDraws, ctx.currentConfig);
       const anchors = buildBalancedRepeatAnchorConfig(ctx.scopedDraws, ctx.currentConfig);
       const top5 = rep.topFrequent
         .slice(0, 5)
@@ -2541,11 +2543,14 @@ export function answerAdvisorPrompt(
         .slice(-3)
         .map((i) => `${i.label} (${i.pct.toFixed(1)}%)`)
         .join(', ');
+      const echoProfile = profiles.find((p) => p.id === 'ecou_ultima');
       return {
-        text: `Pe ${scopeLabel} (${rep.totalPairs} perechi consecutive), cel mai des se repetă: ${top5}. Cele mai rare (<15%): ${rare3}. Diferența față de perechi aleatorii la distanță este max ±${rep.maxAbsDiffPct}% — deci recomand să folosim aceste tipare ca ancore structurale stabile (nu să copiem orbește ultima extragere).`,
+        text: `Pe ${scopeLabel} (${rep.totalPairs} perechi consecutive), cel mai des se repetă: ${top5}. Cele mai rare (<15%): ${rare3}. Diferența față de perechi aleatorii la distanță este max ±${rep.maxAbsDiffPct}% — deci recomand să le folosești ca ancore structurale stabile. În tab-ul „Strategii & Diagnostic” găsești secțiunea dedicată „Statistică repetări & Ancore” cu toate 3 variantele (${profiles.map((p) => `${p.title}: ${p.metricValue}`).join(' · ')}).`,
         recommendedConfig: anchors.config,
         actionLabel: `Aplică ${anchors.label}`,
-        statsLine: `Preset propus: ${anchors.description} — acoperă ${anchors.matches}/${anchors.totalDraws} extrageri (${anchors.matchPct}%).`,
+        statsLine: echoProfile
+          ? `Preset principal: ${anchors.description} — acoperă ${anchors.matches}/${anchors.totalDraws} extrageri (${anchors.matchPct}%). Variantă ecou (≥1 Pr. & ≥1 E.): ${echoProfile.metricValue}.`
+          : `Preset propus: ${anchors.description} — acoperă ${anchors.matches}/${anchors.totalDraws} extrageri (${anchors.matchPct}%).`,
       };
     }
   }
