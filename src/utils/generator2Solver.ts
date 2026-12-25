@@ -859,6 +859,8 @@ function runBacktrackPass(
     collectLimit: number;
     leafValidator?: (nums: number[]) => boolean;
     stepRef: { steps: number };
+    totalCountRef?: { count: number };
+    countLimit?: number;
   }
 ): number[] | null {
   const isEnumerating = Boolean(enumerateOptions);
@@ -1046,18 +1048,30 @@ function runBacktrackPass(
 
       const key = chosen.join(',');
       if (generatedKeys.has(key) || historicalKeys.has(key)) return null;
-      const cand = [...chosen];
       if (enumerateOptions) {
-        if (enumerateOptions.leafValidator && !enumerateOptions.leafValidator(cand)) {
+        const shouldCollect =
+          enumerateOptions.collectOut.length < enumerateOptions.collectLimit;
+        if (enumerateOptions.leafValidator && !enumerateOptions.leafValidator(chosen)) {
           return null;
         }
-        enumerateOptions.collectOut.push(cand);
+        if (enumerateOptions.totalCountRef) {
+          enumerateOptions.totalCountRef.count++;
+        }
+        if (shouldCollect) {
+          enumerateOptions.collectOut.push([...chosen]);
+        }
+        if (enumerateOptions.countLimit !== undefined && enumerateOptions.totalCountRef) {
+          if (enumerateOptions.totalCountRef.count >= enumerateOptions.countLimit) {
+            return [...chosen];
+          }
+          return null;
+        }
         if (enumerateOptions.collectOut.length >= enumerateOptions.collectLimit) {
-          return cand;
+          return [...chosen];
         }
         return null;
       }
-      return cand;
+      return [...chosen];
     }
 
     const rem = 4 - pos;
@@ -1734,10 +1748,12 @@ export interface EnumerateAllResult {
   impossible: boolean;
   unfilledCount: number;
   uniqueMainCount: number;
+  exactTotalMains: number;
   euroPairsCount: number;
   totalPossibleEstimate: number;
   isComplete: boolean;
   mainsTruncated: boolean;
+  countTruncated: boolean;
   hitStepCap: boolean;
 }
 
@@ -1747,12 +1763,17 @@ export function enumerateAllCombinationsV2(
   options?: {
     maxVariants?: number;
     maxBacktrackSteps?: number;
+    maxCountLimit?: number;
   }
 ): EnumerateAllResult {
   const norm = normalizeGenerator2Config(config);
   const limit = Math.max(
     1,
     Math.min(5000, Math.floor(options?.maxVariants ?? norm.maxAllVariants ?? 1000))
+  );
+  const maxCount = Math.max(
+    limit,
+    Math.floor(options?.maxCountLimit ?? limit)
   );
   const maxSteps = options?.maxBacktrackSteps ?? 800000;
   const validEuroPairs = getValidEuroPairsV2(norm);
@@ -1763,10 +1784,12 @@ export function enumerateAllCombinationsV2(
       impossible: true,
       unfilledCount: 1,
       uniqueMainCount: 0,
+      exactTotalMains: 0,
       euroPairsCount: 0,
       totalPossibleEstimate: 0,
       isComplete: true,
       mainsTruncated: false,
+      countTruncated: false,
       hitStepCap: false,
     };
   }
@@ -1782,10 +1805,12 @@ export function enumerateAllCombinationsV2(
       impossible: true,
       unfilledCount: 1,
       uniqueMainCount: 0,
+      exactTotalMains: 0,
       euroPairsCount: validEuroPairs.length,
       totalPossibleEstimate: 0,
       isComplete: true,
       mainsTruncated: false,
+      countTruncated: false,
       hitStepCap: false,
     };
   }
@@ -1801,6 +1826,7 @@ export function enumerateAllCombinationsV2(
   const sampleEuro = validEuroPairs[0];
   const collectOut: number[][] = [];
   const stepRef = { steps: 0 };
+  const totalCountRef = { count: 0 };
 
   runBacktrackPass(
     spec,
@@ -1815,8 +1841,10 @@ export function enumerateAllCombinationsV2(
     evenDigitOccAbove,
     {
       collectOut,
-      collectLimit: limit + 1,
+      collectLimit: limit,
       stepRef,
+      totalCountRef,
+      countLimit: maxCount + 1,
       leafValidator: (mainNums) =>
         matchesGenerator2Draw(
           {
@@ -1831,9 +1859,12 @@ export function enumerateAllCombinationsV2(
     }
   );
 
-  const mainsTruncated = collectOut.length > limit;
-  const hitStepCap = stepRef.steps >= maxSteps && !mainsTruncated;
-  const effectiveMains = mainsTruncated ? collectOut.slice(0, limit) : collectOut;
+  const totalFound = totalCountRef.count;
+  const countTruncated = totalFound > maxCount;
+  const exactTotalMains = countTruncated ? maxCount : totalFound;
+  const mainsTruncated = totalFound > limit;
+  const hitStepCap = stepRef.steps >= maxSteps && !countTruncated;
+  const effectiveMains = collectOut;
   const M = effectiveMains.length;
   const E = validEuroPairs.length;
 
@@ -1843,15 +1874,17 @@ export function enumerateAllCombinationsV2(
       impossible: !hitStepCap,
       unfilledCount: 1,
       uniqueMainCount: 0,
+      exactTotalMains: 0,
       euroPairsCount: E,
       totalPossibleEstimate: 0,
       isComplete: !hitStepCap,
       mainsTruncated: false,
+      countTruncated: false,
       hitStepCap,
     };
   }
 
-  const totalPossibleEstimate = M * E;
+  const totalPossibleEstimate = exactTotalMains * E;
   const combos: Draw[] = [];
 
   // Interleave passes over valid Euro pairs so every unique 5-main combination appears first before repeating Euro pairings
@@ -1867,17 +1900,19 @@ export function enumerateAllCombinationsV2(
     }
   }
 
-  const isComplete = !mainsTruncated && !hitStepCap && totalPossibleEstimate <= limit;
+  const isComplete = !countTruncated && !hitStepCap && totalPossibleEstimate <= limit;
 
   return {
     combos,
     impossible: false,
     unfilledCount: 0,
     uniqueMainCount: M,
+    exactTotalMains,
     euroPairsCount: E,
     totalPossibleEstimate,
     isComplete,
     mainsTruncated,
+    countTruncated,
     hitStepCap,
   };
 }

@@ -4649,7 +4649,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 {generatedCombos.length === 1 ? 'variantă generată' : 'variante generate'}
               </span>
               {statusMessage && (
-                <span className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[380px]">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   · {statusMessage}
                 </span>
               )}

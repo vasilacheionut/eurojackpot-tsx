@@ -973,7 +973,10 @@ export default function App() {
     (cfg: Generator2Config, drawsData: Draw[], lockedMap?: Record<number, Draw>) => {
       const hasLocks = Boolean(lockedMap && Object.keys(lockedMap).length > 0);
       if (cfg.generateMode === 'all' && !hasLocks) {
-        const res = enumerateAllCombinationsV2(cfg, drawsData);
+        const res = enumerateAllCombinationsV2(cfg, drawsData, {
+          maxCountLimit: 100000,
+          maxBacktrackSteps: 1500000,
+        });
         setGeneratedCombos2(res.combos);
         setGen2Impossible(res.impossible);
         setGen2UnfilledCount(0);
@@ -985,15 +988,15 @@ export default function App() {
           );
         } else if (res.isComplete) {
           setGen2StatusMessage(
-            `Enumerare completă: toate ${res.combos.length.toLocaleString('ro-RO')} variantele posibile găsite (${res.uniqueMainCount.toLocaleString('ro-RO')} combinații 5/50 × ${res.euroPairsCount} Euro) · Fără duplicate din istoric`
+            `Enumerare completă: toate ${res.combos.length.toLocaleString('ro-RO')} variantele posibile găsite (${res.exactTotalMains.toLocaleString('ro-RO')} combinații 5/50 × ${res.euroPairsCount} Euro) · Fără duplicate din istoric`
           );
-        } else if (!res.mainsTruncated && !res.hitStepCap) {
+        } else if (!res.countTruncated && !res.hitStepCap) {
           setGen2StatusMessage(
-            `Toate cele ${res.uniqueMainCount.toLocaleString('ro-RO')} combinații 5/50 găsite (× ${res.euroPairsCount} Euro = ${res.totalPossibleEstimate.toLocaleString('ro-RO')} total · afișate primele ${res.combos.length.toLocaleString('ro-RO')})`
+            `Au rămas exact ${res.totalPossibleEstimate.toLocaleString('ro-RO')} variante noi (${res.exactTotalMains.toLocaleString('ro-RO')} principale × ${res.euroPairsCount} Euro · afișate primele ${res.combos.length.toLocaleString('ro-RO')} · fără istoric)`
           );
         } else {
           setGen2StatusMessage(
-            `Spațiu larg: primele ${res.combos.length.toLocaleString('ro-RO')} variante unice generate (peste prag — mai strânge un filtru pentru toate)`
+            `Peste ${res.totalPossibleEstimate.toLocaleString('ro-RO')}+ variante valide noi (spațiu larg · afișate primele ${res.combos.length.toLocaleString('ro-RO')} · mai strânge un filtru pentru total exact)`
           );
         }
         return;
