@@ -93,6 +93,7 @@ interface DrawCardProps {
   onToggleAdvancedExactRule?: (key: AdvancedFilterRuleKey, value: number) => void;
   onLongPressInfo?: (info: DrawLabelInfoPayload) => void;
   isActive?: boolean;
+  accentTheme?: 'default' | 'emerald' | 'amber';
   onActivate?: (date: string) => void;
   stickyMainRow?: boolean;
 }
@@ -168,6 +169,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   onToggleAdvancedExactRule,
   onLongPressInfo,
   isActive = false,
+  accentTheme = 'default',
   onActivate,
   stickyMainRow = false,
 }) => {
@@ -532,24 +534,40 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       }}
       data-draw-date={draw.date}
       data-active-card={isActive ? 'true' : undefined}
-      className={`snap-start rounded-2xl border px-2.5 py-2 sm:p-4 lg:p-3.5 transition-[background-color,border-color,box-shadow] duration-150 overflow-x-clip ${
-        isActive
-          ? 'bg-sky-50/75 dark:bg-[#15243e] border-sky-500 dark:border-sky-400 ring-2 ring-sky-500/30 dark:ring-sky-400/35 shadow-md shadow-sky-500/15 dark:shadow-sky-950/50'
-          : 'bg-white dark:bg-[#131c2e] border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs'
+      className={`snap-start rounded-2xl border px-2.5 py-2 sm:p-4 md:p-2.5 lg:p-3.5 transition-[background-color,border-color,box-shadow] duration-200 overflow-x-clip ${
+        accentTheme === 'emerald'
+          ? isActive
+            ? 'bg-emerald-50/65 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-300 ring-2 ring-emerald-400/50 shadow-[0_0_24px_rgba(16,185,129,0.42)]'
+            : 'bg-emerald-50/25 dark:bg-emerald-950/15 border-emerald-500/40 dark:border-emerald-500/35 hover:border-emerald-500/65 shadow-sm dark:shadow-xs'
+          : accentTheme === 'amber'
+            ? isActive
+              ? 'bg-amber-50/65 dark:bg-amber-950/30 border-amber-400 dark:border-amber-300 ring-2 ring-amber-400/50 shadow-[0_0_24px_rgba(245,158,11,0.42)]'
+              : 'bg-amber-50/25 dark:bg-amber-950/15 border-amber-400/50 dark:border-amber-500/35 hover:border-amber-400/75 shadow-sm dark:shadow-xs'
+            : isActive
+              ? 'bg-sky-50/75 dark:bg-[#15243e] border-sky-500 dark:border-sky-400 ring-2 ring-sky-500/30 dark:ring-sky-400/35 shadow-md shadow-sky-500/15 dark:shadow-sky-950/50'
+              : 'bg-white dark:bg-[#131c2e] border-slate-200/90 dark:border-[#26354f] shadow-sm dark:shadow-xs'
       }`}
     >
       {/* Line 1: Date · #draw · P/I · Interval halves (single consistent row) */}
-      <div className="flex items-center justify-between gap-1 min-[390px]:gap-1.5 py-0 sm:py-0.5 whitespace-nowrap">
-        <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 min-w-0 shrink-0">
-          <span className="font-display font-bold text-[12.5px] min-[390px]:text-[13.5px] sm:text-[15px] 2xl:text-[14px] text-slate-900 dark:text-slate-100 tabular-nums">
+      <div className="flex items-center justify-between gap-1 min-[390px]:gap-1.5 md:gap-1 lg:gap-1.5 py-0 sm:py-0.5 whitespace-nowrap">
+        <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 md:gap-1 lg:gap-1.5 min-w-0 shrink-0">
+          <span className="font-display font-bold text-[12.5px] min-[390px]:text-[13.5px] sm:text-[15px] md:text-[12.5px] lg:text-[14px] xl:text-[15px] 2xl:text-[14px] text-slate-900 dark:text-slate-100 tabular-nums">
             {draw.date}
           </span>
           {drawNumber !== undefined && (
             <span
               className={`font-mono-num text-[9.5px] min-[390px]:text-[10.5px] 2xl:text-[10px] px-1 py-0.5 rounded-md border leading-none transition-colors ${
-                isActive
-                  ? 'bg-sky-500 text-white border-sky-500 dark:bg-sky-400 dark:text-slate-950 dark:border-sky-400 font-bold shadow-2xs'
-                  : 'bg-slate-100 text-slate-600 border-slate-200/80 dark:bg-[#1a253a] dark:text-slate-400 dark:border-[#26354f] font-semibold'
+                accentTheme === 'emerald'
+                  ? isActive
+                    ? 'bg-emerald-500 text-white border-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-400 font-bold shadow-2xs'
+                    : 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 font-semibold'
+                  : accentTheme === 'amber'
+                    ? isActive
+                      ? 'bg-amber-500 text-white border-amber-500 dark:bg-amber-400 dark:text-slate-950 dark:border-amber-400 font-bold shadow-2xs'
+                      : 'bg-amber-500/15 text-amber-700 border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 font-semibold'
+                    : isActive
+                      ? 'bg-sky-500 text-white border-sky-500 dark:bg-sky-400 dark:text-slate-950 dark:border-sky-400 font-bold shadow-2xs'
+                      : 'bg-slate-100 text-slate-600 border-slate-200/80 dark:bg-[#1a253a] dark:text-slate-400 dark:border-[#26354f] font-semibold'
               }`}
             >
               #{drawNumber}
@@ -557,13 +575,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           )}
         </div>
 
-        <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 shrink-0 ml-auto">
+        <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 md:gap-1 lg:gap-1.5 shrink-0 ml-auto">
           {(() => {
             const isPIHighlighted = highlightedPIEvenCounts?.includes(m.p) ?? false;
             const isPICompareMatch = Boolean(matchedCompare?.pi);
-            const piCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[12px] font-semibold shrink-0 select-none transition-all ${
+            const piCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[12px] md:text-[10.5px] lg:text-[12px] font-semibold shrink-0 select-none transition-all ${
               onSelectPIEvenCount || isPIHighlighted || isPICompareMatch
-                ? `px-1 min-[390px]:px-1.5 py-0.5 rounded-md border ${
+                ? `px-1 min-[390px]:px-1.5 md:px-1 lg:px-1.5 py-0.5 rounded-md border ${
                     isPIHighlighted
                       ? `bg-sky-600 text-white border-sky-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-sky-600 dark:text-white dark:border-sky-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] ${isPICompareMatch ? PILL_MATCH_OUTER_CLS : ''}`
                       : `bg-slate-100/90 text-slate-700 border-slate-200/90 hover:border-sky-400 dark:bg-[#1a253a]/80 dark:text-slate-200 dark:border-[#26354f] dark:hover:border-sky-500/60 ${isPICompareMatch ? PILL_AUTO_MATCH_OUTER_CLS : ''}`
@@ -597,9 +615,9 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             const isHalvesHighlighted =
               highlightedHalvesLowCounts?.includes(m.lowCount) ?? false;
             const isHalvesCompareMatch = Boolean(matchedCompare?.halves);
-            const halvesCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[12px] shrink-0 select-none transition-all ${
+            const halvesCls = `font-mono-num text-[11px] min-[390px]:text-xs sm:text-[12px] md:text-[10.5px] lg:text-[12px] shrink-0 select-none transition-all ${
               onSelectHalvesLowCount || isHalvesHighlighted || isHalvesCompareMatch
-                ? `px-1 min-[390px]:px-1.5 py-0.5 rounded-md border ${
+                ? `px-1 min-[390px]:px-1.5 md:px-1 lg:px-1.5 py-0.5 rounded-md border ${
                     isHalvesHighlighted
                       ? `bg-indigo-600 text-white border-indigo-600 font-semibold ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-indigo-600 dark:text-white dark:border-indigo-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] ${isHalvesCompareMatch ? PILL_MATCH_OUTER_CLS : ''}`
                       : `bg-slate-100/90 text-slate-700 border-slate-200/90 font-medium hover:border-indigo-400 dark:bg-[#1a253a]/80 dark:text-slate-300 dark:border-[#26354f] dark:hover:border-indigo-500/60 ${isHalvesCompareMatch ? PILL_AUTO_MATCH_OUTER_CLS : ''}`
@@ -742,9 +760,17 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         className={`grid items-center justify-items-center ${
           stickyMainRow
             ? `landscape-sticky-ball-row sticky top-[137px] md:top-[167px] z-[10] lg:static lg:w-full -mx-2.5 px-2.5 py-1 mb-1 sm:-mx-4 sm:px-4 sm:py-2 sm:mb-1.5 lg:mx-0 lg:px-0 lg:py-0 lg:mb-3 backdrop-blur-md border-b border-slate-200/60 dark:border-[#22304a]/70 lg:border-b-0 ${
-                isActive
-                  ? 'bg-sky-50/95 dark:bg-[#15243e]/95'
-                  : 'bg-white/95 dark:bg-[#131c2e]/95'
+                accentTheme === 'emerald'
+                  ? isActive
+                    ? 'bg-emerald-50/95 dark:bg-emerald-950/90'
+                    : 'bg-emerald-50/85 dark:bg-[#101e20]/95'
+                  : accentTheme === 'amber'
+                    ? isActive
+                      ? 'bg-amber-50/95 dark:bg-amber-950/90'
+                      : 'bg-amber-50/85 dark:bg-[#1d1c16]/95'
+                    : isActive
+                      ? 'bg-sky-50/95 dark:bg-[#15243e]/95'
+                      : 'bg-white/95 dark:bg-[#131c2e]/95'
               }`
             : 'w-full mb-2 sm:mb-3'
         }`}
@@ -1246,11 +1272,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         ];
 
         return (
-          <div className="mt-2 sm:mt-3.5 grid grid-cols-3 gap-1.5 font-mono-num">
+          <div className="mt-2 sm:mt-3.5 grid grid-cols-3 gap-1.5 md:gap-1 lg:gap-1.5 font-mono-num">
             {items.map((item) => (
               <div
                 key={item.label}
-                className={`flex items-center justify-between gap-1 pl-1.5 min-[390px]:pl-2 pr-1 py-0.5 sm:py-1 rounded-xl border text-[11px] min-[380px]:text-[12.5px] leading-none whitespace-nowrap select-none ${item.cls}`}
+                className={`flex items-center justify-between gap-1 md:gap-0.5 lg:gap-1 pl-1.5 min-[390px]:pl-2 md:pl-1.5 lg:pl-2 pr-1 md:pr-0.5 lg:pr-1 py-0.5 sm:py-1 rounded-xl border text-[11px] min-[380px]:text-[12.5px] md:text-[10.5px] lg:text-[12px] xl:text-[12.5px] leading-none whitespace-nowrap select-none min-w-0 ${item.cls}`}
               >
                 <span
                   {...makeLongPress(item.label === 'L1' ? 'l1' : item.label === 'L2' ? 'l2' : 'l3')}
@@ -1258,7 +1284,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                 >
                   {item.label}
                 </span>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1 md:gap-0.5 lg:gap-1 shrink-0">
                   {item.onSum ? (
                     <button
                       type="button"
@@ -1266,7 +1292,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       aria-pressed={item.sumActive}
                       title={`${item.sumTitle} (ține apăsat pentru detalii)`}
                       onClick={() => item.onSum?.(item.sum)}
-                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 md:px-1 lg:px-1.5 xl:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                         item.sumActive
                           ? `${item.activeCls} ${item.sumMatched ? SUM_MATCH_OUTER_CLS : ''}`
                           : `${item.inactiveBtnCls} ${item.sumMatched ? SUM_AUTO_MATCH_OUTER_CLS : ''}`
@@ -1277,7 +1303,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   ) : (
                     <span
                       {...makeLongPress('sum', { line: item.label as 'L1' | 'L2' | 'L3' })}
-                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
+                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 md:px-1 lg:px-1.5 xl:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
                     >
                       Σ{item.sum}
                     </span>
@@ -1289,7 +1315,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                       aria-pressed={item.uniqActive}
                       title={`${item.uniqTitle} (ține apăsat pentru detalii)`}
                       onClick={() => item.onUniq?.(item.uniq)}
-                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 md:px-1 lg:px-1.5 xl:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                         item.uniqActive
                           ? `${item.activeCls} ${item.uniqMatched ? SUM_MATCH_OUTER_CLS : ''}`
                           : `${item.inactiveBtnCls} ${item.uniqMatched ? SUM_AUTO_MATCH_OUTER_CLS : ''}`
@@ -1300,7 +1326,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   ) : (
                     <span
                       {...makeLongPress('unique', { line: item.label as 'L1' | 'L2' | 'L3' })}
-                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
+                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 md:px-1 lg:px-1.5 xl:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
                     >
                       U{item.uniq}
                     </span>

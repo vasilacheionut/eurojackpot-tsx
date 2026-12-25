@@ -22,6 +22,10 @@ import {
   normalizeGenerator2Config,
   runHistoricalBacktestV2,
 } from './generator2Solver';
+import {
+  buildBalancedRepeatAnchorConfig,
+  computeRepeatStats,
+} from './repeatStats';
 
 export interface ScopedHistorySummary {
   totalDraws: number;
@@ -2061,6 +2065,23 @@ export function buildTabContextualInsight(
     };
   }
 
+  if (activeTab === 'comparatie') {
+    const rep = computeRepeatStats(scopedDraws);
+    const topStr = rep.topFrequent
+      .slice(0, 4)
+      .map((i) => `${i.label} (${i.pct.toFixed(1)}%)`)
+      .join(' · ');
+    return {
+      tabLabel: 'Compară',
+      badge: `${rep.totalPairs} perechi`,
+      title: 'Repetări între extrageri consecutive',
+      summary:
+        rep.totalPairs > 0
+          ? `Top filtre repetate frecvent: ${topStr}. Diferența maximă față de perechi aleatorii la distanță este ±${rep.maxAbsDiffPct}% — deci indică frecvență structurală stabilă (utilă pentru a evita filtre rare <15%), nu copiere directă a ultimei extrageri.`
+          : 'Sunt necesare cel puțin 2 extrageri pentru analiza repetărilor.',
+    };
+  }
+
   if (activeTab === 'backtest') {
     return {
       tabLabel: 'Backtest',
@@ -2502,6 +2523,32 @@ export function answerAdvisorPrompt(
   const scopeLabel = ctx.cutoffDraw
     ? `până la ${ctx.cutoffDraw.date} (${ctx.scopedDraws.length} extrageri)`
     : `${ctx.scopedDraws.length} extrageri`;
+
+  // 00-repeat. Consecutive draw repeat analysis & balanced anchors intent
+  if (
+    /(repet[aă]r|se\s*repet[aă]|ancore\s*stabile|ce\s*filtre\s*se\s*repet|rat[aă]\s*de\s*repet|comparati[ae]\s*extrager|compararea\s*extrager|filtre\s*repetate)/.test(
+      norm
+    )
+  ) {
+    const rep = computeRepeatStats(ctx.scopedDraws);
+    if (rep.totalPairs > 0) {
+      const anchors = buildBalancedRepeatAnchorConfig(ctx.scopedDraws, ctx.currentConfig);
+      const top5 = rep.topFrequent
+        .slice(0, 5)
+        .map((i) => `${i.label} (${i.pct.toFixed(1)}%)`)
+        .join(', ');
+      const rare3 = rep.rareItems
+        .slice(-3)
+        .map((i) => `${i.label} (${i.pct.toFixed(1)}%)`)
+        .join(', ');
+      return {
+        text: `Pe ${scopeLabel} (${rep.totalPairs} perechi consecutive), cel mai des se repetă: ${top5}. Cele mai rare (<15%): ${rare3}. Diferența față de perechi aleatorii la distanță este max ±${rep.maxAbsDiffPct}% — deci recomand să folosim aceste tipare ca ancore structurale stabile (nu să copiem orbește ultima extragere).`,
+        recommendedConfig: anchors.config,
+        actionLabel: `Aplică ${anchors.label}`,
+        statsLine: `Preset propus: ${anchors.description} — acoperă ${anchors.matches}/${anchors.totalDraws} extrageri (${anchors.matchPct}%).`,
+      };
+    }
+  }
 
   // 00-extra. Amprenta L1 (5 fixed positions + E1/E2 fixed) intent
   if (

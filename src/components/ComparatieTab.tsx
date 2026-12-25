@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BarChart3,
   Check,
   ChevronDown,
   ChevronUp,
@@ -41,6 +42,20 @@ import {
   DrawLabelInfoModal,
   type DrawLabelInfoPayload,
 } from './DrawLabelInfoModal';
+import {
+  computeRepeatStats,
+  type RepeatCategory,
+} from '../utils/repeatStats';
+
+const REPEAT_CAT_DOT: Record<RepeatCategory, string> = {
+  B: 'bg-sky-500',
+  L1: 'bg-violet-500',
+  L2: 'bg-blue-500',
+  L3: 'bg-orange-500',
+  L4: 'bg-emerald-500',
+  Structură: 'bg-amber-500',
+  Euro: 'bg-teal-500',
+};
 
 interface ComparatieTabProps {
   allDraws: Draw[];
@@ -79,10 +94,12 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   onChangeConfig,
 }) => {
   const [view, setView] = useState<'istoric' | 'viitor' | 'both'>(() =>
-    typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'both' : 'istoric'
+    typeof window !== 'undefined' && window.innerWidth >= 768 ? 'both' : 'istoric'
   );
   const [selectedPanel, setSelectedPanel] = useState<'istoric' | 'viitor'>('istoric');
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [showRepeatStats, setShowRepeatStats] = useState(false);
+  const [repeatFilter, setRepeatFilter] = useState<'all' | 'now' | 'frequent' | 'rare'>('all');
   const [copied, setCopied] = useState(false);
   const [infoModalPayload, setInfoModalPayload] = useState<DrawLabelInfoPayload | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -419,6 +436,33 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   const istoricDrawNumber = istoricIndex >= 0 ? allDraws.length - istoricIndex : undefined;
   const viitorDrawNumber = viitorIndex >= 0 ? allDraws.length - viitorIndex : undefined;
 
+  const repeatHistoryDraws = useMemo(() => {
+    if (istoricIndex >= 0) return allDraws.slice(istoricIndex);
+    return allDraws;
+  }, [allDraws, istoricIndex]);
+
+  const repeatStats = useMemo(
+    () =>
+      computeRepeatStats(repeatHistoryDraws, {
+        istoric: istoricDraw,
+        viitor: viitorDraw,
+      }),
+    [repeatHistoryDraws, istoricDraw, viitorDraw]
+  );
+
+  const visibleRepeatItems = useMemo(() => {
+    if (repeatFilter === 'now') {
+      return repeatStats.items.filter((i) => i.currentHit === true);
+    }
+    if (repeatFilter === 'frequent') {
+      return repeatStats.items.filter((i) => i.pct >= 40);
+    }
+    if (repeatFilter === 'rare') {
+      return repeatStats.items.filter((i) => i.pct < 15);
+    }
+    return repeatStats.items;
+  }, [repeatFilter, repeatStats.items]);
+
   const commonHighlights = useMemo(() => {
     if (!istoricDraw || !viitorDraw) {
       return {
@@ -534,10 +578,17 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
     };
   }, [istoricDraw, viitorDraw]);
 
-  const renderInteractiveCard = (draw: Draw, drawNumber?: number) => (
+  const renderInteractiveCard = (
+    draw: Draw,
+    drawNumber: number | undefined,
+    accentTheme: 'emerald' | 'amber',
+    isPanelActive: boolean
+  ) => (
     <DrawCard
       draw={draw}
       drawNumber={drawNumber}
+      accentTheme={accentTheme}
+      isActive={isPanelActive}
       highlightedNumbers={searchedNums}
       highlightedEuroNumbers={searchedEuros}
       highlightedLine1Diffs={searchedLine1}
@@ -626,13 +677,11 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   return (
     <section
       aria-label="Compară față în față Istoric și Viitor"
-      className="rounded-2xl border border-slate-200/90 dark:border-[#26354f] bg-white/85 dark:bg-[#0f172a]/90 shadow-xs overflow-hidden"
+      className="space-y-3"
     >
       {/* Simplified Header Bar */}
       <div
-        className={`flex flex-nowrap sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 bg-slate-50/90 dark:bg-[#101829] ${
-          !isCollapsed ? 'border-b border-slate-200/80 dark:border-[#22304a]' : ''
-        }`}
+        className="flex flex-nowrap sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-2xl border border-slate-200/90 dark:border-[#26354f] bg-slate-50/90 dark:bg-[#101829] shadow-xs"
       >
         <div
           role="tablist"
@@ -707,7 +756,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
               setView('both');
               setIsCollapsed(false);
             }}
-            className={`hidden lg:inline-flex min-h-[32px] px-2.5 rounded-lg text-xs font-bold items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+            className={`hidden md:inline-flex min-h-[32px] px-2.5 rounded-lg text-xs font-bold items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
               view === 'both'
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300'
@@ -718,6 +767,33 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-auto">
+          <button
+            type="button"
+            onClick={() => setShowRepeatStats((v) => !v)}
+            aria-expanded={showRepeatStats}
+            aria-label="Arată sau ascunde statistica repetărilor"
+            title="Analiză filtre repetate între extrageri consecutive"
+            className={`h-[32px] w-[32px] sm:h-[34px] sm:w-auto sm:px-2.5 rounded-xl border text-[12px] sm:text-[13px] font-bold inline-flex items-center justify-center sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              showRepeatStats
+                ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-400/70 dark:bg-emerald-950/50 dark:text-emerald-200'
+                : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            <BarChart3 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="hidden sm:inline">Repetări</span>
+            {repeatStats.totalPairs > 0 && (
+              <span
+                className={`hidden sm:inline-flex font-mono-num tabular-nums text-[10px] font-bold px-1 py-0.5 rounded-md leading-none ${
+                  showRepeatStats
+                    ? 'bg-emerald-600/15 text-emerald-800 dark:bg-emerald-400/20 dark:text-emerald-200'
+                    : 'bg-slate-200/80 text-slate-700 dark:bg-slate-700/70 dark:text-slate-200'
+                }`}
+              >
+                {repeatStats.currentHitCount}/{repeatStats.items.length}
+              </span>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={handleReset}
@@ -768,27 +844,147 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
         </div>
       </div>
 
+      {/* Collapsible Repeat Analysis Panel */}
+      {showRepeatStats && repeatStats.totalPairs > 0 && (
+        <div className="rounded-2xl border border-emerald-500/30 dark:border-emerald-500/25 bg-white/95 dark:bg-[#10192b] p-3 sm:p-4 shadow-xs space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Statistică repetări ({repeatStats.totalPairs.toLocaleString('ro-RO')} perechi consecutive)
+                </span>
+                <span className="font-mono-num tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                  Repetate acum: {repeatStats.currentHitCount}/{repeatStats.items.length}
+                </span>
+              </div>
+              <p className="text-[11.5px] sm:text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Δ față de perechi aleatorii la distanță (+{repeatStats.baselineOffset} ext.) este max ±{repeatStats.maxAbsDiffPct}% — deci valorile ridicate arată <span className="font-semibold text-slate-700 dark:text-slate-200">frecvență structurală stabilă</span>, nu copiere a ultimei extrageri.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1 shrink-0">
+              {([
+                { id: 'all', label: `Toate (${repeatStats.items.length})` },
+                { id: 'now', label: `Acum (${repeatStats.currentHitCount})` },
+                { id: 'frequent', label: `≥40% (${repeatStats.frequentCount})` },
+                { id: 'rare', label: `<15% (${repeatStats.rareCount})` },
+              ] as const).map((tab) => {
+                const active = repeatFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setRepeatFilter(tab.id)}
+                    className={`h-[28px] px-2 rounded-lg border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                      active
+                        ? 'border-emerald-500 bg-emerald-600 text-white dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950'
+                        : 'border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#172236] text-slate-600 dark:text-slate-300 hover:border-emerald-400/60'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[320px] overflow-y-auto pr-0.5">
+            {visibleRepeatItems.map((item) => {
+              const barCls =
+                item.tier === 'very_high'
+                  ? 'bg-emerald-500 dark:bg-emerald-400'
+                  : item.tier === 'high'
+                    ? 'bg-sky-500 dark:bg-sky-400'
+                    : item.tier === 'moderate'
+                      ? 'bg-amber-500 dark:bg-amber-400'
+                      : 'bg-slate-400 dark:bg-slate-500';
+              const diffText = `${item.diffPct > 0 ? '+' : ''}${item.diffPct.toFixed(1)}%`;
+              const diffCls =
+                item.diffPct >= 1.5
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : item.diffPct <= -1.5
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-slate-500 dark:text-slate-400';
+
+              return (
+                <div
+                  key={item.id}
+                  className={`rounded-xl border px-2.5 py-2 transition-colors ${
+                    item.currentHit
+                      ? 'border-emerald-500/45 bg-emerald-50/55 dark:border-emerald-400/40 dark:bg-emerald-950/25'
+                      : 'border-slate-200/80 bg-slate-50/70 dark:border-[#22304a] dark:bg-[#141f33]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${REPEAT_CAT_DOT[item.category]}`}
+                        title={item.category}
+                      />
+                      <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                        {item.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 font-mono-num tabular-nums">
+                      {item.currentHit && (
+                        <span className="px-1 py-0.5 rounded text-[9.5px] font-bold leading-none bg-emerald-600 text-white dark:bg-emerald-400 dark:text-slate-950">
+                          Acum
+                        </span>
+                      )}
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        {item.pct.toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full rounded-full bg-slate-200/90 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${barCls}`}
+                      style={{ width: `${Math.min(100, Math.max(2, item.pct))}%` }}
+                    />
+                  </div>
+                  <div className="mt-1 flex items-center justify-between text-[10px] font-mono-num tabular-nums text-slate-500 dark:text-slate-400">
+                    <span>
+                      {item.consecHits}/{item.totalPairs} perechi
+                    </span>
+                    <span className={`font-semibold ${diffCls}`}>
+                      Δ bază {diffText}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+            {visibleRepeatItems.length === 0 && (
+              <p className="col-span-full py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                Niciun filtru în această categorie pentru perechea selectată.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Side-by-side Interactive Comparison Cards (wired directly to Generator rules & Fix ON/OFF) */}
       {!isCollapsed && (
         <div
           className={
             isBoth
-              ? 'p-2.5 sm:p-3.5 grid grid-cols-1 lg:grid-cols-2 gap-3'
-              : 'p-2.5 sm:p-3.5'
+              ? 'grid grid-cols-1 md:grid-cols-2 gap-2.5 lg:gap-5'
+              : 'w-full'
           }
         >
           {showIstoric && (
             <div
               onPointerDownCapture={() => setSelectedPanel('istoric')}
-              className={`rounded-xl p-3 sm:p-4 flex flex-col items-center transition-[border-color,box-shadow,background-color] duration-200 ${
-                isBoth && selectedPanel === 'istoric'
-                  ? 'border border-emerald-400 dark:border-emerald-300 bg-emerald-50/55 dark:bg-emerald-950/25 ring-2 ring-emerald-400/50 shadow-[0_0_24px_rgba(16,185,129,0.42)]'
-                  : 'border border-emerald-500/35 dark:border-emerald-500/30 bg-emerald-50/30 dark:bg-emerald-950/10 hover:border-emerald-500/60'
-              }`}
+              className="flex flex-col items-center"
             >
               {istoricDraw ? (
                 <div className="w-full max-w-[460px]">
-                  {renderInteractiveCard(istoricDraw, istoricDrawNumber)}
+                  {renderInteractiveCard(
+                    istoricDraw,
+                    istoricDrawNumber,
+                    'emerald',
+                    isBoth && selectedPanel === 'istoric'
+                  )}
                 </div>
               ) : (
                 <p className="py-10 text-sm text-slate-500 dark:text-slate-400">
@@ -801,15 +997,16 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
           {showViitor && (
             <div
               onPointerDownCapture={() => setSelectedPanel('viitor')}
-              className={`rounded-xl p-3 sm:p-4 flex flex-col items-center transition-[border-color,box-shadow,background-color] duration-200 ${
-                isBoth && selectedPanel === 'viitor'
-                  ? 'border border-amber-400 dark:border-amber-300 bg-amber-50/55 dark:bg-amber-950/25 ring-2 ring-amber-400/50 shadow-[0_0_24px_rgba(245,158,11,0.42)]'
-                  : 'border border-amber-400/45 dark:border-amber-500/35 bg-amber-50/30 dark:bg-amber-950/10 hover:border-amber-400/75'
-              }`}
+              className="flex flex-col items-center"
             >
               {viitorDraw ? (
                 <div className="w-full max-w-[460px]">
-                  {renderInteractiveCard(viitorDraw, viitorDrawNumber)}
+                  {renderInteractiveCard(
+                    viitorDraw,
+                    viitorDrawNumber,
+                    'amber',
+                    isBoth && selectedPanel === 'viitor'
+                  )}
                 </div>
               ) : (
                 <p className="py-10 text-sm text-slate-500 dark:text-slate-400">

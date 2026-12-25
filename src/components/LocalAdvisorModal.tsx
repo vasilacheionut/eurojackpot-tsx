@@ -204,6 +204,10 @@ const QUICK_PROMPT_GROUPS: QuickPromptGroup[] = [
         label: 'Simulare Cutoff',
         prompt: 'Cum verific eficiența în trecut cu Istoric până la?',
       },
+      {
+        label: 'Repetări & ancore',
+        prompt: 'Ce filtre se repetă cel mai des în comparația extragerilor și propune ancore stabile?',
+      },
     ],
   },
 ];
