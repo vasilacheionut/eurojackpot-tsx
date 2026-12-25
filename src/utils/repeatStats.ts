@@ -1,6 +1,7 @@
 import type { Draw, Generator2Config } from '../types/eurojackpot';
 import {
   DEFAULT_ADVANCED_RULES,
+  DEFAULT_POSITIONAL_FILTERS,
   getDrawMetrics,
   getLine3Transition,
 } from './eurojackpotMath';
@@ -654,4 +655,120 @@ export function buildRepeatAnchorProfiles(
       config: echoConfig,
     },
   ];
+}
+
+/**
+ * Builds a compact Fix preset from the most frequent real co-occurring
+ * repeating positional triple (L1[1], L3[1], L2 Euro) + top Culori + Lipite ≤1.
+ * Strictly uses `scopedDraws` (zero future leakage) and falls back cleanly if
+ * a small subset has too few matches.
+ */
+export function buildCompactFixRepeatAnchorConfig(
+  scopedDraws: Draw[],
+  currentConfig: Generator2Config
+): BalancedRepeatAnchorResult {
+  const culoriCounts = new Map<number, number>();
+  const tripleCounts = new Map<string, number>();
+  const pairCounts = new Map<string, number>();
+
+  for (const d of scopedDraws) {
+    const m = getDrawMetrics(d);
+    const l10 = m.line1[0];
+    const l30 = m.line3[0];
+    const el2 =
+      d.euroNumbers[0] !== undefined && d.euroNumbers[1] !== undefined
+        ? Math.abs(d.euroNumbers[1] - d.euroNumbers[0])
+        : null;
+    culoriCounts.set(m.culori, (culoriCounts.get(m.culori) ?? 0) + 1);
+    const pk = `${l10}|${l30}`;
+    pairCounts.set(pk, (pairCounts.get(pk) ?? 0) + 1);
+    if (el2 !== null) {
+      const tk = `${l10}|${l30}|${el2}`;
+      tripleCounts.set(tk, (tripleCounts.get(tk) ?? 0) + 1);
+    }
+  }
+
+  const topCulori = Array.from(culoriCounts.entries())
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    .slice(0, 2)
+    .map(([k]) => k)
+    .sort((a, b) => a - b);
+  const culori = topCulori.length > 0 ? topCulori : [3, 4];
+
+  const sortedTriples = Array.from(tripleCounts.entries()).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+  );
+  const sortedPairs = Array.from(pairCounts.entries()).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+  );
+
+  const buildCandidate = (
+    l10: number | null,
+    l30: number | null,
+    el2: number | null
+  ) => {
+    const cfg = normalizeGenerator2Config({
+      ...currentConfig,
+      headerFilters: {
+        ...currentConfig.headerFilters,
+        culoriCounts: culori,
+      },
+      advancedRules: {
+        ...currentConfig.advancedRules,
+        consecutivePairs: {
+          ...DEFAULT_ADVANCED_RULES.consecutivePairs,
+          op: '<=' as const,
+          val: '1',
+        },
+      },
+      posFilters: {
+        ...DEFAULT_POSITIONAL_FILTERS,
+        line1: [l10, null, null, null, null],
+        line3: [l30, null, null, null],
+        euroLine2: [el2],
+      },
+    });
+    return {
+      cfg,
+      matches: countGenerator2HistoricalMatches(cfg, scopedDraws),
+    };
+  };
+
+  let chosen = buildCandidate(null, null, null);
+  let descParts: string[] = [];
+
+  for (const [key] of sortedTriples.slice(0, 8)) {
+    const [l10, l30, el2] = key.split('|').map(Number);
+    const cand = buildCandidate(l10, l30, el2);
+    if (cand.matches >= Math.min(3, scopedDraws.length)) {
+      chosen = cand;
+      descParts = [`L1[1]=${l10}`, `L3[1]=${l30}`, `L2 Euro=${el2}`];
+      break;
+    }
+  }
+
+  if (descParts.length === 0) {
+    for (const [key] of sortedPairs.slice(0, 5)) {
+      const [l10, l30] = key.split('|').map(Number);
+      const cand = buildCandidate(l10, l30, null);
+      if (cand.matches > 0) {
+        chosen = cand;
+        descParts = [`L1[1]=${l10}`, `L3[1]=${l30}`];
+        break;
+      }
+    }
+  }
+
+  const totalDraws = scopedDraws.length;
+  const matchPct =
+    totalDraws > 0 ? ((chosen.matches / totalDraws) * 100).toFixed(1) : '0.0';
+
+  return {
+    config: chosen.cfg,
+    label: `Fix scurt (${matchPct}%)`,
+    description: `${descParts.join(' · ')} · Culori ${culori.join('/')} · Lipite ≤1`,
+    matches: chosen.matches,
+    totalDraws,
+    matchPct,
+  };
 }

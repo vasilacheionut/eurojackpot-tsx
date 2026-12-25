@@ -205,6 +205,8 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const [stepSavedFlash, setStepSavedFlash] = useState(false);
   const stepSavedTimerRef = useRef<number | null>(null);
   const [copiedCardIdx, setCopiedCardIdx] = useState<number | null>(null);
+  const [genFeedbackFlash, setGenFeedbackFlash] = useState(false);
+  const genFeedbackTimerRef = useRef<number | null>(null);
   const [exportFormat, setExportFormat] = useState<ComboExportFormat>('detailed');
   const [isControlsCollapsed, setIsControlsCollapsed] = useState(false);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
@@ -716,7 +718,16 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     ]
   );
 
+  useEffect(() => {
+    return () => {
+      if (genFeedbackTimerRef.current !== null) {
+        window.clearTimeout(genFeedbackTimerRef.current);
+      }
+    };
+  }, []);
+
   const handlePrimaryGenerate = useCallback(() => {
+    const wasHunting = isHuntingTarget;
     if (isHuntingTarget) {
       onGenerate();
     } else if (isTargetGenerateMode) {
@@ -724,7 +735,20 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     } else {
       onGenerate('normal');
     }
+    if (!wasHunting) {
+      setGenFeedbackFlash(true);
+      if (genFeedbackTimerRef.current !== null) {
+        window.clearTimeout(genFeedbackTimerRef.current);
+      }
+      genFeedbackTimerRef.current = window.setTimeout(() => {
+        setGenFeedbackFlash(false);
+      }, 3600);
+    }
   }, [isHuntingTarget, isTargetGenerateMode, onGenerate]);
+
+  const handleScrollToVariants = useCallback(() => {
+    variantsTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   const handleSendTargetToLive = useCallback(() => {
     if (!nextTargetDraw) return;
@@ -4565,6 +4589,48 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <span>Copiază</span>
                 </>
               )}
+            </button>
+          </div>
+        )}
+
+        {/* Clear visible confirmation directly beneath Generate + 1-click scroll to list */}
+        {!isImpossible && generatedCombos.length > 0 && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`rounded-xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[12.5px] transition-all ${
+              genFeedbackFlash
+                ? 'border-emerald-500/65 bg-emerald-50 dark:bg-emerald-950/45 text-emerald-900 dark:text-emerald-200 shadow-sm'
+                : 'border-slate-200/90 dark:border-[#26354f] bg-white/80 dark:bg-[#131c2e]/85 text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+              <Check
+                className={`w-4 h-4 shrink-0 ${
+                  genFeedbackFlash
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-emerald-500/80 dark:text-emerald-400/80'
+                }`}
+              />
+              <span className="font-semibold">
+                <span className="font-mono-num tabular-nums">
+                  {generatedCombos.length.toLocaleString('ro-RO')}
+                </span>{' '}
+                {generatedCombos.length === 1 ? 'variantă generată' : 'variante generate'}
+              </span>
+              {statusMessage && (
+                <span className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[380px]">
+                  · {statusMessage}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleScrollToVariants}
+              className="h-[28px] px-2.5 rounded-lg border border-emerald-500/45 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <span>Vezi lista</span>
+              <ChevronDown className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
         )}
