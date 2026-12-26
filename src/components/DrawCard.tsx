@@ -33,6 +33,7 @@ export interface DrawCompareMatches {
   l1Uniq?: boolean;
   l2Uniq?: boolean;
   l3Uniq?: boolean;
+  bDigitSum?: boolean;
   leftGap?: boolean;
   rightGap?: boolean;
   marginBalance?: boolean;
@@ -70,6 +71,7 @@ interface DrawCardProps {
   highlightedL1Uniques?: number[];
   highlightedL2Uniques?: number[];
   highlightedL3Uniques?: number[];
+  highlightedBDigitSums?: number[];
   highlightedAdvancedRules?: AdvancedFilterRules;
   matchedCompare?: DrawCompareMatches;
   onSelectNumber?: (num: number, idx: number) => void;
@@ -90,6 +92,7 @@ interface DrawCardProps {
   onSelectL1Unique?: (uniq: number) => void;
   onSelectL2Unique?: (uniq: number) => void;
   onSelectL3Unique?: (uniq: number) => void;
+  onSelectBDigitSum?: (sum: number) => void;
   onToggleAdvancedExactRule?: (key: AdvancedFilterRuleKey, value: number) => void;
   onLongPressInfo?: (info: DrawLabelInfoPayload) => void;
   isActive?: boolean;
@@ -146,6 +149,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   highlightedL1Uniques,
   highlightedL2Uniques,
   highlightedL3Uniques,
+  highlightedBDigitSums,
   highlightedAdvancedRules,
   matchedCompare,
   onSelectNumber,
@@ -166,6 +170,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   onSelectL1Unique,
   onSelectL2Unique,
   onSelectL3Unique,
+  onSelectBDigitSum,
   onToggleAdvancedExactRule,
   onLongPressInfo,
   isActive = false,
@@ -861,20 +866,66 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           </React.Fragment>
         ))}
         <span />
-        <span />
-        <span />
         {(() => {
           const e1 = draw.euroNumbers[0];
           const e2 = draw.euroNumbers[1];
-          if (e1 === undefined || e2 === undefined) return <span />;
+          const hasDistinctEuroL3 = (() => {
+            if (e1 === undefined || e2 === undefined) return false;
+            return getLine3Transition(e1, e2) !== Math.abs(e2 - e1);
+          })();
+
+          const bDigitSumActive = highlightedBDigitSums?.includes(m.bDigitSum) ?? false;
+          const bDigitSumMatched = Boolean(matchedCompare?.bDigitSum);
+          const bPillCls = `min-h-[24px] sm:min-h-[26px] rounded-lg border inline-flex items-center justify-center font-mono-num leading-none font-bold whitespace-nowrap select-none transition-all duration-150 ${
+            hasDistinctEuroL3
+              ? 'px-1 min-[380px]:px-1.5 sm:px-2 gap-0.5 sm:gap-1 text-[10px] min-[380px]:text-[11px] sm:text-[12px]'
+              : 'px-1.5 min-[390px]:px-2 gap-1 text-[11px] min-[380px]:text-[12px] sm:text-[12.5px]'
+          } ${
+            bDigitSumActive
+              ? `bg-slate-700 text-white border-slate-500 ring-2 ring-amber-400 shadow-xs dark:bg-sky-600 dark:text-white dark:border-sky-400 ${bDigitSumMatched ? SUM_MATCH_OUTER_CLS : ''}`
+              : `bg-slate-100/95 text-slate-800 border-slate-300/90 hover:bg-slate-200/80 dark:bg-[#1b273d] dark:text-slate-100 dark:border-slate-500/60 dark:hover:bg-[#233350] ${bDigitSumMatched ? SUM_AUTO_MATCH_OUTER_CLS : ''}`
+          }`;
+          const bTip = onSelectBDigitSum
+            ? `Filtrează după suma cifrelor extragerii B Σ = ${m.bDigitSum} (ține apăsat pentru detalii)`
+            : `Suma cifrelor din bilele principale (B): Σ = ${m.bDigitSum} (ține apăsat pentru detalii)`;
+
+          const bSumNode = onSelectBDigitSum ? (
+            <button
+              type="button"
+              {...makeLongPress('bDigitSum')}
+              aria-pressed={bDigitSumActive}
+              onClick={() => onSelectBDigitSum(m.bDigitSum)}
+              title={bTip}
+              className={`${bPillCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+            >
+              <span className="text-[9.5px] sm:text-[10px] opacity-75">B</span>
+              <span>Σ{m.bDigitSum}</span>
+            </button>
+          ) : (
+            <span {...makeLongPress('bDigitSum')} title={bTip} className={bPillCls}>
+              <span className="text-[9.5px] sm:text-[10px] opacity-75">B</span>
+              <span>Σ{m.bDigitSum}</span>
+            </span>
+          );
+
+          if (!hasDistinctEuroL3) {
+            return (
+              <>
+                <span />
+                <div className="col-span-3 w-full flex items-center justify-center">
+                  {bSumNode}
+                </div>
+              </>
+            );
+          }
+
           const euroL2 = Math.abs(e2 - e1);
           const euroL3 = getLine3Transition(e1, e2);
-          if (euroL3 === euroL2) return <span />;
           const leftDigit = m.euroInfo[0].c2;
           const rightDigit = getMarginalStartDigit(e2);
           const isActive = isAdvExactActive('euroL3', euroL3);
           const isCompareMatch = Boolean(matchedCompare?.euroLine3);
-          const cls = `w-[25px] h-[25px] min-[350px]:w-[28px] min-[350px]:h-[28px] sm:w-[30px] sm:h-[30px] md:w-[28px] md:h-[28px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-xs min-[350px]:text-[13px] sm:text-sm md:text-[13px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
+          const cls = `w-[24px] h-[24px] min-[380px]:w-[26px] min-[380px]:h-[26px] sm:w-[30px] sm:h-[30px] md:w-[27px] md:h-[27px] lg:w-[30px] lg:h-[30px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num text-[11.5px] min-[380px]:text-xs sm:text-sm md:text-[12.5px] lg:text-sm leading-none font-bold border select-none transition-transform duration-150 ${
             isActive
               ? `bg-orange-600 text-white border-orange-600 ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:bg-orange-600 dark:text-white dark:border-orange-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${isCompareMatch ? BALL_MATCH_OUTER_CLS : ''}`
               : `bg-orange-100/90 text-orange-900 border-orange-300 dark:bg-[#3a1f0d] dark:text-orange-300 dark:border-orange-800 ${isCompareMatch ? `${BALL_AUTO_MATCH_OUTER_CLS} scale-105` : ''}`
@@ -882,27 +933,30 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           const tip = onToggleAdvancedExactRule
             ? `Filtrează după L3 Euro = ${euroL3} (|${leftDigit} − ${rightDigit}|, diferă de L2 = ${euroL2})`
             : `Punte marginală Euro: |${leftDigit} − ${rightDigit}| = ${euroL3} (diferă de L2 = ${euroL2})`;
-          if (onToggleAdvancedExactRule) {
-            return (
-              <button
-                type="button"
-                {...makeLongPress('l3')}
-                aria-pressed={isActive}
-                onClick={() => onToggleAdvancedExactRule('euroL3', euroL3)}
-                title={tip}
-                className={`${cls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
-              >
-                {euroL3}
-              </button>
-            );
-          }
-          return (
+          const euroL3Node = onToggleAdvancedExactRule ? (
+            <button
+              type="button"
+              {...makeLongPress('l3')}
+              aria-pressed={isActive}
+              onClick={() => onToggleAdvancedExactRule('euroL3', euroL3)}
+              title={tip}
+              className={`${cls} cursor-pointer hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+            >
+              {euroL3}
+            </button>
+          ) : (
             <span {...makeLongPress('l3')} title={tip} className={cls}>
               {euroL3}
             </span>
           );
+
+          return (
+            <div className="col-span-4 w-full flex items-center justify-end gap-1 sm:gap-1.5">
+              {euroL3Node}
+              {bSumNode}
+            </div>
+          );
         })()}
-        <span />
       </div>
 
       {/* Compact 1–50 Mini-Ruler with Left/Right Margins & L2 min/max */}

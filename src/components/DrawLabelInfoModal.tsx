@@ -19,7 +19,8 @@ export type DrawLabelInfoTopic =
   | 'ruler'
   | 'sum'
   | 'unique'
-  | 'l4';
+  | 'l4'
+  | 'bDigitSum';
 
 export interface DrawLabelInfoPayload {
   topic: DrawLabelInfoTopic;
@@ -539,6 +540,51 @@ export const DrawLabelInfoModal: React.FC<DrawLabelInfoModalProps> = ({
               <div className="rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#0f172a] p-2.5 text-slate-600 dark:text-slate-300 font-mono-num">
                 Lipsă ({missing.length}):{' '}
                 <strong>{missing.length > 0 ? missing.join(', ') : 'nicio cifră lipsă'}</strong>
+              </div>
+            </div>
+          ),
+        };
+      }
+
+      case 'bDigitSum': {
+        const perBall = draw.mainNumbers.map((num) => {
+          const digits =
+            num < 10 ? [num] : [Math.floor(num / 10), num % 10];
+          const sum = digits.reduce((acc, d) => acc + d, 0);
+          return { num, digits, sum };
+        });
+        const l4Terms = m.digitCounts
+          .map((cnt, d) => ({ d, cnt }))
+          .filter((x) => x.cnt > 0);
+        return {
+          title: 'Suma cifrelor extragerii (B Σ)',
+          badge: `B Σ${m.bDigitSum}`,
+          badgeCls: 'bg-slate-700 text-white dark:bg-sky-600',
+          summary:
+            'Adună toate cifrele singulare din cele 5 bile principale (B), fără zero în față la numerele 1–9. Este identică cu suma ponderată a cifrelor din L4 (Cifre 0–9).',
+          formula: `Σ = ${perBall.map((b) => b.sum).join(' + ')} = ${m.bDigitSum}`,
+          details: (
+            <div className="space-y-2 text-xs">
+              <div className="grid grid-cols-5 gap-1.5 font-mono-num">
+                {perBall.map((b, idx) => (
+                  <div
+                    key={`${b.num}-${idx}`}
+                    className="rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#0f172a] p-2 text-center"
+                  >
+                    <div className="font-bold text-slate-900 dark:text-white">{b.num}</div>
+                    <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                      {b.digits.length === 1 ? b.digits[0] : b.digits.join('+')}
+                    </div>
+                    <div className="font-bold text-sky-700 dark:text-sky-300 mt-0.5">
+                      {b.sum}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-xl border border-slate-200 dark:border-[#26354f] bg-slate-50 dark:bg-[#0f172a] p-2.5 text-slate-600 dark:text-slate-300 font-mono-num">
+                Verificare L4:{' '}
+                {l4Terms.map((x) => `${x.d}×${x.cnt}`).join(' + ')} ={' '}
+                <strong className="text-slate-900 dark:text-white">{m.bDigitSum}</strong>
               </div>
             </div>
           ),

@@ -647,6 +647,10 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     (u: number) => toggleHeaderCount('l3Uniques', u),
     [toggleHeaderCount]
   );
+  const handleSelectBDigitSum = useCallback(
+    (s: number) => toggleHeaderCount('bDigitSums', s),
+    [toggleHeaderCount]
+  );
 
   const toggleParityCategoryCount = useCallback(
     (cat: ParityCategory, count: number) => {
@@ -918,6 +922,9 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   if (headerFilters.l3Uniques.length > 0) {
     collapsedActiveParts.push(`L3 U: ${headerFilters.l3Uniques.join(',')}`);
   }
+  if (headerFilters.bDigitSums.length > 0) {
+    collapsedActiveParts.push(`B Σ: ${headerFilters.bDigitSums.join(',')}`);
+  }
   if (selectedYear !== 'all') {
     collapsedActiveParts.push(`An ${selectedYear}`);
   }
@@ -954,6 +961,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     (headerFilters.piCounts.length > 0 ? 1 : 0) +
     (headerFilters.ipCounts.length > 0 ? 1 : 0) +
     (headerFilters.iiCounts.length > 0 ? 1 : 0) +
+    (headerFilters.bDigitSums.length > 0 ? 1 : 0) +
     lineSummaryFilterCount;
 
   const mobileActiveRowCount =
@@ -974,6 +982,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     (headerFilters.piCounts.length > 0 ? 1 : 0) +
     (headerFilters.ipCounts.length > 0 ? 1 : 0) +
     (headerFilters.iiCounts.length > 0 ? 1 : 0) +
+    (headerFilters.bDigitSums.length > 0 ? 1 : 0) +
     lineSummaryFilterCount;
 
   const activeSelectionCount = mobileActiveRowCount - activeAdvCount;
@@ -1610,6 +1619,23 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
             className={`max-w-full ${chipBtnPad} rounded-lg border border-red-500/30 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
           >
             <span className="truncate">II: {headerFilters.iiCounts.join(',')}</span>
+            <X className={xIconCls} />
+          </button>
+        </div>
+      );
+    }
+    if (headerFilters.bDigitSums.length > 0) {
+      otherRows.push(
+        <div key="hf-bDigitSums" className="flex items-center min-h-[30px]">
+          <button
+            type="button"
+            onClick={() =>
+              onHeaderFiltersChange({ ...headerFilters, bDigitSums: [] })
+            }
+            title="Elimină filtrul B Σ (suma cifrelor extragerii)"
+            className={`max-w-full ${chipBtnPad} rounded-lg border border-slate-400/50 bg-slate-100 dark:border-sky-500/40 dark:bg-[#1b273d] text-slate-800 dark:text-sky-200 hover:bg-slate-200/80 dark:hover:bg-[#233350] font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer`}
+          >
+            <span className="truncate">B Σ: {headerFilters.bDigitSums.join(',')}</span>
             <X className={xIconCls} />
           </button>
         </div>
@@ -2741,6 +2767,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 highlightedL1Uniques={headerFilters.l1Uniques}
                 highlightedL2Uniques={headerFilters.l2Uniques}
                 highlightedL3Uniques={headerFilters.l3Uniques}
+                highlightedBDigitSums={headerFilters.bDigitSums}
                 highlightedAdvancedRules={advancedRules}
                 onSelectNumber={toggleMainBall}
                 onSelectEuroNumber={toggleEuroBall}
@@ -2760,6 +2787,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onSelectL1Unique={handleSelectL1Unique}
                 onSelectL2Unique={handleSelectL2Unique}
                 onSelectL3Unique={handleSelectL3Unique}
+                onSelectBDigitSum={handleSelectBDigitSum}
                 onToggleAdvancedExactRule={onToggleAdvancedExactRule}
                 onLongPressInfo={setInfoModalPayload}
                 isActive={activeDrawDate === draw.date}
@@ -2853,6 +2881,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 highlightedL1Uniques={headerFilters.l1Uniques}
                 highlightedL2Uniques={headerFilters.l2Uniques}
                 highlightedL3Uniques={headerFilters.l3Uniques}
+                highlightedBDigitSums={headerFilters.bDigitSums}
                 highlightedAdvancedRules={advancedRules}
                 onSelectNumber={toggleMainBall}
                 onSelectEuroNumber={toggleEuroBall}
@@ -2872,6 +2901,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onSelectL1Unique={handleSelectL1Unique}
                 onSelectL2Unique={handleSelectL2Unique}
                 onSelectL3Unique={handleSelectL3Unique}
+                onSelectBDigitSum={handleSelectBDigitSum}
                 onToggleAdvancedExactRule={onToggleAdvancedExactRule}
                 onLongPressInfo={setInfoModalPayload}
                 isActive

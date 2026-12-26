@@ -30,6 +30,7 @@ export interface DrawMetrics {
   digitCounts: number[];
   distinctDigits: number;
   totalDigits: number;
+  bDigitSum: number;
   mainInfo: NumberAnalysis[];
   euroInfo: NumberAnalysis[];
 }
@@ -112,6 +113,7 @@ export interface HeaderQuickFilters {
   l1Uniques: number[];
   l2Uniques: number[];
   l3Uniques: number[];
+  bDigitSums: number[];
 }
 
 export interface PositionalFilters {

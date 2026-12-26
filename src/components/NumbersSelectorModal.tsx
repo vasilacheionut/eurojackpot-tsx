@@ -437,7 +437,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         (hf.ppCounts.length > 0 ? 1 : 0) +
         (hf.piCounts.length > 0 ? 1 : 0) +
         (hf.ipCounts.length > 0 ? 1 : 0) +
-        (hf.iiCounts.length > 0 ? 1 : 0),
+        (hf.iiCounts.length > 0 ? 1 : 0) +
+        (hf.bDigitSums.length > 0 ? 1 : 0),
     };
   }, [
     draftNums,

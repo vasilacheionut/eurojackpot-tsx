@@ -452,6 +452,7 @@ interface CompiledMainSolverSpec {
   l1UniqAllowed: Set<number> | null;
   l2UniqAllowed: Set<number> | null;
   l3UniqAllowed: Set<number> | null;
+  bDigitSumAllowed: Set<number> | null;
 }
 
 function getNumberDigits(n: number): [number] | [number, number] {
@@ -637,6 +638,8 @@ function compileMainSolverSpec(
   const l1UniqAllowed = header.l1Uniques.length > 0 ? new Set(header.l1Uniques) : null;
   const l2UniqAllowed = header.l2Uniques.length > 0 ? new Set(header.l2Uniques) : null;
   const l3UniqAllowed = header.l3Uniques.length > 0 ? new Set(header.l3Uniques) : null;
+  const bDigitSumAllowed =
+    header.bDigitSums.length > 0 ? new Set(header.bDigitSums) : null;
 
   const onlyLowHalf = allowedLow.size === 1 && allowedLow.has(5);
   const onlyHighHalf = allowedLow.size === 1 && allowedLow.has(0);
@@ -828,6 +831,7 @@ function compileMainSolverSpec(
     l1UniqAllowed,
     l2UniqAllowed,
     l3UniqAllowed,
+    bDigitSumAllowed,
   };
 }
 
@@ -880,8 +884,38 @@ function runBacktrackPass(
 
   const chosen = [0, 0, 0, 0, 0];
   const digitCounts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  let curDigitSum = 0;
   let steps = 0;
   const fixedSet = new Set(spec.fixedNumbers);
+
+  let minDSAbove: Int16Array[] | null = null;
+  let maxDSAbove: Int16Array[] | null = null;
+  if (spec.bDigitSumAllowed) {
+    minDSAbove = Array.from({ length: 5 }, () => new Int16Array(51));
+    maxDSAbove = Array.from({ length: 5 }, () => new Int16Array(51));
+    for (let n = 0; n <= 50; n++) {
+      const dsList: number[] = [];
+      for (let v = n + 1; v <= 50; v++) {
+        dsList.push(v < 10 ? v : Math.floor(v / 10) + (v % 10));
+      }
+      dsList.sort((a, b) => a - b);
+      for (let rem = 1; rem <= 4; rem++) {
+        if (dsList.length < rem) {
+          minDSAbove[rem][n] = 999;
+          maxDSAbove[rem][n] = -1;
+        } else {
+          let minS = 0;
+          let maxS = 0;
+          for (let k = 0; k < rem; k++) {
+            minS += dsList[k];
+            maxS += dsList[dsList.length - 1 - k];
+          }
+          minDSAbove[rem][n] = minS;
+          maxDSAbove[rem][n] = maxS;
+        }
+      }
+    }
+  }
 
   const dfs = (
     pos: number,
@@ -1044,6 +1078,10 @@ function runBacktrackPass(
             if (spec.l3UniqAllowed && !spec.l3UniqAllowed.has(u3)) return null;
           }
         }
+      }
+
+      if (spec.bDigitSumAllowed && !spec.bDigitSumAllowed.has(curDigitSum)) {
+        return null;
       }
 
       const key = chosen.join(',');
@@ -1306,7 +1344,24 @@ function runBacktrackPass(
         }
       }
 
+      if (!digitBad && spec.bDigitSumAllowed && minDSAbove && maxDSAbove) {
+        const dsVal = dB === -1 ? dA : dA + dB;
+        const nextDS = curDigitSum + dsVal;
+        const lo = nextDS + (rem > 0 ? minDSAbove[rem][n] : 0);
+        const hi = nextDS + (rem > 0 ? maxDSAbove[rem][n] : 0);
+        let reachable = false;
+        for (const t of spec.bDigitSumAllowed) {
+          if (t >= lo && t <= hi) {
+            reachable = true;
+            break;
+          }
+        }
+        if (!reachable) digitBad = true;
+      }
+
       if (!digitBad) {
+        const dsVal = dB === -1 ? dA : dA + dB;
+        curDigitSum += dsVal;
         chosen[pos] = n;
         const found = dfs(
           pos + 1,
@@ -1333,6 +1388,7 @@ function runBacktrackPass(
           nextL2AdvMatches,
           nextL3AdvMatches
         );
+        curDigitSum -= dsVal;
         if (found) return found;
       }
 
@@ -1638,7 +1694,8 @@ export function generateCombinationsV2(
     !spec.l3SumAllowed &&
     !spec.l1UniqAllowed &&
     !spec.l2UniqAllowed &&
-    !spec.l3UniqAllowed;
+    !spec.l3UniqAllowed &&
+    !spec.bDigitSumAllowed;
 
   for (let i = 0; i < norm.count; i++) {
     if (lockedMap && lockedMap[i]) {
@@ -2194,6 +2251,7 @@ export function getGenerator2ActiveChips(
     { field: 'l2Uniques', label: 'L2 U' },
     { field: 'l3Sums', label: 'L3 Σ' },
     { field: 'l3Uniques', label: 'L3 U' },
+    { field: 'bDigitSums', label: 'B Σ' },
   ];
   for (const { field, label } of lineSummaryChipDefs) {
     if (hf[field].length > 0) {
@@ -2671,6 +2729,9 @@ export function checkSimulationTargetCompatibility(
     }
     if (hf.l3Uniques.length > 0 && !hf.l3Uniques.includes(targetL3Uniq)) {
       reasons.push(`Regula L3 U cere ${hf.l3Uniques.join('/')}, dar ${targetDraw.date} are U${targetL3Uniq}.`);
+    }
+    if (hf.bDigitSums.length > 0 && !hf.bDigitSums.includes(tm.bDigitSum)) {
+      reasons.push(`Regula B Σ cere ${hf.bDigitSums.join('/')}, dar ${targetDraw.date} are Σ${tm.bDigitSum}.`);
     }
     if (reasons.length === 0) {
       reasons.push(

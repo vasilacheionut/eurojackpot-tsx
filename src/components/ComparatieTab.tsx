@@ -393,6 +393,10 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
     (u: number) => toggleHeaderCount('l3Uniques', u),
     [toggleHeaderCount]
   );
+  const handleSelectBDigitSum = useCallback(
+    (s: number) => toggleHeaderCount('bDigitSums', s),
+    [toggleHeaderCount]
+  );
   const handleToggleAdvancedExactRule = useCallback(
     (key: AdvancedFilterRuleKey, value: number) => {
       const cur = config.advancedRules[key];
@@ -575,6 +579,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
       l1Uniq: new Set(im.line1).size === new Set(vm.line1).size,
       l2Uniq: new Set(im.line2).size === new Set(vm.line2).size,
       l3Uniq: new Set(im.line3).size === new Set(vm.line3).size,
+      bDigitSum: im.bDigitSum === vm.bDigitSum,
       leftGap: iLeftGap === vLeftGap,
       rightGap: iRightGap === vRightGap,
       marginBalance: iMarginBal === vMarginBal,
@@ -621,6 +626,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
       highlightedL1Uniques={config.headerFilters.l1Uniques}
       highlightedL2Uniques={config.headerFilters.l2Uniques}
       highlightedL3Uniques={config.headerFilters.l3Uniques}
+      highlightedBDigitSums={config.headerFilters.bDigitSums}
       highlightedAdvancedRules={config.advancedRules}
       onSelectNumber={handleSelectNumber}
       onSelectEuroNumber={handleSelectEuroNumber}
@@ -640,6 +646,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
       onSelectL1Unique={handleSelectL1Unique}
       onSelectL2Unique={handleSelectL2Unique}
       onSelectL3Unique={handleSelectL3Unique}
+      onSelectBDigitSum={handleSelectBDigitSum}
       onToggleAdvancedExactRule={handleToggleAdvancedExactRule}
       onLongPressInfo={setInfoModalPayload}
     />

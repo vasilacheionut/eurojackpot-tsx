@@ -1026,6 +1026,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       if (hf.l1Uniques.length > 0) count++;
       if (hf.l2Uniques.length > 0) count++;
       if (hf.l3Uniques.length > 0) count++;
+      if (hf.bDigitSums.length > 0) count++;
     }
     if (hasActivePositionalFilters(config.posFilters)) {
       const pf = config.posFilters;
@@ -1356,6 +1357,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     (u: number) => toggleTargetHeaderCount('l3Uniques', u),
     [toggleTargetHeaderCount]
   );
+  const handleTargetSelectBDigitSum = useCallback(
+    (s: number) => toggleTargetHeaderCount('bDigitSums', s),
+    [toggleTargetHeaderCount]
+  );
   const handleTargetToggleAdvancedExactRule = useCallback(
     (key: AdvancedFilterRuleKey, value: number) => {
       const cur = config.advancedRules[key];
@@ -1536,6 +1541,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       highlightedL1Uniques={config.headerFilters.l1Uniques}
       highlightedL2Uniques={config.headerFilters.l2Uniques}
       highlightedL3Uniques={config.headerFilters.l3Uniques}
+      highlightedBDigitSums={config.headerFilters.bDigitSums}
       highlightedAdvancedRules={config.advancedRules}
       onSelectNumber={handleTargetSelectNumber}
       onSelectEuroNumber={handleTargetSelectEuroNumber}
@@ -1555,6 +1561,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       onSelectL1Unique={handleTargetSelectL1Unique}
       onSelectL2Unique={handleTargetSelectL2Unique}
       onSelectL3Unique={handleTargetSelectL3Unique}
+      onSelectBDigitSum={handleTargetSelectBDigitSum}
       onToggleAdvancedExactRule={handleTargetToggleAdvancedExactRule}
       onLongPressInfo={setInfoModalPayload}
     />
@@ -4809,6 +4816,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                       highlightedL1Uniques={config.headerFilters.l1Uniques}
                       highlightedL2Uniques={config.headerFilters.l2Uniques}
                       highlightedL3Uniques={config.headerFilters.l3Uniques}
+                      highlightedBDigitSums={config.headerFilters.bDigitSums}
                       highlightedAdvancedRules={config.advancedRules}
                     />
                     <div className="px-1.5 flex flex-wrap items-center justify-between gap-1 text-[12.5px] sm:text-[13px]">

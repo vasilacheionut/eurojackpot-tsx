@@ -244,6 +244,10 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
   }
 
   const { digitCounts, distinctDigits, totalDigits } = getSingularDigitCounts(main);
+  let bDigitSum = 0;
+  for (let d = 1; d < 10; d++) {
+    bDigitSum += digitCounts[d] * d;
+  }
 
   const metrics: DrawMetrics = {
     culori,
@@ -261,6 +265,7 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
     digitCounts,
     distinctDigits,
     totalDigits,
+    bDigitSum,
     mainInfo,
     euroInfo,
   };
@@ -984,6 +989,7 @@ export const DEFAULT_HEADER_QUICK_FILTERS: HeaderQuickFilters = {
   l1Uniques: [],
   l2Uniques: [],
   l3Uniques: [],
+  bDigitSums: [],
 };
 
 function normalizeCountArray(raw: unknown, min: number, max: number): number[] {
@@ -1016,6 +1022,7 @@ export function normalizeHeaderQuickFilters(
       l1Uniques: [],
       l2Uniques: [],
       l3Uniques: [],
+      bDigitSums: [],
     };
   }
   return {
@@ -1032,6 +1039,7 @@ export function normalizeHeaderQuickFilters(
     l1Uniques: normalizeCountArray(raw.l1Uniques, 1, 5),
     l2Uniques: normalizeCountArray(raw.l2Uniques, 1, 4),
     l3Uniques: normalizeCountArray(raw.l3Uniques, 1, 4),
+    bDigitSums: normalizeCountArray(raw.bDigitSums, 9, 59),
   };
 }
 
@@ -1052,7 +1060,8 @@ export function hasActiveHeaderQuickFilters(
     (filters.l3Sums?.length ?? 0) > 0 ||
     (filters.l1Uniques?.length ?? 0) > 0 ||
     (filters.l2Uniques?.length ?? 0) > 0 ||
-    (filters.l3Uniques?.length ?? 0) > 0
+    (filters.l3Uniques?.length ?? 0) > 0 ||
+    (filters.bDigitSums?.length ?? 0) > 0
   );
 }
 
@@ -1108,6 +1117,9 @@ export function matchesHeaderQuickFilters(
   }
   if (norm.l3Uniques.length > 0) {
     if (!norm.l3Uniques.includes(new Set(m.line3).size)) return false;
+  }
+  if (norm.bDigitSums.length > 0 && !norm.bDigitSums.includes(m.bDigitSum)) {
+    return false;
   }
   return true;
 }
@@ -1802,6 +1814,7 @@ export function areNumberListsEqual(
     'l1Uniques',
     'l2Uniques',
     'l3Uniques',
+    'bDigitSums',
   ];
   for (const hk of headerKeys) {
     if (ha[hk].length !== hb[hk].length) return false;
