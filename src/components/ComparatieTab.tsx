@@ -54,12 +54,50 @@ import {
 } from '../utils/repeatStats';
 import {
   DEFAULT_FINGERPRINT_KEYS,
+  FINGERPRINT_OPTIONS,
   type FingerprintKey,
 } from '../utils/fingerprintStats';
 import {
   FingerprintPanel,
   type FingerprintSourceRole,
 } from './FingerprintPanel';
+
+const STORAGE_KEY_FINGERPRINTS = 'eurojackpot_comparatie_fingerprints_v1';
+const VALID_FINGERPRINT_KEYS = new Set<string>(FINGERPRINT_OPTIONS.map((o) => o.key));
+
+interface StoredFingerprintState {
+  open: boolean;
+  source: FingerprintSourceRole;
+  keys: FingerprintKey[];
+}
+
+function loadFingerprintState(): StoredFingerprintState {
+  const fallback: StoredFingerprintState = {
+    open: false,
+    source: 'istoric',
+    keys: DEFAULT_FINGERPRINT_KEYS,
+  };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_FINGERPRINTS);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<StoredFingerprintState>;
+    const source: FingerprintSourceRole =
+      parsed.source === 'anterior' || parsed.source === 'istoric' || parsed.source === 'viitor'
+        ? parsed.source
+        : 'istoric';
+    const keys = Array.isArray(parsed.keys)
+      ? parsed.keys.filter((k): k is FingerprintKey => typeof k === 'string' && VALID_FINGERPRINT_KEYS.has(k))
+      : DEFAULT_FINGERPRINT_KEYS;
+    return {
+      open: parsed.open === true,
+      source,
+      keys,
+    };
+  } catch {
+    return fallback;
+  }
+}
 
 const REPEAT_CAT_DOT: Record<RepeatCategory, string> = {
   B: 'bg-sky-500',
@@ -271,13 +309,31 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   const [selectedPanel, setSelectedPanel] = useState<'anterior' | 'istoric' | 'viitor'>('istoric');
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showRepeatStats, setShowRepeatStats] = useState(false);
-  const [showFingerprints, setShowFingerprints] = useState(false);
-  const [fingerprintSource, setFingerprintSource] = useState<FingerprintSourceRole>('istoric');
-  const [fingerprintKeys, setFingerprintKeys] = useState<FingerprintKey[]>(DEFAULT_FINGERPRINT_KEYS);
+  const [initialFingerprintState] = useState<StoredFingerprintState>(() => loadFingerprintState());
+  const [showFingerprints, setShowFingerprints] = useState<boolean>(initialFingerprintState.open);
+  const [fingerprintSource, setFingerprintSource] = useState<FingerprintSourceRole>(
+    initialFingerprintState.source
+  );
+  const [fingerprintKeys, setFingerprintKeys] = useState<FingerprintKey[]>(
+    initialFingerprintState.keys
+  );
   const [repeatFilter, setRepeatFilter] = useState<'all' | 'now' | 'frequent' | 'rare'>('all');
   const [copied, setCopied] = useState(false);
   const [infoModalPayload, setInfoModalPayload] = useState<DrawLabelInfoPayload | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const payload: StoredFingerprintState = {
+        open: showFingerprints,
+        source: fingerprintSource,
+        keys: fingerprintKeys,
+      };
+      window.localStorage.setItem(STORAGE_KEY_FINGERPRINTS, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota or privacy mode errors
+    }
+  }, [showFingerprints, fingerprintSource, fingerprintKeys]);
 
   useEffect(() => {
     return () => {
