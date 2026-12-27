@@ -99,6 +99,21 @@ function loadFingerprintState(): StoredFingerprintState {
   }
 }
 
+interface SessionComparatieUiState {
+  view?: 'anterior' | 'istoric' | 'viitor' | 'all';
+  selectedPanel: 'anterior' | 'istoric' | 'viitor';
+  isCollapsed: boolean;
+  showRepeatStats: boolean;
+  repeatFilter: 'all' | 'now' | 'frequent' | 'rare';
+}
+
+const sessionComparatieUiState: SessionComparatieUiState = {
+  selectedPanel: 'istoric',
+  isCollapsed: false,
+  showRepeatStats: false,
+  repeatFilter: 'all',
+};
+
 const REPEAT_CAT_DOT: Record<RepeatCategory, string> = {
   B: 'bg-sky-500',
   L1: 'bg-violet-500',
@@ -304,11 +319,16 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   onApplyRepeatAnchors,
 }) => {
   const [view, setView] = useState<'anterior' | 'istoric' | 'viitor' | 'all'>(() =>
-    typeof window !== 'undefined' && window.innerWidth >= 768 ? 'all' : 'istoric'
+    sessionComparatieUiState.view ??
+    (typeof window !== 'undefined' && window.innerWidth >= 768 ? 'all' : 'istoric')
   );
-  const [selectedPanel, setSelectedPanel] = useState<'anterior' | 'istoric' | 'viitor'>('istoric');
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [showRepeatStats, setShowRepeatStats] = useState(false);
+  const [selectedPanel, setSelectedPanel] = useState<'anterior' | 'istoric' | 'viitor'>(
+    sessionComparatieUiState.selectedPanel
+  );
+  const [isCollapsed, setIsCollapsed] = useState(sessionComparatieUiState.isCollapsed);
+  const [showRepeatStats, setShowRepeatStats] = useState(
+    sessionComparatieUiState.showRepeatStats
+  );
   const [initialFingerprintState] = useState<StoredFingerprintState>(() => loadFingerprintState());
   const [showFingerprints, setShowFingerprints] = useState<boolean>(initialFingerprintState.open);
   const [fingerprintSource, setFingerprintSource] = useState<FingerprintSourceRole>(
@@ -317,10 +337,20 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   const [fingerprintKeys, setFingerprintKeys] = useState<FingerprintKey[]>(
     initialFingerprintState.keys
   );
-  const [repeatFilter, setRepeatFilter] = useState<'all' | 'now' | 'frequent' | 'rare'>('all');
+  const [repeatFilter, setRepeatFilter] = useState<'all' | 'now' | 'frequent' | 'rare'>(
+    sessionComparatieUiState.repeatFilter
+  );
   const [copied, setCopied] = useState(false);
   const [infoModalPayload, setInfoModalPayload] = useState<DrawLabelInfoPayload | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    sessionComparatieUiState.view = view;
+    sessionComparatieUiState.selectedPanel = selectedPanel;
+    sessionComparatieUiState.isCollapsed = isCollapsed;
+    sessionComparatieUiState.showRepeatStats = showRepeatStats;
+    sessionComparatieUiState.repeatFilter = repeatFilter;
+  }, [view, selectedPanel, isCollapsed, showRepeatStats, repeatFilter]);
 
   useEffect(() => {
     try {

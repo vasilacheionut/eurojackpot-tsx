@@ -227,6 +227,9 @@ const BOTTOM_NAV_ITEMS: Array<{
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('extrageri');
+  const tabScrollPositionsRef = useRef<Partial<Record<TabId, number>>>({});
+  const pendingScrollRestoreRef = useRef<TabId | null>(null);
+  const lastActiveTabTapRef = useRef<{ tab: TabId; time: number } | null>(null);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       return localStorage.getItem(STORAGE_KEY_THEME) === 'light' ? 'light' : 'dark';
@@ -1721,9 +1724,60 @@ export default function App() {
     [setAdvancedRules]
   );
 
+  useEffect(() => {
+    if (pendingScrollRestoreRef.current !== activeTab) return;
+    pendingScrollRestoreRef.current = null;
+    const targetY = tabScrollPositionsRef.current[activeTab] ?? 0;
+
+    let cancelled = false;
+    let rafId: number | null = null;
+    let attempts = 0;
+    const cancel = () => {
+      cancelled = true;
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+
+    const tryRestore = () => {
+      if (cancelled) return;
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      window.scrollTo({ top: Math.min(targetY, maxScroll), behavior: 'auto' });
+      attempts += 1;
+      if (targetY > 0 && maxScroll < targetY && attempts < 14) {
+        rafId = window.requestAnimationFrame(tryRestore);
+      }
+    };
+
+    window.addEventListener('wheel', cancel, { passive: true, once: true });
+    window.addEventListener('touchstart', cancel, { passive: true, once: true });
+    rafId = window.requestAnimationFrame(tryRestore);
+
+    return () => {
+      cancel();
+      window.removeEventListener('wheel', cancel);
+      window.removeEventListener('touchstart', cancel);
+    };
+  }, [activeTab]);
+
   const handleTabChange = (tab: TabId) => {
+    if (tab === activeTab) {
+      const now = Date.now();
+      const prev = lastActiveTabTapRef.current;
+      if (prev && prev.tab === tab && now - prev.time < 450) {
+        lastActiveTabTapRef.current = null;
+        tabScrollPositionsRef.current[tab] = 0;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        lastActiveTabTapRef.current = { tab, time: now };
+      }
+      return;
+    }
+    tabScrollPositionsRef.current[activeTab] = window.scrollY;
+    lastActiveTabTapRef.current = null;
+    pendingScrollRestoreRef.current = tab;
     setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleGoHome = () => {
