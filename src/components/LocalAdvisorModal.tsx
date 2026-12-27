@@ -192,6 +192,14 @@ const QUICK_PROMPT_GROUPS: QuickPromptGroup[] = [
         label: 'Relaxează coșul 0%',
         prompt: 'Relaxează coșul meu activ din 0% păstrând ancorele principale',
       },
+      {
+        label: 'VA 1–9',
+        prompt: 'Ce este Valoarea absolută (VA 1–9) și cum o folosesc pe card și în Matrice?',
+      },
+      {
+        label: 'Marcate & Acum',
+        prompt: 'Ce înseamnă conturul alb vs. galben, Selectează Acum și Ascunde Filtre pe mobil?',
+      },
     ],
   },
   {
@@ -219,6 +227,10 @@ const QUICK_PROMPT_GROUPS: QuickPromptGroup[] = [
       {
         label: 'Repetări & ancore',
         prompt: 'Ce filtre se repetă cel mai des în comparația extragerilor și propune ancore stabile?',
+      },
+      {
+        label: 'Excludere 25/50',
+        prompt: 'Cum funcționează Amprente istorice și Excludere 25 din 50 (calde / reci / întârziate)?',
       },
     ],
   },

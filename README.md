@@ -1,6 +1,6 @@
 # Lotto 5/50 Eurojackpot
 
-**Lotto 5/50 Eurojackpot** este o aplicație web progresivă (**PWA**) cu suport **offline-first**, construită cu **React 19**, **TypeScript 7**, **Vite 8** și **Tailwind CSS v4**, dedicată analizei statistice a istoricului complet Eurojackpot (**1.015 extrageri**, `23.03.2012 – 22.12.2026`), filtrării multi-criteriu (**47 de filtre avansate**, inclusiv `Σ/U`, `Pași & Riglă 1–50`, `Euro L3` și poziții fixe `Fix ON / OFF`), analizei de repetări între extrageri consecutive (**28 de filtre** vs. bază aleatorie), modului **`Doar riglă`** (inclusiv **`Matrice −40`** și liste permanente `G3/G5`), vizualizării prin matrice de paritate pe cifre și distribuții de tipare 1:1 cu cardul, generării combinatorice exacte (CSP), backtest-ului *walk-forward* și unui optimizator statistic care rulează 100% local în browser.
+**Lotto 5/50 Eurojackpot** este o aplicație web progresivă (**PWA**) cu suport **offline-first**, construită cu **React 19**, **TypeScript 7**, **Vite 8** și **Tailwind CSS v4**, dedicată analizei statistice a istoricului complet Eurojackpot (**1.016 extrageri**, `23.03.2012 – 25.12.2026`), filtrării multi-criteriu (**47 de filtre avansate**, inclusiv `VA 1–9`, `Σ/U`, `Pași & Riglă 1–50`, `Euro L3` și poziții fixe `Fix ON / OFF`), analizei de **Amprente istorice & Excludere 25 din 50** + repetări consecutive (**28 de filtre** vs. bază aleatorie), modului **`Doar riglă`** (inclusiv **`Matrice −40`** și liste permanente `G3/G5`), vizualizării prin matrice (`1–50`, `1–25 / 26–50 & Pare / Impare`, `VA 1–9`) și distribuții de tipare 1:1 cu cardul, generării combinatorice exacte (CSP), backtest-ului *walk-forward* și unui optimizator statistic care rulează 100% local în browser.
 
 ---
 
@@ -15,12 +15,12 @@
 - **Navigare adaptivă**:
   - **Desktop (`md+`)**: 7 tab-uri în antet — `Extrageri`, `Compară`, `Generator`, `Matrice`, `Backtest`, `Despre`, `Arhivă`.
   - **Mobil (`< md`)**: bară fixă în zona de jos (6 tab-uri: `Extrageri`, `Compară`, `Generator`, `Matrice`, `Despre`, `Arhivă`), iar `Backtest` este accesibil direct din Generator.
-  - **Antet compact & Setări pe tab-uri**: buton **Acasă**, **Optimizator local**, `Sim. ON / OFF`, `Fix ON / OFF`, `Zoom ON / OFF`, plus gruparea fixă de **4 butoane în dreapta** (**Temă**, **Arată Istoric & Filtre** în landscape, switch-ul direct **Doar riglă** și **Setări**), păstrată identic atât în bara normală (`Complet`), cât și în bara **`Doar riglă`**. Fereastra **Setări** (`SettingsModal.tsx`) este organizată pe **tab-uri glisabile orizontal** (`Ecran` + fiecare tab din aplicație).
+  - **Antet compact, Mobil vertical & Setări pe tab-uri**: buton **Acasă**, **Optimizator local**, `Sim. ON / OFF`, `Fix ON / OFF`, `Zoom ON / OFF`, plus gruparea fixă din dreapta (**Temă**, butonul **`Ascunde / Arată Filtre`** — activ implicit pe **mobil vertical `< 768px`** păstrând bara **`Istoric`** vizibilă și subțiind meniul de jos la `46px`, cu bordura completă vizibilă pe toate cele 4 laturi la derulare —, switch-ul direct **Doar riglă** și **Setări**). Fereastra **Setări** (`SettingsModal.tsx`) este organizată pe **tab-uri glisabile orizontal** (`Ecran` + fiecare tab din aplicație).
 
 ### 2. Extrageri, Mod `Doar riglă`, Pagina `Compară`, Filtre Avansate & Liste Salvate
-- Consultarea completă a istoricului (`public/draws.json`) sortat cronologic descrescător, cu **bară mobilă fixă** sub antet (selector de an, filtre, reset, panou pliabil `Filtre active`) și panou desktop **deschis implicit** (pliabil manual, fixat stabil cu `lg:top-[136px]`). Include **modul `Doar riglă`** cu switch direct în bara de sus (`Tip riglă`: `Standard 1–50` / **`2 grupe 1–25 | 26–50`** implicit + toate cele **9 moduri de numere** glisabile orizontal, inclusiv **`Matrice −40`**), liste complete **`G3/G5`** (opțiunea **Mereu afișate** implicit) și comutator **`stickyMainNumbers`** pentru rândul `B (5+2)` în modul Complet (cu offset sticky corectat în landscape).
-- **Interacțiune directă cu cardul (`DrawCard`) & explicații la apăsare lungă (`DrawLabelInfoModal`)**: fiecare rând începe la stânga cu eticheta aliniată **`B` / `L1` / `L2` / `L3` / `L4`** (fără două puncte). Click scurt pe orice card îl evidențiază curat prin **contur colorat** (`accentTheme`: albastru implicit, verde emerald pentru **Istoric / Live**, auriu pentru **Viitor / Țintă**), iar pe mobil/tabletă rândul **`B (5 + 2)`** rămâne fix (*sticky*) în timp ce derulezi. În **Extrageri**, **Compară** și pe panourile **Live / Țintă** din **Generator**, **apăsarea lungă (~0,5 s)** pe orice etichetă sau linie deschide un dialog local cu explicația metodologiei și calculul exact pe extragerea curentă. Click scurt pe bile, `L1`–`L4`, `[L2] Riglă 1–50 · B1–B5`, `Σ/U` sau badge-urile de antet aplică filtrul instant.
-- **Pagina `Compară` (`ComparatieTab.tsx`)**: amplasată între **Extrageri** și **Generator**, afișează față în față panourile **`Istoric`** (stânga, verde) și **`Viitor`** (dreapta, auriu) cu **culorile și efectul luminos aplicate direct pe cardurile `DrawCard`** (fără rame exterioare duble) și mod **`Ambele`** disponibil și implicit de la **tabletă (`md`, ≥768px)** cu încadrare calibrată curat. Include butonul și panoul pliabil **`Repetări`** (`src/utils/repeatStats.ts`): analizează toate cele **28 de filtre** între extrageri consecutive (respectând limita din `Istoric / Simulare`), afișează filtre **`Toate / Acum / ≥40% / <15%`**, diferența `Δ bază` față de perechi la distanță, eticheta **`Acum`** și butonul rapid **`Generează cu ancore`**.
+- Consultarea completă a istoricului (`public/draws.json`) sortat cronologic descrescător, cu **bară mobilă fixă** sub antet (ascunsă implicit pe mobil vertical prin `Ascunde / Arată Filtre`), panou desktop **deschis implicit** și bară persistentă **`Marcate (X)` + `Șterge`** pentru numerele marcate cu **`Selectează Acum`** (contur gros **galben** și insignă **`★ X/5`** pe card). Include **modul `Doar riglă`** (`Tip riglă`: `Standard 1–50` / **`2 grupe 1–25 | 26–50`** implicit + toate cele **9 moduri de numere**, inclusiv **`Matrice −40`**), liste complete **`G3/G5`** și comutator **`stickyMainNumbers`**.
+- **Interacțiune directă cu cardul (`DrawCard`) & explicații la apăsare lungă (`DrawLabelInfoModal`)**: fiecare rând începe la stânga cu eticheta aliniată **`B` / `L1` / `L2` / `L3` / `L4` / `VA`** (fără două puncte). **`[L2] Riglă 1–50`** afișează **bile numerotate nesuprapuse** legate prin linii fine SVG de pozițiile lor exacte și **marcator uniform de jumătate `1–25 | 26–50` (`2px`)**. Rândul teal **`VA (Valoare absolută 1–9)`** arată reducerea teosofică pentru `B1–B5 + E1–E2`, `Prezente/9`, `Lipsă` și `Răd. Σ`. Apăsarea lungă (~0,5 s) deschide explicația locală cu calculul exact pe extragere.
+- **Pagina `Compară` (`ComparatieTab.tsx`)**: amplasată între **Extrageri** și **Generator**, afișează față în față **`Istoric`** (verde) și **`Viitor`** (auriu) cu culorile direct pe cardurile `DrawCard`, mod **`Ambele`** implicit de la tabletă (`≥768px`), panoul **`Repetări`** (`src/utils/repeatStats.ts` — 28 de filtre + **`Generează cu ancore`**) și panoul **`Amprente` & `Excludere 25 din 50`** (`fingerprintStats.ts` + `FingerprintPanel.tsx`: test orb strict în trecut cu `Top-5 frecvente`, `Top-5 tranziții`, `χ²`, plus `25 calde / 25 reci / 25 întârziate` împărțite pe `1–25 / 26–50` și `Pare / Impare`, cu bilele **Viitor** colorate `PP/PI/IP/II`).
 - **Liste & Selecție (`NumbersSelectorModal`)**: fereastră pe tot ecranul cu previzualizare live `Se potrivesc: X din Y`, grilă `1–50`, `Euro 1–12`, `L1–L4`, selecție directă **`Σ` / `U`** pe fiecare linie, sloturi poziționale `Fix ON / OFF`, badge-uri rapide de antet și **Liste numere salvate** (salvare, încărcare instant, redenumire, ștergere în `localStorage`).
 - **47 de Filtre Avansate (`AdvancedFiltersModal`)** cu **6 butoane independente de salt rapid** (`Tipare · Bile · L1 · L2 · L3 · L4`, contor propriu colorat & *scroll-spy* direct pe fiecare linie, ca în `Selecție`), previzualizare în timp real, operatori (`=`, `<=`, `>=`) cu săgeată `ChevronDown` uniformă și **Liste filtre salvate**:
   - **Paritate & Jumătăți**: `Pare (P)` / `Impare (I)`, `1–25` / `26–50`, `Euro Pare (0–2)`;
@@ -52,18 +52,18 @@
 - **Jurnal de simulare pas-cu-pas (`SimulationJournalPanel`) & navigare rapidă**: bara `Istoric` oferă **`−10 / < / > / +10`** și **`Prezent`**; când `Simulare ON` este activă, Backtest afișează atenționarea că ținta nu intră în fereastra testată + butonul **`Include ținta`**; din Generator, **`Salvează pasul`** salvează local fiecare extragere (`Tipar DA/NU`, variante, premii, cel mai bun scor) și afișează totalurile vs. `~2.85%` aleator sub Backtest, cu salt direct înapoi la orice dată.
 
 ### 5. Optimizator Local (`LocalAdvisorModal` + `localAdvisor.ts`)
-- Rulează **100% local și offline** (fără apeluri externe), strict pe istoricul vizibil până la data activă:
-  - **Strategii & Diagnostic**: afișează **sfaturi adaptate tab-ului deschis** (`Matrice`, `Extrageri`, `Backtest`, `Generator`, `Arhivă`, `Despre`, incl. statistici live pentru `[L2] Riglă 1–50`, `lipite` și `Centrate ±5`), analizează regulile (avertizând la praguri rare precum `lipite ≥ 2` sau `±echilibru ≤ 1`) și **lotul activ** (acoperire `X/50 · Y/12`, scor **Live** și **Țintă**), propune **strângeri automate spre `≤ 1.000 / 2.000`** variante pentru modul *Toate*, recomandă **intervale `Σ & U` pe `L1–L3`**, compară **Top 3 strategii față-n față** (`50 / 100` extrageri vs. `~2.85%` aleator) și oferă mini-backtest rapid cu aplicare dintr-un click.
-  - **Coduri Fix & Amprenta L1 (5+2)**: constructor interactiv pentru **Amprenta L1** (toate 5 pozițiile `L1` + `E1/E2` fixe), cu calcul exact al volumului (`principale × perechi Euro`), reducere procentuală din `139.838.160`, frecvență istorică, preseturi repetate din arhivă și aplicare directă în modul *Toate* (sau *Doar L1*). Include și codurile scurte pe **4 niveluri de risc** (`Lejer`, `Hibrid`, `Mediu`, `Sniper`), comparația cu codul utilizatorului și **relaxarea automată** din `0%`.
-  - **Întreabă Asistentul**: răspunsuri deterministe în română și panou pliabil **`Comenzi rapide (20)`** grupate în 3 categorii (`Analiză & Strategii`, `Filtre & Riglă L1–L4`, `Simulare & Backtest` — incl. **`Repetări & ancore`** care afișează statistica repetărilor pe 28 de filtre și aplică direct **ancore stabile** în Generator, **`Simulare pas-cu-pas`**, **`Jurnalul meu`** live, **`Backtest vs. ~2.85%`**, **`Lipite (L2 = 1)`** și **`Rigla L2 & Centrate`**), filtrare rapidă cu **`/`**, buton **`Curăță`** și aplicare directă într-un click.
+- Rulează **100% local și offline** (fără apeluri externe), strict pe istoricul vizibil până la data activă, în **5 sub-tab-uri**:
+  - **Ghid (`AdvisorGuidedFlow.tsx`)**: flux pas-cu-pas interactiv de la analiza istoricului la configurarea Generatorului.
+  - **Strategii & Diagnostic**: sfaturi adaptate tab-ului deschis (incl. `VA 1–9`, `[L2] Riglă 1–50`, `lipite`, `Centrate ±5`, `Amprente` și `Excludere 25 din 50`), diagnostic lot activ, **strângeri automate spre `≤ 1.000 / 2.000`**, intervale `Σ & U` pe `L1–L3` și **Top 3 strategii față-n față** (`50 / 100` extrageri vs. `~2.85%` aleator).
+  - **Coduri Fix & Amprenta L1 (5+2)**: constructor interactiv (`5` poziții `L1` + `E1/E2` fixe; **996** amprente principale L1 unice și **20** repetate în cele **1.016** extrageri), reducere procentuală din `139.838.160`, coduri scurte pe **4 niveluri de risc** și **relaxare automată** din `0%`.
+  - **Amprente (`FingerprintPanel.tsx` + `fingerprintStats.ts`)**: sincronizat cu **Compară → Amprente**, cu test orb strict pe trecut (`Top-5 frecvente`, `Top-5 tranziții`, `χ²`) și **`Excludere 25 din 50`**.
+  - **Întreabă Asistentul**: răspunsuri deterministe în română și panou pliabil **`Comenzi rapide (23)`** grupate în 3 categorii (`Analiză & Strategii`, `Filtre & Riglă L1–L4`, `Simulare & Backtest` — incl. **`VA 1–9`**, **`Excludere 25/50`**, **`Marcate & Acum`**, **`Repetări & ancore`**, **`Simulare pas-cu-pas`**, **`Jurnalul meu`**, **`Backtest vs. ~2.85%`**, **`Lipite (L2 = 1)`** și **`Rigla L2 & Centrate`**), filtru **`/`**, **`Curăță`** și aplicare 1-click.
 
 ### 6. Matrice & Distribuția Tiparelor în Istoric
-- **Bară fixă rotunjită** (card aliniat exact la lățimea cardurilor de sus și de jos, fără linie de separație) cu două benzi segmentate:
-  - **Extrageri**: `Toate / 100 / 50 / 25 / 10`;
-  - **Secțiuni**: `1–50`, `L4`, `Euro`, `Tipare`, `Paritate`, `L1` — *scroll-spy* adaptat pentru desktop (`xl+`), care evidențiază întâi **`Paritate`**, apoi **`Linia 1 (L1)`** la derularea în jos și păstrează selecția la click.
-- Comutator explicit **Tot istoricul / Filtrat Extrageri** când există filtre active în Extrageri.
-- Grile **`1–50`**, **`Cifre 0–9 (Linia 4)`** și **`Euro 1–12`** cu frecvență (`×`), absență reală (`-N`), evidențiere **Top 10 Fierbinți** / **Top 10 Absente**, panou **`Extragerea următoare reală`** strâns implicit în simulare în trecut (la **`Arată & Compară`** afișează cardul și cele 3 casete alăturate pe desktop, incluzând potrivirile în Top 10 / Top 3 Cifre) și modurile **Filtrează** / **Pt. Generator**.
-- **`Margini & Anvergură (1–50)` & `Euro · Distanța L1 & Punte L3`**: sub `Clase Paritate Cifre`, două rigle grafice aliniate compară pozițiile medii **`B1–B5`** cu ultima extragere vizibilă (gol stânga/dreapta, lățimea `B5 − B1`, lanțul real de pași `L2` și 3 indicatori simpli: bile lipite `L2=1`, cel mai mic pas și cel mai mare gol), urmate de distribuția distanței `L1` și a punții `L3` pentru bilele **Euro 1–12**.
+- **Bară fixă rotunjită** cu **Extrageri** (`Toate / 100 / 50 / 25 / 10`), **Secțiuni** (`1–50`, `L4`, `Euro`, `Tipare`, `Paritate`, `L1`) și comutator **Tot istoricul / Filtrat Extrageri**.
+- Grile **`1–50`**, **`Cifre 0–9 (L4)`** și **`Euro 1–12`** cu frecvență (`×`), absență reală (`-N` / **`Acum`** verde), **Top 10 Fierbinți / Absente**, buton **`Selectează Acum`** și evidențiere unitară tip Compară (**contur gros alb/închis = `Acum`**, **galben = `Marcat`**).
+- **`1–25 / 26–50 & Pare / Impare`** și **`Valoare absolută (VA 1–9)` (`MatriceHalvesAndAbsSection.tsx`)**: comutator instant cu bile colorate `PP/PI/IP/II`, respectiv grupuri `VA 1–9` cu lider, cea mai absentă, medie prezente și filtrare / trimitere directă în Generator.
+- **`Margini & Anvergură (1–50)` & `Euro · Distanța L1 & Punte L3`**: două rigle grafice aliniate cu **numere vizibile nesuprapuse** legate de pozițiile exacte și **marcator central uniform de `2px` (`1–25 | 26–50`)**, comparând pozițiile medii **`B1–B5`** cu ultima extragere vizibilă, urmate de distribuția `Euro L1 / L3`.
 - **`Distribuția Tiparelor în Istoric` (`MatricePatternDistributions.tsx`)** — ordonată 1:1 cu cardul de extragere:
   1. `Paritate (P · I)` și `Jumătăți (1–25 · 26–50)`;
   2. `Culori distincte (X/4)`, matricea **`Clase PP / PI / IP / II pe extragere (0×–5×)`** (`% din extrageri`, fiecare rând însumând `100%`) și combinațiile exacte;
@@ -98,44 +98,51 @@
 │   ├── eurojackpot.yml                      # Pipeline scraping & validare (Marți & Vineri)
 │   └── generate-icons.yaml                  # Generare automată iconițe PWA
 ├── public/
-│   ├── draws.json                           # Baza de date (1.015 extrageri, 23.03.2012–22.12.2026)
+│   ├── draws.json                           # Baza de date (1.016 extrageri, 23.03.2012–25.12.2026)
 │   ├── years-dates.json                     # Index ani și date disponibile
 │   ├── apple-touch-icon.png                 # Iconiță iOS
 │   └── pwa-*.png                            # Iconițe PWA (192, 512, maskable)
 ├── src/
 │   ├── components/
 │   │   ├── AdvancedFiltersModal.tsx         # Cele 47 de filtre avansate + liste filtre salvate
+│   │   ├── AdvisorGuidedFlow.tsx            # Flux ghidat pas-cu-pas în Optimizatorul Local
 │   │   ├── BacktestPanel.tsx                # Panou rezultate & categorii Cat. 1–12
 │   │   ├── BacktestTab.tsx                  # Tab dedicat Backtest walk-forward
 │   │   ├── CutoffSelectorBar.tsx            # Bara globală „Istoric” (Sim. ON/OFF; −10/+10 desktop, Prezent)
-│   │   ├── ComparatieTab.tsx                # Pagina Compară: Istoric vs Viitor cronologic, interactive pt Generator
+│   │   ├── ComparatieTab.tsx                # Pagina Compară: Istoric vs Viitor, Repetări & Amprente
 │   │   ├── DespreTab.tsx                    # Ghid interactiv complet (cuprins sticky 10 capitole, incl. Compară)
-│   │   ├── DrawCard.tsx                     # Card interactiv 2D (contur activ, apăsare lungă, B/L1–L4, Riglă, Σ/U)
+│   │   ├── DrawCard.tsx                     # Card interactiv 2D (B/L1–L4, VA 1–9, Riglă anti-suprapunere, ★ X/5)
 │   │   ├── DrawLabelInfoModal.tsx           # Dialog local cu explicații și formule pe extragere (apăsare lungă 0,5 s)
-│   │   ├── ExtrageriTab.tsx                 # Istoric filtrabil + cipuri grupate L1/L2/L3 + dialog explicații
+│   │   ├── DrawRulerRow.tsx                 # Mod Doar riglă (Standard / 2 grupe, Matrice −40, liste G3/G5)
+│   │   ├── ExtrageriTab.tsx                 # Istoric filtrabil + bară Marcate + cipuri grupate L1/L2/L3
+│   │   ├── FingerprintPanel.tsx             # Panou Amprente istorice & Excludere 25 din 50
 │   │   ├── Generator2Tab.tsx                # Generator CSP, sortare independentă Live/Țintă, huntStats separat
 │   │   ├── JsonTab.tsx                      # Tab Arhivă: administrare JSON/CSV & previzualizare compactă
-│   │   ├── LocalAdvisorModal.tsx            # Interfață Optimizator Local (3 sub-tab-uri incl. Amprenta L1 5+2)
+│   │   ├── LocalAdvisorModal.tsx            # Interfață Optimizator Local (5 sub-tab-uri incl. Ghid & Amprente)
+│   │   ├── MatriceHalvesAndAbsSection.tsx   # Secțiunile 1–25/26–50 & Pare/Impare și Valoare absolută (VA 1–9)
 │   │   ├── MatricePatternDistributions.tsx  # Distribuția Tiparelor în Istoric (1:1 cu cardul)
-│   │   ├── MatriceTab.tsx                   # Grile 1–50, L4, Euro 1–12, Margini grafice & bandă sticky
+│   │   ├── MatriceTab.tsx                   # Grile 1–50, L4, Euro, Selectează Acum, Margini 2px & bandă sticky
 │   │   ├── MobileFilterSheet.tsx            # Sertar mobil reutilizabil pentru filtre (90dvh)
-│   │   ├── NumbersSelectorModal.tsx         # Selector vizual full-screen + liste salvate
+│   │   ├── NumbersSelectorModal.tsx         # Selector vizual full-screen + VA 1–9 + liste salvate
 │   │   ├── OfflineIndicator.tsx             # Indicator stare offline
-│   │   └── PWAInstallButton.tsx             # Buton instalare nativă PWA
+│   │   ├── PWAInstallButton.tsx             # Buton instalare nativă PWA
+│   │   ├── SettingsModal.tsx                # Fereastră Setări pe tab-uri glisabile orizontal
+│   │   └── SimulationJournalPanel.tsx       # Jurnal local simulare pas-cu-pas vs ~2.85%
 │   ├── hooks/
-│   │   ├── useExtrageriFilters.ts           # Stare filtre, persistență și conversie Fix ON/OFF
+│   │   ├── useExtrageriFilters.ts           # Stare filtre, persistență, VA 1–9 și conversie Fix ON/OFF
 │   │   ├── useOnlineStatus.ts               # Detecție conectivitate
 │   │   └── usePWAInstall.ts                 # Gestionare beforeinstallprompt / appinstalled
 │   ├── types/
-│   │   └── eurojackpot.ts                   # Tipuri TypeScript (Draw, metrics, filtre, backtest)
+│   │   └── eurojackpot.ts                   # Tipuri TypeScript (Draw, metrics, VA, filtre, backtest)
 │   ├── utils/
-│   │   ├── eurojackpotMath.ts               # Nucleu matematic 2D (LUT, WeakMap), matchere, live eval
+│   │   ├── eurojackpotMath.ts               # Nucleu matematic 2D (LUT, WeakMap, VA 1–9), matchere, live eval
+│   │   ├── fingerprintStats.ts              # Analiză amprente istorice (test orb, χ²) & Excludere 25 din 50
 │   │   ├── generator2Solver.ts              # Solver CSP, enumerare Toate, backtest, auto-stop
-│   │   ├── localAdvisor.ts                  # Motor statistic local (strategii, Amprenta L1 5+2, Repetări & ancore, chat)
+│   │   ├── localAdvisor.ts                  # Motor statistic local (5 sub-tab-uri, Amprenta L1 5+2, chat 23 prompturi)
 │   │   ├── presetStorage.ts                 # Persistență sigură în localStorage
 │   │   └── repeatStats.ts                   # Statistică repetări consecutive (28 filtre vs. bază) & ancore stabile
-│   ├── App.tsx                              # State global, navigare desktop/mobil, lazy loading
-│   ├── index.css                            # Tailwind CSS v4, @custom-variant dark, .thin-scrollbar
+│   ├── App.tsx                              # State global, hideBarsPortrait implicit, lazy loading
+│   ├── index.css                            # Tailwind CSS v4, .portrait-hide-bars, .thin-scrollbar
 │   └── main.tsx                             # Intrare React + registerSW PWA (exclusiv producție)
 ├── tests/
 │   └── eurojackpotMath.test.ts              # Suită de teste automate (42 teste cu node:test)
@@ -153,7 +160,7 @@
 └── CONSTRUIESTE_PARTEA_3.md                 # Modale, Mobil, Tipare, Advisor & PWA (Partea 3)
 ```
 
-*(Baza de cod numără **34 de fișiere** sursă, configurare, Python și teste — **37.817 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
+*(Baza de cod numără **43 de fișiere** sursă, configurare, Python și teste — **50.313 de linii de cod**, plus 3 workflow-uri GitHub Actions.)*
 
 ---
 

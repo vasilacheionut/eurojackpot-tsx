@@ -1,6 +1,6 @@
 # CONSTRUIESTE_PARTEA_3.md — Finalizarea proiectului (Scraper Playwright, Modale, Mobil UX, Tipare, Optimizator Local, PWA & Despre)
 
-Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**34 de fișiere / 37.817 de linii de cod**, **1.014 extrageri** din `23.03.2012 – 18.12.2026`):
+Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**43 de fișiere / 50.313 de linii de cod**, **1.016 extrageri** din `23.03.2012 – 25.12.2026`):
 
 1. **Etapa 18:** Scraper-ul real cu **Python + Playwright** (`scraper.py`)
 2. **Etapa 19:** Ferestrele modale (`AdvancedFiltersModal.tsx` și `NumbersSelectorModal.tsx`)
@@ -1295,10 +1295,12 @@ export function diagnoseGeneratorConfig(draws: Draw[], config: GeneratorConfig):
 }
 ```
 
-> **Notă (repository-ul complet):** `src/utils/localAdvisor.ts` (**2.902 linii**) și interfața sa `src/components/LocalAdvisorModal.tsx` (**1.734 linii**) oferă **3 sub-tab-uri** complete:
-> 1. **`Strategii & Diagnostic`** — sfaturi adaptate tab-ului deschis, diagnostic reguli + **lot activ & Live / Țintă**, **strângere automată spre `≤ 1.000 / 2.000` variante**, recomandări **`Σ & U` pe `L1–L3`**, **comparare Top 3 strategii** (`50 / 100` extrageri vs. `~2.85%` aleator), profiluri presetate (cu aplicare 1-click în `Generator`) și scor de acoperire istorică;
-> 2. **`Coduri Fix`** — **Amprenta L1 (`5+2` poziții fixe + `E1/E2` fixe)** cu constructor interactiv, calcul exact al reducerii din `139.838.160`, amprente repetate din istoric și aplicare în modul *Toate* (sau *Doar L1*), plus propuneri de sloturi fixe pe **4 niveluri de risc** (`lejer`, `hibrid`, `mediu`, `sniper`) și **auto-relaxare** din `0%`;
-> 3. **`Întreabă Asistentul`** — motor local de întrebări/răspunsuri determinist pe statisticile ferestrei active, cu panou pliabil **`Comenzi rapide (19)`** grupate în 3 categorii (`Analiză & Strategii`, `Filtre & Riglă L1–L4`, `Simulare & Backtest` — incl. **`Simulare pas-cu-pas`**, **`Jurnalul meu`** live, **`Backtest vs. ~2.85%`**, **`Lipite (L2 = 1)`** și **`Rigla L2 & Centrate`**), filtru **`/`**, buton **`Curăță`** și aplicare 1-click (`0 bile lipite` / `Centrate ±5`, fără server și fără model extern).
+> **Notă (repository-ul complet):** `src/utils/localAdvisor.ts` (**2.954 linii**) și interfața sa `src/components/LocalAdvisorModal.tsx` (**2.170 linii**) oferă **5 sub-tab-uri** complete:
+> 1. **`Ghid`** (`AdvisorGuidedFlow.tsx`) — flux interactiv pas-cu-pas din istoricul vizibil spre Generator;
+> 2. **`Strategii & Diagnostic`** — sfaturi adaptate tab-ului deschis (incl. `VA 1–9`, `Riglă 1–50`, `Amprente`, `Excludere 25 din 50`), **strângere spre `≤ 1.000 / 2.000`**, recomandări `Σ & U` și **Top 3 strategii** (`50 / 100` extrageri vs. `~2.85%` aleator);
+> 3. **`Coduri Fix`** — **Amprenta L1 (`5+2` poziții fixe + `E1/E2` fixe; `996` unice / `20` repetate în `1.016` extrageri)**, calcul exact din `139.838.160`, 4 niveluri de risc și auto-relaxare din `0%`;
+> 4. **`Amprente`** (`FingerprintPanel.tsx` + `fingerprintStats.ts`) — sincronizat cu **Compară → Amprente**, test orb pe trecut (`Top-5 frecvente`, `Top-5 tranziții`, `χ²`) și **`Excludere 25 din 50`**;
+> 5. **`Întreabă Asistentul`** — motor local determinist cu panou pliabil **`Comenzi rapide (23)`** grupate în 3 categorii (incl. **`VA 1–9`**, **`Excludere 25/50`**, **`Marcate & Acum`**, **`Repetări & ancore`**, **`Simulare pas-cu-pas`**, **`Jurnalul meu`**, **`Backtest vs. ~2.85%`**, **`Lipite (L2 = 1)`** și **`Rigla L2 & Centrate`**), filtru `/`, `Curăță` și aplicare 1-click.
 
 ---
 
@@ -1595,7 +1597,7 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
 };
 ```
 
-> **Notă (repository-ul complet):** `src/components/DespreTab.tsx` (**1.488 linii**) extinde acest șablon la **16 secțiuni numerotate** și card `Legendă rapidă card (5+2)` (inclusiv etichetele **`B / L1–L4`**, panoul **`[L2] Riglă 1–50 · B1–B5`** cu mini-bilele neutre **`(1)` / `(50)`** și **`lipite [N]`**, **`Euro L3`** și **`Σ · U`**), cu **3 exemple interactive sincronizate** (`Ultima`, `Clasic 12.12.2025`, `Lipite + L3€`) și o **bară sticky de cuprins** (**9 butoane**) fixată imediat sub `CutoffSelectorBar` (`top-[94px] md:top-[116px]`) în timp ce titlul și subtitlul derulează normal. Bara include *scroll-spy* cu centrare automată a butonului activ, salt cu offset calculat dinamic, rânduri complete pe desktop (`lg:`) și un singur rând glisabil orizontal pe ecrane înguste (touch swipe cu `touch-scroll-x`, click-and-drag cu mouse-ul, rotița mouse-ului convertită în scroll orizontal și săgeți compacte `<` / `>` afișate automat la margini). Acoperă detaliat anatomia cardului (`Antet`, `PP/PI/IP/II`, etichetele aliniate `B / L1–L4` fără două puncte, panoul albastru în 3 rânduri **`[L2] Riglă 1–50 · B1–B5`** cu `↔ anvergură · ±echilibru`, capete `← / →`, mini-bile neutre **`(1)` / `(50)`**, `min · max · lipite [N]` mereu vizibil și clicabil — cu clarificarea că `lipite = N` numără pașii `L2 = 1`, ex. `31·32·33·34` = `3` —, puntea `Euro L3`, `Σ/U`), controalele globale (`Sim. ON/OFF`, `Fix ON/OFF`, `Zoom ON/OFF`, navigare desktop 6 tab-uri vs. mobil 5 tab-uri, `−10 / < / > / +10 / Prezent`), panourile deschise implicit pe desktop (`Extrageri`, `Generator`, `Matrice`, `Arhivă`), cipurile active **grupate pe culori `L1 (violet) · L2 (albastru) · L3 (portocaliu)`** în `Extrageri` (desktop + mobil) și `Generator` (`Reguli active`), cele **47 de filtre** din `Extrageri`, `Matrice` (`Extragerea următoare reală` strâns implicit, riglele grafice **`Margini & Anvergură (1–50)`**, **`Euro · Distanța L1 & Punte L3`** și `Distribuția Tiparelor în Istoric`), `Generator` (`Generează toate / Copiază` deasupra `Pag.`, `FILTRE`, `Reset` roșu complet, `Toate posibile`, evidențiere `Σ/U`, panoul unificat **`Live | Țintă | Ambele`** aliniat paralel pe 6 rânduri cu borduri și sortare emerald/amber, **`Salvează pasul`**, `Ascunde / Arată` și modal Live dedicat selecției, `Oprește automat la țintă`), `Backtest` (`Cat. 1–12` cu delta **`±pp vs. ~2.85%`** + **`Jurnal de simulare pas-cu-pas`**), `Optimizator local` (toate cele 3 sub-tab-uri: `Strategii & Diagnostic` cu strângeri `≤ 1.000/2.000`, `Σ/U` și Top 3; `Coduri Fix & Amprenta L1 (5+2)` cu constructor interactiv, statistici arhivă `994 / 20`, `55`, `1.013 / 1` și 4 niveluri de risc; `Întreabă Asistentul` cu **19 comenzi rapide** grupate în 3 categorii, filtru `/`, `Curăță` și `Jurnalul meu` live), `Arhivă`, comfort vizual, PWA (`registerSW` exclusiv în producție, `devOptions: { enabled: false }`) și nota statistică (`1 / 139.838.160`).
+> **Notă (repository-ul complet):** `src/components/DespreTab.tsx` (**1.529 linii**) extinde acest șablon la **16 secțiuni numerotate** + `Legendă rapidă card (5+2)` (incl. **`VA 1–9`**, **`[L2] Riglă 1–50`** anti-suprapunere cu marcator uniform **`2px` (`1–25 | 26–50`)**, **`Selectează Acum`** / **`Marcate ★ X/5`** cu contur gros alb/închis vs. galben, **`1–25 / 26–50 & Pare / Impare`**, **`Amprente` & `Excludere 25 din 50`**, **mobil vertical** cu `Ascunde Filtre` activ implicit păstrând bara `Istoric` și **Optimizator Local** cu **5 sub-tab-uri** și **23 comenzi rapide**, `1.016` extrageri / `996` amprente L1 unice + `20` repetate), **3 exemple interactive sincronizate** și **bară sticky de cuprins** (**10 butoane**).
 
 ---
 
@@ -1610,7 +1612,7 @@ npm run lint
 # 2. Suită de teste unitare automate (42 teste în repo-ul complet)
 npm test
 
-# 3. Validare bază de date JSON (1.015 extrageri în repo-ul complet)
+# 3. Validare bază de date JSON (1.016 extrageri în repo-ul complet)
 python3 validate_draws.py
 
 # 4. Build final de producție + PWA Workbox în dist/
@@ -1619,18 +1621,18 @@ npm run build
 
 *(Dacă configurezi aplicația pentru un subpath diferit de `/`, setează `VITE_BASE_PATH` folosind `.env.example` ca model.)*
 
-### Harta completă a celor 34 de fișiere din repository (37.817 linii)
+### Harta completă a celor 43 de fișiere din repository (50.313 linii)
 
 | Categorie | Fișiere (linii) |
 | :--- | :--- |
-| **Core & Config** | `vite.config.ts` (143), `src/index.css` (172), `index.html` (28), `src/main.tsx` (21), `src/App.tsx` (2.412) |
-| **Tipuri & Hook-uri** | `src/types/eurojackpot.ts` (247), `src/hooks/useExtrageriFilters.ts` (698), `src/hooks/usePWAInstall.ts` (59), `src/hooks/useOnlineStatus.ts` (22) |
-| **Matematică, Solver & Optimizator Local** | `src/utils/generator2Solver.ts`, `src/utils/eurojackpotMath.ts`, `src/utils/localAdvisor.ts`, `src/utils/repeatStats.ts` (analiză repetări consecutive 28 filtre & ancore stabile), `src/utils/presetStorage.ts` |
-| **Tab-uri principale** | `src/components/Generator2Tab.tsx`, `src/components/MatriceTab.tsx`, `src/components/ExtrageriTab.tsx`, `src/components/DespreTab.tsx`, `src/components/ComparatieTab.tsx`, `src/components/JsonTab.tsx`, `src/components/BacktestTab.tsx` |
-| **Componente & Modale** | `src/components/NumbersSelectorModal.tsx`, `src/components/MatricePatternDistributions.tsx`, `src/components/AdvancedFiltersModal.tsx`, `src/components/LocalAdvisorModal.tsx`, `src/components/SettingsModal.tsx` (pe tab-uri glisabile), `src/components/DrawCard.tsx` (`accentTheme` emerald/amber), `src/components/DrawRulerRow.tsx` (`Matrice −40` & liste `G3/G5`), `src/components/DrawLabelInfoModal.tsx`, `src/components/BacktestPanel.tsx`, `src/components/SimulationJournalPanel.tsx`, `src/components/CutoffSelectorBar.tsx`, `src/components/MobileFilterSheet.tsx`, `src/components/PWAInstallButton.tsx`, `src/components/OfflineIndicator.tsx` |
-| **Python & Teste** | `scraper.py`, `validate_draws.py`, `generate_icons.py`, `tests/eurojackpotMath.test.ts` |
+| **Core & Config** | `src/App.tsx` (3.139), `src/index.css` (325), `vite.config.ts` (143), `index.html` (28), `src/main.tsx` (21) |
+| **Tipuri & Hook-uri** | `src/hooks/useExtrageriFilters.ts` (891), `src/types/eurojackpot.ts` (262), `src/hooks/usePWAInstall.ts` (59), `src/hooks/useOnlineStatus.ts` (22) |
+| **Matematică, Solver & Optimizator Local** | `src/utils/localAdvisor.ts` (2.954), `src/utils/generator2Solver.ts` (2.855), `src/utils/eurojackpotMath.ts` (2.429), `src/utils/repeatStats.ts` (774), `src/utils/fingerprintStats.ts` (651), `src/utils/presetStorage.ts` (109) |
+| **Tab-uri principale** | `src/components/Generator2Tab.tsx` (5.344), `src/components/ExtrageriTab.tsx` (3.033), `src/components/MatriceTab.tsx` (2.849), `src/components/DespreTab.tsx` (1.529), `src/components/ComparatieTab.tsx` (1.392), `src/components/JsonTab.tsx` (633), `src/components/BacktestTab.tsx` (357) |
+| **Componente & Modale** | `NumbersSelectorModal.tsx` (3.985), `LocalAdvisorModal.tsx` (2.170), `DrawCard.tsx` (1.744), `AdvancedFiltersModal.tsx` (1.636), `MatricePatternDistributions.tsx` (1.611), `DrawRulerRow.tsx` (1.578), `AdvisorGuidedFlow.tsx` (1.013), `SettingsModal.tsx` (912), `FingerprintPanel.tsx` (668), `DrawLabelInfoModal.tsx` (661), `MatriceHalvesAndAbsSection.tsx` (514), `BacktestPanel.tsx` (298), `SimulationJournalPanel.tsx` (274), `CutoffSelectorBar.tsx` (270), `MobileFilterSheet.tsx` (178), `PWAInstallButton.tsx` (83), `OfflineIndicator.tsx` (20) |
+| **Python & Teste** | `tests/eurojackpotMath.test.ts` (2.324), `scraper.py` (326), `generate_icons.py` (165), `validate_draws.py` (84) |
 
-*(Include datele din `public/draws.json` — **1.015 extrageri**, `23.03.2012 – 22.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
+*(Include datele din `public/draws.json` — **1.016 extrageri**, `23.03.2012 – 25.12.2026` — și workflow-urile `.github/workflows/eurojackpot.yml`, `deploy.yml` și `generate-icons.yaml`.)*
 
 ### Cum urci pe GitHub și îl publici live gratuit:
 ```bash
@@ -1651,4 +1653,4 @@ git push -u origin main
 1. **`STUDIAZA.md`** — teoria, arhitectura, algoritmii și 10 întrebări de interviu IT cu răspunsuri;
 2. **`CONSTRUIESTE.md`** — fundația completă de la 0 (Etapele 1–10: Vite 8, Tailwind v4, Tipuri, Matematică 2D, Teste, Solver CSP, `DrawCard`, `Cutoff`, `Matrice`, `Generator`);
 3. **`CONSTRUIESTE_PARTEA_2.md`** — extensia de nivel avansat (Etapele 11–17: `Fix ON/OFF`, `useExtrageriFilters`, `Walk-Forward Backtest`, `JsonTab`, GitHub Actions);
-4. **`CONSTRUIESTE_PARTEA_3.md`** — finalizarea completă (Etapele 18–24: `scraper.py` Playwright, Modale cu **47 de reguli**, **`Doar riglă`** cu switch direct & 4 butoane fixe în antet, **`Matrice −40`**, liste **`G3/G5`** permanente, `stickyMainNumbers`, **`SettingsModal`** pe tab-uri glisabile, pagina **`Compară`** cu culori direct pe card, `Ambele` pe tabletă `≥768px` și panoul **`Repetări`** + **`Generează cu ancore`**, **`DrawLabelInfoModal.tsx`**, `Generator2Tab` cu culori direct pe card, `Ambele` de la `768px`, sortare **Live / Țintă** independentă în `Simulare ON` și țintă ascunsă implicit, `BacktestTab` + **`SimulationJournalPanel`**, `MatricePatternDistributions`, `localAdvisor` + **`repeatStats.ts`** cu **20 comenzi rapide** incl. **`Repetări & ancore`**, PWA Offline, `React.lazy`, `DespreTab` actualizat).
+4. **`CONSTRUIESTE_PARTEA_3.md`** — finalizarea completă (Etapele 18–24: `scraper.py` Playwright, Modale cu **47 de reguli**, **`Doar riglă`** & **`Matrice −40`**, **`SettingsModal`** pe tab-uri, pagina **`Compară`** cu **`Repetări`** + **`Amprente` & `Excludere 25 din 50`**, **`MatriceHalvesAndAbsSection`** cu **`1–25 / 26–50 & Pare / Impare`** și **`VA 1–9`**, **`Selectează Acum`** + marcaje **`★ X/5`** cu contur gros alb/galben, **`L2 Riglă 1–50`** anti-suprapunere + marcator uniform **`2px`**, **mobil vertical** cu `Ascunde Filtre` implicit, `BacktestTab` + **`SimulationJournalPanel`**, `localAdvisor` (**5 sub-tab-uri** + **23 comenzi rapide**), PWA Offline, `React.lazy`, `DespreTab` actualizat).

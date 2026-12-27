@@ -2038,8 +2038,8 @@ export function buildTabContextualInsight(
     return {
       tabLabel: 'Matrice',
       badge: `${scopedDraws.length} ext.`,
-      title: 'Anomalii și întârzieri din Matrice',
-      summary: `Cele mai întârziate numere: [${dueMain}] · Euro absente: [${dueEuro}]. În ultimele ${recent10.length} extrageri: Culori 3–4/4 (${recentC34}/${recent10.length}), 2–3 Pare (${recentPI}/${recent10.length}), cifra L4 cu cea mai deasă prezență este ${hottestDigitRecent?.digit ?? 0} (${hottestDigitRecent?.cnt ?? 0}/${recent10.length}).`,
+      title: 'Anomalii, VA 1–9 & întârzieri în Matrice',
+      summary: `Cele mai întârziate numere: [${dueMain}] · Euro absente: [${dueEuro}]. În ultimele ${recent10.length} extrageri: Culori 3–4/4 (${recentC34}/${recent10.length}), 2–3 Pare (${recentPI}/${recent10.length}), cifra L4 lider: ${hottestDigitRecent?.digit ?? 0} (${hottestDigitRecent?.cnt ?? 0}/${recent10.length}). Folosește „Selectează Acum” (contur galben Marcat vs. alb/închis Acum), comutatorul 1–25 / 26–50 & Pare / Impare și secțiunea VA (1–9).`,
     };
   }
 
@@ -2052,7 +2052,7 @@ export function buildTabContextualInsight(
         tabLabel: 'Extrageri',
         badge: `${filtered}/${scopedDraws.length}`,
         title: 'Filtru activ în Extrageri',
-        summary: `Vezi un eșantion de ${filtered} din ${scopedDraws.length} extrageri (${pct}%). Cipurile active sunt grupate pe culori L1 (violet) · L2 (albastru) · L3 (portocaliu), iar pe card panoul [L2] Riglă 1–50 arată anvergura, marginile și lipite [N]. Poți trimite tiparul direct în Generator cu „Preia din Extrageri”.`,
+        summary: `Vezi ${filtered} din ${scopedDraws.length} extrageri (${pct}%). Cipurile active sunt grupate L1 (violet) · L2 (albastru) · L3 (portocaliu), cardul afișează rândul VA (1–9), iar pe [L2] Riglă 1–50 bilele numerotate nu se suprapun și au marcator central de 2px (1–25 | 26–50). Pe mobil vertical filtrele pornesc ascunse implicit pentru ecran mai mare.`,
       };
     }
     const latest = scopedDraws[0];
@@ -2061,7 +2061,7 @@ export function buildTabContextualInsight(
       badge: latest ? latest.date : undefined,
       title: 'Pulsul istoricului curent',
       summary: latest
-        ? `Ultima extragere vizibilă este ${latest.date} (${latest.mainNumbers.join(', ')} + ${latest.euroNumbers.join(', ')}). În istoric: lipite = 0 (${stats.pctLipite0}%), lipite = 1 (${stats.pctLipite1}%), anvergură medie ↔ ${stats.avgSpan}. Pe card apasă orice bilă, etichetă [L2] Riglă 1–50 sau Σ/U pentru filtrare instant.`
+        ? `Ultima extragere vizibilă este ${latest.date} (${latest.mainNumbers.join(', ')} + ${latest.euroNumbers.join(', ')}). În istoric: lipite = 0 (${stats.pctLipite0}%), lipite = 1 (${stats.pctLipite1}%), anvergură medie ↔ ${stats.avgSpan}. Pe card poți filtra instant prin click pe bile, L1–L4, VA (1–9), [L2] Riglă 1–50 sau Σ/U.`
         : 'Încarcă arhiva JSON pentru a activa analiza locală.',
     };
   }
@@ -2075,10 +2075,10 @@ export function buildTabContextualInsight(
     return {
       tabLabel: 'Compară',
       badge: `${rep.totalPairs} perechi`,
-      title: 'Repetări între extrageri consecutive',
+      title: 'Repetări, Amprente & Excludere 25 din 50',
       summary:
         rep.totalPairs > 0
-          ? `Top filtre repetate frecvent: ${topStr}. Diferența maximă față de perechi aleatorii la distanță este ±${rep.maxAbsDiffPct}% — deci indică frecvență structurală stabilă (utilă pentru a evita filtre rare <15%), nu copiere directă a ultimei extrageri.`
+          ? `Top filtre repetate frecvent: ${topStr} (±${rep.maxAbsDiffPct}% față de bază aleatorie). Deschide și „Amprente” pentru test orb pe trecut (Top-5 frecvente, Top-5 tranziții, χ²) și modul „Excludere 25 din 50” (calde / reci / întârziate pe 1–25 / 26–50 și Pare / Impare).`
           : 'Sunt necesare cel puțin 2 extrageri pentru analiza repetărilor.',
     };
   }
@@ -2892,7 +2892,7 @@ export function answerAdvisorPrompt(
   // 6a. Step-by-step Cutoff simulation guide (must precede Jurnal & Cutoff branches)
   if (/(pas-cu-pas|pas cu pas.*simular|simulare pas|navigare rapida|-10|\+10)/.test(norm)) {
     return {
-      text: 'Fluxul de simulare pas-cu-pas spre Prezent: 1) Din bara „Istoric” apasă −10 / < (sau alege o dată) ca să ascunzi viitorul; 2) Analizează în Extrageri și Matrice strict trecutul vizibil; 3) În Generator generează variante și verifică în „Live | Țintă | Ambele”; 4) Apasă „Salvează pasul” pentru a nota rezultatul real în Jurnal; 5) Avansează cu > (sau +10) până la Prezent (#1014). În tab-ul Backtest vezi Jurnalul complet și comparația automată cu ~2.85% aleator.',
+      text: 'Fluxul de simulare pas-cu-pas spre Prezent: 1) Din bara „Istoric” apasă −10 / < (sau alege o dată) ca să ascunzi viitorul; 2) Analizează în Extrageri și Matrice strict trecutul vizibil; 3) În Generator generează variante și verifică în „Live | Țintă | Ambele”; 4) Apasă „Salvează pasul” pentru a nota rezultatul real în Jurnal; 5) Avansează cu > (sau +10) până la Prezent (#1016). În tab-ul Backtest vezi Jurnalul complet și comparația automată cu ~2.85% aleator.',
     };
   }
 
@@ -2944,9 +2944,30 @@ export function answerAdvisorPrompt(
     };
   }
 
+  // 7b. Valoare absolută (VA 1–9 / reducere teosofică)
+  if (/(valoare\s*absolut|\bva\b|teosofic|radacin|digital\s*root)/.test(norm)) {
+    return {
+      text: `Valoarea absolută (VA 1–9) reduce fiecare număr la o singură cifră prin adunarea repetată a cifrelor (ex. 19 → 1+9=10 → 1, 38 → 3+8=11 → 2). Pe card găsești rândul teal VA cu valorile B1–B5 + E1–E2, spectrul 1–9, Prezente/9, Lipsă și Răd. Σ (poți da click direct pentru filtrare). În Matrice → VA 1–9 vezi liderul, valoarea cea mai absentă, media prezentelor și poți trimite grupurile direct în Extrageri sau Generator.`,
+    };
+  }
+
+  // 7c. Excludere 25 din 50 / Amprente istorice
+  if (/(excluder|25\s*calde|25\s*reci|25\s*intarziat|25\/50|25\s*din\s*50|amprent\s*istoric|amprente)/.test(norm)) {
+    return {
+      text: `Secțiunea „Amprente” (în Compară și în sub-tab-ul „Amprente” din Optimizatorul Local) caută strict în trecutul anterior extragerii sursă (test orb: Top-5 frecvente, Top-5 tranziții și test χ²). Modul „Excludere 25 din 50” împarte bilele 1–50 în 25 calde / 25 reci / 25 întârziate, separate vizual în Excluse (25) și Păstrate (25) pe 1–25 / 26–50 și Pare (P) / Impare (I); bilele ieșite în Viitor sunt colorate în stilul standard PP / PI / IP / II. Reține: excluderea a jumătate din bile nu schimbă șansa matematică 1 / 139.838.160 per bilet.`,
+    };
+  }
+
+  // 7d. Marcate, contur alb/galben, Selectează Acum & mobil vertical Ascunde Filtre
+  if (/(marcat|contur\s*alb|contur\s*galben|selecteaza\s*acum|ascunde\s*filtr|arata\s*filtr|mobil\s*vertical)/.test(norm)) {
+    return {
+      text: `Evidențierea este aliniată unitar în stil Compară: contur gros alb / închis = valoare din ultima extragere (Acum), iar contur gros galben + insigna ★ X/5 = număr marcat persistent de tine (prin butonul „Selectează Acum” din Matrice sau bara „Marcate (X)” cu buton Șterge din Extrageri și Compară). Pe mobil vertical (< 768px), aplicația pornește implicit cu bara de Filtre / Selecție ascunsă pentru ecran mai mare (păstrând bara Istoric vizibilă); o poți arăta sau ascunde oricând din butonul dedicat din bara de sus.`,
+    };
+  }
+
   // 9. General step-by-step guide (default fallback)
   return {
-    text: `Flux recomandat în 4 pași (pe datele ${scopeLabel}): 1) În Matrice identifici numerele fierbinți (${stats.top10Hot.slice(0, 4).join(', ')}) și absente (${stats.top10Due.slice(0, 4).join(', ')}); 2) În Extrageri explorezi tiparele istorice; 3) În Generator aplici filtre structurale (Culori 3–4/4, 2–3P) cu „Diversitate maximă”; 4) Testezi strategia în Backtest înainte de a genera variantele finale.`,
+    text: `Flux recomandat în 4 pași (pe datele ${scopeLabel}): 1) În Matrice identifici numerele fierbinți (${stats.top10Hot.slice(0, 4).join(', ')}), absente (${stats.top10Due.slice(0, 4).join(', ')}), grupurile 1–25 / 26–50 & P/I și VA 1–9; 2) În Extrageri & Compară explorezi tiparele, Amprentele și Excluderea 25/50; 3) În Generator aplici filtre structurale (Culori 3–4/4, 2–3P) cu „Diversitate maximă”; 4) Testezi strategia în Backtest înainte de a genera variantele finale.`,
     recommendedConfig: buildAdvisorStrategies(ctx.scopedDraws, ctx.currentConfig.count)[0]
       .config,
     actionLabel: 'Aplică strategia recomandată în Generator',

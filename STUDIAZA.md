@@ -21,13 +21,13 @@ Acest document este manualul tău complet pentru a înțelege din temelii cum fu
 
 ## 1. Ce este proiectul și ce problemă rezolvă (Pe scurt)
 
-**Lotto 5/50 Eurojackpot** este o aplicație web **PWA (Progressive Web App)**, 100% client-side (rulează direct în browser și funcționează și offline), care analizează istoricul complet al extragerilor Eurojackpot (**1014 extrageri**, din `23.03.2012` până în `18.12.2026`).
+**Lotto 5/50 Eurojackpot** este o aplicație web **PWA (Progressive Web App)**, 100% client-side (rulează direct în browser și funcționează și offline), care analizează istoricul complet al extragerilor Eurojackpot (**1.016 extrageri**, din `23.03.2012` până în `25.12.2026`).
 
-În loc să privească numerele doar ca valori izolate (`1..50` și `Euro 1..12`), aplicația transformă fiecare extragere într-o **amprentă geometrică multi-strat** (paritate pe ambele cifre, distanțe interne, pași între numere, tranziții între cifrele marginale și spectru al cifrelor `0–9`) și oferă:
-1. **Explorare și filtrare în timp real** pe toate cele 1014 extrageri (`Extrageri`), inclusiv căutare neordonată (`Fix OFF`) sau strict pe poziții/coloane (`Fix ON`).
+În loc să privească numerele doar ca valori izolate (`1..50` și `Euro 1..12`), aplicația transformă fiecare extragere într-o **amprentă geometrică multi-strat** (paritate pe ambele cifre, distanțe interne, pași între numere, tranziții între cifrele marginale, spectru al cifrelor `0–9` și **valoare absolută `VA 1–9`**) și oferă:
+1. **Explorare și filtrare în timp real** pe toate cele 1.016 extrageri (`Extrageri`), inclusiv căutare neordonată (`Fix OFF`) sau strict pe poziții/coloane (`Fix ON`), bară persistentă **`Marcate (X)`** (`★ X/5`) și mod mobil vertical compact (filtre ascunse implicit).
 2. **Generator combinatoric bazat pe constrângeri (CSP Solver)** cu Backtesting cronologic *walk-forward* fără scurgere de informații din viitor (`Generator` / `Backtest`).
-3. **Analiză statistică de frecvență, absență, tranziții și riglă `Margini & Anvergură (1–50)`** (`Matrice`) cu verificare directă pe extragerea următoare atunci când „oprești timpul” în trecut.
-4. **Simulare temporală globală („Istoric până la”)** care taie simultan istoricul la orice dată din trecut (`#1 .. #1014`) în toate tab-urile.
+3. **Analiză statistică** (`Matrice`: `1–50`, `1–25 / 26–50 & Pare / Impare`, `VA 1–9`, `Margini & Anvergură` cu bile nesuprapuse și marcator `2px`) și **Amprente istorice / Excludere 25 din 50** (`Compară` & Optimizator Local).
+4. **Simulare temporală globală („Istoric până la”)** care taie simultan istoricul la orice dată din trecut (`#1 .. #1016`) în toate tab-urile.
 5. **Actualizare automată a bazei JSON** prin scraper Python + validare automată + publicare pe GitHub Pages.
 
 ---
@@ -68,7 +68,7 @@ proiect/
 ├── vite.config.ts                    # [STANDARD + PWA] Configurare Vite, Tailwind, PWA Workbox
 ├── metadata.json                     # [PLATFORMĂ] Nume și descriere aplicație
 ├── public/
-│   ├── draws.json                    # [DATE PROIECT] Baza completă cu 1014 extrageri Eurojackpot
+│   ├── draws.json                    # [DATE PROIECT] Baza completă cu 1.016 extrageri Eurojackpot
 │   ├── years-dates.json              # [DATE PROIECT] Evidența datelor extragerilor pe ani (pt. scraper)
 │   ├── pwa-192x192.png               # [ASSET PWA] Iconițe aplicație instalabilă
 │   ├── pwa-512x512.png               # [ASSET PWA]
@@ -88,28 +88,35 @@ proiect/
     ├── types/
     │   └── eurojackpot.ts            # [COD PROIECT] Toate interfețele și tipurile TypeScript
     ├── utils/
-    │   ├── eurojackpotMath.ts        # [INIMA MATEMATICĂ] Calcule 2D, L1–L4, filtre, Fix ON/OFF, cutoff
+    │   ├── eurojackpotMath.ts        # [INIMA MATEMATICĂ] Calcule 2D, L1–L4, VA 1–9, filtre, Fix ON/OFF, cutoff
+    │   ├── fingerprintStats.ts       # [ANALIZĂ ORB] Amprente istorice (χ²) & Excludere 25 din 50
     │   ├── generator2Solver.ts       # [MOTORUL ALGORITMIC] CSP Solver, Backtracking MRV, Backtest
-    │   ├── localAdvisor.ts           # [ASISTENT LOCAL] Strategii, Amprenta L1 (5+2), coduri Fix, chat
+    │   ├── localAdvisor.ts           # [ASISTENT LOCAL] 5 sub-tab-uri, Amprenta L1 (5+2), coduri Fix, chat (23 prompturi)
+    │   ├── repeatStats.ts            # [STATISTICĂ] Repetări consecutive (28 filtre vs. bază) & ancore stabile
     │   └── presetStorage.ts          # [COD PROIECT] Citire/sanitizare liste salvate din localStorage
     ├── hooks/
     │   ├── useExtrageriFilters.ts    # [COD PROIECT] Starea tuturor filtrelor + conversie Fix ON/OFF
     │   ├── useOnlineStatus.ts        # [COD PROIECT] Detectează online/offline în browser
     │   └── usePWAInstall.ts          # [COD PROIECT] Gestionează butonul de instalare PWA
     └── components/
-        ├── CutoffSelectorBar.tsx     # [UI PROIECT] Bara globală „Istoric” (−10/+10 pe desktop, Prezent)
-        ├── ComparatieTab.tsx         # [UI PROIECT] Pagina Compară (Istoric vs Viitor cronologic, interactive pt Generator)
-        ├── DrawCard.tsx              # [UI PROIECT] Card interactiv 5+2 (contur activ fără badge, apăsare lungă, B/L1–L4, Σ/U)
-        ├── DrawLabelInfoModal.tsx    # [UI PROIECT] Dialog explicații locale la apăsare lungă (~0,5 s) pe etichete/linii
-        ├── ExtrageriTab.tsx          # [UI PROIECT] Tab Extrageri (sidebar filtre + grilă carduri + explicații locale)
-        ├── Generator2Tab.tsx         # [UI PROIECT] Tab Generator (sortare independentă Live/Țintă, huntStats separat)
+        ├── AdvisorGuidedFlow.tsx     # [UI PROIECT] Flux ghidat pas-cu-pas în Optimizatorul Local
+        ├── CutoffSelectorBar.tsx     # [UI PROIECT] Bara globală „Istoric” (păstrată și cu filtre ascunse pe mobil)
+        ├── ComparatieTab.tsx         # [UI PROIECT] Pagina Compară (Istoric vs Viitor, Repetări & Amprente)
+        ├── DrawCard.tsx              # [UI PROIECT] Card 5+2 (B/L1–L4, VA 1–9, riglă anti-suprapunere, ★ X/5)
+        ├── DrawLabelInfoModal.tsx    # [UI PROIECT] Dialog explicații locale la apăsare lungă (~0,5 s)
+        ├── DrawRulerRow.tsx          # [UI PROIECT] Mod Doar riglă (Matrice −40, liste G3/G5)
+        ├── ExtrageriTab.tsx          # [UI PROIECT] Tab Extrageri (bară Marcate, filtre, grilă carduri)
+        ├── FingerprintPanel.tsx      # [UI PROIECT] Panou Amprente istorice & Excludere 25 din 50
+        ├── Generator2Tab.tsx         # [UI PROIECT] Tab Generator (sortare independentă Live/Țintă, huntStats)
         ├── BacktestPanel.tsx         # [UI PROIECT] Panoul de simulare premii Cat. 1–12 pe istoric
-        ├── MatriceTab.tsx            # [UI PROIECT] Matrice 1–50, Euro 1–12, 0–9, Margini 1–50 & Euro L1/L3
-        ├── LocalAdvisorModal.tsx     # [UI PROIECT] Optimizator local (Strategii, Amprenta L1 5+2, Chat)
+        ├── MatriceHalvesAndAbsSection.tsx # [UI PROIECT] 1–25/26–50 & Pare/Impare + Valoare absolută (VA 1–9)
+        ├── MatriceTab.tsx            # [UI PROIECT] Matrice 1–50, L4, Euro, Selectează Acum, Margini 2px
+        ├── LocalAdvisorModal.tsx     # [UI PROIECT] Optimizator local (5 sub-tab-uri incl. Ghid & Amprente)
         ├── DespreTab.tsx             # [UI PROIECT] Ghid interactiv (cuprins sticky 10 capitole, incl. Compară)
-        ├── JsonTab.tsx               # [UI PROIECT] Tab Arhivă: Import/Export JSON/CSV, adăugare manuală extragere
-        ├── AdvancedFiltersModal.tsx  # [UI PROIECT] Fereastră filtre avansate (47 reguli: Euro L3, Pași & Riglă 1–50)
-        ├── NumbersSelectorModal.tsx  # [UI PROIECT] Fereastră selecție vizuală bile, L1–L4, P/I, sloturi Fix
+        ├── JsonTab.tsx               # [UI PROIECT] Tab Arhivă: Import/Export JSON/CSV, adăugare manuală
+        ├── AdvancedFiltersModal.tsx  # [UI PROIECT] Fereastră filtre avansate (47 reguli)
+        ├── NumbersSelectorModal.tsx  # [UI PROIECT] Fereastră selecție vizuală bile, L1–L4, VA 1–9, Fix
+        ├── SettingsModal.tsx         # [UI PROIECT] Setări pe tab-uri glisabile orizontal
         ├── OfflineIndicator.tsx      # [UI PROIECT] Indicator stare offline
         └── PWAInstallButton.tsx      # [UI PROIECT] Buton instalare aplicație
 ```
@@ -193,9 +200,12 @@ Rezultat: `L3 = [3, 3, 5, 0]`, în timp ce `01–09` rămâne intact pentru culo
 Numără de câte ori apare fiecare cifră `0..9` în **cele 5 numere principale**, tot fără `0` în față pentru `1–9` (și fără numerele Euro).
 Pe `[1, 4, 17, 24, 47]`: cifrele extrase sunt `1`, `4`, `1`, `7`, `2`, `4`, `4`, `7` -> `1(2×), 2(1×), 4(3×), 7(2×)` -> `Prezente: 4/10 · Lipsă: 6`.
 
+### Stratul 6 — Valoare absolută (`VA 1–9`, reducere teosofică)
+Reduce fiecare număr la o singură cifră `1–9` prin adunarea repetată a cifrelor (ex. `19 → 1+9=10 → 1`, `38 → 3+8=11 → 2`). Afișat pe card în rândul teal `VA` (`B1–B5 + E1–E2`, spectru `1–9`, `Prezente/9`, `Lipsă`, `Răd. Σ`) și agregat în `Matrice → VA 1–9` (`MatriceHalvesAndAbsSection.tsx`).
+
 ### Optimizări de performanță în `eurojackpotMath.ts`
 1. **Lookup Table (`NUMBER_ANALYSIS_LUT`):** Valorile `c1`, `c2`, `category`, `digitDiff` pentru numerele `0..50` se calculează o singură dată la pornirea aplicației. `analyzeNumber(n)` face o citire dintr-un array în timp $O(1)$.
-2. **`WeakMap` Cache (`DRAW_METRICS_CACHE`):** Când filtrăm sau randăm 1014 carduri, `getDrawMetrics(draw)` returnează rezultatul calculat din `WeakMap` dacă referințele `mainNumbers` și `euroNumbers` nu s-au schimbat — zero recalculări inutile și zero *memory leaks* (când un obiect `Draw` dispare din memorie, *Garbage Collector*-ul curăță automat intrarea din `WeakMap`).
+2. **`WeakMap` Cache (`DRAW_METRICS_CACHE`):** Când filtrăm sau randăm **1.016** carduri, `getDrawMetrics(draw)` returnează rezultatul calculat din `WeakMap` dacă referințele `mainNumbers` și `euroNumbers` nu s-au schimbat — zero recalculări inutile și zero *memory leaks*.
 
 ---
 
@@ -215,7 +225,7 @@ Componenta rădăcină `src/App.tsx` coordonează toată aplicația:
 ### 2. Fluxul cronologic al „Simulării în timp” (`Istoric până la`)
 Acesta este unul dintre cele mai curate fluxuri din aplicație:
 ```text
-allDraws (1014 extrageri, sortate descrescător [0]=cea mai nouă ... [1013]=cea mai veche)
+allDraws (1.016 extrageri, sortate descrescător [0]=cea mai nouă ... [1015]=cea mai veche)
    │
    ▼  sliceDrawsUpToCutoff(allDraws, cutoffDate)
    │
@@ -224,7 +234,7 @@ allDraws (1014 extrageri, sortate descrescător [0]=cea mai nouă ... [1013]=cea
    └──► nextTargetDraw  = allDraws[idx - 1] ?? null  // ex. #1001 (ascunsă până la "Arată & Compară")
 ```
 * Dacă utilizatorul alege `#1000`, atunci **Extrageri**, **Generator**, **Backtest**, **Matrice** și **Despre** primesc **doar `scopedDraws`** (de la `#1` la `#1000`).
-* Nicio componentă de calcul nu are acces la `#1001..#1014`, cu excepția verificării finale (`nextTargetDraw`) atunci când apeși explicit **Arată**.
+* Nicio componentă de calcul nu are acces la `#1001..#1016`, cu excepția verificării finale (`nextTargetDraw`) atunci când apeși explicit **Arată**.
 
 ### 3. Performanța UI (Lazy Loading & Memoization)
 * Doar `ExtrageriTab` (tab-ul de start) se încarcă imediat.
@@ -404,9 +414,9 @@ Ordinea logică de construcție a componentelor:
 > *Răspuns:* Când sunt active filtre multi-strat (poziții fixe `Bila 1..5`, tranziții adiacente `L2`/`L3`, set exact de cifre `L4`), probabilitatea ca un bilet pur aleator să respecte toate regulile poate fi sub $0.0001\%$ sau chiar $0\%$ (reguli contradictorii). Solver-ul din `generator2Solver.ts` reduce mai întâi domeniile per poziție, aplică **Arc Consistency** pe perechile adiacente pentru a detecta imediat imposibilitățile, apoi alege în backtracking poziția cea mai constrânsă (**MRV**), tăind ramurile invalide din fașă. Păstrez un *Random Fast-Path* doar când nu există constrângeri poziționale/adiacente stricte.
 
 #### 2. „Cum te asiguri că Backtest-ul pe istoric nu trișează (nu are *look-ahead bias*)?”
-> *Răspuns:* În `runHistoricalBacktestV2`, simularea este strict cronologică (*walk-forward*): la evaluarea extragerii de la momentul $t$, motorul primește exclusiv felia de istoric anterioară ($t-1$ și mai veche). În plus, avem o funcție globală `sliceDrawsUpToCutoff` care taie întreg istoricul aplicației la orice dată aleasă de utilizator (`#1..#1014`), astfel încât nici Matricea, nici Generatorul nu văd extragerile viitoare până când utilizatorul nu apasă explicit *Arată*.
+> *Răspuns:* În `runHistoricalBacktestV2`, simularea este strict cronologică (*walk-forward*): la evaluarea extragerii de la momentul $t$, motorul primește exclusiv felia de istoric anterioară ($t-1$ și mai veche). În plus, avem o funcție globală `sliceDrawsUpToCutoff` care taie întreg istoricul aplicației la orice dată aleasă de utilizator (`#1..#1016`), astfel încât nici Matricea, nici Generatorul nu văd extragerile viitoare până când utilizatorul nu apasă explicit *Arată*.
 
-#### 3. „Ai avut probleme de performanță randând și recalculând metrici pe 1014 extrageri?”
+#### 3. „Ai avut probleme de performanță randând și recalculând metrici pe 1.016 extrageri?”
 > *Răspuns:* Da, calculul repetat al metricilor 2D (`L1..L4`, parități) la fiecare filtrare ar fi încetinit interfața. Am rezolvat asta în două locuri:
 > 1. Un **Lookup Table static** (`NUMBER_ANALYSIS_LUT`) pentru numerele `0..50`, care transformă analiza cifrelor în acces $O(1)$.
 > 2. Un cache bazat pe **`WeakMap`** (`DRAW_METRICS_CACHE`) indexat pe obiectul `Draw`, care previne recalcularea metricilor fără să rețină obiecte inutile în memorie.
@@ -448,7 +458,7 @@ Ordinea logică de construcție a componentelor:
 | **Unde e logica de business?** | `src/utils/eurojackpotMath.ts` (matematică & filtre), `src/utils/generator2Solver.ts` (CSP + Backtest) și `src/utils/repeatStats.ts` (repetări consecutive vs. bază). |
 | **Ce structuri de date optimizează viteza?** | Lookup Table static (`0..50`), `WeakMap` pentru cache pe `Draw`, `Set<string>` pentru duplicate istorice în $O(1)$. |
 | **Ce algoritm folosește Generatorul?** | Compilare domenii + Arc Consistency pe `L2`/`L3` + Backtracking cu Forward Checking și MRV (plus Fast-Path aleator). |
-| **Cum se actualizează datele?** | GitHub Actions rulează `scraper.py` (Playwright) marți/vineri -> `validate_draws.py` -> commit -> deploy pe GitHub Pages (`1.015` extrageri, `23.03.2012 – 22.12.2026`). |
+| **Cum se actualizează datele?** | GitHub Actions rulează `scraper.py` (Playwright) marți/vineri -> `validate_draws.py` -> commit -> deploy pe GitHub Pages (`1.016` extrageri, `23.03.2012 – 25.12.2026`). |
 | **Cum verifici că nu ai stricat nimic?** | `npm run lint` (TypeScript strict), `npm test` (teste unitare), `npm run build` (bundle producție + PWA). |
 
-> **Actualizare recentă (UI & analiză):** **Extrageri** include switch-ul direct **`Doar riglă`** (cu gruparea fixă de **4 butoane** în dreapta antetului, **`Matrice −40`**, liste **`G3/G5`** permanente și `stickyMainNumbers`), **Setări** pe tab-uri glisabile orizontal, **Compară** & **Generator** cu culori/efect luminos **direct pe cardurile `DrawCard`** (`accentTheme`), mod **`Ambele`** de la **`768px` (tabletă)**, sortare **Live / Țintă** deblocată în `Simulare ON`, țintă ascunsă implicit la pornirea simulării și modulul **`repeatStats.ts`** (panoul **`Repetări`** în Compară + **`Repetări & ancore`** în Asistent).
+> **Actualizare recentă (UI & analiză):** **Valoare absolută (`VA 1–9`)** pe card & Matrice; **`1–25 / 26–50 & Pare / Impare`** (`MatriceHalvesAndAbsSection.tsx`); **`Selectează Acum`**, bară persistentă **`Marcate (X)`**, insignă **`★ X/5`** și contur gros offset tip Compară (**alb / închis = `Acum`**, **galben = `Marcat`**); **`Amprente istorice` & `Excludere 25 din 50`** (`fingerprintStats.ts` + `FingerprintPanel.tsx`); **`L2 Riglă 1–50`** cu bile numerotate nesuprapuse + **marcator central uniform de `2px` (`1–25 | 26–50`)** pe toate riglele; **mobil vertical (`< 768px`)** pornește implicit cu filtrele ascunse (`hideBarsPortrait = true`), păstrând bara **`Istoric`** și subțiind meniul de jos la `46px` cu bordura completă vizibilă; **Optimizator Local** extins la **5 sub-tab-uri** și **23 de comenzi rapide**.
