@@ -1770,7 +1770,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   <span
                     key="ml-sep"
                     aria-hidden="true"
-                    className="w-[1px] h-4 bg-slate-300/80 dark:bg-[#2d3e5e]"
+                    className="w-[2px] h-5 sm:h-6 rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_0_1px_rgba(255,255,255,0.75)] dark:shadow-[0_0_0_1px_rgba(19,28,46,0.9)] mx-0.5 shrink-0"
                   />
                 );
               }
