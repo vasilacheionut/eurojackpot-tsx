@@ -36,6 +36,16 @@ function getGapTextClass(gap: number, fallbackClass: string): string {
   return fallbackClass;
 }
 
+function nCr(n: number, k: number): number {
+  if (k < 0 || k > n) return 0;
+  let r = 1;
+  const kk = Math.min(k, n - k);
+  for (let i = 1; i <= kk; i++) {
+    r = (r * (n - kk + i)) / i;
+  }
+  return Math.round(r);
+}
+
 export const MatriceHalvesAndAbsSection: React.FC<MatriceHalvesAndAbsSectionProps> = ({
   activeDraws,
   scopedDraws,
@@ -171,6 +181,69 @@ export const MatriceHalvesAndAbsSection: React.FC<MatriceHalvesAndAbsSectionProp
   const totalHighEven = highEven.reduce((acc, n) => acc + (mainFreq[n] ?? 0), 0);
   const totalHighOdd = highOdd.reduce((acc, n) => acc + (mainFreq[n] ?? 0), 0);
 
+  const currentDraw = scopedDraws[0] ?? null;
+  const currentLineStats = useMemo(() => {
+    const nums = currentDraw ? [...currentDraw.mainNumbers].sort((a, b) => a - b) : [];
+    const l1 = nums.filter((n) => n <= 25 && n % 2 === 0);
+    const l2 = nums.filter((n) => n <= 25 && n % 2 !== 0);
+    const l3 = nums.filter((n) => n >= 26 && n % 2 === 0);
+    const l4 = nums.filter((n) => n >= 26 && n % 2 !== 0);
+    return {
+      hasDraw: currentDraw !== null,
+      date: currentDraw?.date ?? '',
+      l1,
+      l2,
+      l3,
+      l4,
+      lowTotal: l1.length + l2.length,
+      highTotal: l3.length + l4.length,
+    };
+  }, [currentDraw]);
+
+  const renderLineSummaryRow = (
+    label: string,
+    poolSize: number,
+    matchedNums: number[]
+  ) => {
+    const count = matchedNums.length;
+    const isHit = count > 0;
+    const comb = nCr(poolSize, count);
+    return (
+      <div
+        className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-3 transition-colors ${
+          isHit
+            ? 'border-emerald-500/70 bg-emerald-50/70 dark:border-emerald-400/50 dark:bg-emerald-500/10'
+            : 'border-slate-200/80 bg-white/75 dark:border-[#22304a] dark:bg-[#0d1423]'
+        }`}
+      >
+        <div className="min-w-0 leading-tight">
+          <div className="text-[12.5px] font-bold text-slate-900 dark:text-slate-100">
+            {label}
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono-num tabular-nums text-slate-500 dark:text-slate-400">
+            <span>
+              C({poolSize},{count}) = {comb.toLocaleString('ro-RO')}
+            </span>
+            {isHit && (
+              <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                · {matchedNums.join(', ')}
+              </span>
+            )}
+          </div>
+        </div>
+        <span
+          className={`min-w-[38px] h-[34px] px-2.5 rounded-lg border font-mono-num tabular-nums text-sm font-bold inline-flex items-center justify-center shrink-0 ${
+            isHit
+              ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-800 dark:border-emerald-400/55 dark:bg-emerald-500/20 dark:text-emerald-200'
+              : 'border-slate-200 bg-slate-100 text-slate-500 dark:border-[#26354f] dark:bg-[#131c2e] dark:text-slate-400'
+          }`}
+        >
+          {count}
+        </span>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* 1–25 / 26–50 split into Pare/Impare + Pare/Impare separate */}
@@ -238,13 +311,13 @@ export const MatriceHalvesAndAbsSection: React.FC<MatriceHalvesAndAbsSectionProp
               </div>
               <div className="space-y-1.5">
                 <div className="text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                  Pare ({lowEven.length} bile · {totalLowEven}×)
+                  ML1 · Pare ({lowEven.length} bile · {totalLowEven}×)
                 </div>
                 {renderBallGrid(lowEven)}
               </div>
               <div className="space-y-1.5 pt-2 border-t border-slate-200/70 dark:border-[#1e2c45]">
                 <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                  Impare ({lowOdd.length} bile · {totalLowOdd}×)
+                  ML2 · Impare ({lowOdd.length} bile · {totalLowOdd}×)
                 </div>
                 {renderBallGrid(lowOdd)}
               </div>
@@ -262,13 +335,13 @@ export const MatriceHalvesAndAbsSection: React.FC<MatriceHalvesAndAbsSectionProp
               </div>
               <div className="space-y-1.5">
                 <div className="text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                  Pare ({highEven.length} bile · {totalHighEven}×)
+                  ML3 · Pare ({highEven.length} bile · {totalHighEven}×)
                 </div>
                 {renderBallGrid(highEven)}
               </div>
               <div className="space-y-1.5 pt-2 border-t border-slate-200/70 dark:border-[#1e2c45]">
                 <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                  Impare ({highOdd.length} bile · {totalHighOdd}×)
+                  ML4 · Impare ({highOdd.length} bile · {totalHighOdd}×)
                 </div>
                 {renderBallGrid(highOdd)}
               </div>
@@ -298,6 +371,42 @@ export const MatriceHalvesAndAbsSection: React.FC<MatriceHalvesAndAbsSectionProp
                 </span>
               </div>
               {renderBallGrid(allOdd)}
+            </div>
+          </div>
+        )}
+
+        {currentLineStats.hasDraw && (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+            <div className="rounded-xl border border-slate-200/80 dark:border-[#22304a] bg-slate-50/50 dark:bg-[#101827] p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs font-mono-num tabular-nums">
+                <span className="font-bold text-slate-900 dark:text-white">
+                  Jumătatea 1–25
+                </span>
+                <span className="text-slate-500 dark:text-slate-400">
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {currentLineStats.lowTotal}
+                  </strong>{' '}
+                  din 5
+                </span>
+              </div>
+              {renderLineSummaryRow('ML1 · Pare (1–25)', 12, currentLineStats.l1)}
+              {renderLineSummaryRow('ML2 · Impare (1–25)', 13, currentLineStats.l2)}
+            </div>
+
+            <div className="rounded-xl border border-slate-200/80 dark:border-[#22304a] bg-slate-50/50 dark:bg-[#101827] p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs font-mono-num tabular-nums">
+                <span className="font-bold text-slate-900 dark:text-white">
+                  Jumătatea 26–50
+                </span>
+                <span className="text-slate-500 dark:text-slate-400">
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {currentLineStats.highTotal}
+                  </strong>{' '}
+                  din 5
+                </span>
+              </div>
+              {renderLineSummaryRow('ML3 · Pare (26–50)', 13, currentLineStats.l3)}
+              {renderLineSummaryRow('ML4 · Impare (26–50)', 12, currentLineStats.l4)}
             </div>
           </div>
         )}

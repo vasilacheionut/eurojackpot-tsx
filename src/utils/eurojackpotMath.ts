@@ -82,6 +82,10 @@ export const DEFAULT_ADVANCED_RULES: AdvancedFilterRules = {
   i: { op: '>=', val: '' },
   low: { op: '>=', val: '' },
   high: { op: '>=', val: '' },
+  ml1: { op: '>=', val: '' },
+  ml2: { op: '>=', val: '' },
+  ml3: { op: '>=', val: '' },
+  ml4: { op: '>=', val: '' },
   euroP: { op: '>=', val: '' },
   pp: { op: '>=', val: '' },
   pi: { op: '>=', val: '' },
@@ -267,6 +271,10 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
   const i = main.length - p;
   const lowCount = main.filter((n) => n <= 25).length;
   const highCount = main.length - lowCount;
+  const ml1Count = main.filter((n) => n <= 25 && n % 2 === 0).length;
+  const ml2Count = main.filter((n) => n <= 25 && n % 2 !== 0).length;
+  const ml3Count = main.filter((n) => n >= 26 && n % 2 === 0).length;
+  const ml4Count = main.filter((n) => n >= 26 && n % 2 !== 0).length;
 
   const line1 = mainInfo.map((info) => info.digitDiff);
   const line2: number[] = [];
@@ -309,6 +317,10 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
     ii: counts.II,
     lowCount,
     highCount,
+    ml1Count,
+    ml2Count,
+    ml3Count,
+    ml4Count,
     line1,
     line2,
     line3,
@@ -428,6 +440,10 @@ const RULE_LABELS: Record<AdvancedFilterRuleKey, string> = {
   i: 'I',
   low: '1–25',
   high: '26–50',
+  ml1: 'ML1 Pare (1–25)',
+  ml2: 'ML2 Impare (1–25)',
+  ml3: 'ML3 Pare (26–50)',
+  ml4: 'ML4 Impare (26–50)',
   euroP: 'Euro P',
   pp: 'PP',
   pi: 'PI',
@@ -568,6 +584,14 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
       if (!compareOp(m.lowCount, op, num)) return false;
     } else if (key === 'high') {
       if (!compareOp(m.highCount, op, num)) return false;
+    } else if (key === 'ml1') {
+      if (!compareOp(m.ml1Count, op, num)) return false;
+    } else if (key === 'ml2') {
+      if (!compareOp(m.ml2Count, op, num)) return false;
+    } else if (key === 'ml3') {
+      if (!compareOp(m.ml3Count, op, num)) return false;
+    } else if (key === 'ml4') {
+      if (!compareOp(m.ml4Count, op, num)) return false;
     } else if (key === 'euroP') {
       const euroEvens = draw.euroNumbers.filter((n) => n % 2 === 0).length;
       if (!compareOp(euroEvens, op, num)) return false;

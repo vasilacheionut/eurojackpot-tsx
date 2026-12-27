@@ -293,7 +293,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
     ]);
     const l3 = countKeys(['l3', 'euroL3', 'l3Sum', 'l3Distinct']);
     return {
-      tipare: countKeys(['p', 'i', 'low', 'high', 'culori', 'pp', 'pi', 'ip', 'ii']),
+      tipare: countKeys(['p', 'i', 'low', 'high', 'ml1', 'ml2', 'ml3', 'ml4', 'culori', 'pp', 'pi', 'ip', 'ii']),
       bile: countKeys(['bila1', 'bila2', 'bila3', 'bila4', 'bila5', 'euro1', 'euro2', 'euroP']),
       l1,
       l2,
@@ -894,6 +894,23 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
             </div>
             {renderRow('low', '1–25 (Mici, 0–5)', 0, 5, 'ex. 3')}
             {renderRow('high', '26–50 (Mari, 0–5)', 0, 5, 'ex. 2')}
+            <div className="pt-2 mt-1 border-t border-slate-200/75 dark:border-[#22304a] space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-[12px] font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-mono-num text-[10px] font-bold leading-none">
+                    ML
+                  </span>
+                  <span>Matrice · Jumătăți × Paritate</span>
+                </span>
+                <span className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400">
+                  ML1–ML4 (0–5)
+                </span>
+              </div>
+              {renderRow('ml1', 'ML1 Pare (1–25)', 0, 5, 'ex. 1')}
+              {renderRow('ml2', 'ML2 Impare (1–25)', 0, 5, 'ex. 0')}
+              {renderRow('ml3', 'ML3 Pare (26–50)', 0, 5, 'ex. 2')}
+              {renderRow('ml4', 'ML4 Impare (26–50)', 0, 5, 'ex. 2')}
+            </div>
           </section>
 
           {/* Group 2: Culori & Clase cifre 2D (DrawCard row 2) */}

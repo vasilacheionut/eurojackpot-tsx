@@ -24,6 +24,10 @@ export interface DrawMetrics {
   ii: number;
   lowCount: number;
   highCount: number;
+  ml1Count: number;
+  ml2Count: number;
+  ml3Count: number;
+  ml4Count: number;
   line1: number[];
   line2: number[];
   line3: number[];
@@ -50,6 +54,10 @@ export type AdvancedFilterRuleKey =
   | 'i'
   | 'low'
   | 'high'
+  | 'ml1'
+  | 'ml2'
+  | 'ml3'
+  | 'ml4'
   | 'euroP'
   | 'pp'
   | 'pi'

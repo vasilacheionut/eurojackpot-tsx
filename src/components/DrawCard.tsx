@@ -43,6 +43,10 @@ export interface DrawCompareMatches {
   l2Min?: CompareMatchTone;
   l2Max?: CompareMatchTone;
   consecutivePairs?: CompareMatchTone;
+  ml1?: CompareMatchTone;
+  ml2?: CompareMatchTone;
+  ml3?: CompareMatchTone;
+  ml4?: CompareMatchTone;
 }
 
 interface DrawCardProps {
@@ -580,7 +584,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       }}
       data-draw-date={draw.date}
       data-active-card={isActive ? 'true' : undefined}
-      className={`snap-start rounded-2xl border px-2.5 py-2 sm:p-4 md:p-2.5 lg:p-3.5 transition-[background-color,border-color,box-shadow] duration-200 overflow-x-clip ${
+      className={`snap-start rounded-2xl border px-2 py-1.5 sm:p-4 md:p-2.5 lg:p-3.5 transition-[background-color,border-color,box-shadow] duration-200 overflow-x-clip ${
         accentTheme === 'sky'
           ? isActive
             ? 'bg-sky-50/75 dark:bg-sky-950/35 border-sky-400 dark:border-sky-300 ring-2 ring-sky-400/50 shadow-[0_0_24px_rgba(14,165,233,0.38)]'
@@ -725,7 +729,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       </div>
 
       {/* Line 2: Culori X/4 · Parity category counts (single consistent row) */}
-      <div className="flex items-center justify-between gap-2 mt-0.5 pt-1 pb-1.5 mb-1.5 sm:mt-1 sm:pt-1.5 sm:pb-2.5 sm:mb-3 border-b border-slate-200/75 dark:border-[#22304a] text-xs min-[350px]:text-[13px] font-semibold whitespace-nowrap overflow-x-auto">
+      <div className="flex items-center justify-between gap-2 mt-0.5 pt-0.5 pb-1 mb-1 sm:mt-1 sm:pt-1.5 sm:pb-2.5 sm:mb-3 border-b border-slate-200/75 dark:border-[#22304a] text-xs min-[350px]:text-[13px] font-semibold whitespace-nowrap overflow-x-auto">
         <div className="flex items-center gap-1.5 px-1.5">
           {(() => {
             const isCuloriHighlighted =
@@ -1121,7 +1125,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             }`;
 
           return (
-            <div className="mt-2 sm:mt-3 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/45 dark:bg-[#101e3b]/65 px-2 sm:px-2.5 py-1.5 sm:py-2 space-y-1 sm:space-y-1.5">
+            <div className="mt-1.5 sm:mt-3 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/45 dark:bg-[#101e3b]/65 px-2 sm:px-2.5 py-1 sm:py-2 space-y-0.5 sm:space-y-1.5">
               {/* Row 1: Explicit Panel Identity ([L2] Riglă 1–50) + Span & Balance */}
               <div className="flex items-center justify-between gap-2 leading-none">
                 <span
@@ -1478,7 +1482,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         ];
 
         return (
-          <div className="mt-2 sm:mt-3.5 grid grid-cols-3 gap-1.5 md:gap-1 lg:gap-1.5 font-mono-num">
+          <div className="mt-1.5 sm:mt-3.5 grid grid-cols-3 gap-1.5 md:gap-1 lg:gap-1.5 font-mono-num">
             {items.map((item) => (
               <div
                 key={item.label}
@@ -1545,7 +1549,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       })()}
 
       {/* Line 4: Singular Digits 0–9 Spectrum (5 main numbers only, no leading zero) */}
-      <div className="mt-2 pt-1.5 sm:mt-3 sm:pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] space-y-1 sm:space-y-2">
+      <div className="mt-1.5 pt-1 sm:mt-3 sm:pt-2.5 border-t border-slate-200/75 dark:border-[#22304a] space-y-0.5 sm:space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] min-[380px]:text-[12.5px] sm:text-[13px] text-slate-600 dark:text-slate-400">
           <span
             {...makeLongPress('l4')}
@@ -1641,30 +1645,31 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       </div>
 
       {/* Valoare absolută (1–9 digital root / reducere teosofică) */}
-      <div className="mt-2 pt-1.5 sm:mt-2.5 sm:pt-2 border-t border-slate-200/75 dark:border-[#22304a] space-y-1 sm:space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] min-[380px]:text-[12px] sm:text-[12.5px] text-slate-600 dark:text-slate-400">
-          <span className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap select-none">
+      <div className="mt-1.5 pt-1 sm:mt-2.5 sm:pt-2 border-t border-slate-200/75 dark:border-[#22304a] space-y-0.5 sm:space-y-1.5">
+        <div className="flex items-center justify-between gap-x-2 text-[10.5px] min-[380px]:text-[11px] sm:text-[12.5px] text-slate-600 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1 font-semibold whitespace-nowrap select-none min-w-0">
             <span
               title="Valoare absolută (1–9) — reducerea teosofică a fiecărui număr (ex: 1, 10, 19, 28, 37, 46 → 1)"
-              className="w-[21px] h-[20px] rounded-md bg-teal-600/90 dark:bg-teal-600 text-white font-mono-num text-[9.5px] font-bold leading-none inline-flex items-center justify-center select-none shrink-0"
+              className="w-[21px] h-[18px] sm:h-[20px] rounded-md bg-teal-600/90 dark:bg-teal-600 text-white font-mono-num text-[9.5px] font-bold leading-none inline-flex items-center justify-center select-none shrink-0"
             >
               VA
             </span>
-            <span>Valoare absolută 1–9</span>
-            <span className="font-mono-num text-[10.5px] sm:text-[11px] text-teal-700 dark:text-teal-300 font-semibold">
+            <span className="sm:hidden">VA 1–9</span>
+            <span className="hidden sm:inline">Valoare absolută 1–9</span>
+            <span className="hidden sm:inline font-mono-num text-[11px] text-teal-700 dark:text-teal-300 font-semibold truncate">
               {m.absValues.join('·')}
               {m.euroAbsValues.length > 0 ? ` + ${m.euroAbsValues.join('·')}` : ''}
             </span>
           </span>
-          <span className="font-mono-num whitespace-nowrap">
-            Prezente:{' '}
+          <span className="font-mono-num whitespace-nowrap shrink-0">
+            <span className="hidden sm:inline">Prezente: </span>
             <strong className="text-slate-900 dark:text-slate-200">{m.distinctAbs}/9</strong>
-            <span className="mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">
+            <span className="mx-1 sm:mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">
               ·
             </span>
             Lipsă:{' '}
             <strong className="text-slate-900 dark:text-slate-200">{9 - m.distinctAbs}</strong>
-            <span className="mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">
+            <span className="mx-1 sm:mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">
               ·
             </span>
             Răd. Σ:{' '}
@@ -1737,6 +1742,96 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
               );
             });
           })()}
+        </div>
+      </div>
+
+      {/* Matrice ML1–ML4 (1–25 / 26–50 & Pare / Impare) — compact single row */}
+      <div className="mt-1.5 pt-1 sm:mt-2 sm:pt-2 border-t border-slate-200/75 dark:border-[#22304a]">
+        <div className="flex items-center gap-1 sm:gap-1.5">
+          <span
+            title="Matrice 1–25 / 26–50 · P/I (ML1–ML2: 1–25 | ML3–ML4: 26–50)"
+            className="w-[21px] h-[22px] sm:h-[24px] rounded-md bg-emerald-600/90 dark:bg-emerald-600 text-white font-mono-num text-[9.5px] font-bold leading-none inline-flex items-center justify-center select-none shrink-0"
+          >
+            ML
+          </span>
+
+          <div className="flex-1 min-w-0 grid grid-cols-[1fr_1fr_auto_1fr_1fr] items-center gap-1 sm:gap-1.5">
+            {(
+              [
+                { key: 'ml1', short: 'ML1', pi: 'P', full: 'ML1 Pare (1–25)', count: m.ml1Count },
+                { key: 'ml2', short: 'ML2', pi: 'I', full: 'ML2 Impare (1–25)', count: m.ml2Count },
+                null,
+                { key: 'ml3', short: 'ML3', pi: 'P', full: 'ML3 Pare (26–50)', count: m.ml3Count },
+                { key: 'ml4', short: 'ML4', pi: 'I', full: 'ML4 Impare (26–50)', count: m.ml4Count },
+              ] as const
+            ).map((item) => {
+              if (!item) {
+                return (
+                  <span
+                    key="ml-sep"
+                    aria-hidden="true"
+                    className="w-[1px] h-4 bg-slate-300/80 dark:bg-[#2d3e5e]"
+                  />
+                );
+              }
+              const { key, short, pi, full, count } = item;
+              const isPresent = count > 0;
+              const isActiveRule = isAdvExactActive(key, count);
+              const matchTone = matchedCompare?.[key];
+              const cellCls = `h-[24px] sm:h-[26px] rounded-md px-1 sm:px-2 border font-mono-num tabular-nums flex items-center justify-between gap-0.5 sm:gap-1 transition-all select-none min-w-0 ${
+                isActiveRule
+                  ? matchTone
+                    ? `bg-emerald-600 text-white border-emerald-600 ring-[1.5px] ring-amber-400 dark:border-emerald-500 dark:ring-amber-400 ${getL4MatchCls(matchTone, true)}`
+                    : 'bg-emerald-600 text-white border-emerald-600 ring-[1.5px] ring-amber-400 dark:border-emerald-500 dark:ring-amber-400'
+                  : isPresent
+                    ? `bg-emerald-50/90 border-emerald-300 text-emerald-900 dark:bg-emerald-500/12 dark:border-emerald-500/35 dark:text-emerald-200 ${getL4MatchCls(matchTone, false)}`
+                    : `bg-slate-100/90 border-slate-200/90 text-slate-500 dark:bg-[#1a253a]/80 dark:border-[#24324c] dark:text-slate-400 ${getL4MatchCls(matchTone, false)}`
+              }`;
+              const title = onToggleAdvancedExactRule
+                ? `Filtrează exact ${full} = ${count}`
+                : `${full}: ${count}`;
+              const inner = (
+                <>
+                  <span className="inline-flex items-center gap-0.5 min-w-0 truncate leading-none">
+                    <span className="text-[10px] sm:text-[10.5px] font-bold">{short}</span>
+                    <span className="text-[9px] sm:text-[9.5px] font-semibold opacity-75">
+                      ·{pi}
+                    </span>
+                  </span>
+                  <span
+                    className={`min-w-[16px] h-[16px] px-0.5 rounded text-[10.5px] sm:text-[11px] leading-none font-bold inline-flex items-center justify-center shrink-0 ${
+                      isActiveRule
+                        ? 'bg-white/25 text-white'
+                        : isPresent
+                          ? 'bg-emerald-500/20 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200'
+                          : 'bg-slate-200/80 text-slate-600 dark:bg-[#131c2e] dark:text-slate-400'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </>
+              );
+              if (onToggleAdvancedExactRule) {
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => onToggleAdvancedExactRule(key, count)}
+                    aria-pressed={isActiveRule}
+                    title={title}
+                    className={`${cellCls} w-full cursor-pointer hover:brightness-105 dark:hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400`}
+                  >
+                    {inner}
+                  </button>
+                );
+              }
+              return (
+                <div key={key} title={title} className={cellCls}>
+                  {inner}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </article>

@@ -439,6 +439,10 @@ interface CompiledMainSolverSpec {
   absAllowedSet: Set<number> | null;
   allowedP: Set<number>;
   allowedLow: Set<number>;
+  allowedML1: Set<number>;
+  allowedML2: Set<number>;
+  allowedML3: Set<number>;
+  allowedML4: Set<number>;
   allowedCulori: Set<number>;
   allowedPP: Set<number>;
   allowedPI: Set<number>;
@@ -533,6 +537,10 @@ function compileMainSolverSpec(
     adv.low,
     adv.high
   );
+  const allowedML1 = buildAllowedSet(5, 0, [], adv.ml1);
+  const allowedML2 = buildAllowedSet(5, 0, [], adv.ml2);
+  const allowedML3 = buildAllowedSet(5, 0, [], adv.ml3);
+  const allowedML4 = buildAllowedSet(5, 0, [], adv.ml4);
   const allowedCulori = buildAllowedSet(4, 1, header.culoriCounts, adv.culori);
   const allowedPP = buildAllowedSet(5, 0, header.ppCounts, adv.pp);
   const allowedPI = buildAllowedSet(5, 0, header.piCounts, adv.pi);
@@ -542,12 +550,30 @@ function compileMainSolverSpec(
   if (
     allowedP.size === 0 ||
     allowedLow.size === 0 ||
+    allowedML1.size === 0 ||
+    allowedML2.size === 0 ||
+    allowedML3.size === 0 ||
+    allowedML4.size === 0 ||
     allowedCulori.size === 0 ||
     allowedPP.size === 0 ||
     allowedPI.size === 0 ||
     allowedIP.size === 0 ||
     allowedII.size === 0
   ) {
+    impossible = true;
+  }
+
+  const minSumML =
+    Math.min(...allowedML1) +
+    Math.min(...allowedML2) +
+    Math.min(...allowedML3) +
+    Math.min(...allowedML4);
+  const maxSumML =
+    Math.max(...allowedML1) +
+    Math.max(...allowedML2) +
+    Math.max(...allowedML3) +
+    Math.max(...allowedML4);
+  if (minSumML > 5 || maxSumML < 5) {
     impossible = true;
   }
 
@@ -691,6 +717,17 @@ function compileMainSolverSpec(
       if (onlyHighHalf && n <= 25) continue;
       if (onlyEvenBalls && n % 2 !== 0) continue;
       if (onlyOddBalls && n % 2 === 0) continue;
+      if (n <= 25) {
+        if (n % 2 === 0) {
+          if (allowedML1.size === 1 && allowedML1.has(0)) continue;
+        } else {
+          if (allowedML2.size === 1 && allowedML2.has(0)) continue;
+        }
+      } else if (n % 2 === 0) {
+        if (allowedML3.size === 1 && allowedML3.has(0)) continue;
+      } else if (allowedML4.size === 1 && allowedML4.has(0)) {
+        continue;
+      }
 
       const info = analyzeNumber(n);
       if (fixedL1Pos !== null && info.digitDiff !== fixedL1Pos) continue;
@@ -829,6 +866,10 @@ function compileMainSolverSpec(
     absAllowedSet,
     allowedP,
     allowedLow,
+    allowedML1,
+    allowedML2,
+    allowedML3,
+    allowedML4,
     allowedCulori,
     allowedPP,
     allowedPI,
@@ -909,6 +950,15 @@ function runBacktrackPass(
   const minPI = Math.min(...spec.allowedPI);
   const minIP = Math.min(...spec.allowedIP);
   const minII = Math.min(...spec.allowedII);
+  const hasMLFilter =
+    spec.allowedML1.size < 6 ||
+    spec.allowedML2.size < 6 ||
+    spec.allowedML3.size < 6 ||
+    spec.allowedML4.size < 6;
+  const minML1 = Math.min(...spec.allowedML1);
+  const minML2 = Math.min(...spec.allowedML2);
+  const minML3 = Math.min(...spec.allowedML3);
+  const minML4 = Math.min(...spec.allowedML4);
 
   const chosen = [0, 0, 0, 0, 0];
   const digitCounts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -1298,6 +1348,40 @@ function runBacktrackPass(
 
       const nextLow = curLow + (n <= 25 ? 1 : 0);
       if (!canReachSetCount(nextLow, rem, spec.allowedLow)) continue;
+
+      if (hasMLFilter) {
+        let ml1 = 0;
+        let ml2 = 0;
+        let ml3 = 0;
+        let ml4 = 0;
+        for (let k = 0; k < pos; k++) {
+          const prev = chosen[k];
+          if (prev <= 25) {
+            if (prev % 2 === 0) ml1++;
+            else ml2++;
+          } else if (prev % 2 === 0) ml3++;
+          else ml4++;
+        }
+        if (n <= 25) {
+          if (n % 2 === 0) ml1++;
+          else ml2++;
+        } else if (n % 2 === 0) ml3++;
+        else ml4++;
+        if (
+          !canReachSetCount(ml1, rem, spec.allowedML1) ||
+          !canReachSetCount(ml2, rem, spec.allowedML2) ||
+          !canReachSetCount(ml3, rem, spec.allowedML3) ||
+          !canReachSetCount(ml4, rem, spec.allowedML4)
+        ) {
+          continue;
+        }
+        const defML =
+          (ml1 < minML1 ? minML1 - ml1 : 0) +
+          (ml2 < minML2 ? minML2 - ml2 : 0) +
+          (ml3 < minML3 ? minML3 - ml3 : 0) +
+          (ml4 < minML4 ? minML4 - ml4 : 0);
+        if (defML > rem) continue;
+      }
 
       const nextPP = curPP + (info.category === 'PP' ? 1 : 0);
       if (!canReachSetCount(nextPP, rem, spec.allowedPP)) continue;
@@ -1746,7 +1830,11 @@ export function generateCombinationsV2(
     !spec.l1UniqAllowed &&
     !spec.l2UniqAllowed &&
     !spec.l3UniqAllowed &&
-    !spec.bDigitSumAllowed;
+    !spec.bDigitSumAllowed &&
+    spec.allowedML1.size === 6 &&
+    spec.allowedML2.size === 6 &&
+    spec.allowedML3.size === 6 &&
+    spec.allowedML4.size === 6;
 
   for (let i = 0; i < norm.count; i++) {
     if (lockedMap && lockedMap[i]) {
