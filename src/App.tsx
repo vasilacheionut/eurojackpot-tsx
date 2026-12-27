@@ -337,7 +337,7 @@ export default function App() {
     }
   });
   const [showLandscapeBarsTemp, setShowLandscapeBarsTemp] = useState(false);
-  const [hideBarsPortrait, setHideBarsPortrait] = useState(false);
+  const [hideBarsPortrait, setHideBarsPortrait] = useState(true);
   const [isCompactLandscape, setIsCompactLandscape] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
