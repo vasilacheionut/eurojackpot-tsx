@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, Fingerprint, RotateCcw } from 'lucide-react';
 import type { Draw } from '../types/eurojackpot';
+import { analyzeNumber, PARITY_META } from '../utils/eurojackpotMath';
 import {
   computeExclusion25Analysis,
   computeFingerprintAnalysis,
@@ -469,81 +470,122 @@ export const FingerprintPanel: React.FC<FingerprintPanelProps> = ({
             const missedBalls = actualNextSet
               ? activeRule.excludedBalls.filter((ball) => actualNextSet.has(ball))
               : [];
+
+            const exclLow = activeRule.excludedBalls.filter((b) => b <= 25);
+            const exclHigh = activeRule.excludedBalls.filter((b) => b >= 26);
+            const keptLow = activeRule.keptBalls.filter((b) => b <= 25);
+            const keptHigh = activeRule.keptBalls.filter((b) => b >= 26);
+
+            const renderBallChip = (
+              ball: number,
+              isMarked: boolean,
+              variant: 'excluded' | 'kept'
+            ) => {
+              const cat = analyzeNumber(ball).category;
+              const parityMeta = PARITY_META[cat];
+              const markedCls = `${parityMeta.bgClass} border-transparent ring-1 ring-black/10 dark:ring-white/25 font-bold shadow-xs`;
+              const unmarkedCls =
+                variant === 'excluded'
+                  ? 'border-slate-200/80 dark:border-[#22304a] bg-slate-50/70 dark:bg-[#141f33]/70 text-slate-500 dark:text-slate-400'
+                  : 'border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#141f33] text-slate-700 dark:text-slate-200 font-semibold';
+              return (
+                <span
+                  key={`${variant}-${ball}`}
+                  title={isMarked ? `${ball} (${cat} · ${parityMeta.label})` : String(ball)}
+                  className={`min-w-[24px] text-center px-1 py-0.5 rounded border ${
+                    isMarked ? markedCls : unmarkedCls
+                  }`}
+                >
+                  {ball}
+                </span>
+              );
+            };
+
+            const renderHalves = (
+              low: number[],
+              high: number[],
+              markedSet: Set<number> | null,
+              variant: 'excluded' | 'kept'
+            ) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <div className="rounded-md border border-slate-200/70 dark:border-[#1f2e48] bg-slate-50/50 dark:bg-[#111b2d]/60 p-1.5 space-y-1">
+                  <div className="text-[10px] font-mono-num tabular-nums font-semibold text-slate-500 dark:text-slate-400">
+                    1–25 ({low.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1 font-mono-num tabular-nums text-[10.5px]">
+                    {low.map((ball) =>
+                      renderBallChip(ball, markedSet ? markedSet.has(ball) : false, variant)
+                    )}
+                  </div>
+                </div>
+                <div className="rounded-md border border-slate-200/70 dark:border-[#1f2e48] bg-slate-50/50 dark:bg-[#111b2d]/60 p-1.5 space-y-1">
+                  <div className="text-[10px] font-mono-num tabular-nums font-semibold text-slate-500 dark:text-slate-400">
+                    26–50 ({high.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1 font-mono-num tabular-nums text-[10.5px]">
+                    {high.map((ball) =>
+                      renderBallChip(ball, markedSet ? markedSet.has(ball) : false, variant)
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+
             return (
               <div className="rounded-lg border border-slate-200/80 dark:border-[#22304a] bg-white dark:bg-[#0f1727] p-2.5 space-y-2.5">
                 {actualNextSet && actualNextLabel && activeRule.actualHits !== null && (
-                  <div className="rounded-md bg-slate-100/80 dark:bg-[#141f33] px-2 py-1.5 text-[10.5px] text-slate-700 dark:text-slate-200 leading-snug">
-                    Pe <strong>{actualNextLabel}</strong> cu regula <strong>{activeRule.label}</strong>:
-                    ai păstrat{' '}
-                    <strong className="text-emerald-700 dark:text-emerald-300">
-                      {activeRule.actualHits}/5 bile
-                    </strong>{' '}
-                    și ai exclus din greșeală{' '}
-                    <strong className="text-rose-700 dark:text-rose-300">
-                      {missedBalls.length}/5 bile bune
-                    </strong>
-                    {missedBalls.length > 0 ? ` (${missedBalls.join(', ')})` : '!'}.
+                  <div className="rounded-md bg-slate-100/80 dark:bg-[#141f33] px-2 py-1.5 text-[10.5px] text-slate-700 dark:text-slate-200 leading-snug flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      Pe <strong>{actualNextLabel}</strong> cu regula{' '}
+                      <strong>{activeRule.label}</strong>: ai păstrat{' '}
+                      <strong className="text-emerald-700 dark:text-emerald-300">
+                        {activeRule.actualHits}/5 bile
+                      </strong>{' '}
+                      și ai exclus din greșeală{' '}
+                      <strong className="text-rose-700 dark:text-rose-300">
+                        {missedBalls.length}/5 bile bune
+                      </strong>
+                      {missedBalls.length > 0 ? ` (${missedBalls.join(', ')}).` : '.'}
+                    </span>
+                    <span className="inline-flex items-center gap-2 text-[9.5px] font-mono-num font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                      {(['PP', 'PI', 'IP', 'II'] as const).map((code) => (
+                        <span key={code} className="inline-flex items-center gap-1">
+                          <span
+                            className={`w-2 h-2 rounded-full ${PARITY_META[code].dotBgClass}`}
+                          />
+                          {code}
+                        </span>
+                      ))}
+                    </span>
                   </div>
                 )}
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-1 text-[10.5px]">
                     <span className="font-bold text-rose-700 dark:text-rose-300">
                       Excluse (25)
                     </span>
                     {actualNextLabel && actualNextSet && (
                       <span className="font-mono-num tabular-nums text-[10px] font-semibold text-rose-700 dark:text-rose-300">
-                        {missedBalls.length}/5 ieșite în {actualNextLabel} (roșu)
+                        {missedBalls.length}/5 ieșite în {actualNextLabel}
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-1 font-mono-num tabular-nums text-[10.5px]">
-                    {activeRule.excludedBalls.map((ball) => {
-                      const missed = actualNextSet ? actualNextSet.has(ball) : false;
-                      return (
-                        <span
-                          key={`excl-${ball}`}
-                          className={`min-w-[24px] text-center px-1 py-0.5 rounded border ${
-                            missed
-                              ? 'border-rose-500 bg-rose-500/20 text-rose-800 dark:text-rose-200 font-bold'
-                              : 'border-slate-200/80 dark:border-[#22304a] bg-slate-50/70 dark:bg-[#141f33]/70 text-slate-500 dark:text-slate-400'
-                          }`}
-                        >
-                          {ball}
-                        </span>
-                      );
-                    })}
-                  </div>
+                  {renderHalves(exclLow, exclHigh, actualNextSet, 'excluded')}
                 </div>
 
-                <div className="space-y-1 pt-2 border-t border-slate-100 dark:border-[#1d2a42]">
+                <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-[#1d2a42]">
                   <div className="flex flex-wrap items-center justify-between gap-1 text-[10.5px]">
-                    <span className="font-bold text-slate-700 dark:text-slate-200">
+                    <span className="font-bold text-emerald-700 dark:text-emerald-300">
                       {activeRule.label} păstrate (25)
                     </span>
                     {actualNextLabel && activeRule.actualHits !== null && (
                       <span className="font-mono-num tabular-nums text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                        {activeRule.actualHits}/5 prinse în {actualNextLabel} (verde)
+                        {activeRule.actualHits}/5 prinse în {actualNextLabel}
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-1 font-mono-num tabular-nums text-[10.5px]">
-                    {activeRule.keptBalls.map((ball) => {
-                      const isHit = hitSet.has(ball);
-                      return (
-                        <span
-                          key={`kept-${ball}`}
-                          className={`min-w-[24px] text-center px-1 py-0.5 rounded border font-bold ${
-                            isHit
-                              ? 'border-emerald-500 bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
-                              : 'border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#141f33] text-slate-700 dark:text-slate-200'
-                          }`}
-                        >
-                          {ball}
-                        </span>
-                      );
-                    })}
-                  </div>
+                  {renderHalves(keptLow, keptHigh, hitSet, 'kept')}
                 </div>
               </div>
             );
