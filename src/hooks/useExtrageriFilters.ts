@@ -25,6 +25,7 @@ import {
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
   matchesMainLine4Digits,
+  matchesMainAbsValues,
   matchesPositionalFilters,
   matchesSearchNumbers,
   normalizeAdvancedRules,
@@ -32,6 +33,7 @@ import {
   normalizeHeaderQuickFilters,
   normalizePositionalFilters,
   normalizeSearchMatchMode,
+  parseAbsValues,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
@@ -161,6 +163,9 @@ interface StoredFiltersSnapshot {
   searchLine4: string;
   line4MatchMode: SearchMatchMode;
   line4Exact: boolean;
+  searchAbs: string;
+  absMatchMode: SearchMatchMode;
+  absExact: boolean;
   posFilters: PositionalFilters;
   headerFilters: HeaderQuickFilters;
   advancedRules: AdvancedFilterRules;
@@ -186,6 +191,9 @@ function loadSavedFiltersSnapshot(): StoredFiltersSnapshot {
     searchLine4: '',
     line4MatchMode: 'all',
     line4Exact: false,
+    searchAbs: '',
+    absMatchMode: 'all',
+    absExact: false,
     posFilters: normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS),
     headerFilters: DEFAULT_HEADER_QUICK_FILTERS,
     advancedRules: DEFAULT_ADVANCED_RULES,
@@ -218,6 +226,9 @@ function loadSavedFiltersSnapshot(): StoredFiltersSnapshot {
       searchLine4: typeof saved.line4 === 'string' ? saved.line4 : '',
       line4MatchMode: normalizeSearchMatchMode(saved.line4MatchMode),
       line4Exact: Boolean(saved.line4Exact),
+      searchAbs: typeof saved.abs === 'string' ? saved.abs : '',
+      absMatchMode: normalizeSearchMatchMode(saved.absMatchMode),
+      absExact: Boolean(saved.absExact),
       posFilters: normalizePositionalFilters(saved.posFilters),
       headerFilters: normalizeHeaderQuickFilters(saved.headerFilters),
       advancedRules:
@@ -268,6 +279,11 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     initial.line4MatchMode
   );
   const [line4Exact, setLine4Exact] = useState<boolean>(initial.line4Exact);
+  const [searchAbs, setSearchAbs] = useState<string>(initial.searchAbs);
+  const [absMatchMode, setAbsMatchMode] = useState<SearchMatchMode>(
+    initial.absMatchMode
+  );
+  const [absExact, setAbsExact] = useState<boolean>(initial.absExact);
   const [posFilters, setPosFilters] = useState<PositionalFilters>(
     initial.posFilters
   );
@@ -306,6 +322,9 @@ export function useExtrageriFilters(allDraws: Draw[]) {
           line4: searchLine4,
           line4MatchMode,
           line4Exact,
+          abs: searchAbs,
+          absMatchMode,
+          absExact,
           posFilters,
           headerFilters,
           modalRules: advancedRules,
@@ -333,6 +352,9 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     searchLine4,
     line4MatchMode,
     line4Exact,
+    searchAbs,
+    absMatchMode,
+    absExact,
     posFilters,
     headerFilters,
     advancedRules,
@@ -434,6 +456,13 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     const count = parseDigitDiffs(nextVal).length;
     setLine4MatchMode((prev) => adjustLine4ModeForCount(count, prev));
     if (count < 2) setLine4Exact(false);
+  }, []);
+
+  const handleAbsChange = useCallback((nextVal: string) => {
+    setSearchAbs(nextVal);
+    const count = parseAbsValues(nextVal).length;
+    setAbsMatchMode((prev) => adjustLine4ModeForCount(count, prev));
+    if (count < 2) setAbsExact(false);
   }, []);
 
   const togglePositionalSlot = useCallback(
@@ -690,6 +719,9 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     setSearchLine4('');
     setLine4MatchMode('all');
     setLine4Exact(false);
+    setSearchAbs('');
+    setAbsMatchMode('all');
+    setAbsExact(false);
     setPosFilters(normalizePositionalFilters(null));
     rememberedPosRef.current = normalizePositionalFilters(null);
     setHeaderFilters(DEFAULT_HEADER_QUICK_FILTERS);
@@ -752,6 +784,7 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     const searchEuroL2 = parseLine2EuroDiffs(searchEuroLine2);
     const searchL3 = parseDigitDiffs(searchLine3);
     const searchL4 = parseDigitDiffs(searchLine4);
+    const searchAbsVals = parseAbsValues(searchAbs);
     return allDraws.filter((draw) => {
       if (selectedYear !== 'all' && String(draw.year) !== selectedYear) return false;
       if (!matchesSearchNumbers(draw, searchNums, searchMatchMode)) return false;
@@ -762,6 +795,9 @@ export function useExtrageriFilters(allDraws: Draw[]) {
       if (!matchesEuroLine2Diffs(draw, searchEuroL2)) return false;
       if (!matchesMainLine3Diffs(draw, searchL3, line3MatchMode)) return false;
       if (!matchesMainLine4Digits(draw, searchL4, line4MatchMode, line4Exact)) {
+        return false;
+      }
+      if (!matchesMainAbsValues(draw, searchAbsVals, absMatchMode, absExact)) {
         return false;
       }
       if (!matchesPositionalFilters(draw, posFilters)) return false;
@@ -788,6 +824,9 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     searchLine4,
     line4MatchMode,
     line4Exact,
+    searchAbs,
+    absMatchMode,
+    absExact,
     posFilters,
     headerFilters,
     blockGapFilters,
@@ -817,6 +856,12 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     line4MatchMode,
     line4Exact,
     setLine4Exact,
+    searchAbs,
+    setSearchAbs,
+    absMatchMode,
+    setAbsMatchMode,
+    absExact,
+    setAbsExact,
     posFilters,
     setPosFilters,
     headerFilters,
@@ -835,6 +880,7 @@ export function useExtrageriFilters(allDraws: Draw[]) {
     handleEuroLine2Change,
     handleLine3Change,
     handleLine4Change,
+    handleAbsChange,
     togglePositionalSlot,
     clearPositionalField,
     applyFixModeTransition,

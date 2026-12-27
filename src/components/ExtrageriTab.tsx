@@ -26,6 +26,7 @@ import {
   getActiveRuleEntries,
   hasActiveHeaderQuickFilters,
   hasActivePositionalFilters,
+  parseAbsValues,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
@@ -103,6 +104,11 @@ interface ExtrageriTabProps {
   onLine3Change: (l3Str: string, slotHint?: ClickedSlotHint) => void;
   onLine4Change: (l4Str: string) => void;
   onLine4ExactChange: (exact: boolean) => void;
+  searchAbs?: string;
+  absMatchMode?: SearchMatchMode;
+  absExact?: boolean;
+  onAbsChange?: (vaStr: string) => void;
+  onAbsExactChange?: (exact: boolean) => void;
   onToggleFixSlot: (
     field: keyof PositionalFilters,
     index: number,
@@ -123,6 +129,8 @@ interface ExtrageriTabProps {
   ) => void;
   onClearBlockGapFilters?: () => void;
   onResetFilters: () => void;
+  markedNumbers?: number[];
+  onClearMarkedNumbers?: () => void;
 }
 
 const PAGE_SIZE = 60;
@@ -220,6 +228,11 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   onLine3Change,
   onLine4Change,
   onLine4ExactChange,
+  searchAbs = '',
+  absMatchMode = 'all',
+  absExact = false,
+  onAbsChange,
+  onAbsExactChange,
   onToggleFixSlot,
   onClearPositionalField,
   onToggleFieldExact,
@@ -231,6 +244,8 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   onToggleBlockGapFilter,
   onClearBlockGapFilters,
   onResetFilters,
+  markedNumbers = [],
+  onClearMarkedNumbers,
 }) => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(false);
@@ -443,6 +458,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   );
   const searchedLine3 = useMemo(() => parseDigitDiffs(searchLine3), [searchLine3]);
   const searchedLine4 = useMemo(() => parseDigitDiffs(searchLine4), [searchLine4]);
+  const searchedAbs = useMemo(() => parseAbsValues(searchAbs), [searchAbs]);
 
   const highlightedParityCategoryCounts = useMemo(
     () => ({
@@ -598,6 +614,24 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
       }
     },
     [fixMode, searchedLine4, onLine4Change, onLine4ExactChange]
+  );
+
+  const toggleMainAbsValue = useCallback(
+    (val: number, drawPresentValues?: number[]) => {
+      if (!onAbsChange) return;
+      const next = searchedAbs.includes(val)
+        ? searchedAbs.filter((v) => v !== val)
+        : [...searchedAbs, val].sort((a, b) => a - b);
+      onAbsChange(next.join(', '));
+      if (onAbsExactChange) {
+        if (next.length === 0) {
+          onAbsExactChange(false);
+        } else if (fixMode) {
+          onAbsExactChange(shouldAutoEnableLine4Exact(next, drawPresentValues));
+        }
+      }
+    },
+    [fixMode, searchedAbs, onAbsChange, onAbsExactChange]
   );
 
   const toggleHeaderCount = useCallback(
@@ -780,6 +814,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     searchedEuroLine2.length > 0 ||
     searchedLine3.length > 0 ||
     searchedLine4.length > 0 ||
+    searchedAbs.length > 0 ||
     hasActivePositionalFilters(posFilters) ||
     hasActiveHeaderQuickFilters(headerFilters);
   const hasAnyFilterActive =
@@ -869,6 +904,17 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               searchedLine4.length === 5 && line4MatchMode === 'min5' ? 'all' : line4MatchMode
             )})`
           : `L4: ${searchedLine4[0]}`
+    );
+  }
+  if (searchedAbs.length > 0) {
+    collapsedActiveParts.push(
+      absExact
+        ? `VA Fix: ${searchedAbs.join(',')}`
+        : searchedAbs.length >= 2
+          ? `VA ${searchedAbs.length} val. (${formatSearchMatchModeLabel(
+              searchedAbs.length === 5 && absMatchMode === 'min5' ? 'all' : absMatchMode
+            )})`
+          : `VA: ${searchedAbs[0]}`
     );
   }
   if (headerFilters.piEvenCounts.length > 0) {
@@ -1484,6 +1530,45 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onLine4ExactChange,
                 'Mod potrivire Linia 4'
               )}
+          </div>,
+        ],
+      });
+    }
+
+    if (searchedAbs.length > 0 && onAbsChange) {
+      const vaChipLabel =
+        absExact && searchedAbs.length > 0
+          ? `VA Fix: ${searchedAbs.join(',')}`
+          : searchedAbs.length === 1
+            ? `VA: ${searchedAbs[0]}`
+            : `VA: ${searchedAbs.join(',')}${
+                absMatchMode !== 'all' ? ` (${formatSearchMatchModeLabel(absMatchMode)})` : ''
+              }`;
+      groups.push({
+        key: 'va',
+        rows: [
+          <div
+            key="num-va"
+            className={`flex items-center justify-between gap-1.5 min-h-[28px] ${
+              !absExact ? 'opacity-75 transition-opacity' : ''
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => onAbsChange('')}
+              title={absExact ? 'Elimină filtrul VA Fix' : 'Elimină valorile absolute selectate'}
+              className={`min-w-0 ${chipBtnPad} rounded-lg border font-mono-num font-semibold inline-flex items-center gap-1 truncate cursor-pointer transition-[background-color,border-color,color] duration-[160ms] ease-out ${
+                absExact
+                  ? 'border-teal-500/45 bg-teal-50 dark:border-teal-400/40 dark:bg-teal-950/45 text-teal-800 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-teal-900/55'
+                  : neutralChipCls
+              }`}
+            >
+              <span className="truncate">{vaChipLabel}</span>
+              <X className={xIconCls} />
+            </button>
+            {searchedAbs.length >= 2 &&
+              onAbsExactChange &&
+              renderFixToggle(absExact, onAbsExactChange, 'Mod potrivire Valoare absolută')}
           </div>,
         ],
       });
@@ -2733,6 +2818,27 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
         </>
       ) : (
         <>
+          {markedNumbers.length > 0 && (
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-50/75 dark:bg-amber-950/30 dark:border-amber-400/35 px-3 py-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 text-amber-900 dark:text-amber-200">
+                <span aria-hidden="true" className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                <span>
+                  Marcate (<strong className="font-mono-num">{markedNumbers.length}</strong>):{' '}
+                  <strong className="font-mono-num">{markedNumbers.join(', ')}</strong>
+                </span>
+              </span>
+              {onClearMarkedNumbers && (
+                <button
+                  type="button"
+                  onClick={onClearMarkedNumbers}
+                  className="inline-flex items-center gap-1 font-semibold text-amber-800 hover:text-amber-950 dark:text-amber-300 dark:hover:text-amber-100 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Șterge</span>
+                </button>
+              )}
+            </div>
+          )}
           <div
             ref={cardsGridRef}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-2.5"
@@ -2742,6 +2848,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 key={draw.date}
                 draw={draw}
                 drawNumber={drawNumberByDate.get(draw.date)}
+                markedNumbers={markedNumbers}
                 highlightedNumbers={searchedNums}
                 highlightedEuroNumbers={searchedEuros}
                 highlightedLine1Diffs={searchedLine1}
@@ -2750,6 +2857,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 highlightedEuroLine2Diffs={searchedEuroLine2}
                 highlightedLine3Diffs={searchedLine3}
                 highlightedLine4Digits={searchedLine4}
+                highlightedAbsValues={searchedAbs}
                 highlightedMainPositions={posFilters.main}
                 highlightedEuroPositions={posFilters.euro}
                 highlightedLine1Positions={posFilters.line1}
@@ -2777,6 +2885,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onSelectEuroLine2Diff={toggleEuroLine2Ball}
                 onSelectLine3Diff={toggleMainLine3Ball}
                 onSelectLine4Digit={toggleMainLine4Digit}
+                onSelectAbsValue={onAbsChange ? toggleMainAbsValue : undefined}
                 onSelectPIEvenCount={handleSelectPIEvenCount}
                 onSelectHalvesLowCount={handleSelectHalvesLowCount}
                 onSelectCuloriCount={handleSelectCuloriCount}
@@ -2856,6 +2965,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
               <DrawCard
                 draw={previewDraw}
                 drawNumber={drawNumberByDate.get(previewDraw.date)}
+                markedNumbers={markedNumbers}
                 highlightedNumbers={searchedNums}
                 highlightedEuroNumbers={searchedEuros}
                 highlightedLine1Diffs={searchedLine1}
@@ -2864,6 +2974,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 highlightedEuroLine2Diffs={searchedEuroLine2}
                 highlightedLine3Diffs={searchedLine3}
                 highlightedLine4Digits={searchedLine4}
+                highlightedAbsValues={searchedAbs}
                 highlightedMainPositions={posFilters.main}
                 highlightedEuroPositions={posFilters.euro}
                 highlightedLine1Positions={posFilters.line1}
@@ -2891,6 +3002,7 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
                 onSelectEuroLine2Diff={toggleEuroLine2Ball}
                 onSelectLine3Diff={toggleMainLine3Ball}
                 onSelectLine4Digit={toggleMainLine4Digit}
+                onSelectAbsValue={onAbsChange ? toggleMainAbsValue : undefined}
                 onSelectPIEvenCount={handleSelectPIEvenCount}
                 onSelectHalvesLowCount={handleSelectHalvesLowCount}
                 onSelectCuloriCount={handleSelectCuloriCount}

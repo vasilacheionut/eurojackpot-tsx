@@ -158,6 +158,40 @@ export function analyzeNumber(num: number): NumberAnalysis {
   return computeNumberAnalysis(num);
 }
 
+export const ABS_VALUES_1_9 = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+/**
+ * Valoare absolută (rădăcină digitală / reducere teosofică) 1–9:
+ * ex. 1, 10, 19, 28, 37, 46 -> 1; 50 -> 5; 11 -> 2; 12 -> 3.
+ */
+export function getAbsoluteValue(num: number): number {
+  const n = Math.abs(Math.trunc(num));
+  if (n === 0) return 0;
+  return ((n - 1) % 9) + 1;
+}
+
+export const ABS_GROUPS_50: Record<number, number[]> = ABS_VALUES_1_9.reduce(
+  (acc, v) => {
+    acc[v] = [];
+    for (let n = 1; n <= 50; n++) {
+      if (getAbsoluteValue(n) === v) acc[v].push(n);
+    }
+    return acc;
+  },
+  {} as Record<number, number[]>
+);
+
+export const ABS_GROUPS_EURO: Record<number, number[]> = ABS_VALUES_1_9.reduce(
+  (acc, v) => {
+    acc[v] = [];
+    for (let n = 1; n <= 12; n++) {
+      if (getAbsoluteValue(n) === v) acc[v].push(n);
+    }
+    return acc;
+  },
+  {} as Record<number, number[]>
+);
+
 /**
  * First digit of a number for Line 3 (marginal transitions) WITHOUT leading zero for 1-9.
  * Note: PP/PI/IP/II parity classes and L1 intentionally retain leading zero via analyzeNumber().
@@ -249,6 +283,22 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
     bDigitSum += digitCounts[d] * d;
   }
 
+  const absValues = main.map(getAbsoluteValue);
+  const euroAbsValues = euro.map(getAbsoluteValue);
+  const absCounts = new Array<number>(10).fill(0);
+  let absSum = 0;
+  for (const v of absValues) {
+    if (v >= 1 && v <= 9) {
+      absCounts[v]++;
+      absSum += v;
+    }
+  }
+  let distinctAbs = 0;
+  for (let v = 1; v <= 9; v++) {
+    if (absCounts[v] > 0) distinctAbs++;
+  }
+  const absRoot = getAbsoluteValue(main.reduce((acc, n) => acc + n, 0));
+
   const metrics: DrawMetrics = {
     culori,
     p,
@@ -266,6 +316,12 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
     distinctDigits,
     totalDigits,
     bDigitSum,
+    absValues,
+    euroAbsValues,
+    absCounts,
+    distinctAbs,
+    absSum,
+    absRoot,
     mainInfo,
     euroInfo,
   };
@@ -587,6 +643,20 @@ export function parseDigitDiffs(rawText: string): number[] {
   return Array.from(seen).sort((a, b) => a - b);
 }
 
+export function parseAbsValues(rawText: string): number[] {
+  if (!rawText.trim()) return [];
+  const parts = rawText.split(/[\s,;.\-/]+/);
+  const seen = new Set<number>();
+  for (const p of parts) {
+    if (!/^\d+$/.test(p)) continue;
+    const n = parseInt(p, 10);
+    if (!Number.isNaN(n) && n >= 1 && n <= 9) {
+      seen.add(n);
+    }
+  }
+  return Array.from(seen).sort((a, b) => a - b);
+}
+
 export function parseLine2MainDiffs(rawText: string): number[] {
   if (!rawText.trim()) return [];
   const parts = rawText.split(/[\s,;.\-/]+/);
@@ -850,6 +920,37 @@ export function matchesMainLine4Digits(
   if (mode === 'min4') return hits >= Math.min(4, searchDigits.length);
   if (mode === 'min5') return hits >= Math.min(5, searchDigits.length);
   return hits === searchDigits.length;
+}
+
+export function matchesMainAbsValues(
+  draw: Draw,
+  searchAbs: number[],
+  mode: SearchMatchMode = 'all',
+  exactSet: boolean = false
+): boolean {
+  if (searchAbs.length === 0) return true;
+  const absCounts = getDrawMetrics(draw).absCounts;
+  if (exactSet) {
+    const allowed = new Set(searchAbs);
+    for (let v = 1; v <= 9; v++) {
+      const present = (absCounts[v] ?? 0) > 0;
+      if (allowed.has(v) !== present) return false;
+    }
+    return true;
+  }
+  if (searchAbs.length === 1) {
+    return (absCounts[searchAbs[0]] ?? 0) > 0;
+  }
+  let hits = 0;
+  for (const v of searchAbs) {
+    if ((absCounts[v] ?? 0) > 0) hits++;
+  }
+  if (mode === 'any') return hits >= 1;
+  if (mode === 'min2') return hits >= Math.min(2, searchAbs.length);
+  if (mode === 'min3') return hits >= Math.min(3, searchAbs.length);
+  if (mode === 'min4') return hits >= Math.min(4, searchAbs.length);
+  if (mode === 'min5') return hits >= Math.min(5, searchAbs.length);
+  return hits === searchAbs.length;
 }
 
 export const DEFAULT_POSITIONAL_FILTERS: PositionalFilters = {

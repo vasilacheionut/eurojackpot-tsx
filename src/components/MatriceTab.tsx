@@ -22,6 +22,7 @@ import {
   PARITY_META,
 } from '../utils/eurojackpotMath';
 import { DrawCard } from './DrawCard';
+import { MatriceHalvesAndAbsSection } from './MatriceHalvesAndAbsSection';
 import { MatricePatternDistributions } from './MatricePatternDistributions';
 
 export interface MatrixGeneratorBundle {
@@ -44,7 +45,11 @@ interface MatriceTabProps {
   onSendEurosToGenerator: (euros: number[]) => void;
   onFilterByDigit: (digit: number) => void;
   onSendDigitsToGenerator: (requiredDigits: number[], excludedDigits: number[]) => void;
+  onFilterByAbsValue?: (va: number) => void;
+  onSendAbsToGenerator?: (absValues: number[]) => void;
   onSendBundleToGenerator?: (bundle: MatrixGeneratorBundle) => void;
+  markedNumbers?: number[];
+  onMarkedNumbersChange?: (nums: number[]) => void;
 }
 
 const STORAGE_KEY_MATRICE = 'ej_matrice_state_v14';
@@ -152,7 +157,11 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
   onSendEurosToGenerator,
   onFilterByDigit,
   onSendDigitsToGenerator,
+  onFilterByAbsValue,
+  onSendAbsToGenerator,
   onSendBundleToGenerator,
+  markedNumbers,
+  onMarkedNumbersChange,
 }) => {
   const [initialSaved] = useState<PersistedMatriceState>(loadMatriceState);
   const [windowSize, setWindowSize] = useState<WindowOption>(initialSaved.windowSize);
@@ -160,7 +169,19 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
   const [highlightMode, setHighlightMode] = useState<HighlightMode>(initialSaved.highlightMode);
   const [mainSortMode, setMainSortMode] = useState<SortMode>(initialSaved.mainSortMode);
-  const [selectedForGen, setSelectedForGen] = useState<number[]>(initialSaved.selectedForGen);
+  const [localSelectedForGen, setLocalSelectedForGen] = useState<number[]>(initialSaved.selectedForGen);
+  const selectedForGen = markedNumbers ?? localSelectedForGen;
+  const setSelectedForGen = React.useCallback(
+    (updater: number[] | ((prev: number[]) => number[])) => {
+      if (onMarkedNumbersChange) {
+        const next = typeof updater === 'function' ? updater(markedNumbers ?? []) : updater;
+        onMarkedNumbersChange(next);
+      } else {
+        setLocalSelectedForGen(updater);
+      }
+    },
+    [markedNumbers, onMarkedNumbersChange]
+  );
 
   const [digitHighlightMode, setDigitHighlightMode] = useState<HighlightMode>(initialSaved.digitHighlightMode);
   const [digitSortMode, setDigitSortMode] = useState<SortMode>(initialSaved.digitSortMode);
@@ -1244,7 +1265,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               </span>
               <span className="text-slate-500 dark:text-slate-400">
                 Cel mai absent:{' '}
-                <strong className="font-mono-num text-sky-600 dark:text-sky-400">
+                <strong
+                  className={`font-mono-num ${
+                    scopedGaps.mainGap[stats.mostDueNum] === 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-sky-600 dark:text-sky-400'
+                  }`}
+                >
                   #{stats.mostDueNum} (
                   {scopedGaps.mainGap[stats.mostDueNum] === Infinity
                     ? '0×'
@@ -1291,6 +1318,49 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           </div>
 
           <div className="grid grid-cols-2 sm:flex w-full sm:w-auto items-center gap-2">
+            {(() => {
+              const latestNums = Array.from(latestMainSet).sort((a, b) => a - b);
+              const allLatestMarked =
+                latestNums.length > 0 &&
+                latestNums.every((n) => selectedForGen.includes(n));
+              const handleToggleMarkNow = () => {
+                if (latestNums.length === 0) return;
+                if (allLatestMarked) {
+                  setSelectedForGen((prev) => prev.filter((n) => !latestMainSet.has(n)));
+                } else {
+                  setSelectedForGen((prev) =>
+                    Array.from(new Set([...prev, ...latestNums])).sort((a, b) => a - b)
+                  );
+                }
+              };
+              return (
+                <button
+                  type="button"
+                  onClick={handleToggleMarkNow}
+                  aria-pressed={allLatestMarked}
+                  title={
+                    allLatestMarked
+                      ? 'Debifează numerele din extragerea curentă (Acum)'
+                      : 'Marchează toate numerele cu eticheta Acum (ultima extragere)'
+                  }
+                  className={`col-span-2 sm:col-span-1 min-h-[36px] px-2.5 sm:px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
+                    allLatestMarked
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/55 dark:text-emerald-300 dark:border-emerald-500/70'
+                      : 'border-emerald-500/40 bg-emerald-50/50 text-emerald-700 hover:bg-emerald-50 dark:bg-emerald-950/25 dark:text-emerald-300 dark:border-emerald-500/40 dark:hover:bg-emerald-950/45'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      allLatestMarked ? 'bg-amber-400' : 'bg-emerald-500'
+                    }`}
+                  />
+                  <span className="truncate">
+                    {allLatestMarked ? 'Acum marcate' : 'Selectează Acum'}
+                  </span>
+                </button>
+              );
+            })()}
             <button
               type="button"
               onClick={() => handleToggleMainHighlight('hot')}
@@ -1318,17 +1388,43 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
           </div>
         </div>
 
+        {/* Marked summary bar when in Filter mode */}
+        {interactionMode === 'filter' && selectedForGen.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#22304a] text-[13px]">
+            <span className="inline-flex items-center gap-1.5 text-amber-800 dark:text-amber-200">
+              <span
+                aria-hidden="true"
+                className="w-2 h-2 rounded-full bg-amber-400 shrink-0"
+              />
+              <span>
+                Marcate pentru istoric (<strong className="font-mono-num">{selectedForGen.length}</strong>):{' '}
+                <strong className="font-mono-num text-slate-900 dark:text-white">
+                  {selectedForGen.join(', ')}
+                </strong>
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedForGen([])}
+              className="min-h-[30px] px-2.5 rounded-lg border border-amber-500/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/35 dark:text-amber-200 dark:border-amber-400/40 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3 shrink-0" />
+              <span>Șterge marcajele</span>
+            </button>
+          </div>
+        )}
+
         {/* Selection Bar when in Generator Select Mode */}
         {interactionMode === 'select' && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-[#22304a]">
             <div className="text-[13px] text-slate-600 dark:text-slate-300">
               {selectedForGen.length === 0 ? (
                 <span>
-                  Apasă numerele 1–50 sau <strong>Top 10 Fierbinți / Absente</strong> pentru a le adăuga în coș (1–4 fixe sau 5+ bază).
+                  Apasă numerele 1–50 sau <strong>Selectează Acum / Top 10</strong> pentru a le marca în istoric și adăuga în coș.
                 </span>
               ) : (
                 <span>
-                  Principale alese (<strong className="font-mono-num">{selectedForGen.length}</strong>):{' '}
+                  Principale marcate (<strong className="font-mono-num">{selectedForGen.length}</strong>):{' '}
                   <strong className="font-mono-num text-slate-900 dark:text-white">
                     {selectedForGen.join(', ')}
                   </strong>
@@ -1367,8 +1463,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             const heatPct = Math.round((count / stats.maxMainFreq) * 100);
             const realGap = scopedGaps.mainGap[n];
             const windowGap = stats.lastSeen[n];
-            const isSelected =
-              interactionMode === 'select' && selectedForGen.includes(n);
+            const isSelected = selectedForGen.includes(n);
             const isTargetHit = targetMainSet.has(n);
             const isHot = highlightMode === 'hot' && stats.top10Hot.has(n);
             const isDue = highlightMode === 'due' && stats.top10Due.has(n);
@@ -1383,7 +1478,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               realGap === Infinity ? '—' : realGap === 0 ? 'Acum' : `−${realGap}`;
 
             const heatBarClass = isSelected
-              ? 'bg-blue-500'
+              ? 'bg-amber-400'
               : isHot
               ? 'bg-orange-500'
               : isDue
@@ -1408,10 +1503,10 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   windowGap === Infinity && effectiveWindow !== 'all'
                     ? ` (0 în ultimele ${activeDraws.length})`
                     : ''
-                }${isTargetHit ? ` · extras în ținta ${nextTargetDraw?.date}` : ''}`}
+                }${isSelected ? ' · Marcat' : ''}${isTargetHit ? ` · extras în ținta ${nextTargetDraw?.date}` : ''}`}
                 className={`relative rounded-xl border p-1.5 sm:p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   isSelected
-                    ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 ring-2 ring-blue-500/40'
+                    ? 'bg-amber-50/80 dark:bg-amber-500/15 border-amber-400 ring-2 ring-amber-400/60'
                     : isHot
                     ? 'bg-orange-50/85 dark:bg-orange-950/30 border-orange-400 dark:border-orange-500/70'
                     : isDue
@@ -1419,6 +1514,12 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                     : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#26354f] hover:-translate-y-0.5'
                 } ${isTargetHit && !isSelected ? 'ring-2 ring-emerald-500 dark:ring-emerald-400' : ''} ${isDimmed ? 'opacity-40' : ''}`}
               >
+                {isSelected && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1 left-1 w-2 h-2 rounded-full bg-amber-400"
+                  />
+                )}
                 {isTargetHit && (
                   <span
                     aria-hidden="true"
@@ -1988,6 +2089,21 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
             </div>
           )}
       </section>
+
+      {/* 1–25 / 26–50 Pare/Impare + Valoare absolută (1–9) */}
+      <MatriceHalvesAndAbsSection
+        activeDraws={activeDraws}
+        scopedDraws={scopedDraws}
+        scopeLabel={scopeLabel}
+        mainFreq={stats.freq}
+        mainGap={scopedGaps.mainGap}
+        selectedForGen={selectedForGen}
+        revealTarget={revealTarget}
+        nextTargetDraw={nextTargetDraw}
+        onClickBall={handleNumberClick}
+        onFilterByAbsValue={onFilterByAbsValue}
+        onSendAbsToGenerator={onSendAbsToGenerator}
+      />
 
       {/* Complete Historical Pattern Distributions (all DrawCard indicators) */}
       <div

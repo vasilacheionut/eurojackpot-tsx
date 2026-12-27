@@ -369,6 +369,54 @@ export default function App() {
   );
   const scopedDraws = cutoffSlice.scopedDraws;
 
+  const [markedNumbers, setMarkedNumbers] = useState<number[]>(() => {
+    try {
+      const raw = localStorage.getItem('eurojackpot_marked_numbers_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return Array.from(
+            new Set(
+              parsed.filter(
+                (n): n is number =>
+                  typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 50
+              )
+            )
+          ).sort((a, b) => a - b);
+        }
+      }
+      const matRaw = localStorage.getItem('ej_matrice_state_v14');
+      if (matRaw) {
+        const matParsed = JSON.parse(matRaw);
+        if (Array.isArray(matParsed?.selectedForGen)) {
+          const valid = matParsed.selectedForGen.filter(
+            (n: unknown): n is number =>
+              typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 50
+          );
+          return Array.from(new Set<number>(valid)).sort((a, b) => a - b);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      if (markedNumbers.length === 0) {
+        localStorage.removeItem('eurojackpot_marked_numbers_v1');
+      } else {
+        localStorage.setItem(
+          'eurojackpot_marked_numbers_v1',
+          JSON.stringify(markedNumbers)
+        );
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [markedNumbers]);
+
   const {
     selectedYear,
     setSelectedYear,
@@ -389,6 +437,12 @@ export default function App() {
     line4MatchMode,
     line4Exact,
     setLine4Exact,
+    searchAbs,
+    setSearchAbs,
+    absMatchMode,
+    setAbsMatchMode,
+    absExact,
+    setAbsExact,
     posFilters,
     headerFilters,
     setHeaderFilters,
@@ -406,6 +460,7 @@ export default function App() {
     handleEuroLine2Change,
     handleLine3Change,
     handleLine4Change,
+    handleAbsChange,
     togglePositionalSlot,
     clearPositionalField,
     applyFixModeTransition,
@@ -1415,6 +1470,7 @@ export default function App() {
       searchEuroLine2.trim() !== '' ||
       searchLine3.trim() !== '' ||
       searchLine4.trim() !== '' ||
+      searchAbs.trim() !== '' ||
       hasActivePositionalFilters(posFilters) ||
       hasActiveHeaderQuickFilters(headerFilters),
     [
@@ -1426,6 +1482,7 @@ export default function App() {
       searchEuroLine2,
       searchLine3,
       searchLine4,
+      searchAbs,
       posFilters,
       headerFilters,
     ]
@@ -1441,6 +1498,7 @@ export default function App() {
       generator2Config.searchEuroLine2.trim() !== '' ||
       generator2Config.searchLine3.trim() !== '' ||
       generator2Config.searchLine4.trim() !== '' ||
+      (generator2Config.searchAbs ?? '').trim() !== '' ||
       hasActivePositionalFilters(generator2Config.posFilters) ||
       hasActiveHeaderQuickFilters(generator2Config.headerFilters),
     [generator2Config]
@@ -1471,6 +1529,9 @@ export default function App() {
       searchLine4,
       line4MatchMode,
       line4Exact,
+      searchAbs,
+      absMatchMode,
+      absExact,
       posFilters,
       headerFilters,
       advancedRules,
@@ -1496,6 +1557,9 @@ export default function App() {
     searchLine4,
     line4MatchMode,
     line4Exact,
+    searchAbs,
+    absMatchMode,
+    absExact,
     posFilters,
     headerFilters,
     advancedRules,
@@ -1525,10 +1589,14 @@ export default function App() {
       generator2Config.line4Exact
     );
     setAdvancedRules(normalizeAdvancedRules(generator2Config.advancedRules));
+    setSearchAbs(generator2Config.searchAbs ?? '');
+    setAbsMatchMode(generator2Config.absMatchMode ?? 'all');
+    setAbsExact(Boolean(generator2Config.absExact));
     setSelectedYear('all');
     if (
       hasActivePositionalFilters(generator2Config.posFilters) ||
-      generator2Config.line4Exact
+      generator2Config.line4Exact ||
+      generator2Config.absExact
     ) {
       setFixMode(true);
     }
@@ -2287,7 +2355,9 @@ export default function App() {
         {activeTab === 'extrageri' && (
           <ExtrageriTab
             allDraws={scopedDraws}
-                  filteredDraws={filteredDraws}
+            filteredDraws={filteredDraws}
+            markedNumbers={markedNumbers}
+            onClearMarkedNumbers={() => setMarkedNumbers([])}
             availableYears={availableYears}
             selectedYear={selectedYear}
             searchNumber={searchNumber}
@@ -2333,6 +2403,11 @@ export default function App() {
             onLine3Change={handleLine3Change}
             onLine4Change={handleLine4Change}
             onLine4ExactChange={setLine4Exact}
+            searchAbs={searchAbs}
+            absMatchMode={absMatchMode}
+            absExact={absExact}
+            onAbsChange={handleAbsChange}
+            onAbsExactChange={setAbsExact}
             onToggleFixSlot={togglePositionalSlot}
             onClearPositionalField={clearPositionalField}
             onToggleFieldExact={handleToggleFieldExact}
@@ -2440,6 +2515,8 @@ export default function App() {
               fixMode={fixMode}
               onChangeConfig={handleChangeGenerator2Config}
               onApplyRepeatAnchors={handleApplyAdvisorConfig}
+              markedNumbers={markedNumbers}
+              onClearMarkedNumbers={() => setMarkedNumbers([])}
             />
           </Suspense>
         )}
@@ -2459,7 +2536,29 @@ export default function App() {
               onSendEurosToGenerator={handleSendEurosToGenerator}
               onFilterByDigit={handleFilterByDigit}
               onSendDigitsToGenerator={handleSendDigitsToGenerator}
+              onFilterByAbsValue={(va) => {
+                setSearchAbs(String(va));
+                setAbsMatchMode('all');
+                setAbsExact(false);
+                setActiveTab('extrageri');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onSendAbsToGenerator={(absValues) => {
+                const nextCfg = normalizeGenerator2Config({
+                  ...generator2Config,
+                  searchAbs: [...absValues].sort((a, b) => a - b).join(', '),
+                  absMatchMode: 'all',
+                  absExact: false,
+                });
+                setGenerator2Config(nextCfg);
+                setLockedCombos2({});
+                runGenerator2WithDraws(nextCfg, scopedDraws);
+                setActiveTab('generator');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               onSendBundleToGenerator={handleSendBundleToGenerator}
+              markedNumbers={markedNumbers}
+              onMarkedNumbersChange={setMarkedNumbers}
             />
           </Suspense>
         )}
@@ -2773,6 +2872,21 @@ export default function App() {
                   ? generator2Config.line4Exact
                   : line4Exact
               }
+              initialSearchAbs={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? (generator2Config.searchAbs ?? '')
+                  : searchAbs
+              }
+              initialAbsMatchMode={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? (generator2Config.absMatchMode ?? 'all')
+                  : absMatchMode
+              }
+              initialAbsExact={
+                isGeneratorNumbersModal && !seedFromExtrageri
+                  ? Boolean(generator2Config.absExact)
+                  : absExact
+              }
               initialPosFilters={
                 isGeneratorNumbersModal && !seedFromExtrageri
                   ? generator2Config.posFilters
@@ -2802,6 +2916,9 @@ export default function App() {
                       searchLine4,
                       line4MatchMode,
                       line4Exact,
+                      searchAbs,
+                      absMatchMode,
+                      absExact,
                       posFilters,
                       headerFilters,
                       isPrepopulated: seedFromExtrageri,
@@ -2839,7 +2956,8 @@ export default function App() {
                 nextL4Mode,
                 nextHeader,
                 nextPosFilters,
-                nextL4Exact
+                nextL4Exact,
+                nextAbsState
               ) => {
                 if (isGeneratorNumbersModal) {
                   handleChangeGenerator2Config({
@@ -2860,6 +2978,13 @@ export default function App() {
                     searchLine4: nextL4,
                     line4MatchMode: nextL4Mode,
                     line4Exact: nextL4Exact,
+                    ...(nextAbsState
+                      ? {
+                          searchAbs: nextAbsState.searchAbs,
+                          absMatchMode: nextAbsState.absMatchMode,
+                          absExact: nextAbsState.absExact,
+                        }
+                      : {}),
                     posFilters: normalizePositionalFilters(nextPosFilters),
                     headerFilters: nextHeader,
                   });
@@ -2884,6 +3009,11 @@ export default function App() {
                     nextPosFilters,
                     nextL4Exact
                   );
+                  if (nextAbsState) {
+                    setSearchAbs(nextAbsState.searchAbs);
+                    setAbsMatchMode(nextAbsState.absMatchMode);
+                    setAbsExact(nextAbsState.absExact);
+                  }
                 }
               }}
             />

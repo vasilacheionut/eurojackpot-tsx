@@ -48,11 +48,15 @@ import {
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
   matchesMainLine4Digits,
+  matchesMainAbsValues,
   matchesPositionalFilters,
   matchesSearchNumbers,
   normalizeHeaderQuickFilters,
   normalizePositionalFilters,
   PARITY_META,
+  ABS_GROUPS_50,
+  ABS_VALUES_1_9,
+  parseAbsValues,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
@@ -85,6 +89,9 @@ interface NumbersSelectorModalProps {
   initialSearchLine4: string;
   initialLine4MatchMode: SearchMatchMode;
   initialLine4Exact?: boolean;
+  initialSearchAbs?: string;
+  initialAbsMatchMode?: SearchMatchMode;
+  initialAbsExact?: boolean;
   initialPosFilters?: PositionalFilters;
   initialHeaderFilters: HeaderQuickFilters;
   savedNumberPresets: SavedNumberListPreset[];
@@ -130,7 +137,12 @@ interface NumbersSelectorModalProps {
     line4MatchMode: SearchMatchMode,
     headerFilters: HeaderQuickFilters,
     posFilters: PositionalFilters,
-    line4Exact: boolean
+    line4Exact: boolean,
+    absState?: {
+      searchAbs: string;
+      absMatchMode: SearchMatchMode;
+      absExact: boolean;
+    }
   ) => void;
   extrageriSync?: {
     searchNumber: string;
@@ -149,6 +161,9 @@ interface NumbersSelectorModalProps {
     searchLine4: string;
     line4MatchMode: SearchMatchMode;
     line4Exact: boolean;
+    searchAbs?: string;
+    absMatchMode?: SearchMatchMode;
+    absExact?: boolean;
     posFilters: PositionalFilters;
     headerFilters: HeaderQuickFilters;
     isPrepopulated?: boolean;
@@ -157,7 +172,7 @@ interface NumbersSelectorModalProps {
   } | null;
 }
 
-type SelectorFixPanelKey = keyof PositionalFilters | 'line4';
+type SelectorFixPanelKey = keyof PositionalFilters | 'line4' | 'abs';
 
 const POS_PANEL_KEYS: Array<keyof PositionalFilters> = [
   'main',
@@ -188,6 +203,7 @@ function computeInitialPanelFixMap(
     }
   }
   map.line4 = l4Exact ? true : l4Count > 0 ? false : Boolean(masterFix);
+  map.abs = Boolean(masterFix);
   return map;
 }
 
@@ -214,6 +230,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   initialSearchLine4,
   initialLine4MatchMode,
   initialLine4Exact = false,
+  initialSearchAbs = '',
+  initialAbsMatchMode = 'all',
+  initialAbsExact = false,
   initialPosFilters,
   initialHeaderFilters,
   savedNumberPresets,
@@ -249,6 +268,13 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     useState<SearchMatchMode>(initialLine4MatchMode);
   const [draftLine4Exact, setDraftLine4Exact] = useState<boolean>(
     Boolean(initialLine4Exact)
+  );
+  const [draftAbs, setDraftAbs] = useState(initialSearchAbs);
+  const [draftAbsMatchMode, setDraftAbsMatchMode] = useState<SearchMatchMode>(
+    initialAbsMatchMode
+  );
+  const [draftAbsExact, setDraftAbsExact] = useState<boolean>(
+    Boolean(initialAbsExact)
   );
   const [draftPosFilters, setDraftPosFilters] = useState<PositionalFilters>(() =>
     normalizePositionalFilters(initialPosFilters)
@@ -292,15 +318,16 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
   const prevIsOpenRef = useRef(false);
   const modalBodyRef = useRef<HTMLDivElement | null>(null);
-  const sectionRefs = useRef<Record<'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'tipare', HTMLDivElement | null>>({
+  const sectionRefs = useRef<Record<'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'va' | 'tipare', HTMLDivElement | null>>({
     nr: null,
     l1: null,
     l2: null,
     l3: null,
     l4: null,
+    va: null,
     tipare: null,
   });
-  const [activeNavSection, setActiveNavSection] = useState<'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'tipare'>('nr');
+  const [activeNavSection, setActiveNavSection] = useState<'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'va' | 'tipare'>('nr');
   const draftRememberedPosRef = useRef<PositionalFilters>(
     normalizePositionalFilters(initialPosFilters)
   );
@@ -312,6 +339,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       const normInitPos = normalizePositionalFilters(initialPosFilters);
       const initL4Digits = parseDigitDiffs(initialSearchLine4);
       const initL4Exact = Boolean(initialLine4Exact) && initL4Digits.length >= 2;
+      const initAbsValues = parseAbsValues(initialSearchAbs);
+      const initAbsExact = Boolean(initialAbsExact) && initAbsValues.length >= 2;
       setDraftNumber(initialSearchNumber);
       setDraftMatchMode(initialSearchMatchMode);
       setDraftEuro(initialSearchEuro);
@@ -328,10 +357,13 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       setDraftLine4(initialSearchLine4);
       setDraftLine4MatchMode(initialLine4MatchMode);
       setDraftLine4Exact(initL4Exact);
+      setDraftAbs(initialSearchAbs);
+      setDraftAbsMatchMode(initialAbsMatchMode);
+      setDraftAbsExact(initAbsExact);
       setDraftPosFilters(normInitPos);
       draftRememberedPosRef.current = normInitPos;
-      setPanelFixMap(
-        computeInitialPanelFixMap(
+      setPanelFixMap({
+        ...computeInitialPanelFixMap(
           normInitPos,
           {
             main: parsePoolNumbers(initialSearchNumber).length,
@@ -345,8 +377,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           initL4Digits.length,
           initL4Exact,
           fixMode
-        )
-      );
+        ),
+        abs: initAbsExact ? true : initAbsValues.length > 0 ? false : Boolean(fixMode),
+      });
       setActivePosTarget(null);
       setDraftHeaderFilters(normalizeHeaderQuickFilters(initialHeaderFilters));
       setDraftLineSumInputs({ l1: '', l2: '', l3: '' });
@@ -375,6 +408,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     initialSearchLine4,
     initialLine4MatchMode,
     initialLine4Exact,
+    initialSearchAbs,
+    initialAbsMatchMode,
+    initialAbsExact,
     initialPosFilters,
     initialHeaderFilters,
     savedNumberPresets.length,
@@ -407,6 +443,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   );
   const draftLine3Diffs = useMemo(() => parseDigitDiffs(draftLine3), [draftLine3]);
   const draftLine4Digits = useMemo(() => parseDigitDiffs(draftLine4), [draftLine4]);
+  const draftAbsValues = useMemo(() => parseAbsValues(draftAbs), [draftAbs]);
 
   const sectionGroupCounts = useMemo(() => {
     const posCount = (arr: (number | null)[]) => arr.filter((v) => v !== null).length;
@@ -430,6 +467,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         (hf.l3Sums.length > 0 ? 1 : 0) +
         (hf.l3Uniques.length > 0 ? 1 : 0),
       l4: draftLine4Digits.length > 0 ? 1 : 0,
+      va: draftAbsValues.length > 0 ? 1 : 0,
       tipare:
         (hf.piEvenCounts.length > 0 ? 1 : 0) +
         (hf.halvesLowCounts.length > 0 ? 1 : 0) +
@@ -449,11 +487,12 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftEuroLine2Diffs,
     draftLine3Diffs,
     draftLine4Digits,
+    draftAbsValues,
     draftPosFilters,
     draftHeaderFilters,
   ]);
 
-  const scrollToModalSection = (id: 'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'tipare') => {
+  const scrollToModalSection = (id: 'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'va' | 'tipare') => {
     const body = modalBodyRef.current;
     const target = sectionRefs.current[id];
     if (!body || !target) return;
@@ -470,15 +509,16 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     const body = modalBodyRef.current;
     if (!body) return;
     const threshold = body.getBoundingClientRect().top + 80;
-    const order: Array<'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'tipare'> = [
+    const order: Array<'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'va' | 'tipare'> = [
       'nr',
       'l1',
       'l2',
       'l3',
       'l4',
+      'va',
       'tipare',
     ];
-    let current: 'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'tipare' = 'nr';
+    let current: 'nr' | 'l1' | 'l2' | 'l3' | 'l4' | 'va' | 'tipare' = 'nr';
     for (const id of order) {
       const el = sectionRefs.current[id];
       if (el && el.getBoundingClientRect().top <= threshold) {
@@ -531,6 +571,12 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
           draftLine4MatchMode,
           draftLine4Exact
         ) &&
+        matchesMainAbsValues(
+          draw,
+          draftAbsValues,
+          draftAbsMatchMode,
+          draftAbsExact
+        ) &&
         matchesPositionalFilters(draw, draftPosFilters) &&
         matchesHeaderQuickFilters(draw, draftHeaderFilters)
     );
@@ -553,6 +599,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftLine4Digits,
     draftLine4MatchMode,
     draftLine4Exact,
+    draftAbsValues,
+    draftAbsMatchMode,
+    draftAbsExact,
     draftPosFilters,
     draftHeaderFilters,
   ]);
@@ -606,6 +655,10 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     });
     return present;
   }, [latestMetrics]);
+  const latestMainAbsSet = useMemo(
+    () => new Set(latestMetrics?.absValues ?? []),
+    [latestMetrics]
+  );
 
   if (!isOpen) return null;
 
@@ -702,6 +755,17 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     }
   };
 
+  const handleDraftAbsChange = (nextVal: string) => {
+    setDraftAbs(nextVal);
+    const nextVals = parseAbsValues(nextVal);
+    setDraftAbsMatchMode((prev) => adjustLine4ModeForCount(nextVals.length, prev));
+    if (nextVals.length < 2) {
+      setDraftAbsExact(false);
+    } else if (panelFixMap.abs) {
+      setDraftAbsExact(true);
+    }
+  };
+
   const resetPositionalPanel = (field: keyof PositionalFilters) => {
     clearPosField(field);
     if (field === 'main') handleDraftNumberChange('');
@@ -784,6 +848,15 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       setDraftLine4Exact(false);
     } else {
       setDraftLine4Exact(draftLine4Digits.length >= 2);
+    }
+  };
+
+  const handleToggleAbsPanelFix = (targetFix: boolean) => {
+    setPanelFixMap((prev) => ({ ...prev, abs: targetFix }));
+    if (!targetFix) {
+      setDraftAbsExact(false);
+    } else {
+      setDraftAbsExact(draftAbsValues.length >= 2);
     }
   };
 
@@ -1024,6 +1097,13 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
       ? draftLine4Digits.filter((d) => d !== digit)
       : [...draftLine4Digits, digit].sort((a, b) => a - b);
     handleDraftLine4Change(next.join(', '));
+  };
+
+  const toggleAbsValue = (val: number) => {
+    const next = draftAbsValues.includes(val)
+      ? draftAbsValues.filter((v) => v !== val)
+      : [...draftAbsValues, val].sort((a, b) => a - b);
+    handleDraftAbsChange(next.join(', '));
   };
 
   const toggleHeaderCount = (
@@ -1314,6 +1394,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
   const line4MatchModeOptions = getMainLine4MatchModeOptions(
     draftLine4Digits.length
   );
+  const absMatchModeOptions = getMainLine4MatchModeOptions(
+    draftAbsValues.length
+  );
 
   const effectiveDraftMode: SearchMatchMode =
     draftNums.length === 5 && draftMatchMode === 'all' ? 'min5' : draftMatchMode;
@@ -1355,6 +1438,7 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     draftEuroLine2Diffs.length > 0 ||
     draftLine3Diffs.length > 0 ||
     draftLine4Digits.length > 0 ||
+    draftAbsValues.length > 0 ||
     hasActivePositionalFilters(draftPosFilters) ||
     hasActiveHeaderQuickFilters(draftHeaderFilters);
 
@@ -1370,6 +1454,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         draftLine3.trim() ||
         draftLine4.trim() ||
         draftLine4Exact ||
+        draftAbs.trim() ||
+        draftAbsExact ||
         initialSearchNumber.trim() ||
         initialSearchEuro.trim() ||
         initialSearchLine1.trim() ||
@@ -1378,7 +1464,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         initialSearchEuroLine2.trim() ||
         initialSearchLine3.trim() ||
         initialSearchLine4.trim() ||
-        initialLine4Exact
+        initialLine4Exact ||
+        initialSearchAbs.trim() ||
+        initialAbsExact
     ) ||
     (initialPosFilters ? hasActivePositionalFilters(initialPosFilters) : false) ||
     (initialHeaderFilters ? hasActiveHeaderQuickFilters(initialHeaderFilters) : false);
@@ -1472,10 +1560,15 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
     setDraftLine4(extrageriSync.searchLine4);
     setDraftLine4MatchMode(extrageriSync.line4MatchMode);
     setDraftLine4Exact(extL4Exact);
+    const extAbsValues = parseAbsValues(extrageriSync.searchAbs ?? '');
+    const extAbsExact = Boolean(extrageriSync.absExact) && extAbsValues.length >= 2;
+    setDraftAbs(extrageriSync.searchAbs ?? '');
+    setDraftAbsMatchMode(extrageriSync.absMatchMode ?? 'all');
+    setDraftAbsExact(extAbsExact);
     setDraftPosFilters(extPos);
     draftRememberedPosRef.current = extPos;
-    setPanelFixMap(
-      computeInitialPanelFixMap(
+    setPanelFixMap({
+      ...computeInitialPanelFixMap(
         extPos,
         {
           main: parsePoolNumbers(extrageriSync.searchNumber).length,
@@ -1489,8 +1582,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
         extL4Digits.length,
         extL4Exact,
         fixMode
-      )
-    );
+      ),
+      abs: extAbsExact ? true : extAbsValues.length > 0 ? false : Boolean(fixMode),
+    });
     setActivePosTarget(null);
     setDraftHeaderFilters(normalizeHeaderQuickFilters(extrageriSync.headerFilters));
     extrageriSync.onSyncAdvancedRulesFromExtrageri?.();
@@ -1694,6 +1788,14 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 dot: 'bg-emerald-500',
                 activeClass:
                   'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-400/75 dark:bg-emerald-950/60 dark:text-emerald-200',
+              },
+              {
+                id: 'va',
+                label: 'VA',
+                count: sectionGroupCounts.va,
+                dot: 'bg-teal-500',
+                activeClass:
+                  'border-teal-500 bg-teal-50 text-teal-800 dark:border-teal-400/75 dark:bg-teal-950/60 dark:text-teal-200',
               },
               {
                 id: 'tipare',
@@ -3338,6 +3440,170 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
 
           <div
             ref={(el) => {
+              sectionRefs.current.va = el;
+            }}
+            className="min-w-0 rounded-2xl border-2 border-teal-500/45 bg-teal-50/35 dark:border-teal-400/35 dark:bg-teal-950/15 p-2.5 sm:p-3 space-y-2.5"
+          >
+            {renderGroupHeader(
+              'Valoare absolută · Reducere teosofică (1–9)',
+              sectionGroupCounts.va,
+              'text-teal-700 dark:text-teal-300',
+              'bg-teal-500',
+              'bg-teal-600'
+            )}
+
+            <section className="min-w-0 rounded-2xl bg-slate-50/80 dark:bg-[#101829]/90 border border-slate-200 dark:border-[#26354f] px-3.5 py-3 sm:p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] sm:text-sm">
+                <span className="min-w-0 basis-[200px] grow inline-flex items-start gap-1.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                  <span className="w-6 h-5 mt-0.5 shrink-0 rounded-full inline-flex items-center justify-center font-mono-num text-[10px] font-bold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-700">
+                    VA
+                  </span>
+                  <span className="min-w-0">
+                    Grupuri VA · Principale (1–9){' '}
+                    {draftAbsValues.length > 0 && (
+                      <span className="font-mono-num text-teal-600 dark:text-teal-400 whitespace-nowrap">
+                        · {draftAbsValues.length} alese
+                      </span>
+                    )}
+                  </span>
+                </span>
+                <div className="flex items-center gap-2 shrink-0 ml-auto">
+                  {draftAbsValues.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleDraftAbsChange('')}
+                      className="font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Resetează
+                    </button>
+                  )}
+                  {renderPanelFixToggle(
+                    panelFixMap.abs,
+                    handleToggleAbsPanelFix,
+                    'Mod potrivire Valoare absolută'
+                  )}
+                </div>
+              </div>
+
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="text-xs font-mono-num font-bold text-teal-600 dark:text-teal-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                >
+                  VA
+                </span>
+                <input
+                  type="text"
+                  inputMode="text"
+                  aria-label="Caută valori absolute 1–9 separate prin virgulă"
+                  placeholder="Valori absolute 1–9 (ex. 1, 3, 5, 8)"
+                  value={draftAbs}
+                  onChange={(e) => handleDraftAbsChange(e.target.value)}
+                  className="w-full min-h-[40px] rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-[#2a3b58] pl-9 pr-8 text-[13px] sm:text-sm font-mono-num text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                />
+                {draftAbs.trim() !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => handleDraftAbsChange('')}
+                    aria-label="Șterge valorile absolute"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#243451] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-9 gap-1">
+                {ABS_VALUES_1_9.map((val) => {
+                  const active = draftAbsValues.includes(val);
+                  const isLatest = latestMainAbsSet.has(val);
+                  const nums = ABS_GROUPS_50[val].join(', ');
+                  return (
+                    <button
+                      key={`va-${val}`}
+                      type="button"
+                      onClick={() => toggleAbsValue(val)}
+                      aria-pressed={active}
+                      title={`VA ${val} (${nums})${isLatest ? ' · Ultima extragere' : ''}`}
+                      className={`relative h-9 rounded-lg font-mono-num text-[13px] sm:text-sm font-bold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-teal-600 text-white ring-2 ring-amber-400'
+                          : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#26354f] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#253553]'
+                      }`}
+                    >
+                      {val}
+                      {isLatest && (
+                        <span
+                          className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-teal-400"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {draftAbsValues.length > 0 && (
+                <div className="text-[11.5px] font-mono-num text-slate-600 dark:text-slate-300 space-y-0.5">
+                  {draftAbsValues.map((v) => (
+                    <div key={`va-hint-${v}`}>
+                      <span className="font-bold text-teal-700 dark:text-teal-300">VA {v}:</span>{' '}
+                      {ABS_GROUPS_50[v].join(', ')}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {panelFixMap.abs ? (
+                <p className="pt-1 text-[12.5px] font-medium text-indigo-800 dark:text-indigo-200 flex items-center gap-1.5">
+                  <Pin className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {draftAbsValues.length >= 2
+                      ? `Fix ON: doar aceste ${draftAbsValues.length} valori absolute (fără altele).`
+                      : 'Fix ON activ — alege cel puțin 2 valori VA pentru potrivire exactă.'}
+                  </span>
+                </p>
+              ) : (
+                draftAbsValues.length >= 2 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px]">
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">
+                      Testare{' '}
+                      <strong className="font-mono-num text-slate-800 dark:text-slate-200">
+                        {draftAbsValues.length}
+                      </strong>{' '}
+                      valori VA (pot apărea și altele):
+                    </span>
+                    <div className="inline-flex flex-wrap items-center p-0.5 rounded-xl bg-slate-200/70 dark:bg-[#0b1220] border border-slate-200 dark:border-[#26354f]">
+                      {absMatchModeOptions.map((opt) => {
+                        const isActive =
+                          draftAbsMatchMode === opt.id ||
+                          (draftAbsValues.length === 5 &&
+                            draftAbsMatchMode === 'min5' &&
+                            opt.id === 'all');
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setDraftAbsMatchMode(opt.id)}
+                            className={`min-h-[32px] px-2.5 rounded-lg text-[13px] font-mono-num font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                              isActive
+                                ? 'bg-white dark:bg-[#1e2d47] text-teal-600 dark:text-teal-400 shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )
+              )}
+            </section>
+          </div>
+
+          <div
+            ref={(el) => {
               sectionRefs.current.tipare = el;
             }}
             className="min-w-0 rounded-2xl border-2 border-amber-500/45 bg-amber-50/35 dark:border-amber-400/35 dark:bg-amber-950/15 p-2.5 sm:p-3 space-y-2.5"
@@ -3623,6 +3889,9 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
               setDraftLine4('');
               setDraftLine4MatchMode('all');
               setDraftLine4Exact(false);
+              setDraftAbs('');
+              setDraftAbsMatchMode('all');
+              setDraftAbsExact(false);
               setDraftPosFilters(emptyPos);
               draftRememberedPosRef.current = emptyPos;
               setPanelFixMap(
@@ -3662,7 +3931,8 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 'all',
                 DEFAULT_HEADER_QUICK_FILTERS,
                 emptyPos,
-                false
+                false,
+                { searchAbs: '', absMatchMode: 'all', absExact: false }
               );
               onClose();
             }}
@@ -3692,7 +3962,12 @@ export const NumbersSelectorModal: React.FC<NumbersSelectorModalProps> = ({
                 draftLine4MatchMode,
                 draftHeaderFilters,
                 draftPosFilters,
-                draftLine4Exact && draftLine4Digits.length > 0
+                draftLine4Exact && draftLine4Digits.length > 0,
+                {
+                  searchAbs: draftAbs,
+                  absMatchMode: draftAbsMatchMode,
+                  absExact: draftAbsExact && draftAbsValues.length > 0,
+                }
               );
               onClose();
             }}

@@ -501,6 +501,58 @@ export const FingerprintPanel: React.FC<FingerprintPanelProps> = ({
               );
             };
 
+            const renderHalfCard = (
+              label: string,
+              nums: number[],
+              markedSet: Set<number> | null,
+              variant: 'excluded' | 'kept'
+            ) => {
+              const evens = nums.filter((b) => b % 2 === 0);
+              const odds = nums.filter((b) => b % 2 !== 0);
+              return (
+                <div className="rounded-md border border-slate-200/70 dark:border-[#1f2e48] bg-slate-50/50 dark:bg-[#111b2d]/60 p-1.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono-num tabular-nums">
+                    <span className="font-semibold text-slate-600 dark:text-slate-300">
+                      {label} ({nums.length})
+                    </span>
+                    <span className="text-[9.5px] text-slate-500 dark:text-slate-400">
+                      {evens.length}P · {odds.length}I
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-start gap-1.5">
+                      <span className="text-[9.5px] font-mono-num tabular-nums font-semibold text-sky-700 dark:text-sky-300 w-[44px] shrink-0 pt-0.5">
+                        P ({evens.length})
+                      </span>
+                      <div className="flex flex-wrap gap-1 font-mono-num tabular-nums text-[10.5px] min-h-[20px] items-center">
+                        {evens.length > 0 ? (
+                          evens.map((ball) =>
+                            renderBallChip(ball, markedSet ? markedSet.has(ball) : false, variant)
+                          )
+                        ) : (
+                          <span className="text-[10px] text-slate-400 dark:text-slate-500">—</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-1.5 pt-1 border-t border-slate-200/50 dark:border-[#1c2942]">
+                      <span className="text-[9.5px] font-mono-num tabular-nums font-semibold text-amber-700 dark:text-amber-300 w-[44px] shrink-0 pt-0.5">
+                        I ({odds.length})
+                      </span>
+                      <div className="flex flex-wrap gap-1 font-mono-num tabular-nums text-[10.5px] min-h-[20px] items-center">
+                        {odds.length > 0 ? (
+                          odds.map((ball) =>
+                            renderBallChip(ball, markedSet ? markedSet.has(ball) : false, variant)
+                          )
+                        ) : (
+                          <span className="text-[10px] text-slate-400 dark:text-slate-500">—</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            };
+
             const renderHalves = (
               low: number[],
               high: number[],
@@ -508,26 +560,8 @@ export const FingerprintPanel: React.FC<FingerprintPanelProps> = ({
               variant: 'excluded' | 'kept'
             ) => (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                <div className="rounded-md border border-slate-200/70 dark:border-[#1f2e48] bg-slate-50/50 dark:bg-[#111b2d]/60 p-1.5 space-y-1">
-                  <div className="text-[10px] font-mono-num tabular-nums font-semibold text-slate-500 dark:text-slate-400">
-                    1–25 ({low.length})
-                  </div>
-                  <div className="flex flex-wrap gap-1 font-mono-num tabular-nums text-[10.5px]">
-                    {low.map((ball) =>
-                      renderBallChip(ball, markedSet ? markedSet.has(ball) : false, variant)
-                    )}
-                  </div>
-                </div>
-                <div className="rounded-md border border-slate-200/70 dark:border-[#1f2e48] bg-slate-50/50 dark:bg-[#111b2d]/60 p-1.5 space-y-1">
-                  <div className="text-[10px] font-mono-num tabular-nums font-semibold text-slate-500 dark:text-slate-400">
-                    26–50 ({high.length})
-                  </div>
-                  <div className="flex flex-wrap gap-1 font-mono-num tabular-nums text-[10.5px]">
-                    {high.map((ball) =>
-                      renderBallChip(ball, markedSet ? markedSet.has(ball) : false, variant)
-                    )}
-                  </div>
-                </div>
+                {renderHalfCard('1–25', low, markedSet, variant)}
+                {renderHalfCard('26–50', high, markedSet, variant)}
               </div>
             );
 

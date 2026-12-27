@@ -58,6 +58,7 @@ import {
   hasActivePositionalFilters,
   normalizePositionalFilters,
   PARITY_META,
+  parseAbsValues,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
@@ -985,6 +986,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     () => parseDigitDiffs(config.searchLine4).length >= 2,
     [config.searchLine4]
   );
+  const canInlineToggleAbsExact = useMemo(
+    () => parseAbsValues(config.searchAbs ?? '').length >= 2,
+    [config.searchAbs]
+  );
 
   const hasSyncableToExtrageri = useMemo(
     () => hasGenerator2ExtrageriSyncableRules(config),
@@ -1011,6 +1016,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
     if (parseLine2EuroDiffs(config.searchEuroLine2).length > 0) count++;
     if (parseDigitDiffs(config.searchLine3).length > 0) count++;
     if (parseDigitDiffs(config.searchLine4).length > 0) count++;
+    if (parseAbsValues(config.searchAbs ?? '').length > 0) count++;
     if (hasActiveHeaderQuickFilters(config.headerFilters)) {
       const hf = config.headerFilters;
       if (hf.piEvenCounts.length > 0) count++;
@@ -1072,6 +1078,10 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   const targetSearchedLine4 = useMemo(
     () => parseDigitDiffs(config.searchLine4),
     [config.searchLine4]
+  );
+  const targetSearchedAbs = useMemo(
+    () => parseAbsValues(config.searchAbs ?? ''),
+    [config.searchAbs]
   );
 
   const targetParityCategoryCounts = useMemo<Partial<Record<ParityCategory, number[]>>>(
@@ -1293,6 +1303,27 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       });
     },
     [config, fixMode, onChangeConfig, targetSearchedLine4]
+  );
+
+  const handleTargetSelectAbsValue = useCallback(
+    (val: number, drawPresentValues?: number[]) => {
+      const next = targetSearchedAbs.includes(val)
+        ? targetSearchedAbs.filter((v) => v !== val)
+        : [...targetSearchedAbs, val].sort((a, b) => a - b);
+      const nextExact =
+        next.length === 0
+          ? false
+          : fixMode
+            ? shouldAutoEnableLine4Exact(next, drawPresentValues)
+            : next.length >= 2 && Boolean(config.absExact);
+      onChangeConfig({
+        ...config,
+        searchAbs: next.join(', '),
+        absMatchMode: adjustLine4ModeForCount(next.length, config.absMatchMode ?? 'all'),
+        absExact: nextExact,
+      });
+    },
+    [config, fixMode, onChangeConfig, targetSearchedAbs]
   );
 
   const toggleTargetHeaderCount = useCallback(
@@ -1524,6 +1555,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       highlightedEuroLine2Diffs={targetSearchedEuroLine2}
       highlightedLine3Diffs={targetSearchedLine3}
       highlightedLine4Digits={targetSearchedLine4}
+      highlightedAbsValues={targetSearchedAbs}
       highlightedMainPositions={config.posFilters.main}
       highlightedEuroPositions={config.posFilters.euro}
       highlightedLine1Positions={config.posFilters.line1}
@@ -1551,6 +1583,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
       onSelectEuroLine2Diff={handleTargetSelectEuroLine2Diff}
       onSelectLine3Diff={handleTargetSelectLine3Diff}
       onSelectLine4Digit={handleTargetSelectLine4Digit}
+      onSelectAbsValue={handleTargetSelectAbsValue}
       onSelectPIEvenCount={handleTargetSelectPIEvenCount}
       onSelectHalvesLowCount={handleTargetSelectHalvesLowCount}
       onSelectCuloriCount={handleTargetSelectCuloriCount}
@@ -1812,15 +1845,25 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     onSelect: (nextFix) =>
                       onChangeConfig({ ...config, line4Exact: nextFix }),
                   };
+                } else if (chip.id === 'searchAbs' && canInlineToggleAbsExact) {
+                  inlineToggleSpec = {
+                    isFixOn: Boolean(config.absExact),
+                    ariaLabel: 'Mod potrivire Valoare absolută',
+                    onSelect: (nextFix) =>
+                      onChangeConfig({ ...config, absExact: nextFix }),
+                  };
                 }
 
                 const isFixChip =
                   chip.id.startsWith('pos_') ||
-                  (chip.id === 'searchLine4' && config.line4Exact);
+                  (chip.id === 'searchLine4' && config.line4Exact) ||
+                  (chip.id === 'searchAbs' && Boolean(config.absExact));
                 const displayLabel =
                   chip.id === 'searchLine4' && config.line4Exact
                     ? chip.label.replace(' (Fix exact)', '').replace(/^L4:\s*/, 'L4 Fix: ')
-                    : chip.label;
+                    : chip.id === 'searchAbs' && config.absExact
+                      ? chip.label.replace(' (Fix exact)', '').replace(/^VA:\s*/, 'VA Fix: ')
+                      : chip.label;
 
                 const chipColorCls = isFixChip
                   ? 'border-indigo-500/45 bg-indigo-50 dark:border-indigo-400/40 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/70'

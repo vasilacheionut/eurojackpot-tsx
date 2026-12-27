@@ -30,6 +30,7 @@ import {
   getDrawMetrics,
   getLine3Transition,
   normalizePositionalFilters,
+  parseAbsValues,
   parseDigitDiffs,
   parseEuroNumbers,
   parseLine2EuroDiffs,
@@ -94,6 +95,8 @@ interface ComparatieTabProps {
   fixMode: boolean;
   onChangeConfig: (next: Generator2Config) => void;
   onApplyRepeatAnchors?: (next: Generator2Config) => void;
+  markedNumbers?: number[];
+  onClearMarkedNumbers?: () => void;
 }
 
 function uniqueSorted(values: number[]): number[] {
@@ -125,6 +128,7 @@ interface PairBoolMatches {
   line3: boolean[];
   euroLine3: boolean;
   line4: boolean[];
+  abs: boolean[];
   pi: boolean;
   halves: boolean;
   culori: boolean;
@@ -194,6 +198,7 @@ function computePairBoolMatches(drawA: Draw, drawB: Draw): PairBoolMatches {
       bEuroL3 !== bEuroL2 &&
       aEuroL3 === bEuroL3,
     line4: am.digitCounts.map((cnt, d) => cnt > 0 && bm.digitCounts[d] > 0),
+    abs: am.absCounts.map((cnt, v) => v >= 1 && cnt > 0 && (bm.absCounts[v] ?? 0) > 0),
     pi: am.p === bm.p,
     halves: am.lowCount === bm.lowCount,
     culori: am.culori === bm.culori,
@@ -243,6 +248,7 @@ function combineCompareMatches(
     line3: mapArr(pair12?.line3, pair23?.line3, 4),
     euroLine3: resolveTone(Boolean(pair12?.euroLine3), Boolean(pair23?.euroLine3)),
     line4: mapArr(pair12?.line4, pair23?.line4, 10),
+    abs: mapArr(pair12?.abs, pair23?.abs, 10),
     pi: resolveTone(Boolean(pair12?.pi), Boolean(pair23?.pi)),
     halves: resolveTone(Boolean(pair12?.halves), Boolean(pair23?.halves)),
     culori: resolveTone(Boolean(pair12?.culori), Boolean(pair23?.culori)),
@@ -279,6 +285,8 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   fixMode,
   onChangeConfig,
   onApplyRepeatAnchors,
+  markedNumbers = [],
+  onClearMarkedNumbers,
 }) => {
   const [view, setView] = useState<'anterior' | 'istoric' | 'viitor' | 'all'>(() =>
     sessionComparatieUiState.view ??
@@ -362,6 +370,10 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   const searchedLine4 = useMemo(
     () => parseDigitDiffs(config.searchLine4),
     [config.searchLine4]
+  );
+  const searchedAbs = useMemo(
+    () => parseAbsValues(config.searchAbs ?? ''),
+    [config.searchAbs]
   );
 
   const parityCategoryCounts = useMemo<Partial<Record<ParityCategory, number[]>>>(
@@ -541,6 +553,27 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
       });
     },
     [config, fixMode, onChangeConfig, searchedLine4]
+  );
+
+  const handleSelectAbsValue = useCallback(
+    (val: number, drawPresentValues?: number[]) => {
+      const next = searchedAbs.includes(val)
+        ? searchedAbs.filter((v) => v !== val)
+        : [...searchedAbs, val].sort((a, b) => a - b);
+      const nextExact =
+        next.length === 0
+          ? false
+          : fixMode
+            ? shouldAutoEnableLine4Exact(next, drawPresentValues)
+            : next.length >= 2 && Boolean(config.absExact);
+      onChangeConfig({
+        ...config,
+        searchAbs: next.join(', '),
+        absMatchMode: adjustLine4ModeForCount(next.length, config.absMatchMode ?? 'all'),
+        absExact: nextExact,
+      });
+    },
+    [config, fixMode, onChangeConfig, searchedAbs]
   );
 
   const toggleHeaderCount = useCallback(
@@ -741,6 +774,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
     <DrawCard
       draw={draw}
       drawNumber={drawNumber}
+      markedNumbers={markedNumbers}
       accentTheme={accentTheme}
       isActive={isPanelActive}
       highlightedNumbers={searchedNums}
@@ -751,6 +785,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
       highlightedEuroLine2Diffs={searchedEuroLine2}
       highlightedLine3Diffs={searchedLine3}
       highlightedLine4Digits={searchedLine4}
+      highlightedAbsValues={searchedAbs}
       matchedCompare={cardMatches}
       highlightedMainPositions={config.posFilters.main}
       highlightedEuroPositions={config.posFilters.euro}
@@ -779,6 +814,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
       onSelectEuroLine2Diff={handleSelectEuroLine2Diff}
       onSelectLine3Diff={handleSelectLine3Diff}
       onSelectLine4Digit={handleSelectLine4Digit}
+      onSelectAbsValue={handleSelectAbsValue}
       onSelectPIEvenCount={handleSelectPIEvenCount}
       onSelectHalvesLowCount={handleSelectHalvesLowCount}
       onSelectCuloriCount={handleSelectCuloriCount}
@@ -1229,6 +1265,26 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
       {/* Interactive 3-Draw Comparison Cards (Anterior → Istoric → Viitor) */}
       {!isCollapsed && (
         <div className="space-y-2.5">
+          {markedNumbers.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-50/75 dark:bg-amber-950/30 dark:border-amber-400/35 px-3 py-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 text-amber-900 dark:text-amber-200">
+                <span aria-hidden="true" className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                <span>
+                  Marcate (<strong className="font-mono-num">{markedNumbers.length}</strong>):{' '}
+                  <strong className="font-mono-num">{markedNumbers.join(', ')}</strong>
+                </span>
+              </span>
+              {onClearMarkedNumbers && (
+                <button
+                  type="button"
+                  onClick={onClearMarkedNumbers}
+                  className="inline-flex items-center gap-1 font-semibold text-amber-800 hover:text-amber-950 dark:text-amber-300 dark:hover:text-amber-100 cursor-pointer"
+                >
+                  <span>Șterge</span>
+                </button>
+              )}
+            </div>
+          )}
           <div
             className={
               isAll

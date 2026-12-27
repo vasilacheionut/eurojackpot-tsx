@@ -25,6 +25,7 @@ export interface DrawCompareMatches {
   line3?: CompareMatchTone[];
   euroLine3?: CompareMatchTone;
   line4?: CompareMatchTone[];
+  abs?: CompareMatchTone[];
   pi?: CompareMatchTone;
   halves?: CompareMatchTone;
   culori?: CompareMatchTone;
@@ -56,6 +57,8 @@ interface DrawCardProps {
   highlightedEuroLine2Diffs?: number[];
   highlightedLine3Diffs?: number[];
   highlightedLine4Digits?: number[];
+  highlightedAbsValues?: number[];
+  markedNumbers?: number[];
   highlightedMainPositions?: Array<number | null>;
   highlightedEuroPositions?: Array<number | null>;
   highlightedLine1Positions?: Array<number | null>;
@@ -84,6 +87,7 @@ interface DrawCardProps {
   onSelectEuroLine2Diff?: (diff: number) => void;
   onSelectLine3Diff?: (diff: number, idx: number) => void;
   onSelectLine4Digit?: (digit: number, drawPresentDigits: number[]) => void;
+  onSelectAbsValue?: (val: number, drawPresentValues: number[]) => void;
   onSelectPIEvenCount?: (evenCount: number) => void;
   onSelectHalvesLowCount?: (lowCount: number) => void;
   onSelectCuloriCount?: (culoriCount: number) => void;
@@ -147,6 +151,8 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   highlightedEuroLine2Diffs,
   highlightedLine3Diffs,
   highlightedLine4Digits,
+  highlightedAbsValues,
+  markedNumbers,
   highlightedMainPositions,
   highlightedEuroPositions,
   highlightedLine1Positions,
@@ -175,6 +181,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
   onSelectEuroLine2Diff,
   onSelectLine3Diff,
   onSelectLine4Digit,
+  onSelectAbsValue,
   onSelectPIEvenCount,
   onSelectHalvesLowCount,
   onSelectCuloriCount,
@@ -293,14 +300,24 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
       (highlightedNumbers ? highlightedNumbers.includes(num) : false) ||
       highlightedNumber === num ||
       (highlightedMainPositions ? highlightedMainPositions[idx] === num : false);
+    const isMarked =
+      markedNumbers && markedNumbers.length > 0 ? markedNumbers.includes(num) : false;
     const matchTone = matchedCompare?.main?.[idx];
-    const baseCls = `w-[30px] h-[30px] min-[350px]:w-[34px] min-[350px]:h-[34px] sm:w-[38px] sm:h-[38px] md:w-[34px] md:h-[34px] lg:w-[38px] lg:h-[38px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
+    const baseCls = `relative w-[30px] h-[30px] min-[350px]:w-[34px] min-[350px]:h-[34px] sm:w-[38px] sm:h-[38px] md:w-[34px] md:h-[34px] lg:w-[38px] lg:h-[38px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
       isHighlighted
         ? `ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${getBallMatchCls(matchTone, true)}`
-        : matchTone
-          ? `${getBallMatchCls(matchTone, false)} scale-105`
-          : ''
+        : isMarked
+          ? `ring-2 ring-offset-[1.5px] ring-amber-400 ring-offset-white dark:ring-amber-300 dark:ring-offset-[#131c2e] ${getBallMatchCls(matchTone, false)}`
+          : matchTone
+            ? `${getBallMatchCls(matchTone, false)} scale-105`
+            : ''
     }`;
+    const markedDot = isMarked ? (
+      <span
+        aria-hidden="true"
+        className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border border-white dark:border-[#131c2e] shadow-2xs pointer-events-none"
+      />
+    ) : null;
 
     if (onSelectNumber) {
       return (
@@ -308,17 +325,25 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           key={`main-${idx}`}
           type="button"
           onClick={() => onSelectNumber(num, idx)}
-          title={`Filtrează după numărul ${num} (${info.category}) · Poz. ${idx + 1}`}
+          title={`Filtrează după numărul ${num} (${info.category}) · Poz. ${idx + 1}${
+            isMarked ? ' · Marcat' : ''
+          }`}
           className={`${baseCls} cursor-pointer hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
         >
           {num}
+          {markedDot}
         </button>
       );
     }
 
     return (
-      <span key={`main-${idx}`} className={baseCls}>
+      <span
+        key={`main-${idx}`}
+        title={isMarked ? `Număr marcat: ${num}` : undefined}
+        className={baseCls}
+      >
         {num}
+        {markedDot}
       </span>
     );
   };
@@ -601,6 +626,27 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
               #{drawNumber}
             </span>
           )}
+          {markedNumbers &&
+            markedNumbers.length > 0 &&
+            (() => {
+              const markedHits = draw.mainNumbers.filter((n) => markedNumbers.includes(n));
+              return (
+                <span
+                  title={
+                    markedHits.length > 0
+                      ? `Bile marcate găsite: ${markedHits.join(', ')}`
+                      : 'Nicio bilă marcată în această extragere'
+                  }
+                  className={`font-mono-num text-[9.5px] min-[390px]:text-[10.5px] 2xl:text-[10px] px-1.5 py-0.5 rounded-md border leading-none font-bold inline-flex items-center gap-0.5 shrink-0 ${
+                    markedHits.length > 0
+                      ? 'bg-amber-400/20 text-amber-800 border-amber-500/50 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-400/50'
+                      : 'bg-slate-100/70 text-slate-400 border-slate-200/70 dark:bg-[#1a253a]/60 dark:text-slate-500 dark:border-[#26354f]/70'
+                  }`}
+                >
+                  ★ {markedHits.length}/5
+                </span>
+              );
+            })()}
         </div>
 
         <div className="inline-flex items-center gap-1 min-[390px]:gap-1.5 md:gap-1 lg:gap-1.5 shrink-0 ml-auto">
@@ -1507,6 +1553,106 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   title={title}
                   className={tileCls}
                 >
+                  {content}
+                </div>
+              );
+            });
+          })()}
+        </div>
+      </div>
+
+      {/* Valoare absolută (1–9 digital root / reducere teosofică) */}
+      <div className="mt-2 pt-1.5 sm:mt-2.5 sm:pt-2 border-t border-slate-200/75 dark:border-[#22304a] space-y-1 sm:space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] min-[380px]:text-[12px] sm:text-[12.5px] text-slate-600 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap select-none">
+            <span
+              title="Valoare absolută (1–9) — reducerea teosofică a fiecărui număr (ex: 1, 10, 19, 28, 37, 46 → 1)"
+              className="w-[21px] h-[20px] rounded-md bg-teal-600/90 dark:bg-teal-600 text-white font-mono-num text-[9.5px] font-bold leading-none inline-flex items-center justify-center select-none shrink-0"
+            >
+              VA
+            </span>
+            <span>Valoare absolută 1–9</span>
+            <span className="font-mono-num text-[10.5px] sm:text-[11px] text-teal-700 dark:text-teal-300 font-semibold">
+              {m.absValues.join('·')}
+              {m.euroAbsValues.length > 0 ? ` + ${m.euroAbsValues.join('·')}` : ''}
+            </span>
+          </span>
+          <span className="font-mono-num whitespace-nowrap">
+            Prezente:{' '}
+            <strong className="text-slate-900 dark:text-slate-200">{m.distinctAbs}/9</strong>
+            <span className="mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">
+              ·
+            </span>
+            Lipsă:{' '}
+            <strong className="text-slate-900 dark:text-slate-200">{9 - m.distinctAbs}</strong>
+            <span className="mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">
+              ·
+            </span>
+            Răd. Σ:{' '}
+            <strong className="text-teal-700 dark:text-teal-300">{m.absRoot}</strong>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-9 gap-1 text-center">
+          {(() => {
+            const drawPresentAbs = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(
+              (v) => (m.absCounts[v] ?? 0) > 0
+            );
+            return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((val) => {
+              const count = m.absCounts[val] ?? 0;
+              const isPresent = count > 0;
+              const isHighlighted = highlightedAbsValues
+                ? highlightedAbsValues.includes(val)
+                : false;
+              const matchTone = matchedCompare?.abs?.[val];
+              const tileCls = `rounded-lg py-0.5 sm:py-1 font-mono-num select-none transition-all ${
+                isHighlighted
+                  ? matchTone
+                    ? `bg-teal-600 text-white border border-teal-600 ring-[1.5px] ring-amber-400 dark:border-teal-500 dark:ring-amber-400 ${getL4MatchCls(matchTone, true)}`
+                    : 'bg-teal-600 text-white border border-teal-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:border-teal-500 dark:ring-amber-400 dark:ring-offset-[#131c2e]'
+                  : isPresent
+                    ? `bg-teal-50 border border-teal-300 text-teal-800 dark:bg-teal-500/15 dark:border-teal-500/35 dark:text-teal-300 ${getL4MatchCls(matchTone, false)}`
+                    : `bg-slate-100 border border-slate-200/90 text-slate-500 dark:bg-[#1a253a]/80 dark:border-[#24324c] dark:text-slate-500 ${getL4MatchCls(matchTone, false)}`
+              }`;
+              const title = onSelectAbsValue
+                ? isPresent
+                  ? `Filtrează după valoarea absolută ${val} (${count} ${count === 1 ? 'apariție' : 'apariții'})`
+                  : `Filtrează după valoarea absolută ${val} (lipsește din această extragere)`
+                : isPresent
+                  ? `Valoarea absolută ${val}: ${count} ${count === 1 ? 'apariție' : 'apariții'}`
+                  : `Valoarea absolută ${val}: lipsește (0 apariții)`;
+              const content = (
+                <>
+                  <div className="text-[11px] sm:text-xs leading-none font-semibold opacity-90">
+                    {val}
+                  </div>
+                  <div
+                    className={`text-[12px] sm:text-[13px] leading-tight mt-0 sm:mt-0.5 ${
+                      isPresent || isHighlighted ? 'font-bold' : 'font-medium'
+                    }`}
+                  >
+                    {count}
+                  </div>
+                </>
+              );
+
+              if (onSelectAbsValue) {
+                return (
+                  <button
+                    key={`va-${val}`}
+                    type="button"
+                    onClick={() => onSelectAbsValue(val, drawPresentAbs)}
+                    aria-pressed={isHighlighted}
+                    title={title}
+                    className={`${tileCls} cursor-pointer hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400`}
+                  >
+                    {content}
+                  </button>
+                );
+              }
+
+              return (
+                <div key={`va-${val}`} title={title} className={tileCls}>
                   {content}
                 </div>
               );

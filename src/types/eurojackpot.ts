@@ -31,6 +31,12 @@ export interface DrawMetrics {
   distinctDigits: number;
   totalDigits: number;
   bDigitSum: number;
+  absValues: number[];
+  euroAbsValues: number[];
+  absCounts: number[];
+  distinctAbs: number;
+  absSum: number;
+  absRoot: number;
   mainInfo: NumberAnalysis[];
   euroInfo: NumberAnalysis[];
 }
@@ -146,6 +152,9 @@ export interface SavedNumberListPreset {
   line4Digits?: number[];
   line4MatchMode?: SearchMatchMode;
   line4Exact?: boolean;
+  absValues?: number[];
+  absMatchMode?: SearchMatchMode;
+  absExact?: boolean;
   posFilters?: Partial<PositionalFilters>;
   headerFilters?: Partial<HeaderQuickFilters>;
 }
@@ -181,6 +190,9 @@ export interface Generator2Config {
   searchLine4: string;
   line4MatchMode: SearchMatchMode;
   line4Exact: boolean;
+  searchAbs?: string;
+  absMatchMode?: SearchMatchMode;
+  absExact?: boolean;
   posFilters: PositionalFilters;
   headerFilters: HeaderQuickFilters;
   advancedRules: AdvancedFilterRules;

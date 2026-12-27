@@ -47,8 +47,11 @@ import {
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
   normalizeHeaderQuickFilters,
+  getAbsoluteValue,
+  matchesMainAbsValues,
   normalizePositionalFilters,
   normalizeSearchMatchMode,
+  parseAbsValues,
   parseContainsDigits,
   parseDigitDiffs,
   parseEuroNumbers,
@@ -79,6 +82,9 @@ export const DEFAULT_GENERATOR2_CONFIG: Generator2Config = {
   searchLine4: '',
   line4MatchMode: 'all',
   line4Exact: false,
+  searchAbs: '',
+  absMatchMode: 'all',
+  absExact: false,
   posFilters: normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS),
   headerFilters: { ...DEFAULT_HEADER_QUICK_FILTERS },
   advancedRules: { ...DEFAULT_ADVANCED_RULES },
@@ -150,6 +156,9 @@ export function normalizeGenerator2Config(
     searchLine4: typeof raw.searchLine4 === 'string' ? raw.searchLine4 : '',
     line4MatchMode: normalizeSearchMatchMode(raw.line4MatchMode),
     line4Exact: Boolean(raw.line4Exact),
+    searchAbs: typeof raw.searchAbs === 'string' ? raw.searchAbs : '',
+    absMatchMode: normalizeSearchMatchMode(raw.absMatchMode),
+    absExact: Boolean(raw.absExact),
     posFilters: normalizePositionalFilters(raw.posFilters),
     headerFilters: normalizeHeaderQuickFilters(raw.headerFilters),
     advancedRules:
@@ -211,6 +220,7 @@ export function matchesGenerator2Draw(
   const searchEuroL2 = parseLine2EuroDiffs(cfg.searchEuroLine2);
   const searchL3 = parseDigitDiffs(cfg.searchLine3);
   const searchL4 = parseDigitDiffs(cfg.searchLine4);
+  const searchAbs = parseAbsValues(cfg.searchAbs ?? '');
 
   return (
     matchesSearchNumbers(draw, searchNums, cfg.searchMatchMode) &&
@@ -221,6 +231,7 @@ export function matchesGenerator2Draw(
     matchesEuroLine2Diffs(draw, searchEuroL2) &&
     matchesMainLine3Diffs(draw, searchL3, cfg.line3MatchMode) &&
     matchesMainLine4Digits(draw, searchL4, cfg.line4MatchMode, cfg.line4Exact) &&
+    matchesMainAbsValues(draw, searchAbs, cfg.absMatchMode ?? 'all', Boolean(cfg.absExact)) &&
     matchesPositionalFilters(draw, pos) &&
     matchesHeaderQuickFilters(draw, cfg.headerFilters) &&
     matchesAdvancedRules(draw, cfg.advancedRules)
@@ -239,6 +250,7 @@ export function countGenerator2HistoricalMatches(
   const searchEuroL2 = parseLine2EuroDiffs(cfg.searchEuroLine2);
   const searchL3 = parseDigitDiffs(cfg.searchLine3);
   const searchL4 = parseDigitDiffs(cfg.searchLine4);
+  const searchAbs = parseAbsValues(cfg.searchAbs ?? '');
   const pos = normalizePositionalFilters(cfg.posFilters);
 
   let count = 0;
@@ -252,6 +264,7 @@ export function countGenerator2HistoricalMatches(
       matchesEuroLine2Diffs(draw, searchEuroL2) &&
       matchesMainLine3Diffs(draw, searchL3, cfg.line3MatchMode) &&
       matchesMainLine4Digits(draw, searchL4, cfg.line4MatchMode, cfg.line4Exact) &&
+      matchesMainAbsValues(draw, searchAbs, cfg.absMatchMode ?? 'all', Boolean(cfg.absExact)) &&
       matchesPositionalFilters(draw, pos) &&
       matchesHeaderQuickFilters(draw, cfg.headerFilters) &&
       matchesAdvancedRules(draw, cfg.advancedRules)
@@ -420,6 +433,10 @@ interface CompiledMainSolverSpec {
   reqL3Hits: number;
   searchL4Mask: number;
   reqL4Hits: number;
+  searchAbs: number[];
+  absMatchMode: SearchMatchMode;
+  absExact: boolean;
+  absAllowedSet: Set<number> | null;
   allowedP: Set<number>;
   allowedLow: Set<number>;
   allowedCulori: Set<number>;
@@ -473,12 +490,16 @@ function compileMainSolverSpec(
   const searchL2 = parseLine2MainDiffs(cfg.searchLine2);
   const searchL3 = parseDigitDiffs(cfg.searchLine3);
   const searchL4 = parseDigitDiffs(cfg.searchLine4);
+  const searchAbs = parseAbsValues(cfg.searchAbs ?? '');
+  const absMatchMode = normalizeSearchMatchMode(cfg.absMatchMode);
+  const absExact = Boolean(cfg.absExact);
 
   const reqMainHits = requiredMainMatchHits(searchNums.length, cfg.searchMatchMode);
   const reqL1Hits = requiredMainMatchHits(searchL1.length, cfg.line1MatchMode);
   const reqL2Hits = requiredMainMatchHits(searchL2.length, cfg.line2MatchMode);
   const reqL3Hits = requiredMainMatchHits(searchL3.length, cfg.line3MatchMode);
   const reqL4Hits = requiredMainMatchHits(searchL4.length, cfg.line4MatchMode);
+  const reqAbsHits = requiredMainMatchHits(searchAbs.length, absMatchMode);
 
   const fixedNumbers =
     cfg.searchMatchMode === 'all' && searchNums.length <= 5 ? searchNums : [];
@@ -492,7 +513,8 @@ function compileMainSolverSpec(
     reqL1Hits > 5 ||
     reqL2Hits > 4 ||
     reqL3Hits > 4 ||
-    reqL4Hits > 10;
+    reqL4Hits > 10 ||
+    reqAbsHits > 5;
 
   let prevFixedMain = 0;
   for (let i = 0; i < 5; i++) {
@@ -781,6 +803,8 @@ function compileMainSolverSpec(
 
   let searchL4Mask = 0;
   for (const d of searchL4) searchL4Mask |= 1 << d;
+  const absAllowedSet =
+    absExact && searchAbs.length > 0 ? new Set<number>(searchAbs) : null;
 
   return {
     impossible,
@@ -799,6 +823,10 @@ function compileMainSolverSpec(
     reqL3Hits,
     searchL4Mask,
     reqL4Hits,
+    searchAbs,
+    absMatchMode,
+    absExact,
+    absAllowedSet,
     allowedP,
     allowedLow,
     allowedCulori,
@@ -1084,6 +1112,26 @@ function runBacktrackPass(
         return null;
       }
 
+      if (spec.searchAbs.length > 0) {
+        const presentAbs = new Set<number>();
+        for (let idx = 0; idx < 5; idx++) {
+          presentAbs.add(getAbsoluteValue(chosen[idx]));
+        }
+        if (spec.absExact && spec.absAllowedSet) {
+          if (presentAbs.size !== spec.absAllowedSet.size) return null;
+          for (const v of spec.absAllowedSet) {
+            if (!presentAbs.has(v)) return null;
+          }
+        } else {
+          let hits = 0;
+          for (const v of spec.searchAbs) {
+            if (presentAbs.has(v)) hits++;
+          }
+          const need = requiredMainMatchHits(spec.searchAbs.length, spec.absMatchMode);
+          if (hits < need) return null;
+        }
+      }
+
       const key = chosen.join(',');
       if (generatedKeys.has(key) || historicalKeys.has(key)) return null;
       if (enumerateOptions) {
@@ -1121,6 +1169,7 @@ function runBacktrackPass(
 
       const n = domain[i];
       if (n <= prevNum) continue;
+      if (spec.absAllowedSet && !spec.absAllowedSet.has(getAbsoluteValue(n))) continue;
 
       const nextFixedMatched = curFixedMatched + (fixedSet.has(n) ? 1 : 0);
       if (nextFixedMatched + rem < spec.fixedNumbers.length) continue;
@@ -1669,10 +1718,12 @@ export function generateCombinationsV2(
   const searchL2 = parseLine2MainDiffs(norm.searchLine2);
   const searchL3 = parseDigitDiffs(norm.searchLine3);
   const searchL4 = parseDigitDiffs(norm.searchLine4);
+  const searchAbs = parseAbsValues(norm.searchAbs ?? '');
   const allowRandomFastPath =
     !spec.impossible &&
     !hasActivePositionalFilters(norm.posFilters) &&
     !(norm.line4Exact && searchL4.length > 0) &&
+    searchAbs.length === 0 &&
     searchL2.length === 0 &&
     searchL3.length === 0 &&
     !spec.l2Adv &&
@@ -2121,6 +2172,25 @@ export function getGenerator2ActiveChips(
     });
   }
 
+  const absVals = parseAbsValues(cfg.searchAbs ?? '');
+  if (absVals.length > 0) {
+    const label = cfg.absExact
+      ? `VA: ${absVals.join(', ')} (Fix exact)`
+      : absVals.length === 1
+        ? `VA: ${absVals[0]}`
+        : `VA: ${absVals.join(', ')} (${formatSearchMatchModeLabel(cfg.absMatchMode ?? 'all')})`;
+    chips.push({
+      id: 'searchAbs',
+      label,
+      clear: (c) => ({
+        ...c,
+        searchAbs: '',
+        absMatchMode: 'all',
+        absExact: false,
+      }),
+    });
+  }
+
   const pos = normalizePositionalFilters(cfg.posFilters);
   if (pos.main.some((v) => v !== null)) {
     chips.push({
@@ -2322,6 +2392,8 @@ export function isGenerator2Modified(cfg: Generator2Config): boolean {
     cfg.searchLine3.trim() !== '' ||
     cfg.searchLine4.trim() !== '' ||
     Boolean(cfg.line4Exact) ||
+    (cfg.searchAbs ?? '').trim() !== '' ||
+    Boolean(cfg.absExact) ||
     hasActivePositionalFilters(cfg.posFilters) ||
     hasActiveHeaderQuickFilters(cfg.headerFilters) ||
     getActiveRuleEntries(cfg.advancedRules).length > 0
@@ -2338,6 +2410,7 @@ export function hasGenerator2ExtrageriSyncableRules(cfg: Generator2Config): bool
     cfg.searchEuroLine2.trim() !== '' ||
     cfg.searchLine3.trim() !== '' ||
     cfg.searchLine4.trim() !== '' ||
+    (cfg.searchAbs ?? '').trim() !== '' ||
     hasActivePositionalFilters(cfg.posFilters) ||
     hasActiveHeaderQuickFilters(cfg.headerFilters) ||
     getActiveRuleEntries(cfg.advancedRules).length > 0

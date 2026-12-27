@@ -14,7 +14,9 @@ export type FingerprintKey =
   | 'l1Uniq'
   | 'l2Uniq'
   | 'l3Uniq'
-  | 'euroL2';
+  | 'euroL2'
+  | 'absRoot'
+  | 'absUniq';
 
 export interface FingerprintOptionMeta {
   key: FingerprintKey;
@@ -36,6 +38,8 @@ export const FINGERPRINT_OPTIONS: FingerprintOptionMeta[] = [
   { key: 'l2Uniq', label: 'L2 U', hint: 'Același număr de valori unice pe L2' },
   { key: 'l3Uniq', label: 'L3 U', hint: 'Același număr de valori unice pe L3' },
   { key: 'euroL2', label: 'L2 Euro', hint: 'Aceeași diferență L2 între numerele Euro' },
+  { key: 'absRoot', label: 'VA Răd. Σ', hint: 'Aceeași valoare absolută (1–9) a sumei extragerii' },
+  { key: 'absUniq', label: 'VA U', hint: 'Același număr de valori absolute distincte (1–9)' },
 ];
 
 export const DEFAULT_FINGERPRINT_KEYS: FingerprintKey[] = ['pi', 'low', 'culori'];
@@ -108,6 +112,8 @@ interface DrawFingerprintVector {
   l2Uniq: number;
   l3Uniq: number;
   euroL2: number;
+  absRoot: number;
+  absUniq: number;
 }
 
 function buildVector(draw: Draw): DrawFingerprintVector {
@@ -137,6 +143,8 @@ function buildVector(draw: Draw): DrawFingerprintVector {
     l2Uniq: new Set(m.line2).size,
     l3Uniq: new Set(m.line3).size,
     euroL2,
+    absRoot: m.absRoot,
+    absUniq: m.distinctAbs,
   };
 }
 
@@ -195,6 +203,12 @@ function matchesByKeys(
           return false;
         }
         break;
+      case 'absRoot':
+        if (target.absRoot !== candidate.absRoot) return false;
+        break;
+      case 'absUniq':
+        if (target.absUniq !== candidate.absUniq) return false;
+        break;
     }
   }
   return true;
@@ -229,6 +243,10 @@ export function formatFingerprintValue(draw: Draw, key: FingerprintKey): string 
       return `${v.l3Uniq}`;
     case 'euroL2':
       return Number.isNaN(v.euroL2) ? '—' : `${v.euroL2}`;
+    case 'absRoot':
+      return `${v.absRoot}`;
+    case 'absUniq':
+      return `${v.absUniq}`;
   }
 }
 
