@@ -1,12 +1,14 @@
-import React, { useMemo } from 'react';
-import { CheckCircle2, Fingerprint, RotateCcw } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { CheckCircle2, ChevronDown, Fingerprint, RotateCcw } from 'lucide-react';
 import type { Draw } from '../types/eurojackpot';
 import {
+  computeExclusion25Analysis,
   computeFingerprintAnalysis,
   computeWalkForwardRealityCheck,
   DEFAULT_FINGERPRINT_KEYS,
   FINGERPRINT_OPTIONS,
   formatFingerprintValue,
+  type ExclusionRuleKey,
   type FingerprintKey,
   type FingerprintSourceRole,
 } from '../utils/fingerprintStats';
@@ -93,6 +95,13 @@ export const FingerprintPanel: React.FC<FingerprintPanelProps> = ({
   }, [allDraws, sourceIndex]);
 
   const historyOffset = sourceIndex >= 0 ? sourceIndex : 0;
+
+  const [expandedExclusionRule, setExpandedExclusionRule] = useState<ExclusionRuleKey>('hottest');
+
+  const exclusion25 = useMemo(() => {
+    if (!sourceDraw || historySlice.length === 0) return null;
+    return computeExclusion25Analysis(historySlice, actualNextDraw);
+  }, [sourceDraw, historySlice, actualNextDraw]);
 
   const analysis = useMemo(() => {
     if (!sourceDraw) return null;
@@ -366,6 +375,179 @@ export const FingerprintPanel: React.FC<FingerprintPanelProps> = ({
               </span>
             </span>
           </div>
+        </div>
+      )}
+
+      {/* Leak-free 25-from-50 exclusion test */}
+      {exclusion25 && (
+        <div className="rounded-xl border border-slate-200/80 dark:border-[#22304a] bg-slate-50/70 dark:bg-[#141f33] p-2.5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+            <span className="font-bold text-slate-800 dark:text-slate-100">
+              Excludere 25 din 50 (test orb, fără viitor)
+            </span>
+            <span className="font-mono-num tabular-nums text-[10px] text-slate-500 dark:text-slate-400">
+              Aleator: {exclusion25.expectedAvgHits.toFixed(2)}/5 · 5/5 în 25:{' '}
+              {exclusion25.expectedAll5Pct.toFixed(2)}%
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            {exclusion25.rules.map((rule) => {
+              const isSelected = expandedExclusionRule === rule.key;
+              const missedCount = rule.actualHits !== null ? 5 - rule.actualHits : null;
+              return (
+                <button
+                  key={rule.key}
+                  type="button"
+                  onClick={() => setExpandedExclusionRule(rule.key)}
+                  className={`text-left rounded-lg border px-2.5 py-2 transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'border-sky-500 bg-sky-50/80 dark:bg-sky-950/35 ring-1 ring-sky-500/30'
+                      : 'border-slate-200/80 dark:border-[#22304a] bg-white dark:bg-[#0f1727] hover:border-slate-300 dark:hover:border-[#324669]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] font-bold text-slate-900 dark:text-white">
+                      {rule.label}
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {rule.actualHits !== null && missedCount !== null && (
+                        <>
+                          <span
+                            className={`font-mono-num tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                              rule.actualHits === 5
+                                ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-slate-200/75 dark:bg-slate-700/70 text-slate-700 dark:text-slate-200'
+                            }`}
+                          >
+                            +{rule.actualHits}/5
+                          </span>
+                          {missedCount > 0 && (
+                            <span className="font-mono-num tabular-nums text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300">
+                              −{missedCount}/5
+                            </span>
+                          )}
+                        </>
+                      )}
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                          isSelected ? 'rotate-180 text-sky-500' : ''
+                        }`}
+                      />
+                    </div>
+                  </div>
+                  <div className="text-[9.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {rule.hint}
+                  </div>
+                  {rule.historyTested > 0 ? (
+                    <div className="mt-1.5 font-mono-num tabular-nums text-[10.5px] text-slate-700 dark:text-slate-200 space-y-0.5">
+                      <div>
+                        Medie: <strong>{rule.avgHits.toFixed(2)}/5</strong>
+                      </div>
+                      <div>
+                        5/5: <strong>{rule.all5Pct.toFixed(2)}%</strong>{' '}
+                        <span className="text-[9.5px] text-slate-500 dark:text-slate-400">
+                          ({rule.all5Count}/{rule.historyTested})
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-1.5 text-[9.5px] text-slate-500 dark:text-slate-400">
+                      Minim 30 extrageri pentru test istoric.
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {(() => {
+            const activeRule = exclusion25.rules.find((r) => r.key === expandedExclusionRule);
+            if (!activeRule) return null;
+            const hitSet = new Set(activeRule.actualHitBalls);
+            const actualNextSet = actualNextDraw ? new Set(actualNextDraw.mainNumbers) : null;
+            const missedBalls = actualNextSet
+              ? activeRule.excludedBalls.filter((ball) => actualNextSet.has(ball))
+              : [];
+            return (
+              <div className="rounded-lg border border-slate-200/80 dark:border-[#22304a] bg-white dark:bg-[#0f1727] p-2.5 space-y-2.5">
+                {actualNextSet && actualNextLabel && activeRule.actualHits !== null && (
+                  <div className="rounded-md bg-slate-100/80 dark:bg-[#141f33] px-2 py-1.5 text-[10.5px] text-slate-700 dark:text-slate-200 leading-snug">
+                    Pe <strong>{actualNextLabel}</strong> cu regula <strong>{activeRule.label}</strong>:
+                    ai păstrat{' '}
+                    <strong className="text-emerald-700 dark:text-emerald-300">
+                      {activeRule.actualHits}/5 bile
+                    </strong>{' '}
+                    și ai exclus din greșeală{' '}
+                    <strong className="text-rose-700 dark:text-rose-300">
+                      {missedBalls.length}/5 bile bune
+                    </strong>
+                    {missedBalls.length > 0 ? ` (${missedBalls.join(', ')})` : '!'}.
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[10.5px]">
+                    <span className="font-bold text-rose-700 dark:text-rose-300">
+                      Excluse (25)
+                    </span>
+                    {actualNextLabel && actualNextSet && (
+                      <span className="font-mono-num tabular-nums text-[10px] font-semibold text-rose-700 dark:text-rose-300">
+                        {missedBalls.length}/5 ieșite în {actualNextLabel} (roșu)
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1 font-mono-num tabular-nums text-[10.5px]">
+                    {activeRule.excludedBalls.map((ball) => {
+                      const missed = actualNextSet ? actualNextSet.has(ball) : false;
+                      return (
+                        <span
+                          key={`excl-${ball}`}
+                          className={`min-w-[24px] text-center px-1 py-0.5 rounded border ${
+                            missed
+                              ? 'border-rose-500 bg-rose-500/20 text-rose-800 dark:text-rose-200 font-bold'
+                              : 'border-slate-200/80 dark:border-[#22304a] bg-slate-50/70 dark:bg-[#141f33]/70 text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {ball}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1 pt-2 border-t border-slate-100 dark:border-[#1d2a42]">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[10.5px]">
+                    <span className="font-bold text-slate-700 dark:text-slate-200">
+                      {activeRule.label} păstrate (25)
+                    </span>
+                    {actualNextLabel && activeRule.actualHits !== null && (
+                      <span className="font-mono-num tabular-nums text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        {activeRule.actualHits}/5 prinse în {actualNextLabel} (verde)
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1 font-mono-num tabular-nums text-[10.5px]">
+                    {activeRule.keptBalls.map((ball) => {
+                      const isHit = hitSet.has(ball);
+                      return (
+                        <span
+                          key={`kept-${ball}`}
+                          className={`min-w-[24px] text-center px-1 py-0.5 rounded border font-bold ${
+                            isHit
+                              ? 'border-emerald-500 bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                              : 'border-slate-200 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#141f33] text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          {ball}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 

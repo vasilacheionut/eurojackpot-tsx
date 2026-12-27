@@ -493,3 +493,141 @@ export function computeWalkForwardRealityCheck(
     isUniform: chi2 < 66.34,
   };
 }
+
+export type ExclusionRuleKey = 'hottest' | 'coldest' | 'overdue';
+
+export interface ExclusionRuleSummary {
+  key: ExclusionRuleKey;
+  label: string;
+  hint: string;
+  keptBalls: number[];
+  excludedBalls: number[];
+  actualHits: number | null;
+  actualHitBalls: number[];
+  historyTested: number;
+  avgHits: number;
+  all5Count: number;
+  all5Pct: number;
+}
+
+export interface Exclusion25Analysis {
+  historyDraws: number;
+  expectedAvgHits: number;
+  expectedAll5Pct: number;
+  rules: ExclusionRuleSummary[];
+}
+
+const ALL_MAIN_BALLS_50 = Array.from({ length: 50 }, (_, idx) => idx + 1);
+
+/**
+ * Strictly leak-free 25-from-50 exclusion test.
+ * `historyDrawsDesc` must be newest-first ending at the decision draw (`sourceDraw`).
+ */
+export function computeExclusion25Analysis(
+  historyDrawsDesc: Draw[],
+  actualNextDraw: Draw | null
+): Exclusion25Analysis {
+  const chrono = [...historyDrawsDesc].reverse(); // oldest -> sourceDraw
+  const n = chrono.length;
+  const freq = new Array<number>(51).fill(0);
+  const lastSeen = new Array<number>(51).fill(-1);
+
+  const warmup = n >= 250 ? 200 : n >= 30 ? Math.min(50, Math.floor(n * 0.4)) : n;
+  const accum: Record<ExclusionRuleKey, { hits: number; all5: number }> = {
+    hottest: { hits: 0, all5: 0 },
+    coldest: { hits: 0, all5: 0 },
+    overdue: { hits: 0, all5: 0 },
+  };
+  let tested = 0;
+
+  for (let i = 0; i < n; i++) {
+    const nums = chrono[i].mainNumbers;
+    if (i >= warmup) {
+      const hot25 = new Set(
+        [...ALL_MAIN_BALLS_50].sort((a, b) => freq[b] - freq[a] || a - b).slice(0, 25)
+      );
+      const cold25 = new Set(
+        [...ALL_MAIN_BALLS_50].sort((a, b) => freq[a] - freq[b] || a - b).slice(0, 25)
+      );
+      const over25 = new Set(
+        [...ALL_MAIN_BALLS_50].sort((a, b) => lastSeen[a] - lastSeen[b] || a - b).slice(0, 25)
+      );
+      const sets: Array<[ExclusionRuleKey, Set<number>]> = [
+        ['hottest', hot25],
+        ['coldest', cold25],
+        ['overdue', over25],
+      ];
+      for (const [key, kept] of sets) {
+        let h = 0;
+        for (const ball of nums) {
+          if (kept.has(ball)) h++;
+        }
+        accum[key].hits += h;
+        if (h === 5) accum[key].all5++;
+      }
+      tested++;
+    }
+    for (const ball of nums) {
+      if (ball >= 1 && ball <= 50) {
+        freq[ball]++;
+        lastSeen[ball] = i;
+      }
+    }
+  }
+
+  const nextSet = actualNextDraw ? new Set(actualNextDraw.mainNumbers) : null;
+
+  const buildRule = (
+    key: ExclusionRuleKey,
+    label: string,
+    hint: string,
+    comparator: (a: number, b: number) => number
+  ): ExclusionRuleSummary => {
+    const ranked = [...ALL_MAIN_BALLS_50].sort(comparator);
+    const keptBalls = ranked.slice(0, 25).sort((a, b) => a - b);
+    const excludedBalls = ranked.slice(25).sort((a, b) => a - b);
+    const actualHitBalls = nextSet ? keptBalls.filter((b) => nextSet.has(b)) : [];
+    return {
+      key,
+      label,
+      hint,
+      keptBalls,
+      excludedBalls,
+      actualHits: nextSet ? actualHitBalls.length : null,
+      actualHitBalls,
+      historyTested: tested,
+      avgHits: tested > 0 ? accum[key].hits / tested : 0,
+      all5Count: accum[key].all5,
+      all5Pct: tested > 0 ? (accum[key].all5 / tested) * 100 : 0,
+    };
+  };
+
+  // Exact hypergeometric probability: C(25,5) / C(50,5) = 53130 / 2118760
+  const expectedAll5Pct = (53130 / 2118760) * 100;
+
+  return {
+    historyDraws: n,
+    expectedAvgHits: 2.5,
+    expectedAll5Pct,
+    rules: [
+      buildRule(
+        'hottest',
+        '25 calde',
+        'Excludi cele 25 mai rare din trecut',
+        (a, b) => freq[b] - freq[a] || a - b
+      ),
+      buildRule(
+        'coldest',
+        '25 reci',
+        'Excludi cele 25 mai dese din trecut',
+        (a, b) => freq[a] - freq[b] || a - b
+      ),
+      buildRule(
+        'overdue',
+        '25 întârziate',
+        'Excludi ultimele 25 ieșite',
+        (a, b) => lastSeen[a] - lastSeen[b] || a - b
+      ),
+    ],
+  };
+}
