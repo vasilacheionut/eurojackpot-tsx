@@ -1047,6 +1047,29 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           const consecPairs = gaps.filter((g) => g === 1).length;
           const hasConsecutive = consecPairs > 0;
           const toPct = (v: number) => Math.max(0, Math.min(100, ((v - 1) / 49) * 100));
+          const spreadPct = (rawPcts: number[], minGap = 11.5): number[] => {
+            const lo = 4;
+            const hi = 96;
+            const arr = rawPcts.map((p) => Math.max(lo, Math.min(hi, p)));
+            for (let i = 1; i < arr.length; i++) {
+              if (arr[i] - arr[i - 1] < minGap) arr[i] = arr[i - 1] + minGap;
+            }
+            if (arr.length > 0 && arr[arr.length - 1] > hi) {
+              arr[arr.length - 1] = hi;
+              for (let i = arr.length - 2; i >= 0; i--) {
+                if (arr[i + 1] - arr[i] < minGap) arr[i] = arr[i + 1] - minGap;
+              }
+            }
+            if (arr.length > 0 && arr[0] < lo) {
+              arr[0] = lo;
+              for (let i = 1; i < arr.length; i++) {
+                if (arr[i] - arr[i - 1] < minGap) arr[i] = arr[i - 1] + minGap;
+              }
+            }
+            return arr;
+          };
+          const rawPcts = sortedMain.map((n) => toPct(n));
+          const displayPcts = spreadPct(rawPcts, 11.5);
           const spanLeft = toPct(sortedMain[0]);
           const spanWidth = Math.max(0, toPct(sortedMain[4]) - spanLeft);
 
@@ -1170,57 +1193,110 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                 </div>
               </div>
 
-              {/* Row 2: Left Margin + Ruler Bar + Right Margin */}
-              <div className="flex items-center gap-1.5">
+              {/* Row 2: Left Margin + Non-overlapping Balls + Ruler Bar + Right Margin */}
+              <div className="flex items-end gap-1.5">
                 {onToggleAdvancedExactRule ? (
                   <button
                     type="button"
                     aria-pressed={leftActive}
                     onClick={() => onToggleAdvancedExactRule('leftGap', leftGap)}
                     title={`Filtrează după Gol stânga = ${leftGap} (${sortedMain[0]} − 1)`}
-                    className={`${capBtnCls(leftActive, matchedCompare?.leftGap)} self-center`}
+                    className={`${capBtnCls(leftActive, matchedCompare?.leftGap)} mb-[-1px]`}
                   >
                     ← {leftGap}
                   </button>
                 ) : (
                   <span
                     title={`Gol stânga: ${sortedMain[0]} − 1 = ${leftGap}`}
-                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
+                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums self-end pb-0.5"
                   >
                     ← {leftGap}
                   </span>
                 )}
-                <div className="relative flex-1 h-3 sm:h-3.5 flex items-center min-w-0">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-0.5 -bottom-0.5 left-1/2 -translate-x-1/2 w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80 z-[2]"
-                  />
-                  <div className="relative w-full h-1.5 rounded-full bg-slate-300/95 ring-1 ring-inset ring-slate-400/55 dark:bg-slate-600/80 dark:ring-slate-500/45 overflow-hidden z-[1]">
-                    <div
-                      className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85 rounded-full"
-                      style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
-                    />
+                <div className="flex-1 min-w-0">
+                  {/* Spread non-overlapping mini-balls */}
+                  <div className="relative h-[19px]">
+                    {sortedMain.map((n, idx) => {
+                      const origIdx = draw.mainNumbers.indexOf(n);
+                      const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
+                      const meta = PARITY_META[info.category];
+                      const prevGap = idx > 0 ? gaps[idx - 1] : null;
+                      const nextGap = idx < 4 ? gaps[idx] : null;
+                      const tip = [
+                        `Bila ${n} (${info.category})`,
+                        prevGap !== null ? `pas ← ${prevGap}` : `gol stânga ${leftGap}`,
+                        nextGap !== null ? `pas → ${nextGap}` : `gol dreapta ${rightGap}`,
+                      ].join(' · ');
+                      const ballCls = `absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] rounded-full ${meta.bgClass} font-mono-num tabular-nums text-[8.5px] sm:text-[9px] font-bold leading-none inline-flex items-center justify-center shadow-2xs ring-[1px] ring-white/80 dark:ring-[#101e3b]`;
+                      return onSelectNumber && origIdx >= 0 ? (
+                        <button
+                          key={`mini-ball-${n}-${idx}`}
+                          type="button"
+                          onClick={() => onSelectNumber(n, origIdx)}
+                          title={tip}
+                          className={`${ballCls} cursor-pointer hover:scale-110 hover:z-20 transition-transform`}
+                          style={{ left: `${displayPcts[idx]}%`, zIndex: idx + 3 }}
+                        >
+                          {n}
+                        </button>
+                      ) : (
+                        <span
+                          key={`mini-ball-${n}-${idx}`}
+                          title={tip}
+                          className={ballCls}
+                          style={{ left: `${displayPcts[idx]}%`, zIndex: idx + 3 }}
+                        >
+                          {n}
+                        </span>
+                      );
+                    })}
                   </div>
-                  {sortedMain.map((n, idx) => {
-                    const origIdx = draw.mainNumbers.indexOf(n);
-                    const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
-                    const meta = PARITY_META[info.category];
-                    const prevGap = idx > 0 ? gaps[idx - 1] : null;
-                    const nextGap = idx < 4 ? gaps[idx] : null;
-                    const tip = [
-                      `Bila ${n} (${info.category})`,
-                      prevGap !== null ? `pas ← ${prevGap}` : `gol stânga ${leftGap}`,
-                      nextGap !== null ? `pas → ${nextGap}` : `gol dreapta ${rightGap}`,
-                    ].join(' · ');
-                    return (
-                      <span
-                        key={`mini-${n}-${idx}`}
-                        title={tip}
-                        className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.bgClass} ring-[1.5px] ring-white dark:ring-[#131c2e] shadow-2xs`}
-                        style={{ left: `${toPct(n)}%`, zIndex: idx + 3 }}
+                  {/* Thin SVG connectors to exact ruler ticks */}
+                  <svg
+                    viewBox="0 0 100 10"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    className="w-full h-2 overflow-visible text-slate-400/75 dark:text-slate-400/55 block"
+                  >
+                    {displayPcts.map((dp, idx) => (
+                      <line
+                        key={`mini-conn-${idx}`}
+                        x1={dp}
+                        y1={0}
+                        x2={rawPcts[idx]}
+                        y2={10}
+                        stroke="currentColor"
+                        strokeWidth="0.7"
+                        vectorEffect="non-scaling-stroke"
                       />
-                    );
-                  })}
+                    ))}
+                  </svg>
+                  {/* Exact 1–50 ruler track with tiny dots at true positions */}
+                  <div className="relative h-2.5 flex items-center min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-0.5 -bottom-0.5 left-1/2 -translate-x-1/2 w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80 z-[2]"
+                    />
+                    <div className="relative w-full h-1.5 rounded-full bg-slate-300/95 ring-1 ring-inset ring-slate-400/55 dark:bg-slate-600/80 dark:ring-slate-500/45 overflow-hidden z-[1]">
+                      <div
+                        className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85 rounded-full"
+                        style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
+                      />
+                    </div>
+                    {sortedMain.map((n, idx) => {
+                      const origIdx = draw.mainNumbers.indexOf(n);
+                      const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
+                      const meta = PARITY_META[info.category];
+                      return (
+                        <span
+                          key={`mini-dot-${n}-${idx}`}
+                          aria-hidden="true"
+                          className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[5px] h-[5px] rounded-full ${meta.dotBgClass} ring-[1px] ring-white dark:ring-[#101e3b]`}
+                          style={{ left: `${rawPcts[idx]}%`, zIndex: idx + 3 }}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
                 {onToggleAdvancedExactRule ? (
                   <button
@@ -1228,14 +1304,14 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                     aria-pressed={rightActive}
                     onClick={() => onToggleAdvancedExactRule('rightGap', rightGap)}
                     title={`Filtrează după Gol dreapta = ${rightGap} (50 − ${sortedMain[4]})`}
-                    className={`${capBtnCls(rightActive, matchedCompare?.rightGap)} self-center`}
+                    className={`${capBtnCls(rightActive, matchedCompare?.rightGap)} mb-[-1px]`}
                   >
                     {rightGap} →
                   </button>
                 ) : (
                   <span
                     title={`Gol dreapta: 50 − ${sortedMain[4]} = ${rightGap}`}
-                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums"
+                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums self-end pb-0.5"
                   >
                     {rightGap} →
                   </span>

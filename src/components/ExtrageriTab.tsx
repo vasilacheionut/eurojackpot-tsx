@@ -283,16 +283,20 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
   const getStickyRowDates = useCallback((): string[] => {
     const grid = cardsGridRef.current;
     if (!grid) return [];
+    const isPortraitBarsHidden =
+      document.documentElement.classList.contains('portrait-hide-bars') &&
+      window.innerWidth < 768;
     const isLandscapeBarsHidden =
       document.documentElement.classList.contains('landscape-hide-bars') &&
       window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
-    const stickyLine = isLandscapeBarsHidden
-      ? window.innerWidth >= 768
-        ? 64
-        : 48
-      : window.innerWidth >= 768
-        ? 167
-        : 137;
+    const stickyLine =
+      isPortraitBarsHidden || isLandscapeBarsHidden
+        ? window.innerWidth >= 768
+          ? 64
+          : 48
+        : window.innerWidth >= 768
+          ? 167
+          : 137;
     const minBottom = stickyLine + 44;
     const articles = grid.querySelectorAll<HTMLElement>('[data-draw-date]');
     let bestTop = Infinity;

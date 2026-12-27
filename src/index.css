@@ -186,13 +186,61 @@ body.zoom-off .touch-scroll-x * {
   }
 }
 
-/* Landscape-only helper button in top header */
+/* Helper toggle button shown on mobile (<768px) and compact landscape */
 .landscape-only-btn {
   display: none;
 }
 
+.mobile-bars-toggle-btn {
+  display: inline-flex;
+}
+
+@media (min-width: 768px) {
+  .mobile-bars-toggle-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  html.portrait-hide-bars .landscape-collapsible-bar {
+    display: none !important;
+  }
+
+  html.portrait-hide-bars .landscape-slim-nav {
+    height: 46px !important;
+  }
+
+  html.portrait-hide-bars .landscape-slim-nav button {
+    min-height: 42px !important;
+    font-size: 9.5px !important;
+    gap: 1px !important;
+  }
+
+  html.portrait-hide-bars .landscape-slim-nav svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  html.portrait-hide-bars .landscape-matrix-header,
+  html.portrait-hide-bars .landscape-sticky-ball-row {
+    top: 48px !important;
+  }
+
+  html.portrait-hide-bars.extrageri-snap,
+  html.portrait-hide-bars.extrageri-ruler-snap {
+    scroll-padding-top: 48px !important;
+    scroll-padding-bottom: 52px !important;
+  }
+
+  html.portrait-hide-bars .landscape-main-pad {
+    padding-top: 0.25rem !important;
+    padding-bottom: 54px !important;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 520px) {
-  .landscape-only-btn {
+  .landscape-only-btn,
+  .mobile-bars-toggle-btn {
     display: inline-flex;
   }
 

@@ -337,6 +337,11 @@ export default function App() {
     }
   });
   const [showLandscapeBarsTemp, setShowLandscapeBarsTemp] = useState(false);
+  const [hideBarsPortrait, setHideBarsPortrait] = useState(false);
+  const [isCompactLandscape, setIsCompactLandscape] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
+  });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const [allDraws, setAllDraws] = useState<Draw[]>([]);
@@ -777,14 +782,27 @@ export default function App() {
   }, [hideBarsLandscape]);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
+    const onChange = () => setIsCompactLandscape(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
     const root = document.documentElement;
-    const shouldHide =
+    const shouldHideLandscape =
       activeTab === 'extrageri' && hideBarsLandscape && !showLandscapeBarsTemp;
-    root.classList.toggle('landscape-hide-bars', shouldHide);
+    const shouldHidePortrait =
+      activeTab === 'extrageri' && hideBarsPortrait && !isCompactLandscape;
+    root.classList.toggle('landscape-hide-bars', shouldHideLandscape);
+    root.classList.toggle('portrait-hide-bars', shouldHidePortrait);
     return () => {
       root.classList.remove('landscape-hide-bars');
+      root.classList.remove('portrait-hide-bars');
     };
-  }, [activeTab, hideBarsLandscape, showLandscapeBarsTemp]);
+  }, [activeTab, hideBarsLandscape, showLandscapeBarsTemp, hideBarsPortrait, isCompactLandscape]);
 
   const handleToggleFixMode = useCallback(() => {
     const next = !fixMode;
@@ -2064,26 +2082,38 @@ export default function App() {
           <Moon className="w-4 h-4 text-slate-700" />
         )}
       </button>
-      {activeTab === 'extrageri' && hideBarsLandscape && (
-        <button
-          type="button"
-          onClick={() => setShowLandscapeBarsTemp((v) => !v)}
-          aria-pressed={showLandscapeBarsTemp}
-          aria-label={
-            showLandscapeBarsTemp
-              ? 'Ascunde barele Istoric și Filtre'
-              : 'Arată temporar barele Istoric și Filtre'
-          }
-          title={showLandscapeBarsTemp ? 'Ascunde barele' : 'Arată Istoric & Filtre'}
-          className={`landscape-only-btn h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border items-center justify-center transition-colors shrink-0 cursor-pointer ${
-            showLandscapeBarsTemp
-              ? 'border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300'
-              : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
-          }`}
-        >
-          <SlidersHorizontal className="w-4 h-4" />
-        </button>
-      )}
+      {activeTab === 'extrageri' && (!isCompactLandscape || hideBarsLandscape) && (() => {
+        const isActive = isCompactLandscape ? showLandscapeBarsTemp : hideBarsPortrait;
+        const barsCurrentlyHidden = isCompactLandscape
+          ? hideBarsLandscape && !showLandscapeBarsTemp
+          : hideBarsPortrait;
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              if (isCompactLandscape) {
+                setShowLandscapeBarsTemp((v) => !v);
+              } else {
+                setHideBarsPortrait((v) => !v);
+              }
+            }}
+            aria-pressed={isActive}
+            aria-label={
+              barsCurrentlyHidden
+                ? 'Arată barele Istoric și Filtre'
+                : 'Ascunde barele Istoric și Filtre'
+            }
+            title={barsCurrentlyHidden ? 'Arată barele' : 'Ascunde barele'}
+            className={`mobile-bars-toggle-btn h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border items-center justify-center transition-colors shrink-0 cursor-pointer ${
+              isActive
+                ? 'border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300'
+                : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+          </button>
+        );
+      })()}
       {activeTab === 'extrageri' && (
         <button
           type="button"
