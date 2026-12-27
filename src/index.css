@@ -202,7 +202,7 @@ body.zoom-off .touch-scroll-x * {
 }
 
 @media (max-width: 767px) {
-  html.portrait-hide-bars .landscape-collapsible-bar {
+  html.portrait-hide-bars .landscape-collapsible-bar:not(.portrait-keep-bar) {
     display: none !important;
   }
 
@@ -223,12 +223,12 @@ body.zoom-off .touch-scroll-x * {
 
   html.portrait-hide-bars .landscape-matrix-header,
   html.portrait-hide-bars .landscape-sticky-ball-row {
-    top: 48px !important;
+    top: 94px !important;
   }
 
   html.portrait-hide-bars.extrageri-snap,
   html.portrait-hide-bars.extrageri-ruler-snap {
-    scroll-padding-top: 48px !important;
+    scroll-padding-top: 94px !important;
     scroll-padding-bottom: 52px !important;
   }
 

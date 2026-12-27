@@ -289,11 +289,12 @@ export const ExtrageriTab: React.FC<ExtrageriTabProps> = React.memo(({
     const isLandscapeBarsHidden =
       document.documentElement.classList.contains('landscape-hide-bars') &&
       window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
-    const stickyLine =
-      isPortraitBarsHidden || isLandscapeBarsHidden
-        ? window.innerWidth >= 768
-          ? 64
-          : 48
+    const stickyLine = isLandscapeBarsHidden
+      ? window.innerWidth >= 768
+        ? 64
+        : 48
+      : isPortraitBarsHidden
+        ? 94
         : window.innerWidth >= 768
           ? 167
           : 137;

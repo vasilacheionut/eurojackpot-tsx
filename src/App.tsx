@@ -2099,11 +2099,23 @@ export default function App() {
             }}
             aria-pressed={isActive}
             aria-label={
-              barsCurrentlyHidden
-                ? 'Arată barele Istoric și Filtre'
-                : 'Ascunde barele Istoric și Filtre'
+              isCompactLandscape
+                ? barsCurrentlyHidden
+                  ? 'Arată barele Istoric și Filtre'
+                  : 'Ascunde barele Istoric și Filtre'
+                : barsCurrentlyHidden
+                  ? 'Arată bara de Filtre'
+                  : 'Ascunde bara de Filtre (păstrează Istoricul)'
             }
-            title={barsCurrentlyHidden ? 'Arată barele' : 'Ascunde barele'}
+            title={
+              isCompactLandscape
+                ? barsCurrentlyHidden
+                  ? 'Arată barele'
+                  : 'Ascunde barele'
+                : barsCurrentlyHidden
+                  ? 'Arată Filtre'
+                  : 'Ascunde Filtre'
+            }
             className={`mobile-bars-toggle-btn h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border items-center justify-center transition-colors shrink-0 cursor-pointer ${
               isActive
                 ? 'border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300'
