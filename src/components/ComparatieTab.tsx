@@ -6,6 +6,7 @@ import {
   ChevronUp,
   Clock,
   Copy,
+  Fingerprint,
   History,
   Pin,
   RotateCcw,
@@ -51,6 +52,14 @@ import {
   computeRepeatStats,
   type RepeatCategory,
 } from '../utils/repeatStats';
+import {
+  DEFAULT_FINGERPRINT_KEYS,
+  type FingerprintKey,
+} from '../utils/fingerprintStats';
+import {
+  FingerprintPanel,
+  type FingerprintSourceRole,
+} from './FingerprintPanel';
 
 const REPEAT_CAT_DOT: Record<RepeatCategory, string> = {
   B: 'bg-sky-500',
@@ -262,6 +271,9 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   const [selectedPanel, setSelectedPanel] = useState<'anterior' | 'istoric' | 'viitor'>('istoric');
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showRepeatStats, setShowRepeatStats] = useState(false);
+  const [showFingerprints, setShowFingerprints] = useState(false);
+  const [fingerprintSource, setFingerprintSource] = useState<FingerprintSourceRole>('istoric');
+  const [fingerprintKeys, setFingerprintKeys] = useState<FingerprintKey[]>(DEFAULT_FINGERPRINT_KEYS);
   const [repeatFilter, setRepeatFilter] = useState<'all' | 'now' | 'frequent' | 'rare'>('all');
   const [copied, setCopied] = useState(false);
   const [infoModalPayload, setInfoModalPayload] = useState<DrawLabelInfoPayload | null>(null);
@@ -904,7 +916,13 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => setShowRepeatStats((v) => !v)}
+            onClick={() =>
+              setShowRepeatStats((v) => {
+                const next = !v;
+                if (next) setShowFingerprints(false);
+                return next;
+              })
+            }
             aria-expanded={showRepeatStats}
             aria-label="Arată sau ascunde statistica repetărilor"
             title="Analiză filtre repetate între extrageri consecutive"
@@ -927,6 +945,28 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
                 {repeatStats.currentHitCount}/{repeatStats.items.length}
               </span>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setShowFingerprints((v) => {
+                const next = !v;
+                if (next) setShowRepeatStats(false);
+                return next;
+              })
+            }
+            aria-expanded={showFingerprints}
+            aria-label="Arată sau ascunde amprentele istorice"
+            title="Caută în istoric extrageri cu aceeași amprentă și verifică ce a urmat"
+            className={`h-[32px] w-[32px] sm:h-[34px] sm:w-auto sm:px-2.5 rounded-xl border text-[12px] sm:text-[13px] font-bold inline-flex items-center justify-center sm:gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              showFingerprints
+                ? 'border-sky-500 bg-sky-50 text-sky-800 dark:border-sky-400/70 dark:bg-sky-950/50 dark:text-sky-200'
+                : 'border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            <Fingerprint className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="hidden sm:inline">Amprente</span>
           </button>
 
           <button
@@ -1124,6 +1164,23 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
             )}
           </div>
         </div>
+      )}
+
+      {/* Collapsible Historical Fingerprint Explorer Panel */}
+      {showFingerprints && (
+        <FingerprintPanel
+          allDraws={allDraws}
+          anteriorDraw={anteriorDraw}
+          istoricDraw={istoricDraw}
+          viitorDraw={viitorDraw}
+          anteriorIndex={anteriorIndex}
+          istoricIndex={istoricIndex}
+          viitorIndex={viitorIndex}
+          sourceRole={fingerprintSource}
+          onChangeSourceRole={setFingerprintSource}
+          selectedKeys={fingerprintKeys}
+          onChangeSelectedKeys={setFingerprintKeys}
+        />
       )}
 
       {/* Interactive 3-Draw Comparison Cards (Anterior → Istoric → Viitor) */}
