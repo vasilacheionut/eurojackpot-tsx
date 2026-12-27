@@ -55,7 +55,14 @@ import {
   buildRepeatAnchorProfiles,
   computeRepeatStats,
 } from '../utils/repeatStats';
+import {
+  loadFingerprintState,
+  saveFingerprintState,
+  type FingerprintKey,
+  type FingerprintSourceRole,
+} from '../utils/fingerprintStats';
 import { AdvisorGuidedFlow } from './AdvisorGuidedFlow';
+import { FingerprintPanel } from './FingerprintPanel';
 
 interface LocalAdvisorModalProps {
   isOpen: boolean;
@@ -245,7 +252,15 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
   onUpdateConfigKeepOpen,
   onSaveSimulationStep,
 }) => {
-  const [subTab, setSubTab] = useState<'guide' | 'strategies' | 'fixcodes' | 'chat'>('guide');
+  const [subTab, setSubTab] = useState<
+    'guide' | 'strategies' | 'fixcodes' | 'fingerprints' | 'chat'
+  >('guide');
+  const [fpSourceRole, setFpSourceRole] = useState<FingerprintSourceRole>(
+    () => loadFingerprintState().source
+  );
+  const [fpSelectedKeys, setFpSelectedKeys] = useState<FingerprintKey[]>(
+    () => loadFingerprintState().keys
+  );
   const [promptInput, setPromptInput] = useState('');
   const [showQuickCommands, setShowQuickCommands] = useState(true);
   const [fixBatchIndex, setFixBatchIndex] = useState(0);
@@ -282,6 +297,67 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
   const parsedAnchorB5 = parseOptInt(anchorB5Input, 5, 50);
   const parsedAnchorED = parseOptInt(anchorEDInput, 1, 11);
   const parsedMinB5 = parseOptInt(minB5Input, 20, 49);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const saved = loadFingerprintState();
+    setFpSourceRole(saved.source);
+    setFpSelectedKeys(saved.keys);
+  }, [isOpen]);
+
+  const handleFpSourceChange = (nextRole: FingerprintSourceRole) => {
+    setFpSourceRole(nextRole);
+    const current = loadFingerprintState();
+    saveFingerprintState({ open: current.open, source: nextRole, keys: fpSelectedKeys });
+  };
+
+  const handleFpKeysChange = (nextKeys: FingerprintKey[]) => {
+    setFpSelectedKeys(nextKeys);
+    const current = loadFingerprintState();
+    saveFingerprintState({ open: current.open, source: fpSourceRole, keys: nextKeys });
+  };
+
+  const fpAllDraws = allDraws ?? scopedDraws;
+  const { fpAnteriorDraw, fpIstoricDraw, fpViitorDraw } = useMemo(() => {
+    if (fpAllDraws.length === 0) {
+      return {
+        fpAnteriorDraw: null as Draw | null,
+        fpIstoricDraw: null as Draw | null,
+        fpViitorDraw: null as Draw | null,
+      };
+    }
+    if (nextTargetDraw && cutoffDraw) {
+      const cutoffIdx = fpAllDraws.findIndex((d) => d.date === cutoffDraw.date);
+      return {
+        fpAnteriorDraw:
+          cutoffIdx >= 0 && cutoffIdx + 1 < fpAllDraws.length ? fpAllDraws[cutoffIdx + 1] : null,
+        fpIstoricDraw: cutoffDraw,
+        fpViitorDraw: nextTargetDraw,
+      };
+    }
+    const baseDraw = cutoffDraw ?? fpAllDraws[0];
+    const baseIdx = fpAllDraws.findIndex((d) => d.date === baseDraw.date);
+    return {
+      fpAnteriorDraw:
+        baseIdx >= 0 && baseIdx + 2 < fpAllDraws.length ? fpAllDraws[baseIdx + 2] : null,
+      fpIstoricDraw:
+        baseIdx >= 0 && baseIdx + 1 < fpAllDraws.length ? fpAllDraws[baseIdx + 1] : null,
+      fpViitorDraw: baseDraw,
+    };
+  }, [fpAllDraws, cutoffDraw, nextTargetDraw]);
+
+  const fpAnteriorIndex = useMemo(
+    () => (fpAnteriorDraw ? fpAllDraws.findIndex((d) => d.date === fpAnteriorDraw.date) : -1),
+    [fpAllDraws, fpAnteriorDraw]
+  );
+  const fpIstoricIndex = useMemo(
+    () => (fpIstoricDraw ? fpAllDraws.findIndex((d) => d.date === fpIstoricDraw.date) : -1),
+    [fpAllDraws, fpIstoricDraw]
+  );
+  const fpViitorIndex = useMemo(
+    () => (fpViitorDraw ? fpAllDraws.findIndex((d) => d.date === fpViitorDraw.date) : -1),
+    [fpAllDraws, fpViitorDraw]
+  );
 
   const historySummary = useMemo(
     () => analyzeScopedHistory(scopedDraws),
@@ -622,31 +698,31 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
         </div>
 
         {/* Sub-tab Switcher */}
-        <div className="px-2.5 sm:px-5 py-2.5 border-b border-slate-100 dark:border-[#22304a] bg-slate-50/70 dark:bg-[#101827] grid grid-cols-4 sm:flex sm:items-center gap-1 sm:gap-2 shrink-0">
+        <div className="px-2.5 sm:px-5 py-2.5 border-b border-slate-100 dark:border-[#22304a] bg-slate-50/70 dark:bg-[#101827] flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
           <button
             type="button"
             onClick={() => setSubTab('guide')}
-            className={`min-h-[36px] min-w-0 px-1.5 sm:px-3 rounded-xl text-[11.5px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+            className={`min-h-[36px] shrink-0 px-2.5 sm:px-3 rounded-xl text-[12px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
               subTab === 'guide'
                 ? 'bg-blue-600 text-white dark:bg-sky-500 dark:text-slate-950'
                 : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#2a3b58] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
             }`}
           >
             <Compass className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="truncate">Ghid</span>
+            <span>Ghid</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSubTab('strategies')}
-            className={`min-h-[36px] min-w-0 px-1.5 sm:px-3 rounded-xl text-[11.5px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+            className={`min-h-[36px] shrink-0 px-2.5 sm:px-3 rounded-xl text-[12px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
               subTab === 'strategies'
                 ? 'bg-blue-600 text-white dark:bg-sky-500 dark:text-slate-950'
                 : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#2a3b58] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="truncate">
+            <span>
               Strategii<span className="hidden sm:inline"> & Diagnostic</span>
             </span>
           </button>
@@ -654,27 +730,40 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
           <button
             type="button"
             onClick={() => setSubTab('fixcodes')}
-            className={`min-h-[36px] min-w-0 px-1.5 sm:px-3 rounded-xl text-[11.5px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+            className={`min-h-[36px] shrink-0 px-2.5 sm:px-3 rounded-xl text-[12px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
               subTab === 'fixcodes'
                 ? 'bg-blue-600 text-white dark:bg-sky-500 dark:text-slate-950'
                 : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#2a3b58] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
             }`}
           >
             <Pin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="truncate">Coduri Fix</span>
+            <span>Coduri Fix</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSubTab('fingerprints')}
+            className={`min-h-[36px] shrink-0 px-2.5 sm:px-3 rounded-xl text-[12px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+              subTab === 'fingerprints'
+                ? 'bg-blue-600 text-white dark:bg-sky-500 dark:text-slate-950'
+                : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#2a3b58] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
+            }`}
+          >
+            <Fingerprint className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span>Amprente</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSubTab('chat')}
-            className={`min-h-[36px] min-w-0 px-1.5 sm:px-3 rounded-xl text-[11.5px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+            className={`min-h-[36px] shrink-0 px-2.5 sm:px-3 rounded-xl text-[12px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
               subTab === 'chat'
                 ? 'bg-blue-600 text-white dark:bg-sky-500 dark:text-slate-950'
                 : 'bg-white dark:bg-[#1b273d] border border-slate-200 dark:border-[#2a3b58] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#233350]'
             }`}
           >
             <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="truncate">
+            <span>
               <span className="sm:hidden">Întreabă</span>
               <span className="hidden sm:inline">Întreabă Asistentul</span>
             </span>
@@ -1892,6 +1981,27 @@ export const LocalAdvisorModal: React.FC<LocalAdvisorModalProps> = ({
                 })}
               </div>
             </section>
+          ) : subTab === 'fingerprints' ? (
+            <div className="space-y-3">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Sincronizat cu <strong>Compară → Amprente</strong> și cu modul{' '}
+                <strong>{nextTargetDraw ? 'Simulare ON' : 'Simulare OFF'}</strong>. Selecțiile de
+                amprentă se păstrează automat între pagini.
+              </p>
+              <FingerprintPanel
+                allDraws={fpAllDraws}
+                anteriorDraw={fpAnteriorDraw}
+                istoricDraw={fpIstoricDraw}
+                viitorDraw={fpViitorDraw}
+                anteriorIndex={fpAnteriorIndex}
+                istoricIndex={fpIstoricIndex}
+                viitorIndex={fpViitorIndex}
+                sourceRole={fpSourceRole}
+                onChangeSourceRole={handleFpSourceChange}
+                selectedKeys={fpSelectedKeys}
+                onChangeSelectedKeys={handleFpKeysChange}
+              />
+            </div>
           ) : (
             <div className="flex flex-col gap-3">
               {/* Grouped Quick Commands */}

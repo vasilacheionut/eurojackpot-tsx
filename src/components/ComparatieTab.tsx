@@ -53,51 +53,13 @@ import {
   type RepeatCategory,
 } from '../utils/repeatStats';
 import {
-  DEFAULT_FINGERPRINT_KEYS,
-  FINGERPRINT_OPTIONS,
+  loadFingerprintState,
+  saveFingerprintState,
   type FingerprintKey,
-} from '../utils/fingerprintStats';
-import {
-  FingerprintPanel,
   type FingerprintSourceRole,
-} from './FingerprintPanel';
-
-const STORAGE_KEY_FINGERPRINTS = 'eurojackpot_comparatie_fingerprints_v1';
-const VALID_FINGERPRINT_KEYS = new Set<string>(FINGERPRINT_OPTIONS.map((o) => o.key));
-
-interface StoredFingerprintState {
-  open: boolean;
-  source: FingerprintSourceRole;
-  keys: FingerprintKey[];
-}
-
-function loadFingerprintState(): StoredFingerprintState {
-  const fallback: StoredFingerprintState = {
-    open: false,
-    source: 'istoric',
-    keys: DEFAULT_FINGERPRINT_KEYS,
-  };
-  if (typeof window === 'undefined') return fallback;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_FINGERPRINTS);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<StoredFingerprintState>;
-    const source: FingerprintSourceRole =
-      parsed.source === 'anterior' || parsed.source === 'istoric' || parsed.source === 'viitor'
-        ? parsed.source
-        : 'istoric';
-    const keys = Array.isArray(parsed.keys)
-      ? parsed.keys.filter((k): k is FingerprintKey => typeof k === 'string' && VALID_FINGERPRINT_KEYS.has(k))
-      : DEFAULT_FINGERPRINT_KEYS;
-    return {
-      open: parsed.open === true,
-      source,
-      keys,
-    };
-  } catch {
-    return fallback;
-  }
-}
+  type StoredFingerprintState,
+} from '../utils/fingerprintStats';
+import { FingerprintPanel } from './FingerprintPanel';
 
 interface SessionComparatieUiState {
   view?: 'anterior' | 'istoric' | 'viitor' | 'all';
@@ -353,16 +315,11 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   }, [view, selectedPanel, isCollapsed, showRepeatStats, repeatFilter]);
 
   useEffect(() => {
-    try {
-      const payload: StoredFingerprintState = {
-        open: showFingerprints,
-        source: fingerprintSource,
-        keys: fingerprintKeys,
-      };
-      window.localStorage.setItem(STORAGE_KEY_FINGERPRINTS, JSON.stringify(payload));
-    } catch {
-      // Ignore storage quota or privacy mode errors
-    }
+    saveFingerprintState({
+      open: showFingerprints,
+      source: fingerprintSource,
+      keys: fingerprintKeys,
+    });
   }, [showFingerprints, fingerprintSource, fingerprintKeys]);
 
   useEffect(() => {

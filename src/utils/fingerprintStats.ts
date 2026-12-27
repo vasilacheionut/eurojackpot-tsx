@@ -40,6 +40,56 @@ export const FINGERPRINT_OPTIONS: FingerprintOptionMeta[] = [
 
 export const DEFAULT_FINGERPRINT_KEYS: FingerprintKey[] = ['pi', 'low', 'culori'];
 
+export type FingerprintSourceRole = 'anterior' | 'istoric' | 'viitor';
+
+export const STORAGE_KEY_FINGERPRINTS = 'eurojackpot_comparatie_fingerprints_v1';
+const VALID_FINGERPRINT_KEYS = new Set<string>(FINGERPRINT_OPTIONS.map((o) => o.key));
+
+export interface StoredFingerprintState {
+  open: boolean;
+  source: FingerprintSourceRole;
+  keys: FingerprintKey[];
+}
+
+export function loadFingerprintState(): StoredFingerprintState {
+  const fallback: StoredFingerprintState = {
+    open: false,
+    source: 'istoric',
+    keys: DEFAULT_FINGERPRINT_KEYS,
+  };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_FINGERPRINTS);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<StoredFingerprintState>;
+    const source: FingerprintSourceRole =
+      parsed.source === 'anterior' || parsed.source === 'istoric' || parsed.source === 'viitor'
+        ? parsed.source
+        : 'istoric';
+    const keys = Array.isArray(parsed.keys)
+      ? parsed.keys.filter(
+          (k): k is FingerprintKey => typeof k === 'string' && VALID_FINGERPRINT_KEYS.has(k)
+        )
+      : DEFAULT_FINGERPRINT_KEYS;
+    return {
+      open: parsed.open === true,
+      source,
+      keys,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveFingerprintState(state: StoredFingerprintState): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY_FINGERPRINTS, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota or privacy mode errors
+  }
+}
+
 interface DrawFingerprintVector {
   p: number;
   low: number;

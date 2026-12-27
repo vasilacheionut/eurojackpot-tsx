@@ -8,9 +8,10 @@ import {
   FINGERPRINT_OPTIONS,
   formatFingerprintValue,
   type FingerprintKey,
+  type FingerprintSourceRole,
 } from '../utils/fingerprintStats';
 
-export type FingerprintSourceRole = 'anterior' | 'istoric' | 'viitor';
+export type { FingerprintSourceRole };
 
 interface FingerprintPanelProps {
   allDraws: Draw[];
