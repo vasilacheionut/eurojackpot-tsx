@@ -1129,25 +1129,6 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
       {/* Interactive 3-Draw Comparison Cards (Anterior → Istoric → Viitor) */}
       {!isCollapsed && (
         <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 sm:px-3.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-[#22304a] bg-slate-50/75 dark:bg-[#0f1727]/90 text-[11px] font-medium text-slate-600 dark:text-slate-300">
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span className="w-2.5 h-2.5 rounded-full border-2 border-yellow-500 dark:border-yellow-400 shrink-0" />
-              <span>
-                1↔2{anteriorShortDate && istoricShortDate ? ` (${anteriorShortDate}–${istoricShortDate})` : ''}: Galben
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span className="w-2.5 h-2.5 rounded-full border-2 border-slate-900 dark:border-white shrink-0" />
-              <span>
-                2↔3{istoricShortDate && viitorShortDate ? ` (${istoricShortDate}–${viitorShortDate})` : ''}: Alb
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span className="w-2.5 h-2.5 rounded-full border-2 border-violet-500 dark:border-violet-400 shrink-0" />
-              <span>1↔2↔3 suprapuse: Violet</span>
-            </span>
-          </div>
-
           <div
             className={
               isAll
@@ -1223,6 +1204,25 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
                 )}
               </div>
             )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 sm:px-3.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-[#22304a] bg-slate-50/75 dark:bg-[#0f1727]/90 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full border-2 border-yellow-500 dark:border-yellow-400 shrink-0" />
+              <span>
+                1↔2{anteriorShortDate && istoricShortDate ? ` (${anteriorShortDate}–${istoricShortDate})` : ''}: Galben
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full border-2 border-slate-900 dark:border-white shrink-0" />
+              <span>
+                2↔3{istoricShortDate && viitorShortDate ? ` (${istoricShortDate}–${viitorShortDate})` : ''}: Alb
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full border-2 border-violet-500 dark:border-violet-400 shrink-0" />
+              <span>1↔2↔3 suprapuse: Violet</span>
+            </span>
           </div>
         </div>
       )}
