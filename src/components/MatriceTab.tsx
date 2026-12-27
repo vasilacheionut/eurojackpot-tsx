@@ -2347,7 +2347,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                               style={{ left: `${toPct(t)}%` }}
                             />
                           ))}
-                          <div className="relative w-full h-2 rounded-full bg-slate-300/75 dark:bg-slate-600/60 overflow-hidden">
+                          <span
+                            aria-hidden="true"
+                            title="Jumătate: 1–25 | 26–50"
+                            style={{ left: 'calc(50% - 1px)' }}
+                            className="pointer-events-none absolute -top-1.5 -bottom-1.5 w-[2px] rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_0_1px_rgba(255,255,255,0.85)] dark:shadow-[0_0_0_1px_rgba(27,39,61,0.95)] z-[2]"
+                          />
+                          <div className="relative w-full h-2 rounded-full bg-slate-300/75 dark:bg-slate-600/60 overflow-hidden z-[1]">
                             <div
                               className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85"
                               style={{
@@ -2465,7 +2471,13 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                                 style={{ left: `${toPct(t)}%` }}
                               />
                             ))}
-                            <div className="relative w-full h-2 rounded-full bg-slate-300/75 dark:bg-slate-600/60 overflow-hidden">
+                            <span
+                              aria-hidden="true"
+                              title="Jumătate: 1–25 | 26–50"
+                              style={{ left: 'calc(50% - 1px)' }}
+                              className="pointer-events-none absolute -top-1.5 -bottom-1.5 w-[2px] rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_0_1px_rgba(255,255,255,0.85)] dark:shadow-[0_0_0_1px_rgba(27,39,61,0.95)] z-[2]"
+                            />
+                            <div className="relative w-full h-2 rounded-full bg-slate-300/75 dark:bg-slate-600/60 overflow-hidden z-[1]">
                               <div
                                 className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85"
                                 style={{

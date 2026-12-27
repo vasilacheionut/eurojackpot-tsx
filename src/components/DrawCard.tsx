@@ -1275,7 +1275,9 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   <div className="relative h-2.5 flex items-center min-w-0">
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute -top-0.5 -bottom-0.5 left-1/2 -translate-x-1/2 w-[1.5px] bg-amber-600/80 dark:bg-amber-400/80 z-[2]"
+                      title="Jumătate: 1–25 | 26–50"
+                      style={{ left: 'calc(50% - 1px)' }}
+                      className="pointer-events-none absolute -top-1.5 -bottom-1.5 w-[2px] rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_0_1px_rgba(255,255,255,0.85)] dark:shadow-[0_0_0_1px_rgba(16,30,59,0.95)] z-[2]"
                     />
                     <div className="relative w-full h-1.5 rounded-full bg-slate-300/95 ring-1 ring-inset ring-slate-400/55 dark:bg-slate-600/80 dark:ring-slate-500/45 overflow-hidden z-[1]">
                       <div

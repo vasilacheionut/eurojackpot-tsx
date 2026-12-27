@@ -992,7 +992,13 @@ export const DespreTab: React.FC<DespreTabProps> = ({ allDraws }) => {
                 {/* Scaled ruler bar with labels */}
                 <div className="space-y-1">
                   <div className="relative h-6 flex items-center">
-                    <div className="relative w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700/80 overflow-hidden">
+                    <span
+                      aria-hidden="true"
+                      title="Jumătate: 1–25 | 26–50"
+                      style={{ left: 'calc(50% - 1px)' }}
+                      className="pointer-events-none absolute -top-1 -bottom-1 w-[2px] rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_0_1px_rgba(255,255,255,0.85)] dark:shadow-[0_0_0_1px_rgba(15,28,48,0.95)] z-[2]"
+                    />
+                    <div className="relative w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700/80 overflow-hidden z-[1]">
                       <div
                         className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85 rounded-full"
                         style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
