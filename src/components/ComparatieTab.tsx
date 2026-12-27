@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Clock,
   Copy,
   History,
   Pin,
@@ -39,7 +40,7 @@ import {
   createDefaultGenerator2Config,
   isGenerator2Modified,
 } from '../utils/generator2Solver';
-import { DrawCard, type DrawCompareMatches } from './DrawCard';
+import { DrawCard, type CompareMatchTone, type DrawCompareMatches } from './DrawCard';
 import {
   DrawLabelInfoModal,
   type DrawLabelInfoPayload,
@@ -90,6 +91,162 @@ function formatDrawLine(label: string, draw: Draw): string {
   return `${label} (${draw.date}): ${main} + ${euro}`;
 }
 
+interface PairBoolMatches {
+  main: boolean[];
+  euro: boolean[];
+  line1: boolean[];
+  euroLine1: boolean[];
+  line2: boolean[];
+  euroLine2: boolean;
+  line3: boolean[];
+  euroLine3: boolean;
+  line4: boolean[];
+  pi: boolean;
+  halves: boolean;
+  culori: boolean;
+  parityCategories: Record<ParityCategory, boolean>;
+  l1Sum: boolean;
+  l2Sum: boolean;
+  l3Sum: boolean;
+  l1Uniq: boolean;
+  l2Uniq: boolean;
+  l3Uniq: boolean;
+  bDigitSum: boolean;
+  leftGap: boolean;
+  rightGap: boolean;
+  marginBalance: boolean;
+  l2Min: boolean;
+  l2Max: boolean;
+  consecutivePairs: boolean;
+}
+
+function computePairBoolMatches(drawA: Draw, drawB: Draw): PairBoolMatches {
+  const am = getDrawMetrics(drawA);
+  const bm = getDrawMetrics(drawB);
+
+  const aSorted = [...drawA.mainNumbers].sort((a, b) => a - b);
+  const bSorted = [...drawB.mainNumbers].sort((a, b) => a - b);
+  const aLeftGap = aSorted.length === 5 ? aSorted[0] - 1 : NaN;
+  const bLeftGap = bSorted.length === 5 ? bSorted[0] - 1 : NaN;
+  const aRightGap = aSorted.length === 5 ? 50 - aSorted[4] : NaN;
+  const bRightGap = bSorted.length === 5 ? 50 - bSorted[4] : NaN;
+  const aMarginBal = Math.abs(aLeftGap - aRightGap);
+  const bMarginBal = Math.abs(bLeftGap - bRightGap);
+  const aGaps = aSorted.slice(1).map((n, idx) => n - aSorted[idx]);
+  const bGaps = bSorted.slice(1).map((n, idx) => n - bSorted[idx]);
+  const aMin = aGaps.length > 0 ? Math.min(...aGaps) : NaN;
+  const bMin = bGaps.length > 0 ? Math.min(...bGaps) : NaN;
+  const aMax = aGaps.length > 0 ? Math.max(...aGaps) : NaN;
+  const bMax = bGaps.length > 0 ? Math.max(...bGaps) : NaN;
+  const aConsec = aGaps.filter((g) => g === 1).length;
+  const bConsec = bGaps.filter((g) => g === 1).length;
+
+  const aEuroL2 = Math.abs((drawA.euroNumbers[1] ?? 0) - (drawA.euroNumbers[0] ?? 0));
+  const bEuroL2 = Math.abs((drawB.euroNumbers[1] ?? 0) - (drawB.euroNumbers[0] ?? 0));
+  const aHasEuroL3 = drawA.euroNumbers[0] !== undefined && drawA.euroNumbers[1] !== undefined;
+  const bHasEuroL3 = drawB.euroNumbers[0] !== undefined && drawB.euroNumbers[1] !== undefined;
+  const aEuroL3 = aHasEuroL3 ? getLine3Transition(drawA.euroNumbers[0], drawA.euroNumbers[1]) : NaN;
+  const bEuroL3 = bHasEuroL3 ? getLine3Transition(drawB.euroNumbers[0], drawB.euroNumbers[1]) : NaN;
+
+  const l1SumA = am.line1.reduce((acc, v) => acc + v, 0);
+  const l1SumB = bm.line1.reduce((acc, v) => acc + v, 0);
+  const l2SumA = am.line2.reduce((acc, v) => acc + v, 0);
+  const l2SumB = bm.line2.reduce((acc, v) => acc + v, 0);
+  const l3SumA = am.line3.reduce((acc, v) => acc + v, 0);
+  const l3SumB = bm.line3.reduce((acc, v) => acc + v, 0);
+
+  return {
+    main: drawA.mainNumbers.map((v, i) => v === drawB.mainNumbers[i]),
+    euro: drawA.euroNumbers.map((v, i) => v === drawB.euroNumbers[i]),
+    line1: am.line1.map((v, i) => v === bm.line1[i]),
+    euroLine1: am.euroInfo.map((info, i) => info.digitDiff === bm.euroInfo[i]?.digitDiff),
+    line2: am.line2.map((v, i) => v === bm.line2[i]),
+    euroLine2: aHasEuroL3 && bHasEuroL3 && aEuroL2 === bEuroL2,
+    line3: am.line3.map((v, i) => v === bm.line3[i]),
+    euroLine3:
+      aHasEuroL3 &&
+      bHasEuroL3 &&
+      aEuroL3 !== aEuroL2 &&
+      bEuroL3 !== bEuroL2 &&
+      aEuroL3 === bEuroL3,
+    line4: am.digitCounts.map((cnt, d) => cnt > 0 && bm.digitCounts[d] > 0),
+    pi: am.p === bm.p,
+    halves: am.lowCount === bm.lowCount,
+    culori: am.culori === bm.culori,
+    parityCategories: {
+      PP: am.pp > 0 && am.pp === bm.pp,
+      PI: am.pi > 0 && am.pi === bm.pi,
+      IP: am.ip > 0 && am.ip === bm.ip,
+      II: am.ii > 0 && am.ii === bm.ii,
+    },
+    l1Sum: l1SumA === l1SumB,
+    l2Sum: l2SumA === l2SumB,
+    l3Sum: l3SumA === l3SumB,
+    l1Uniq: new Set(am.line1).size === new Set(bm.line1).size,
+    l2Uniq: new Set(am.line2).size === new Set(bm.line2).size,
+    l3Uniq: new Set(am.line3).size === new Set(bm.line3).size,
+    bDigitSum: am.bDigitSum === bm.bDigitSum,
+    leftGap: aLeftGap === bLeftGap,
+    rightGap: aRightGap === bRightGap,
+    marginBalance: aMarginBal === bMarginBal,
+    l2Min: aMin === bMin,
+    l2Max: aMax === bMax,
+    consecutivePairs: aConsec === bConsec,
+  };
+}
+
+function combineCompareMatches(
+  pair12: PairBoolMatches | null,
+  pair23: PairBoolMatches | null,
+  role: 'anterior' | 'istoric' | 'viitor'
+): DrawCompareMatches | undefined {
+  if (!pair12 && !pair23) return undefined;
+  const resolveTone = (m12: boolean, m23: boolean): CompareMatchTone => {
+    if (role === 'anterior') return m12 && m23 ? 'both' : m12 ? 'prev' : false;
+    if (role === 'viitor') return m12 && m23 ? 'both' : m23 ? 'curr' : false;
+    return m12 && m23 ? 'both' : m12 ? 'prev' : m23 ? 'curr' : false;
+  };
+  const mapArr = (a: boolean[] | undefined, b: boolean[] | undefined, len: number) =>
+    Array.from({ length: len }, (_, i) => resolveTone(Boolean(a?.[i]), Boolean(b?.[i])));
+
+  return {
+    main: mapArr(pair12?.main, pair23?.main, 5),
+    euro: mapArr(pair12?.euro, pair23?.euro, 2),
+    line1: mapArr(pair12?.line1, pair23?.line1, 5),
+    euroLine1: mapArr(pair12?.euroLine1, pair23?.euroLine1, 2),
+    line2: mapArr(pair12?.line2, pair23?.line2, 4),
+    euroLine2: resolveTone(Boolean(pair12?.euroLine2), Boolean(pair23?.euroLine2)),
+    line3: mapArr(pair12?.line3, pair23?.line3, 4),
+    euroLine3: resolveTone(Boolean(pair12?.euroLine3), Boolean(pair23?.euroLine3)),
+    line4: mapArr(pair12?.line4, pair23?.line4, 10),
+    pi: resolveTone(Boolean(pair12?.pi), Boolean(pair23?.pi)),
+    halves: resolveTone(Boolean(pair12?.halves), Boolean(pair23?.halves)),
+    culori: resolveTone(Boolean(pair12?.culori), Boolean(pair23?.culori)),
+    parityCategories: {
+      PP: resolveTone(Boolean(pair12?.parityCategories.PP), Boolean(pair23?.parityCategories.PP)),
+      PI: resolveTone(Boolean(pair12?.parityCategories.PI), Boolean(pair23?.parityCategories.PI)),
+      IP: resolveTone(Boolean(pair12?.parityCategories.IP), Boolean(pair23?.parityCategories.IP)),
+      II: resolveTone(Boolean(pair12?.parityCategories.II), Boolean(pair23?.parityCategories.II)),
+    },
+    l1Sum: resolveTone(Boolean(pair12?.l1Sum), Boolean(pair23?.l1Sum)),
+    l2Sum: resolveTone(Boolean(pair12?.l2Sum), Boolean(pair23?.l2Sum)),
+    l3Sum: resolveTone(Boolean(pair12?.l3Sum), Boolean(pair23?.l3Sum)),
+    l1Uniq: resolveTone(Boolean(pair12?.l1Uniq), Boolean(pair23?.l1Uniq)),
+    l2Uniq: resolveTone(Boolean(pair12?.l2Uniq), Boolean(pair23?.l2Uniq)),
+    l3Uniq: resolveTone(Boolean(pair12?.l3Uniq), Boolean(pair23?.l3Uniq)),
+    bDigitSum: resolveTone(Boolean(pair12?.bDigitSum), Boolean(pair23?.bDigitSum)),
+    leftGap: resolveTone(Boolean(pair12?.leftGap), Boolean(pair23?.leftGap)),
+    rightGap: resolveTone(Boolean(pair12?.rightGap), Boolean(pair23?.rightGap)),
+    marginBalance: resolveTone(Boolean(pair12?.marginBalance), Boolean(pair23?.marginBalance)),
+    l2Min: resolveTone(Boolean(pair12?.l2Min), Boolean(pair23?.l2Min)),
+    l2Max: resolveTone(Boolean(pair12?.l2Max), Boolean(pair23?.l2Max)),
+    consecutivePairs: resolveTone(
+      Boolean(pair12?.consecutivePairs),
+      Boolean(pair23?.consecutivePairs)
+    ),
+  };
+}
+
 export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   allDraws,
   cutoffDraw,
@@ -99,10 +256,10 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   onChangeConfig,
   onApplyRepeatAnchors,
 }) => {
-  const [view, setView] = useState<'istoric' | 'viitor' | 'both'>(() =>
-    typeof window !== 'undefined' && window.innerWidth >= 768 ? 'both' : 'istoric'
+  const [view, setView] = useState<'anterior' | 'istoric' | 'viitor' | 'all'>(() =>
+    typeof window !== 'undefined' && window.innerWidth >= 768 ? 'all' : 'istoric'
   );
-  const [selectedPanel, setSelectedPanel] = useState<'istoric' | 'viitor'>('istoric');
+  const [selectedPanel, setSelectedPanel] = useState<'anterior' | 'istoric' | 'viitor'>('istoric');
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showRepeatStats, setShowRepeatStats] = useState(false);
   const [repeatFilter, setRepeatFilter] = useState<'all' | 'now' | 'frequent' | 'rare'>('all');
@@ -416,24 +573,39 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
     [config, onChangeConfig]
   );
 
-  // Always preserve chronological order: Istoric (left, older) -> Viitor (right, newer)
-  // - Simulare ON:  Istoric = cutoffDraw, Viitor = nextTargetDraw
-  // - Simulare OFF: Istoric = previous draw, Viitor = latest draw (cutoffDraw)
-  const { istoricDraw, viitorDraw } = useMemo(() => {
+  // Always preserve chronological order: Anterior (1, oldest) -> Istoric (2) -> Viitor (3, newest)
+  // - Simulare ON:  Anterior = before cutoffDraw, Istoric = cutoffDraw, Viitor = nextTargetDraw
+  // - Simulare OFF: Anterior = baseIdx + 2, Istoric = baseIdx + 1, Viitor = cutoffDraw (baseIdx)
+  const { anteriorDraw, istoricDraw, viitorDraw } = useMemo(() => {
     if (allDraws.length === 0) {
-      return { istoricDraw: null as Draw | null, viitorDraw: null as Draw | null };
+      return {
+        anteriorDraw: null as Draw | null,
+        istoricDraw: null as Draw | null,
+        viitorDraw: null as Draw | null,
+      };
     }
     if (nextTargetDraw && cutoffDraw) {
-      return { istoricDraw: cutoffDraw, viitorDraw: nextTargetDraw };
+      const cutoffIdx = allDraws.findIndex((d) => d.date === cutoffDraw.date);
+      return {
+        anteriorDraw:
+          cutoffIdx >= 0 && cutoffIdx + 1 < allDraws.length ? allDraws[cutoffIdx + 1] : null,
+        istoricDraw: cutoffDraw,
+        viitorDraw: nextTargetDraw,
+      };
     }
     const baseDraw = cutoffDraw ?? allDraws[0];
     const baseIdx = allDraws.findIndex((d) => d.date === baseDraw.date);
-    if (baseIdx >= 0 && baseIdx + 1 < allDraws.length) {
-      return { istoricDraw: allDraws[baseIdx + 1], viitorDraw: baseDraw };
-    }
-    return { istoricDraw: baseDraw, viitorDraw: allDraws[0] ?? baseDraw };
+    return {
+      anteriorDraw: baseIdx >= 0 && baseIdx + 2 < allDraws.length ? allDraws[baseIdx + 2] : null,
+      istoricDraw: baseIdx >= 0 && baseIdx + 1 < allDraws.length ? allDraws[baseIdx + 1] : null,
+      viitorDraw: baseDraw,
+    };
   }, [allDraws, cutoffDraw, nextTargetDraw]);
 
+  const anteriorIndex = useMemo(
+    () => (anteriorDraw ? allDraws.findIndex((d) => d.date === anteriorDraw.date) : -1),
+    [allDraws, anteriorDraw]
+  );
   const istoricIndex = useMemo(
     () => (istoricDraw ? allDraws.findIndex((d) => d.date === istoricDraw.date) : -1),
     [allDraws, istoricDraw]
@@ -443,6 +615,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
     [allDraws, viitorDraw]
   );
 
+  const anteriorDrawNumber = anteriorIndex >= 0 ? allDraws.length - anteriorIndex : undefined;
   const istoricDrawNumber = istoricIndex >= 0 ? allDraws.length - istoricIndex : undefined;
   const viitorDrawNumber = viitorIndex >= 0 ? allDraws.length - viitorIndex : undefined;
 
@@ -473,127 +646,42 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
     return repeatStats.items;
   }, [repeatFilter, repeatStats.items]);
 
-  const commonHighlights = useMemo(() => {
-    if (!istoricDraw || !viitorDraw) {
-      return {
-        main: [] as number[],
-        euro: [] as number[],
-        l1: [] as number[],
-        l2: [] as number[],
-        l3: [] as number[],
-        matchText: null as string | null,
-      };
-    }
-    const im = getDrawMetrics(istoricDraw);
-    const vm = getDrawMetrics(viitorDraw);
+  const match12Text = useMemo<string | null>(() => {
+    if (!anteriorDraw || !istoricDraw) return null;
+    const main = intersect(anteriorDraw.mainNumbers, istoricDraw.mainNumbers);
+    const euro = intersect(anteriorDraw.euroNumbers, istoricDraw.euroNumbers);
+    return `${main.length}+${euro.length}`;
+  }, [anteriorDraw, istoricDraw]);
+
+  const match23Text = useMemo<string | null>(() => {
+    if (!istoricDraw || !viitorDraw) return null;
     const main = intersect(istoricDraw.mainNumbers, viitorDraw.mainNumbers);
     const euro = intersect(istoricDraw.euroNumbers, viitorDraw.euroNumbers);
-    const l1 = intersect(im.line1, vm.line1);
-    const l2 = intersect(im.line2, vm.line2);
-    const l3 = intersect(im.line3, vm.line3);
-    return {
-      main,
-      euro,
-      l1,
-      l2,
-      l3,
-      matchText: `${main.length}+${euro.length}`,
-    };
+    return `${main.length}+${euro.length}`;
   }, [istoricDraw, viitorDraw]);
 
-  // Compute exact same-position matches (Fix ON semantics) between Istoric and Viitor.
-  // DrawCard only shows the green outer ring when an item is ALSO selected/highlighted.
-  const matchedCompare = useMemo<DrawCompareMatches | undefined>(() => {
-    if (!istoricDraw || !viitorDraw) return undefined;
-    const im = getDrawMetrics(istoricDraw);
-    const vm = getDrawMetrics(viitorDraw);
-
-    const iSorted = [...istoricDraw.mainNumbers].sort((a, b) => a - b);
-    const vSorted = [...viitorDraw.mainNumbers].sort((a, b) => a - b);
-    const iLeftGap = iSorted.length === 5 ? iSorted[0] - 1 : NaN;
-    const vLeftGap = vSorted.length === 5 ? vSorted[0] - 1 : NaN;
-    const iRightGap = iSorted.length === 5 ? 50 - iSorted[4] : NaN;
-    const vRightGap = vSorted.length === 5 ? 50 - vSorted[4] : NaN;
-    const iMarginBal = Math.abs(iLeftGap - iRightGap);
-    const vMarginBal = Math.abs(vLeftGap - vRightGap);
-    const iGaps = iSorted.slice(1).map((n, idx) => n - iSorted[idx]);
-    const vGaps = vSorted.slice(1).map((n, idx) => n - vSorted[idx]);
-    const iMin = iGaps.length > 0 ? Math.min(...iGaps) : NaN;
-    const vMin = vGaps.length > 0 ? Math.min(...vGaps) : NaN;
-    const iMax = iGaps.length > 0 ? Math.max(...iGaps) : NaN;
-    const vMax = vGaps.length > 0 ? Math.max(...vGaps) : NaN;
-    const iConsec = iGaps.filter((g) => g === 1).length;
-    const vConsec = vGaps.filter((g) => g === 1).length;
-
-    const iEuroL2 = Math.abs(
-      (istoricDraw.euroNumbers[1] ?? 0) - (istoricDraw.euroNumbers[0] ?? 0)
-    );
-    const vEuroL2 = Math.abs(
-      (viitorDraw.euroNumbers[1] ?? 0) - (viitorDraw.euroNumbers[0] ?? 0)
-    );
-    const iHasEuroL3 =
-      istoricDraw.euroNumbers[0] !== undefined && istoricDraw.euroNumbers[1] !== undefined;
-    const vHasEuroL3 =
-      viitorDraw.euroNumbers[0] !== undefined && viitorDraw.euroNumbers[1] !== undefined;
-    const iEuroL3 = iHasEuroL3
-      ? getLine3Transition(istoricDraw.euroNumbers[0], istoricDraw.euroNumbers[1])
-      : NaN;
-    const vEuroL3 = vHasEuroL3
-      ? getLine3Transition(viitorDraw.euroNumbers[0], viitorDraw.euroNumbers[1])
-      : NaN;
-
-    const l1SumI = im.line1.reduce((acc, v) => acc + v, 0);
-    const l1SumV = vm.line1.reduce((acc, v) => acc + v, 0);
-    const l2SumI = im.line2.reduce((acc, v) => acc + v, 0);
-    const l2SumV = vm.line2.reduce((acc, v) => acc + v, 0);
-    const l3SumI = im.line3.reduce((acc, v) => acc + v, 0);
-    const l3SumV = vm.line3.reduce((acc, v) => acc + v, 0);
-
+  // Exact same-position matches across 3 consecutive draws:
+  // - 1 ↔ 2 (prev):   yellow outline
+  // - 2 ↔ 3 (curr):   white outline (emerald when actively filtered)
+  // - 1 ↔ 2 ↔ 3 (both): violet outline
+  const { anteriorMatchedCompare, istoricMatchedCompare, viitorMatchedCompare } = useMemo(() => {
+    const pair12 =
+      anteriorDraw && istoricDraw ? computePairBoolMatches(anteriorDraw, istoricDraw) : null;
+    const pair23 =
+      istoricDraw && viitorDraw ? computePairBoolMatches(istoricDraw, viitorDraw) : null;
     return {
-      main: istoricDraw.mainNumbers.map((v, i) => v === viitorDraw.mainNumbers[i]),
-      euro: istoricDraw.euroNumbers.map((v, i) => v === viitorDraw.euroNumbers[i]),
-      line1: im.line1.map((v, i) => v === vm.line1[i]),
-      euroLine1: im.euroInfo.map((info, i) => info.digitDiff === vm.euroInfo[i]?.digitDiff),
-      line2: im.line2.map((v, i) => v === vm.line2[i]),
-      euroLine2: iHasEuroL3 && vHasEuroL3 && iEuroL2 === vEuroL2,
-      line3: im.line3.map((v, i) => v === vm.line3[i]),
-      euroLine3:
-        iHasEuroL3 &&
-        vHasEuroL3 &&
-        iEuroL3 !== iEuroL2 &&
-        vEuroL3 !== vEuroL2 &&
-        iEuroL3 === vEuroL3,
-      line4: im.digitCounts.map((cnt, d) => cnt > 0 && vm.digitCounts[d] > 0),
-      pi: im.p === vm.p,
-      halves: im.lowCount === vm.lowCount,
-      culori: im.culori === vm.culori,
-      parityCategories: {
-        PP: im.pp > 0 && im.pp === vm.pp,
-        PI: im.pi > 0 && im.pi === vm.pi,
-        IP: im.ip > 0 && im.ip === vm.ip,
-        II: im.ii > 0 && im.ii === vm.ii,
-      },
-      l1Sum: l1SumI === l1SumV,
-      l2Sum: l2SumI === l2SumV,
-      l3Sum: l3SumI === l3SumV,
-      l1Uniq: new Set(im.line1).size === new Set(vm.line1).size,
-      l2Uniq: new Set(im.line2).size === new Set(vm.line2).size,
-      l3Uniq: new Set(im.line3).size === new Set(vm.line3).size,
-      bDigitSum: im.bDigitSum === vm.bDigitSum,
-      leftGap: iLeftGap === vLeftGap,
-      rightGap: iRightGap === vRightGap,
-      marginBalance: iMarginBal === vMarginBal,
-      l2Min: iMin === vMin,
-      l2Max: iMax === vMax,
-      consecutivePairs: iConsec === vConsec,
+      anteriorMatchedCompare: combineCompareMatches(pair12, pair23, 'anterior'),
+      istoricMatchedCompare: combineCompareMatches(pair12, pair23, 'istoric'),
+      viitorMatchedCompare: combineCompareMatches(pair12, pair23, 'viitor'),
     };
-  }, [istoricDraw, viitorDraw]);
+  }, [anteriorDraw, istoricDraw, viitorDraw]);
 
   const renderInteractiveCard = (
     draw: Draw,
     drawNumber: number | undefined,
-    accentTheme: 'emerald' | 'amber',
-    isPanelActive: boolean
+    accentTheme: 'sky' | 'emerald' | 'amber',
+    isPanelActive: boolean,
+    cardMatches: DrawCompareMatches | undefined
   ) => (
     <DrawCard
       draw={draw}
@@ -608,7 +696,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
       highlightedEuroLine2Diffs={searchedEuroLine2}
       highlightedLine3Diffs={searchedLine3}
       highlightedLine4Digits={searchedLine4}
-      matchedCompare={matchedCompare}
+      matchedCompare={cardMatches}
       highlightedMainPositions={config.posFilters.main}
       highlightedEuroPositions={config.posFilters.euro}
       highlightedLine1Positions={config.posFilters.line1}
@@ -653,13 +741,13 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
   );
 
   const handleCopy = () => {
-    if (!istoricDraw && !viitorDraw) return;
+    if (!anteriorDraw && !istoricDraw && !viitorDraw) return;
     const lines: string[] = [];
+    if (anteriorDraw) lines.push(formatDrawLine('Anterior', anteriorDraw));
     if (istoricDraw) lines.push(formatDrawLine('Istoric', istoricDraw));
     if (viitorDraw) lines.push(formatDrawLine('Viitor', viitorDraw));
-    if (commonHighlights.matchText) {
-      lines.push(`Potriviri comune: ${commonHighlights.matchText}`);
-    }
+    if (match12Text) lines.push(`Potriviri 1↔2: ${match12Text}`);
+    if (match23Text) lines.push(`Potriviri 2↔3: ${match23Text}`);
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(lines.join('\n')).catch(() => {});
     }
@@ -680,106 +768,140 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
     );
   }, [config.count, config.generateMode, config.maxAllVariants, onChangeConfig]);
 
-  const showIstoric = view === 'istoric' || view === 'both';
-  const showViitor = view === 'viitor' || view === 'both';
-  const isBoth = view === 'both';
+  const showAnterior = view === 'anterior' || view === 'all';
+  const showIstoric = view === 'istoric' || view === 'all';
+  const showViitor = view === 'viitor' || view === 'all';
+  const isAll = view === 'all';
 
+  const anteriorShortDate = anteriorDraw ? formatShortDate(anteriorDraw.date) : null;
   const istoricShortDate = istoricDraw ? formatShortDate(istoricDraw.date) : null;
   const viitorShortDate = viitorDraw ? formatShortDate(viitorDraw.date) : null;
 
   return (
     <section
-      aria-label="Compară față în față Istoric și Viitor"
+      aria-label="Compară ultimele 3 extrageri: Anterior, Istoric și Viitor"
       className="space-y-3"
     >
-      {/* Simplified Header Bar */}
+      {/* Header Bar with horizontal scroll for draw switcher tabs */}
       <div
-        className="flex flex-nowrap sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-2xl border border-slate-200/90 dark:border-[#26354f] bg-slate-50/90 dark:bg-[#101829] shadow-xs"
+        className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3.5 py-2 sm:py-2.5 rounded-2xl border border-slate-200/90 dark:border-[#26354f] bg-slate-50/90 dark:bg-[#101829] shadow-xs overflow-hidden"
       >
-        <div
-          role="tablist"
-          aria-label="Alege panourile afișate"
-          className="inline-flex flex-nowrap sm:flex-wrap items-center gap-0.5 sm:gap-1 p-0.5 rounded-xl border border-slate-200/90 dark:border-[#26354f] bg-white dark:bg-[#131c2e] min-w-0"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'istoric'}
-            onClick={() => {
-              setView('istoric');
-              setSelectedPanel('istoric');
-              setIsCollapsed(false);
-            }}
-            className={`min-h-[30px] sm:min-h-[32px] px-1.5 min-[390px]:px-2 sm:px-2.5 rounded-lg text-[11px] min-[390px]:text-xs font-bold inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
-              view === 'istoric'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-300'
-            }`}
+        <div className="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            role="tablist"
+            aria-label="Alege panourile afișate"
+            className="inline-flex flex-nowrap items-center gap-0.5 sm:gap-1 p-0.5 rounded-xl border border-slate-200/90 dark:border-[#26354f] bg-white dark:bg-[#131c2e] w-max"
           >
-            <History className="hidden sm:block w-3.5 h-3.5 shrink-0" />
-            <span>Istoric{istoricShortDate ? ` ${istoricShortDate}` : ''}</span>
-            {commonHighlights.matchText && (
-              <span
-                className={`font-mono-num tabular-nums text-[10px] sm:text-[11px] font-bold px-1 sm:px-1.5 py-0.5 rounded-md leading-none ${
-                  view === 'istoric'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                }`}
-              >
-                {commonHighlights.matchText}
-              </span>
-            )}
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'anterior'}
+              onClick={() => {
+                setView('anterior');
+                setSelectedPanel('anterior');
+                setIsCollapsed(false);
+              }}
+              className={`min-h-[30px] sm:min-h-[32px] px-2 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                view === 'anterior'
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300'
+              }`}
+            >
+              <Clock className="hidden sm:block w-3.5 h-3.5 shrink-0" />
+              <span>Anterior{anteriorShortDate ? ` ${anteriorShortDate}` : ''}</span>
+              {match12Text && (
+                <span
+                  className={`font-mono-num tabular-nums text-[10px] sm:text-[11px] font-bold px-1 sm:px-1.5 py-0.5 rounded-md leading-none ${
+                    view === 'anterior'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300'
+                  }`}
+                >
+                  {match12Text}
+                </span>
+              )}
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'viitor'}
-            onClick={() => {
-              setView('viitor');
-              setSelectedPanel('viitor');
-              setIsCollapsed(false);
-            }}
-            className={`min-h-[30px] sm:min-h-[32px] px-1.5 min-[390px]:px-2 sm:px-2.5 rounded-lg text-[11px] min-[390px]:text-xs font-bold inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
-              view === 'viitor'
-                ? 'bg-amber-600 text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-300'
-            }`}
-          >
-            <Target className="hidden sm:block w-3.5 h-3.5 shrink-0" />
-            <span>Viitor{viitorShortDate ? ` ${viitorShortDate}` : ''}</span>
-            {commonHighlights.matchText && (
-              <span
-                className={`font-mono-num tabular-nums text-[10px] sm:text-[11px] font-bold px-1 sm:px-1.5 py-0.5 rounded-md leading-none ${
-                  view === 'viitor'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                }`}
-              >
-                {commonHighlights.matchText}
-              </span>
-            )}
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'istoric'}
+              onClick={() => {
+                setView('istoric');
+                setSelectedPanel('istoric');
+                setIsCollapsed(false);
+              }}
+              className={`min-h-[30px] sm:min-h-[32px] px-2 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                view === 'istoric'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-300'
+              }`}
+            >
+              <History className="hidden sm:block w-3.5 h-3.5 shrink-0" />
+              <span>Istoric{istoricShortDate ? ` ${istoricShortDate}` : ''}</span>
+              {match23Text && (
+                <span
+                  className={`font-mono-num tabular-nums text-[10px] sm:text-[11px] font-bold px-1 sm:px-1.5 py-0.5 rounded-md leading-none ${
+                    view === 'istoric'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  }`}
+                >
+                  {match23Text}
+                </span>
+              )}
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'both'}
-            onClick={() => {
-              setView('both');
-              setIsCollapsed(false);
-            }}
-            className={`hidden md:inline-flex min-h-[32px] px-2.5 rounded-lg text-xs font-bold items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
-              view === 'both'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300'
-            }`}
-          >
-            <span>Ambele</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'viitor'}
+              onClick={() => {
+                setView('viitor');
+                setSelectedPanel('viitor');
+                setIsCollapsed(false);
+              }}
+              className={`min-h-[30px] sm:min-h-[32px] px-2 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                view === 'viitor'
+                  ? 'bg-amber-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-amber-700 dark:hover:text-amber-300'
+              }`}
+            >
+              <Target className="hidden sm:block w-3.5 h-3.5 shrink-0" />
+              <span>Viitor{viitorShortDate ? ` ${viitorShortDate}` : ''}</span>
+              {match23Text && (
+                <span
+                  className={`font-mono-num tabular-nums text-[10px] sm:text-[11px] font-bold px-1 sm:px-1.5 py-0.5 rounded-md leading-none ${
+                    view === 'viitor'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  {match23Text}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'all'}
+              onClick={() => {
+                setView('all');
+                setIsCollapsed(false);
+              }}
+              className={`hidden md:inline-flex min-h-[32px] px-2.5 rounded-lg text-xs font-bold items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                view === 'all'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300'
+              }`}
+            >
+              <span>Toate 3</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-auto">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setShowRepeatStats((v) => !v)}
@@ -822,7 +944,7 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
           <button
             type="button"
             onClick={handleCopy}
-            disabled={!istoricDraw && !viitorDraw}
+            disabled={!anteriorDraw && !istoricDraw && !viitorDraw}
             title={copied ? 'Copiat' : 'Copiază extragerile'}
             aria-label={copied ? 'Copiat' : 'Copiază extragerile'}
             className="h-[32px] w-[32px] sm:h-[34px] sm:w-auto sm:px-3 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-white dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center sm:gap-1.5 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
@@ -1004,58 +1126,104 @@ export const ComparatieTab: React.FC<ComparatieTabProps> = ({
         </div>
       )}
 
-      {/* Side-by-side Interactive Comparison Cards (wired directly to Generator rules & Fix ON/OFF) */}
+      {/* Interactive 3-Draw Comparison Cards (Anterior → Istoric → Viitor) */}
       {!isCollapsed && (
-        <div
-          className={
-            isBoth
-              ? 'grid grid-cols-1 md:grid-cols-2 gap-2.5 lg:gap-5'
-              : 'w-full'
-          }
-        >
-          {showIstoric && (
-            <div
-              onPointerDownCapture={() => setSelectedPanel('istoric')}
-              className="flex flex-col items-center"
-            >
-              {istoricDraw ? (
-                <div className="w-full max-w-[460px]">
-                  {renderInteractiveCard(
-                    istoricDraw,
-                    istoricDrawNumber,
-                    'emerald',
-                    isBoth && selectedPanel === 'istoric'
-                  )}
-                </div>
-              ) : (
-                <p className="py-10 text-sm text-slate-500 dark:text-slate-400">
-                  Nicio extragere disponibilă.
-                </p>
-              )}
-            </div>
-          )}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 sm:px-3.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-[#22304a] bg-slate-50/75 dark:bg-[#0f1727]/90 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full border-2 border-yellow-500 dark:border-yellow-400 shrink-0" />
+              <span>
+                1↔2{anteriorShortDate && istoricShortDate ? ` (${anteriorShortDate}–${istoricShortDate})` : ''}: Galben
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full border-2 border-slate-900 dark:border-white shrink-0" />
+              <span>
+                2↔3{istoricShortDate && viitorShortDate ? ` (${istoricShortDate}–${viitorShortDate})` : ''}: Alb
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full border-2 border-violet-500 dark:border-violet-400 shrink-0" />
+              <span>1↔2↔3 suprapuse: Violet</span>
+            </span>
+          </div>
 
-          {showViitor && (
-            <div
-              onPointerDownCapture={() => setSelectedPanel('viitor')}
-              className="flex flex-col items-center"
-            >
-              {viitorDraw ? (
-                <div className="w-full max-w-[460px]">
-                  {renderInteractiveCard(
-                    viitorDraw,
-                    viitorDrawNumber,
-                    'amber',
-                    isBoth && selectedPanel === 'viitor'
-                  )}
-                </div>
-              ) : (
-                <p className="py-10 text-sm text-slate-500 dark:text-slate-400">
-                  Nicio extragere disponibilă.
-                </p>
-              )}
-            </div>
-          )}
+          <div
+            className={
+              isAll
+                ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 lg:gap-4'
+                : 'w-full'
+            }
+          >
+            {showAnterior && (
+              <div
+                onPointerDownCapture={() => setSelectedPanel('anterior')}
+                className="flex flex-col items-center"
+              >
+                {anteriorDraw ? (
+                  <div className="w-full max-w-[460px]">
+                    {renderInteractiveCard(
+                      anteriorDraw,
+                      anteriorDrawNumber,
+                      'sky',
+                      isAll && selectedPanel === 'anterior',
+                      anteriorMatchedCompare
+                    )}
+                  </div>
+                ) : (
+                  <p className="py-10 text-sm text-slate-500 dark:text-slate-400">
+                    Nicio extragere anterioară disponibilă.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {showIstoric && (
+              <div
+                onPointerDownCapture={() => setSelectedPanel('istoric')}
+                className="flex flex-col items-center"
+              >
+                {istoricDraw ? (
+                  <div className="w-full max-w-[460px]">
+                    {renderInteractiveCard(
+                      istoricDraw,
+                      istoricDrawNumber,
+                      'emerald',
+                      isAll && selectedPanel === 'istoric',
+                      istoricMatchedCompare
+                    )}
+                  </div>
+                ) : (
+                  <p className="py-10 text-sm text-slate-500 dark:text-slate-400">
+                    Nicio extragere disponibilă.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {showViitor && (
+              <div
+                onPointerDownCapture={() => setSelectedPanel('viitor')}
+                className="flex flex-col items-center"
+              >
+                {viitorDraw ? (
+                  <div className="w-full max-w-[460px]">
+                    {renderInteractiveCard(
+                      viitorDraw,
+                      viitorDrawNumber,
+                      'amber',
+                      isAll && selectedPanel === 'viitor',
+                      viitorMatchedCompare
+                    )}
+                  </div>
+                ) : (
+                  <p className="py-10 text-sm text-slate-500 dark:text-slate-400">
+                    Nicio extragere disponibilă.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
