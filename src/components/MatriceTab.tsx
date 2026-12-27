@@ -1506,20 +1506,20 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                 }${isSelected ? ' · Marcat' : ''}${isTargetHit ? ` · extras în ținta ${nextTargetDraw?.date}` : ''}`}
                 className={`relative rounded-xl border p-1.5 sm:p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                   isSelected
-                    ? 'bg-amber-50/80 dark:bg-amber-500/15 border-amber-400 ring-2 ring-amber-400/60'
+                    ? 'bg-yellow-50/80 dark:bg-yellow-500/12 border-yellow-500 dark:border-yellow-400 outline-[2.5px] outline-solid outline-offset-[1px] outline-yellow-500 dark:outline-yellow-400 z-10'
                     : isHot
                     ? 'bg-orange-50/85 dark:bg-orange-950/30 border-orange-400 dark:border-orange-500/70'
                     : isDue
                     ? 'bg-sky-50/80 dark:bg-sky-950/30 border-sky-400 dark:border-sky-600/70'
                     : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#26354f] hover:-translate-y-0.5'
-                } ${isTargetHit && !isSelected ? 'ring-2 ring-emerald-500 dark:ring-emerald-400' : ''} ${isDimmed ? 'opacity-40' : ''}`}
+                } ${
+                  !isSelected && isTargetHit
+                    ? 'outline-[2.5px] outline-solid outline-offset-[1px] outline-emerald-500 dark:outline-emerald-400 z-10'
+                    : !isSelected && isLatest
+                    ? 'outline-2 outline-solid outline-offset-[1px] outline-slate-900 dark:outline-white z-10'
+                    : ''
+                } ${isDimmed ? 'opacity-40' : ''}`}
               >
-                {isSelected && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1 left-1 w-2 h-2 rounded-full bg-amber-400"
-                  />
-                )}
                 {isTargetHit && (
                   <span
                     aria-hidden="true"
@@ -2015,13 +2015,19 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                   }${isTargetEuro ? ` · extras în ținta ${nextTargetDraw?.date}` : ''}`}
                   className={`relative rounded-xl border p-2 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                     isSelected
-                      ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 ring-2 ring-blue-500/40'
+                      ? 'bg-yellow-50/80 dark:bg-yellow-500/12 border-yellow-500 dark:border-yellow-400 outline-[2.5px] outline-solid outline-offset-[1px] outline-yellow-500 dark:outline-yellow-400 z-10'
                       : isHot
                       ? 'bg-orange-50/85 dark:bg-orange-950/30 border-orange-400 dark:border-orange-500/70'
                       : isDue
                       ? 'bg-sky-50/80 dark:bg-sky-950/30 border-sky-400 dark:border-sky-600/70'
                       : 'bg-slate-50 dark:bg-[#1b273d] border-slate-200 dark:border-[#26354f] hover:-translate-y-0.5'
-                  } ${isTargetEuro && !isSelected ? 'ring-2 ring-emerald-500 dark:ring-emerald-400' : ''} ${isDimmed ? 'opacity-40' : ''}`}
+                  } ${
+                    !isSelected && isTargetEuro
+                      ? 'outline-[2.5px] outline-solid outline-offset-[1px] outline-emerald-500 dark:outline-emerald-400 z-10'
+                      : !isSelected && isLatest
+                      ? 'outline-2 outline-solid outline-offset-[1px] outline-slate-900 dark:outline-white z-10'
+                      : ''
+                  } ${isDimmed ? 'opacity-40' : ''}`}
                 >
                   {isTargetEuro && (
                     <span
@@ -2187,25 +2193,28 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap gap-1 sm:gap-1.5">
+                      <div className="flex flex-wrap gap-2 py-0.5">
                         {nums.map((n) => {
-                          const isSelected =
-                            interactionMode === 'select' &&
-                            selectedForGen.includes(n);
+                          const isSelected = selectedForGen.includes(n);
+                          const isLatest = latestMainSet.has(n);
                           const isTargetHit = targetMainSet.has(n);
                           return (
                             <button
                               key={n}
                               type="button"
                               onClick={() => handleNumberClick(n)}
-                              title={`${n} · ${stats.freq[n]} apariții`}
-                              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] sm:text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
+                              title={`${n} · ${stats.freq[n]} apariții${
+                                isLatest ? ' · Acum' : ''
+                              }${isSelected ? ' · Marcat' : ''}`}
+                              className={`relative w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] sm:text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
                                 meta.bgClass
                               } ${
                                 isSelected
-                                  ? 'ring-2 ring-blue-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-[#1b273d]'
+                                  ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-yellow-500 dark:outline-yellow-400 z-10'
                                   : isTargetHit
-                                  ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
+                                  ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-emerald-500 dark:outline-emerald-400 z-10'
+                                  : isLatest
+                                  ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-slate-900 dark:outline-white z-10'
                                   : ''
                               }`}
                             >
@@ -2245,14 +2254,37 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
               {(() => {
                 const { posAvg, leftAvg, rightAvg, spreadAvg, sampleDraw } = stats.marginStats;
                 const toPct = (v: number) => Math.max(0, Math.min(100, ((v - 1) / 49) * 100));
+                const spreadPct = (rawPcts: number[], minGap = 10): number[] => {
+                  const arr = rawPcts.map((p) => Math.max(3, Math.min(97, p)));
+                  for (let i = 1; i < arr.length; i++) {
+                    if (arr[i] - arr[i - 1] < minGap) arr[i] = arr[i - 1] + minGap;
+                  }
+                  if (arr.length > 0 && arr[arr.length - 1] > 97) {
+                    arr[arr.length - 1] = 97;
+                    for (let i = arr.length - 2; i >= 0; i--) {
+                      if (arr[i + 1] - arr[i] < minGap) arr[i] = arr[i + 1] - minGap;
+                    }
+                  }
+                  if (arr.length > 0 && arr[0] < 3) {
+                    arr[0] = 3;
+                    for (let i = 1; i < arr.length; i++) {
+                      if (arr[i] - arr[i - 1] < minGap) arr[i] = arr[i - 1] + minGap;
+                    }
+                  }
+                  return arr;
+                };
                 const ticks = [1, 10, 20, 30, 40, 50];
                 const avgStartPct = toPct(posAvg[0] || 1);
                 const avgWidthPct = Math.max(0, toPct(posAvg[4] || 1) - avgStartPct);
+                const avgRawPcts = posAvg.map((pos) => toPct(pos));
+                const avgDisplayPcts = spreadPct(avgRawPcts, 10);
+                const lastRawPcts = sampleDraw ? sampleDraw.balls.map((n) => toPct(n)) : [];
+                const lastDisplayPcts = sampleDraw ? spreadPct(lastRawPcts, 10.5) : [];
 
                 return (
                   <div className="rounded-xl bg-slate-50 dark:bg-[#1b273d] border border-slate-200/70 dark:border-[#2a3a57] px-3 py-3 sm:px-4 space-y-4">
                     {/* Rigla 1: Media istorica */}
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
                         <span className="font-semibold text-slate-800 dark:text-slate-100">
                           Media ({activeDraws.length} extrageri)
@@ -2269,8 +2301,44 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                       </div>
 
                       <div className="px-3 sm:px-3.5">
-                        <div className="relative h-8 flex items-center">
-                          {/* Linii ghidaj verticale pe repere */}
+                        {/* Non-overlapping average balls */}
+                        {activeDraws.length > 0 && (
+                          <div className="relative h-7 sm:h-8">
+                            {posAvg.map((pos, idx) => (
+                              <div
+                                key={`avg-ball-${idx}`}
+                                title={`Bila ${idx + 1} (B${idx + 1}): în medie ${pos.toFixed(1)}`}
+                                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white dark:bg-[#0f172a] border-2 border-blue-500 dark:border-sky-400 shadow-xs flex items-center justify-center font-mono-num text-[10px] sm:text-xs font-bold text-slate-900 dark:text-white hover:z-20 transition-transform hover:scale-110 cursor-default"
+                                style={{ left: `${avgDisplayPcts[idx]}%`, zIndex: idx + 1 }}
+                              >
+                                {Math.round(pos)}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {/* SVG connectors from displayed ball to true ruler position */}
+                        {activeDraws.length > 0 && (
+                          <svg
+                            viewBox="0 0 100 10"
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                            className="w-full h-2.5 overflow-visible text-blue-400/65 dark:text-sky-400/55"
+                          >
+                            {avgDisplayPcts.map((dp, idx) => (
+                              <line
+                                key={`avg-conn-${idx}`}
+                                x1={dp}
+                                y1={0}
+                                x2={avgRawPcts[idx]}
+                                y2={10}
+                                stroke="currentColor"
+                                strokeWidth="0.6"
+                                vectorEffect="non-scaling-stroke"
+                              />
+                            ))}
+                          </svg>
+                        )}
+                        <div className="relative h-3.5 flex items-center">
                           {ticks.map((t) => (
                             <span
                               key={`avg-tick-${t}`}
@@ -2279,8 +2347,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                               style={{ left: `${toPct(t)}%` }}
                             />
                           ))}
-                          {/* Bara de fundal 1-50 */}
-                          <div className="relative w-full h-2.5 rounded-full bg-slate-300/75 dark:bg-slate-600/60 overflow-hidden">
+                          <div className="relative w-full h-2 rounded-full bg-slate-300/75 dark:bg-slate-600/60 overflow-hidden">
                             <div
                               className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85"
                               style={{
@@ -2289,17 +2356,14 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                               }}
                             />
                           </div>
-                          {/* Cele 5 pozitii medii B1-B5 */}
                           {activeDraws.length > 0 &&
-                            posAvg.map((pos, idx) => (
-                              <div
-                                key={`avg-ball-${idx}`}
-                                title={`Bila ${idx + 1} (B${idx + 1}): în medie ${pos.toFixed(1)}`}
-                                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white dark:bg-[#0f172a] border-2 border-blue-500 dark:border-sky-400 shadow-xs flex items-center justify-center font-mono-num text-[10px] sm:text-xs font-bold text-slate-900 dark:text-white hover:z-20 transition-transform hover:scale-110 cursor-default"
-                                style={{ left: `${toPct(pos)}%`, zIndex: idx + 1 }}
-                              >
-                                {Math.round(pos)}
-                              </div>
+                            avgRawPcts.map((rp, idx) => (
+                              <span
+                                key={`avg-dot-${idx}`}
+                                aria-hidden="true"
+                                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-white dark:bg-[#0f172a] border border-blue-500 dark:border-sky-400"
+                                style={{ left: `${rp}%` }}
+                              />
                             ))}
                         </div>
 
@@ -2309,7 +2373,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                               <span
                                 key={`avg-lbl-${idx}`}
                                 className="absolute top-0 -translate-x-1/2 text-[9px] sm:text-[10px] font-mono-num font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap"
-                                style={{ left: `${toPct(pos)}%` }}
+                                style={{ left: `${avgDisplayPcts[idx]}%` }}
                               >
                                 {pos.toFixed(1)}
                               </span>
@@ -2321,7 +2385,7 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
 
                     {/* Rigla 2: Ultima extragere vizibila */}
                     {sampleDraw && (
-                      <div className="space-y-2 pt-3 border-t border-slate-200/80 dark:border-slate-700/60">
+                      <div className="space-y-1.5 pt-3 border-t border-slate-200/80 dark:border-slate-700/60">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
                           <span className="font-semibold text-slate-800 dark:text-slate-100">
                             Ultima extragere ({sampleDraw.date})
@@ -2338,7 +2402,61 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                         </div>
 
                         <div className="px-3 sm:px-3.5">
-                          <div className="relative h-8 flex items-center">
+                          {/* Non-overlapping actual balls (all 5 always legible & clickable) */}
+                          <div className="relative h-8 sm:h-9">
+                            {sampleDraw.balls.map((n, idx) => {
+                              const cat = analyzeNumber(n).category;
+                              const meta = PARITY_META[cat];
+                              const isSelected = selectedForGen.includes(n);
+                              const prevGap = idx > 0 ? sampleDraw.gaps[idx - 1] : null;
+                              const nextGap = idx < 4 ? sampleDraw.gaps[idx] : null;
+                              const tip = [
+                                `Bila ${n} (${cat})`,
+                                prevGap !== null ? `pas din stânga: ${prevGap}` : `gol stânga: ${sampleDraw.leftGap}`,
+                                nextGap !== null ? `pas spre dreapta: ${nextGap}` : `gol dreapta: ${sampleDraw.rightGap}`,
+                                isSelected ? 'Marcat' : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' · ');
+                              return (
+                                <button
+                                  key={`last-ball-${n}`}
+                                  type="button"
+                                  onClick={() => handleNumberClick(n)}
+                                  title={tip}
+                                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 sm:w-7 sm:h-7 rounded-full ${meta.bgClass} ${
+                                    isSelected
+                                      ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-yellow-500 dark:outline-yellow-400'
+                                      : 'outline-2 outline-solid outline-offset-[1.5px] outline-slate-900 dark:outline-white'
+                                  } shadow-sm flex items-center justify-center font-mono-num text-[10px] sm:text-xs font-bold text-white hover:z-30 transition-transform hover:scale-110 cursor-pointer`}
+                                  style={{ left: `${lastDisplayPcts[idx]}%`, zIndex: idx + 1 }}
+                                >
+                                  {n}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {/* SVG connectors from displayed ball to true ruler tick */}
+                          <svg
+                            viewBox="0 0 100 10"
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                            className="w-full h-3 overflow-visible text-slate-400/75 dark:text-slate-400/60"
+                          >
+                            {lastDisplayPcts.map((dp, idx) => (
+                              <line
+                                key={`last-conn-${idx}`}
+                                x1={dp}
+                                y1={0}
+                                x2={lastRawPcts[idx]}
+                                y2={10}
+                                stroke="currentColor"
+                                strokeWidth="0.65"
+                                vectorEffect="non-scaling-stroke"
+                              />
+                            ))}
+                          </svg>
+                          <div className="relative h-3.5 flex items-center">
                             {ticks.map((t) => (
                               <span
                                 key={`last-tick-${t}`}
@@ -2347,34 +2465,25 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                                 style={{ left: `${toPct(t)}%` }}
                               />
                             ))}
-                            <div className="relative w-full h-2.5 rounded-full bg-slate-300/75 dark:bg-slate-600/60 overflow-hidden">
+                            <div className="relative w-full h-2 rounded-full bg-slate-300/75 dark:bg-slate-600/60 overflow-hidden">
                               <div
                                 className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85"
                                 style={{
-                                  left: `${toPct(sampleDraw.balls[0])}%`,
-                                  width: `${Math.max(0, toPct(sampleDraw.balls[4]) - toPct(sampleDraw.balls[0]))}%`,
+                                  left: `${lastRawPcts[0]}%`,
+                                  width: `${Math.max(0, lastRawPcts[4] - lastRawPcts[0])}%`,
                                 }}
                               />
                             </div>
                             {sampleDraw.balls.map((n, idx) => {
                               const cat = analyzeNumber(n).category;
                               const meta = PARITY_META[cat];
-                              const prevGap = idx > 0 ? sampleDraw.gaps[idx - 1] : null;
-                              const nextGap = idx < 4 ? sampleDraw.gaps[idx] : null;
-                              const tip = [
-                                `Bila ${n} (${cat})`,
-                                prevGap !== null ? `pas din stânga: ${prevGap}` : `gol stânga: ${sampleDraw.leftGap}`,
-                                nextGap !== null ? `pas spre dreapta: ${nextGap}` : `gol dreapta: ${sampleDraw.rightGap}`,
-                              ].join(' · ');
                               return (
-                                <div
-                                  key={`last-ball-${n}`}
-                                  title={tip}
-                                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 sm:w-7 sm:h-7 rounded-full ${meta.bgClass} ring-2 ring-white dark:ring-[#1b273d] shadow-sm flex items-center justify-center font-mono-num text-[10px] sm:text-xs font-bold text-white hover:z-30 transition-transform hover:scale-110 cursor-default`}
-                                  style={{ left: `${toPct(n)}%`, zIndex: idx + 1 }}
-                                >
-                                  {n}
-                                </div>
+                                <span
+                                  key={`last-dot-${n}`}
+                                  aria-hidden="true"
+                                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${meta.dotBgClass} ring-1 ring-white dark:ring-[#1b273d]`}
+                                  style={{ left: `${lastRawPcts[idx]}%` }}
+                                />
                               );
                             })}
                           </div>
@@ -2514,25 +2623,28 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                           <span className="min-w-[1rem] font-mono-num font-bold text-xs text-teal-600 dark:text-teal-400 shrink-0">
                             {dist}:
                           </span>
-                          <div className="flex flex-wrap gap-1">
+                          <div className="flex flex-wrap gap-2 py-0.5">
                             {items.map(({ n, category }) => {
-                              const isSelected =
-                                interactionMode === 'select' &&
-                                selectedEurosForGen.includes(n);
+                              const isSelected = selectedEurosForGen.includes(n);
+                              const isLatest = latestEuroSet.has(n);
                               const isTargetHit = targetEuroSet.has(n);
                               return (
                                 <button
                                   key={`el1-b-${n}`}
                                   type="button"
                                   onClick={() => handleEuroNumberClick(n)}
-                                  title={`Euro ${n} · ${stats.euroFreq[n]} apariții`}
-                                  className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full inline-flex items-center justify-center font-mono-num text-xs font-bold cursor-pointer hover:scale-105 transition-transform ${
+                                  title={`Euro ${n} · ${stats.euroFreq[n]} apariții${
+                                    isLatest ? ' · Acum' : ''
+                                  }${isSelected ? ' · Marcat' : ''}`}
+                                  className={`relative w-6 h-6 sm:w-7 sm:h-7 rounded-full inline-flex items-center justify-center font-mono-num text-xs font-bold cursor-pointer hover:scale-105 transition-transform ${
                                     PARITY_META[category].bgClass
                                   } ${
                                     isSelected
-                                      ? 'ring-2 ring-blue-500 ring-offset-1 ring-offset-slate-50 dark:ring-offset-[#1b273d]'
+                                      ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-yellow-500 dark:outline-yellow-400 z-10'
                                       : isTargetHit
-                                      ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
+                                      ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-emerald-500 dark:outline-emerald-400 z-10'
+                                      : isLatest
+                                      ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-slate-900 dark:outline-white z-10'
                                       : ''
                                   }`}
                                 >
@@ -2627,25 +2739,28 @@ export const MatriceTab: React.FC<MatriceTabProps> = ({
                           <span className="min-w-[1.25rem] font-mono-num font-bold text-sm text-sky-600 dark:text-sky-400 shrink-0">
                             {dist}:
                           </span>
-                          <div className="flex flex-wrap gap-1 sm:gap-1.5">
+                          <div className="flex flex-wrap gap-2 py-0.5">
                             {items.map(({ n, category }) => {
-                              const isSelected =
-                                interactionMode === 'select' &&
-                                selectedForGen.includes(n);
+                              const isSelected = selectedForGen.includes(n);
+                              const isLatest = latestMainSet.has(n);
                               const isTargetHit = targetMainSet.has(n);
                               return (
                                 <button
                                   key={n}
                                   type="button"
                                   onClick={() => handleNumberClick(n)}
-                                  title={`${n} · ${stats.freq[n]} apariții`}
-                                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] sm:text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
+                                  title={`${n} · ${stats.freq[n]} apariții${
+                                    isLatest ? ' · Acum' : ''
+                                  }${isSelected ? ' · Marcat' : ''}`}
+                                  className={`relative w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center font-mono-num text-[13px] sm:text-sm font-bold cursor-pointer hover:scale-105 transition-transform ${
                                     PARITY_META[category].bgClass
                                   } ${
                                     isSelected
-                                      ? 'ring-2 ring-blue-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-[#1b273d]'
+                                      ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-yellow-500 dark:outline-yellow-400 z-10'
                                       : isTargetHit
-                                      ? 'ring-2 ring-emerald-500 dark:ring-emerald-400'
+                                      ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-emerald-500 dark:outline-emerald-400 z-10'
+                                      : isLatest
+                                      ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-slate-900 dark:outline-white z-10'
                                       : ''
                                   }`}
                                 >

@@ -108,35 +108,40 @@ export const MatriceHalvesAndAbsSection: React.FC<MatriceHalvesAndAbsSectionProp
   };
 
   const renderBallGrid = (nums: number[]) => (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       {nums.map((n) => {
         const cat = analyzeNumber(n).category;
         const meta = PARITY_META[cat];
         const count = mainFreq[n] ?? 0;
         const gap = mainGap[n] ?? Infinity;
+        const isLatest = gap === 0;
         const isSelected = selectedSet.has(n);
         const isTargetHit = targetMainSet ? targetMainSet.has(n) : false;
+
+        const outlineCls = isSelected
+          ? 'outline-[2.5px] outline-solid outline-offset-[1.5px] outline-yellow-500 dark:outline-yellow-400 relative z-10'
+          : isTargetHit
+            ? 'outline-[2.5px] outline-solid outline-offset-[1.5px] outline-emerald-500 dark:outline-emerald-400 relative z-10'
+            : isLatest
+              ? 'outline-[2.5px] outline-solid outline-offset-[1.5px] outline-slate-900 dark:outline-white relative z-10'
+              : '';
 
         return (
           <button
             key={n}
             type="button"
             onClick={() => onClickBall(n)}
-            title={`${n} (${cat} · ${meta.label}) · ${count}× · ${formatGap(gap)}`}
+            title={`${n} (${cat} · ${meta.label}) · ${count}× · ${formatGap(gap)}${
+              isSelected ? ' · Marcat' : ''
+            }`}
             className={`relative min-w-[44px] px-1.5 py-1 rounded-lg border text-center transition-all cursor-pointer ${
               isSelected
-                ? 'border-amber-400 ring-2 ring-amber-400/70 bg-amber-50/75 dark:bg-amber-500/15'
+                ? 'border-yellow-500/80 dark:border-yellow-400/80 bg-yellow-50/80 dark:bg-yellow-500/12'
                 : isTargetHit
-                  ? 'border-emerald-500 ring-2 ring-emerald-400/60 bg-emerald-500/15'
+                  ? 'border-emerald-500 bg-emerald-500/15'
                   : 'border-slate-200/80 dark:border-[#24344e] bg-slate-50/75 dark:bg-[#0f1727] hover:border-slate-300 dark:hover:border-[#365078]'
-            }`}
+            } ${outlineCls}`}
           >
-            {isSelected && (
-              <span
-                aria-hidden="true"
-                className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400"
-              />
-            )}
             <div
               className={`mx-auto w-6 h-6 rounded-full font-mono-num tabular-nums text-[11px] font-bold inline-flex items-center justify-center ${meta.bgClass}`}
             >
@@ -181,7 +186,15 @@ export const MatriceHalvesAndAbsSection: React.FC<MatriceHalvesAndAbsSectionProp
               </span>
             </div>
             <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
-              Bilele colorate standard <strong>PP / PI / IP / II</strong>, cu apariții (<strong>×</strong>) și absență reală (<strong>−N</strong>). Apasă pe orice număr pentru filtrare sau selecție.
+              Bilele colorate standard <strong>PP / PI / IP / II</strong>, cu apariții (<strong>×</strong>) și absență reală (<strong>−N</strong>).{' '}
+              <span className="inline-flex items-center gap-1 ml-1">
+                <span className="w-2.5 h-2.5 rounded-full border-2 border-slate-900 dark:border-white inline-block align-middle" />
+                <span>Acum</span>
+              </span>
+              <span className="inline-flex items-center gap-1 ml-2">
+                <span className="w-2.5 h-2.5 rounded-full border-2 border-yellow-500 dark:border-yellow-400 inline-block align-middle" />
+                <span>Marcat</span>
+              </span>
             </p>
           </div>
 
@@ -307,7 +320,15 @@ export const MatriceHalvesAndAbsSection: React.FC<MatriceHalvesAndAbsSectionProp
             </div>
             <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
               Reducerea teosofică a fiecărui număr până la o singură cifră (1–9), ex.{' '}
-              <span className="font-mono-num font-semibold">1 → 1, 10, 19, 28, 37, 46</span>.
+              <span className="font-mono-num font-semibold">1 → 1, 10, 19, 28, 37, 46</span>.{' '}
+              <span className="inline-flex items-center gap-1 ml-1">
+                <span className="w-2.5 h-2.5 rounded-sm border-2 border-slate-900 dark:border-white inline-block align-middle" />
+                <span>Acum</span>
+              </span>
+              <span className="inline-flex items-center gap-1 ml-2">
+                <span className="w-2.5 h-2.5 rounded-sm border-2 border-yellow-500 dark:border-yellow-400 inline-block align-middle" />
+                <span>Marcat</span>
+              </span>
             </p>
           </div>
 
@@ -413,33 +434,33 @@ export const MatriceHalvesAndAbsSection: React.FC<MatriceHalvesAndAbsSectionProp
                   />
                 </div>
 
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-2 py-0.5">
                   {group50.map((n) => {
                     const cat = analyzeNumber(n).category;
                     const meta = PARITY_META[cat];
                     const nCount = mainFreq[n] ?? 0;
                     const isBallSel = selectedSet.has(n);
+                    const isLatestBall = (mainGap[n] ?? Infinity) === 0;
                     const isTargetHit = targetMainSet ? targetMainSet.has(n) : false;
+
+                    const chipOutline = isBallSel
+                      ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-yellow-500 dark:outline-yellow-400 relative z-10'
+                      : isTargetHit
+                        ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-emerald-500 dark:outline-emerald-400 relative z-10'
+                        : isLatestBall
+                          ? 'outline-[2.5px] outline-solid outline-offset-[2px] outline-slate-900 dark:outline-white relative z-10'
+                          : 'hover:brightness-110';
+
                     return (
                       <button
                         key={`va-${va}-n-${n}`}
                         type="button"
                         onClick={() => onClickBall(n)}
-                        title={`${n} (${cat} · VA=${va}) · ${nCount}×`}
-                        className={`relative inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border font-mono-num tabular-nums text-[10.5px] font-bold transition-all cursor-pointer ${
-                          isBallSel
-                            ? 'border-amber-400 ring-1 ring-amber-400/80 ' + meta.bgClass
-                            : isTargetHit
-                              ? 'border-emerald-500 ring-1 ring-emerald-400/70 ' + meta.bgClass
-                              : `${meta.bgClass} border-transparent hover:brightness-110`
-                        }`}
+                        title={`${n} (${cat} · VA=${va}) · ${nCount}×${
+                          isLatestBall ? ' · Acum' : ''
+                        }${isBallSel ? ' · Marcat' : ''}`}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-mono-num tabular-nums text-[10.5px] font-bold transition-all cursor-pointer ${meta.bgClass} ${chipOutline}`}
                       >
-                        {isBallSel && (
-                          <span
-                            aria-hidden="true"
-                            className="w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0"
-                          />
-                        )}
                         <span>{n}</span>
                         <span className="text-[9px] opacity-85 font-normal">{nCount}×</span>
                       </button>

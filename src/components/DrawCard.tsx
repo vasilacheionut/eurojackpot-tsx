@@ -306,18 +306,19 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
     const baseCls = `relative w-[30px] h-[30px] min-[350px]:w-[34px] min-[350px]:h-[34px] sm:w-[38px] sm:h-[38px] md:w-[34px] md:h-[34px] lg:w-[38px] lg:h-[38px] rounded-full shrink-0 inline-flex items-center justify-center font-mono-num font-bold text-[13px] min-[350px]:text-[15px] sm:text-base md:text-[15px] lg:text-base leading-none select-none transition-transform duration-150 ${meta.bgClass} ${
       isHighlighted
         ? `ring-2 ring-offset-[1.5px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] scale-105 ${getBallMatchCls(matchTone, true)}`
-        : isMarked
-          ? `ring-2 ring-offset-[1.5px] ring-amber-400 ring-offset-white dark:ring-amber-300 dark:ring-offset-[#131c2e] ${getBallMatchCls(matchTone, false)}`
+        : isMarked && !matchTone
+          ? 'outline-[2.5px] outline-solid outline-offset-[3.5px] outline-yellow-500 dark:outline-yellow-400 relative z-10'
           : matchTone
             ? `${getBallMatchCls(matchTone, false)} scale-105`
             : ''
     }`;
-    const markedDot = isMarked ? (
-      <span
-        aria-hidden="true"
-        className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border border-white dark:border-[#131c2e] shadow-2xs pointer-events-none"
-      />
-    ) : null;
+    const markedDot =
+      isMarked && matchTone ? (
+        <span
+          aria-hidden="true"
+          className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-yellow-400 border border-slate-900 dark:border-[#131c2e] shadow-2xs pointer-events-none"
+        />
+      ) : null;
 
     if (onSelectNumber) {
       return (
@@ -639,7 +640,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                   }
                   className={`font-mono-num text-[9.5px] min-[390px]:text-[10.5px] 2xl:text-[10px] px-1.5 py-0.5 rounded-md border leading-none font-bold inline-flex items-center gap-0.5 shrink-0 ${
                     markedHits.length > 0
-                      ? 'bg-amber-400/20 text-amber-800 border-amber-500/50 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-400/50'
+                      ? 'bg-yellow-400/20 text-yellow-800 border-yellow-500/70 dark:bg-yellow-400/15 dark:text-yellow-200 dark:border-yellow-400/70'
                       : 'bg-slate-100/70 text-slate-400 border-slate-200/70 dark:bg-[#1a253a]/60 dark:text-slate-500 dark:border-[#26354f]/70'
                   }`}
                 >
