@@ -99,6 +99,8 @@ export const DEFAULT_ADVANCED_RULES: AdvancedFilterRules = {
   euro1: { op: '>=', val: '' },
   euro2: { op: '>=', val: '' },
   l1: { op: '>=', val: '', scope: 'any' },
+  l1P: { op: '>=', val: '' },
+  l1I: { op: '>=', val: '' },
   l2: { op: '>=', val: '', scope: 'any' },
   l3: { op: '>=', val: '', scope: 'any' },
   euroL1: { op: '>=', val: '', scope: 'any' },
@@ -277,6 +279,8 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
   const ml4Count = main.filter((n) => n >= 26 && n % 2 !== 0).length;
 
   const line1 = mainInfo.map((info) => info.digitDiff);
+  const l1EvenCount = line1.filter((d) => d % 2 === 0).length;
+  const l1OddCount = line1.length - l1EvenCount;
   const line2: number[] = [];
   const line3: number[] = [];
 
@@ -322,6 +326,8 @@ export function getDrawMetrics(draw: Draw): DrawMetrics {
     ml3Count,
     ml4Count,
     line1,
+    l1EvenCount,
+    l1OddCount,
     line2,
     line3,
     digitCounts,
@@ -457,6 +463,8 @@ const RULE_LABELS: Record<AdvancedFilterRuleKey, string> = {
   euro1: 'Euro 1',
   euro2: 'Euro 2',
   l1: 'L1',
+  l1P: 'dP (L1 Pare)',
+  l1I: 'dI (L1 Impare)',
   l2: 'L2',
   l3: 'L3',
   euroL1: 'L1 Euro',
@@ -557,6 +565,10 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
       if (!compareOp(sum, op, num)) return false;
     } else if (key === 'l1Distinct') {
       if (!compareOp(new Set(m.line1).size, op, num)) return false;
+    } else if (key === 'l1P') {
+      if (!compareOp(m.l1EvenCount, op, num)) return false;
+    } else if (key === 'l1I') {
+      if (!compareOp(m.l1OddCount, op, num)) return false;
     } else if (key === 'l2Distinct') {
       if (!compareOp(new Set(m.line2).size, op, num)) return false;
     } else if (key === 'l3Distinct') {

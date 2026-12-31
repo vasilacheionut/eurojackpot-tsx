@@ -278,7 +278,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
   const sectionRuleCounts = useMemo(() => {
     const countKeys = (keys: AdvancedFilterRuleKey[]) =>
       keys.filter((k) => (draft[k]?.val ?? '').trim() !== '').length;
-    const l1 = countKeys(['l1', 'euroL1', 'l1Sum', 'l1Distinct']);
+    const l1 = countKeys(['l1', 'euroL1', 'l1Sum', 'l1Distinct', 'l1P', 'l1I']);
     const l2 = countKeys([
       'l2',
       'euroL2',
@@ -1237,7 +1237,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                 });
               };
 
-              const l1Keys: AdvancedFilterRuleKey[] = ['l1', 'euroL1', 'l1Sum', 'l1Distinct'];
+              const l1Keys: AdvancedFilterRuleKey[] = ['l1', 'euroL1', 'l1Sum', 'l1Distinct', 'l1P', 'l1I'];
               const l2Keys: AdvancedFilterRuleKey[] = [
                 'l2',
                 'euroL2',
@@ -1313,6 +1313,30 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
                     <div className="pt-2.5 border-t border-dashed border-violet-200/80 dark:border-violet-800/50 space-y-2.5">
                       {renderRow('l1Sum', <span className="font-mono-num">Σ Suma L1 (0–45)</span>, 0, 45, 'ex. 19')}
                       {renderRow('l1Distinct', <span className="font-mono-num">U Unice L1 (1–5)</span>, 1, 5, '1–5')}
+                      {renderRow(
+                        'l1P',
+                        <span className="inline-flex items-center gap-1.5 font-mono-num">
+                          <span className="px-1.5 py-0.5 rounded-full text-[10.5px] font-bold bg-violet-100 text-violet-900 border border-violet-300 dark:bg-[#27293d] dark:text-violet-200 dark:border-violet-700 leading-none">
+                            dP
+                          </span>
+                          <span>Distanțe L1 Pare (0–5)</span>
+                        </span>,
+                        0,
+                        5,
+                        'ex. 2'
+                      )}
+                      {renderRow(
+                        'l1I',
+                        <span className="inline-flex items-center gap-1.5 font-mono-num">
+                          <span className="px-1.5 py-0.5 rounded-full text-[10.5px] font-bold bg-fuchsia-100 text-fuchsia-900 border border-fuchsia-300 dark:bg-[#351f3a] dark:text-fuchsia-200 dark:border-fuchsia-700 leading-none">
+                            dI
+                          </span>
+                          <span>Distanțe L1 Impare (0–5)</span>
+                        </span>,
+                        0,
+                        5,
+                        'ex. 3'
+                      )}
                     </div>
                   </section>
 

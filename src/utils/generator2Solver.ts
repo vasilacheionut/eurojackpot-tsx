@@ -438,6 +438,7 @@ interface CompiledMainSolverSpec {
   absExact: boolean;
   absAllowedSet: Set<number> | null;
   allowedP: Set<number>;
+  allowedL1P: Set<number>;
   allowedLow: Set<number>;
   allowedML1: Set<number>;
   allowedML2: Set<number>;
@@ -530,6 +531,7 @@ function compileMainSolverSpec(
   }
 
   const allowedP = buildAllowedSet(5, 0, header.piEvenCounts, adv.p, adv.i);
+  const allowedL1P = buildAllowedSet(5, 0, [], adv.l1P, adv.l1I);
   const allowedLow = buildAllowedSet(
     5,
     0,
@@ -549,6 +551,7 @@ function compileMainSolverSpec(
 
   if (
     allowedP.size === 0 ||
+    allowedL1P.size === 0 ||
     allowedLow.size === 0 ||
     allowedML1.size === 0 ||
     allowedML2.size === 0 ||
@@ -865,6 +868,7 @@ function compileMainSolverSpec(
     absExact,
     absAllowedSet,
     allowedP,
+    allowedL1P,
     allowedLow,
     allowedML1,
     allowedML2,
@@ -1394,6 +1398,8 @@ function runBacktrackPass(
 
       const nextII = curII + (info.category === 'II' ? 1 : 0);
       if (!canReachSetCount(nextII, rem, spec.allowedII)) continue;
+      // L1 distance is even iff c1 and c2 share parity (PP or II)
+      if (!canReachSetCount(nextPP + nextII, rem, spec.allowedL1P)) continue;
 
       // Joint deficit checks across PP/PI/IP/II and P/I
       const defPP = nextPP < minPP ? minPP - nextPP : 0;
@@ -1831,6 +1837,7 @@ export function generateCombinationsV2(
     !spec.l2UniqAllowed &&
     !spec.l3UniqAllowed &&
     !spec.bDigitSumAllowed &&
+    spec.allowedL1P.size === 6 &&
     spec.allowedML1.size === 6 &&
     spec.allowedML2.size === 6 &&
     spec.allowedML3.size === 6 &&

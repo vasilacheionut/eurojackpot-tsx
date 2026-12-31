@@ -29,6 +29,8 @@ export interface DrawMetrics {
   ml3Count: number;
   ml4Count: number;
   line1: number[];
+  l1EvenCount: number;
+  l1OddCount: number;
   line2: number[];
   line3: number[];
   digitCounts: number[];
@@ -71,6 +73,8 @@ export type AdvancedFilterRuleKey =
   | 'euro1'
   | 'euro2'
   | 'l1'
+  | 'l1P'
+  | 'l1I'
   | 'l2'
   | 'l3'
   | 'euroL1'

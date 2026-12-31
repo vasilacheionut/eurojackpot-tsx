@@ -18,6 +18,7 @@ import {
   Columns2,
   Settings,
   SlidersHorizontal,
+  History,
   Rows3,
 } from 'lucide-react';
 import type {
@@ -340,6 +341,7 @@ export default function App() {
   });
   const [showLandscapeBarsTemp, setShowLandscapeBarsTemp] = useState(false);
   const [hideBarsPortrait, setHideBarsPortrait] = useState(true);
+  const [hideHistoryBarPortrait, setHideHistoryBarPortrait] = useState(true);
   const [isCompactLandscape, setIsCompactLandscape] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
@@ -798,13 +800,24 @@ export default function App() {
       activeTab === 'extrageri' && hideBarsLandscape && !showLandscapeBarsTemp;
     const shouldHidePortrait =
       activeTab === 'extrageri' && hideBarsPortrait && !isCompactLandscape;
+    const shouldHideHistoryPortrait =
+      activeTab === 'extrageri' && hideHistoryBarPortrait && !isCompactLandscape;
     root.classList.toggle('landscape-hide-bars', shouldHideLandscape);
     root.classList.toggle('portrait-hide-bars', shouldHidePortrait);
+    root.classList.toggle('portrait-hide-history', shouldHideHistoryPortrait);
     return () => {
       root.classList.remove('landscape-hide-bars');
       root.classList.remove('portrait-hide-bars');
+      root.classList.remove('portrait-hide-history');
     };
-  }, [activeTab, hideBarsLandscape, showLandscapeBarsTemp, hideBarsPortrait, isCompactLandscape]);
+  }, [
+    activeTab,
+    hideBarsLandscape,
+    showLandscapeBarsTemp,
+    hideBarsPortrait,
+    hideHistoryBarPortrait,
+    isCompactLandscape,
+  ]);
 
   const handleToggleFixMode = useCallback(() => {
     const next = !fixMode;
@@ -2190,6 +2203,26 @@ export default function App() {
           </button>
         );
       })()}
+      {activeTab === 'extrageri' && !isCompactLandscape && (
+        <button
+          type="button"
+          onClick={() => setHideHistoryBarPortrait((v) => !v)}
+          aria-pressed={hideHistoryBarPortrait}
+          aria-label={
+            hideHistoryBarPortrait
+              ? 'Arată bara cu extragerile din Istoric'
+              : 'Ascunde bara cu extragerile din Istoric'
+          }
+          title={hideHistoryBarPortrait ? 'Arată Istoric' : 'Ascunde Istoric'}
+          className={`inline-flex md:hidden h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] rounded-lg border items-center justify-center transition-colors shrink-0 cursor-pointer ${
+            hideHistoryBarPortrait
+              ? 'border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300'
+              : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
+          }`}
+        >
+          <History className="w-4 h-4" />
+        </button>
+      )}
       {activeTab === 'extrageri' && (
         <button
           type="button"

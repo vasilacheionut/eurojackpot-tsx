@@ -34,6 +34,8 @@ export interface DrawCompareMatches {
   l2Sum?: CompareMatchTone;
   l3Sum?: CompareMatchTone;
   l1Uniq?: CompareMatchTone;
+  l1P?: CompareMatchTone;
+  l1I?: CompareMatchTone;
   l2Uniq?: CompareMatchTone;
   l3Uniq?: CompareMatchTone;
   bDigitSum?: CompareMatchTone;
@@ -952,47 +954,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             return getLine3Transition(e1, e2) !== Math.abs(e2 - e1);
           })();
 
-          const bDigitSumActive = highlightedBDigitSums?.includes(m.bDigitSum) ?? false;
-          const bDigitSumTone = matchedCompare?.bDigitSum;
-          const bPillCls = `min-h-[24px] sm:min-h-[26px] rounded-lg border inline-flex items-center justify-center font-mono-num leading-none font-bold whitespace-nowrap select-none transition-all duration-150 ${
-            hasDistinctEuroL3
-              ? 'px-1 min-[380px]:px-1.5 sm:px-2 gap-0.5 sm:gap-1 text-[10px] min-[380px]:text-[11px] sm:text-[12px]'
-              : 'px-1.5 min-[390px]:px-2 gap-1 text-[11px] min-[380px]:text-[12px] sm:text-[12.5px]'
-          } ${
-            bDigitSumActive
-              ? `bg-slate-700 text-white border-slate-500 ring-2 ring-amber-400 shadow-xs dark:bg-sky-600 dark:text-white dark:border-sky-400 ${getSumMatchCls(bDigitSumTone, true)}`
-              : `bg-slate-100/95 text-slate-800 border-slate-300/90 hover:bg-slate-200/80 dark:bg-[#1b273d] dark:text-slate-100 dark:border-slate-500/60 dark:hover:bg-[#233350] ${getSumMatchCls(bDigitSumTone, false)}`
-          }`;
-          const bTip = onSelectBDigitSum
-            ? `Filtrează după suma cifrelor extragerii B Σ = ${m.bDigitSum} (ține apăsat pentru detalii)`
-            : `Suma cifrelor din bilele principale (B): Σ = ${m.bDigitSum} (ține apăsat pentru detalii)`;
-
-          const bSumNode = onSelectBDigitSum ? (
-            <button
-              type="button"
-              {...makeLongPress('bDigitSum')}
-              aria-pressed={bDigitSumActive}
-              onClick={() => onSelectBDigitSum(m.bDigitSum)}
-              title={bTip}
-              className={`${bPillCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
-            >
-              <span className="text-[9.5px] sm:text-[10px] opacity-75">B</span>
-              <span>Σ{m.bDigitSum}</span>
-            </button>
-          ) : (
-            <span {...makeLongPress('bDigitSum')} title={bTip} className={bPillCls}>
-              <span className="text-[9.5px] sm:text-[10px] opacity-75">B</span>
-              <span>Σ{m.bDigitSum}</span>
-            </span>
-          );
-
           if (!hasDistinctEuroL3) {
             return (
               <>
                 <span />
-                <div className="col-span-3 w-full flex items-center justify-center">
-                  {bSumNode}
-                </div>
+                <span />
+                <span />
+                <span />
               </>
             );
           }
@@ -1029,10 +997,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           );
 
           return (
-            <div className="col-span-4 w-full flex items-center justify-end gap-1 sm:gap-1.5">
+            <>
+              <span />
+              <span />
               {euroL3Node}
-              {bSumNode}
-            </div>
+              <span />
+            </>
           );
         })()}
       </div>
@@ -1544,6 +1514,147 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                 </div>
               </div>
             ))}
+          </div>
+        );
+      })()}
+
+      {/* L1 distance parity balls: dP (even) & dI (odd) */}
+      {(() => {
+        const evenVals = m.line1.filter((d) => d % 2 === 0);
+        const oddVals = m.line1.filter((d) => d % 2 !== 0);
+        const dpActive = isAdvExactActive('l1P', m.l1EvenCount);
+        const diActive = isAdvExactActive('l1I', m.l1OddCount);
+        const dpTone = matchedCompare?.l1P;
+        const diTone = matchedCompare?.l1I;
+
+        const renderDistBall = (
+          key: 'l1P' | 'l1I',
+          tag: 'dP' | 'dI',
+          count: number,
+          vals: number[],
+          active: boolean,
+          tone: CompareMatchTone | undefined,
+          descLabel: string,
+          inactivePillCls: string,
+          inactiveBallCls: string
+        ) => {
+          const pillCls = `inline-flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-full border font-mono-num leading-none select-none transition-all duration-150 ${
+            active
+              ? `bg-violet-600 text-white border-violet-500 ring-2 ring-amber-400 shadow-xs ${getBallMatchCls(tone, true)}`
+              : `${inactivePillCls} ${tone ? getBallMatchCls(tone, false) : ''}`
+          }`;
+          const ballCls = `w-[22px] h-[22px] sm:w-[24px] sm:h-[24px] rounded-full inline-flex items-center justify-center font-mono-num font-bold text-[12px] sm:text-[13px] leading-none border shrink-0 ${
+            active
+              ? 'bg-white/20 text-white border-white/40'
+              : inactiveBallCls
+          }`;
+          const listText = vals.length > 0 ? vals.join(', ') : 'niciuna';
+          const title = onToggleAdvancedExactRule
+            ? `Filtrează exact ${tag} = ${count} (distanțe L1 ${descLabel}: ${listText})`
+            : `${tag} = ${count} (distanțe L1 ${descLabel}: ${listText})`;
+
+          const content = (
+            <>
+              <span className="text-[11px] sm:text-[11.5px] font-bold tracking-tight">
+                {tag}
+              </span>
+              <span className={ballCls}>{count}</span>
+            </>
+          );
+
+          if (onToggleAdvancedExactRule) {
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => onToggleAdvancedExactRule(key, count)}
+                aria-pressed={active}
+                title={title}
+                className={`${pillCls} cursor-pointer hover:brightness-105 dark:hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400`}
+              >
+                {content}
+              </button>
+            );
+          }
+
+          return (
+            <span key={key} title={title} className={pillCls}>
+              {content}
+            </span>
+          );
+        };
+
+        const bDigitSumActive = highlightedBDigitSums?.includes(m.bDigitSum) ?? false;
+        const bDigitSumTone = matchedCompare?.bDigitSum;
+        const bPillCls = `min-h-[26px] sm:min-h-[28px] px-2 sm:px-2.5 gap-1 rounded-lg border inline-flex items-center justify-center font-mono-num text-[11.5px] sm:text-[12.5px] leading-none font-bold whitespace-nowrap select-none transition-all duration-150 shrink-0 ${
+          bDigitSumActive
+            ? `bg-slate-700 text-white border-slate-500 ring-2 ring-amber-400 shadow-xs dark:bg-sky-600 dark:text-white dark:border-sky-400 ${getSumMatchCls(bDigitSumTone, true)}`
+            : `bg-slate-100/95 text-slate-800 border-slate-300/90 hover:bg-slate-200/80 dark:bg-[#1b273d] dark:text-slate-100 dark:border-slate-500/60 dark:hover:bg-[#233350] ${getSumMatchCls(bDigitSumTone, false)}`
+        }`;
+        const bTip = onSelectBDigitSum
+          ? `Filtrează după suma cifrelor extragerii B Σ = ${m.bDigitSum} (ține apăsat pentru detalii)`
+          : `Suma cifrelor din bilele principale (B): Σ = ${m.bDigitSum} (ține apăsat pentru detalii)`;
+
+        const bSumNode = onSelectBDigitSum ? (
+          <button
+            type="button"
+            {...makeLongPress('bDigitSum')}
+            aria-pressed={bDigitSumActive}
+            onClick={() => onSelectBDigitSum(m.bDigitSum)}
+            title={bTip}
+            className={`${bPillCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
+          >
+            <span className="text-[10px] sm:text-[10.5px] opacity-75">B</span>
+            <span>Σ{m.bDigitSum}</span>
+          </button>
+        ) : (
+          <span {...makeLongPress('bDigitSum')} title={bTip} className={bPillCls}>
+            <span className="text-[10px] sm:text-[10.5px] opacity-75">B</span>
+            <span>Σ{m.bDigitSum}</span>
+          </span>
+        );
+
+        return (
+          <div className="mt-1.5 sm:mt-2 flex items-center justify-between gap-1.5 sm:gap-2 px-1.5 py-1 rounded-xl border border-violet-200/80 bg-violet-50/55 dark:border-violet-800/50 dark:bg-[#191a30]/80">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span
+                {...makeLongPress('l1')}
+                title="Paritatea distanțelor L1 (număr de valori pare dP și impare dI)"
+                className="w-[21px] h-[20px] rounded-md bg-violet-600/90 dark:bg-violet-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center shrink-0 select-none"
+              >
+                L1
+              </span>
+              {renderDistBall(
+                'l1P',
+                'dP',
+                m.l1EvenCount,
+                evenVals,
+                dpActive,
+                dpTone,
+                'pare',
+                'bg-violet-100/75 border-violet-300/90 text-violet-900 dark:bg-[#23243b] dark:border-violet-700/80 dark:text-violet-200',
+                'bg-white text-violet-900 border-violet-300 dark:bg-[#2d2f4d] dark:text-violet-200 dark:border-violet-500/80'
+              )}
+              {renderDistBall(
+                'l1I',
+                'dI',
+                m.l1OddCount,
+                oddVals,
+                diActive,
+                diTone,
+                'impare',
+                'bg-fuchsia-100/75 border-fuchsia-300/90 text-fuchsia-900 dark:bg-[#2e1b36] dark:border-fuchsia-700/75 dark:text-fuchsia-200',
+                'bg-white text-fuchsia-900 border-fuchsia-300 dark:bg-[#3f2449] dark:text-fuchsia-200 dark:border-fuchsia-500/80'
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <span
+                aria-hidden="true"
+                className="w-px h-5 bg-violet-300/80 dark:bg-violet-700/70"
+              />
+              {bSumNode}
+            </div>
           </div>
         );
       })()}
