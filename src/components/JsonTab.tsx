@@ -19,7 +19,7 @@ import { DrawCard } from './DrawCard';
 interface JsonTabProps {
   allDraws: Draw[];
   sourceLabel: string;
-  onReloadNetwork: () => Promise<void>;
+  onReloadNetwork: () => Promise<'github' | 'local' | void>;
   onImportDraws: (draws: Draw[], fileName: string) => void;
   onAddDraw: (draw: Draw) => void;
   onSelectYear: (year: string) => void;
@@ -143,10 +143,13 @@ export const JsonTab: React.FC<JsonTabProps> = ({
     setIsReloading(true);
     setFeedback(null);
     try {
-      await onReloadNetwork();
+      const source = await onReloadNetwork();
       setFeedback({
         type: 'success',
-        message: 'Baza de date draws.json a fost reîncărcată și salvată offline.',
+        message:
+          source === 'github'
+            ? 'Baza de date draws.json a fost descărcată de pe GitHub și salvată offline.'
+            : 'Nu s-a putut contacta GitHub; s-a reîncărcat copia locală draws.json.',
       });
     } catch {
       setFeedback({

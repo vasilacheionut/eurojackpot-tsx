@@ -138,6 +138,8 @@ const STORAGE_KEY_CUTOFF = 'ej_cutoff_date_v14';
 const STORAGE_KEY_LIVE_CHECK = 'ej_live_draw_check_v14';
 const STORAGE_KEY_REVEAL_TARGET = 'ej_reveal_target_v14';
 const STORAGE_KEY_SIM_JOURNAL = 'ej_simulation_journal_v14';
+const GITHUB_DRAWS_URL =
+  'https://raw.githubusercontent.com/vasilacheionut/eurojackpot-tsx/main/public/draws.json';
 const DRAWS_URL = `${import.meta.env.BASE_URL}draws.json`;
 const FALLBACK_DRAWS_URL = `${import.meta.env.BASE_URL}assets/aistudio/draws_f5e0ca9e.json`;
 
@@ -1628,7 +1630,7 @@ export default function App() {
   ]);
 
   const loadDraws = useCallback(
-    async (forceNetwork = false) => {
+    async (forceNetwork = false): Promise<'github' | 'local' | void> => {
       setIsLoading(true);
       try {
         if (!forceNetwork) {
@@ -1647,7 +1649,7 @@ export default function App() {
                   generator2Config,
                   sliceDrawsUpToCutoff(draws, cutoffDate).scopedDraws
                 );
-                return;
+                return 'local';
               }
             }
           } catch {
@@ -1655,19 +1657,77 @@ export default function App() {
           }
         }
 
+        const isValidDrawsList = (value: unknown): value is Draw[] => {
+          if (!Array.isArray(value) || value.length === 0) return false;
+          const first = value[0] as Partial<Draw> | undefined;
+          return Boolean(
+            first &&
+              typeof first.date === 'string' &&
+              Array.isArray(first.mainNumbers) &&
+              first.mainNumbers.length === 5 &&
+              Array.isArray(first.euroNumbers) &&
+              first.euroNumbers.length === 2
+          );
+        };
+
         const fetchOpts: RequestInit = {
           cache: forceNetwork ? 'reload' : 'no-cache',
         };
-        let res = await fetch(DRAWS_URL, fetchOpts);
-        if (!res.ok) {
-          res = await fetch(FALLBACK_DRAWS_URL, fetchOpts);
+
+        let draws: Draw[] | null = null;
+        let source: 'github' | 'local' = 'local';
+
+        // 1. Try latest draws.json directly from GitHub
+        try {
+          const controller = new AbortController();
+          const timer = window.setTimeout(() => controller.abort(), 6000);
+          try {
+            const remoteUrl = forceNetwork
+              ? `${GITHUB_DRAWS_URL}?t=${Date.now()}`
+              : GITHUB_DRAWS_URL;
+            const ghRes = await fetch(remoteUrl, {
+              ...fetchOpts,
+              signal: controller.signal,
+            });
+            if (ghRes.ok) {
+              const ghData = await ghRes.json();
+              if (isValidDrawsList(ghData?.draws)) {
+                draws = ghData.draws;
+                source = 'github';
+              }
+            }
+          } finally {
+            window.clearTimeout(timer);
+          }
+        } catch {
+          // ignore and fall back to local bundled draws.json
         }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const draws: Draw[] = Array.isArray(data.draws) ? data.draws : [];
+
+        // 2. Fallback to bundled local draws.json
+        if (!draws) {
+          let res = await fetch(DRAWS_URL, fetchOpts);
+          if (!res.ok) {
+            res = await fetch(FALLBACK_DRAWS_URL, fetchOpts);
+          }
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const localDraws = data?.draws;
+          if (!isValidDrawsList(localDraws)) {
+            throw new Error('Invalid draws.json format');
+          }
+          draws = localDraws;
+          source = 'local';
+        }
+
+        if (!draws) {
+          throw new Error('Invalid draws.json format');
+        }
+
         setAllDraws(draws);
         setSourceLabel(
-          `Sursă activă: draws.json (${draws.length} extrageri salvate offline în localStorage)`
+          source === 'github'
+            ? `Sursă activă: GitHub (${draws.length} extrageri salvate offline în localStorage)`
+            : `Sursă activă: draws.json (${draws.length} extrageri salvate offline în localStorage)`
         );
         try {
           localStorage.setItem(STORAGE_KEY_DRAWS, JSON.stringify(draws));
@@ -1679,6 +1739,7 @@ export default function App() {
           generator2Config,
           sliceDrawsUpToCutoff(draws, cutoffDate).scopedDraws
         );
+        return source;
       } catch (err) {
         try {
           const cached = localStorage.getItem(STORAGE_KEY_DRAWS);
@@ -1692,6 +1753,7 @@ export default function App() {
               generator2Config,
               sliceDrawsUpToCutoff(draws, cutoffDate).scopedDraws
             );
+            return 'local';
           } else {
             setSourceLabel('Eroare la încărcarea draws.json.');
             if (forceNetwork) throw err;
