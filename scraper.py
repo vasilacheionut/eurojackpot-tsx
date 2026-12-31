@@ -182,6 +182,65 @@ def get_selected_date_label(page) -> str:
         return ""
 
 
+def get_selected_year_label(page) -> str:
+    try:
+        return page.locator('select[formcontrolname="jahr"]').evaluate(
+            """(el) => {
+                const opt = el.selectedOptions && el.selectedOptions[0];
+                return opt ? (opt.textContent || opt.value || "").trim() : "";
+            }"""
+        )
+    except Exception:
+        return ""
+
+
+def dismiss_cookie_banner(page) -> None:
+    for btn_text in ["Alle akzeptieren", "Akzeptieren", "Accept all", "Accept", "Agree", "Zustimmen"]:
+        try:
+            btn = page.locator(f'button:has-text("{btn_text}")').first
+            btn.wait_for(state="visible", timeout=800)
+            btn.click(force=True, timeout=2000)
+            page.wait_for_timeout(800)
+            return
+        except Exception:
+            continue
+
+
+def wait_for_datum_options(page, timeout_ms: int = 15000) -> bool:
+    try:
+        page.wait_for_function(
+            """() => {
+                const sel = document.querySelector('select[formcontrolname="datum"]');
+                if (!sel) return false;
+                return Array.from(sel.options).some((o) =>
+                    /\\b\\d{2}\\.\\d{2}\\.\\d{4}\\b/.test((o.textContent || "").trim())
+                );
+            }""",
+            timeout=timeout_ms,
+        )
+        return True
+    except Exception:
+        return False
+
+
+def wait_for_winning_numbers(page, timeout_ms: int = 10000) -> bool:
+    try:
+        page.wait_for_function(
+            """() => {
+                const host = document.querySelector("app-winning-numbers") || document.body;
+                const els = Array.from(host.querySelectorAll(".winning-number"));
+                const nums = els
+                    .map((el) => Number((el.textContent || "").trim()))
+                    .filter((n) => Number.isInteger(n));
+                return nums.length >= 7;
+            }""",
+            timeout=timeout_ms,
+        )
+        return True
+    except Exception:
+        return False
+
+
 def run(years_range: str = "") -> None:
     years_dates = load_years_dates()
     draws_map = load_draws()
@@ -189,38 +248,51 @@ def run(years_range: str = "") -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(
             headless=True,
-            args=["--disable-blink-features=AutomationControlled"],
+            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"],
         )
         context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             locale="en-US",
             viewport={"width": 1280, "height": 800},
         )
         page = context.new_page()
 
         try:
-            page.goto(URL, wait_until="domcontentloaded", timeout=45000)
-            page.wait_for_selector('select[formcontrolname="jahr"]', timeout=30000)
-            page.wait_for_timeout(1500)
-
-            for btn_text in ["Accept", "Agree", "Akzeptieren", "Alle akzeptieren"]:
-                btn = page.locator(f'button:has-text("{btn_text}")').first
-                if btn.is_visible(timeout=800):
-                    btn.click(force=True)
-                    page.wait_for_timeout(1000)
+            loaded = False
+            for nav_attempt in range(1, 3):
+                try:
+                    resp = page.goto(URL, wait_until="domcontentloaded", timeout=45000)
+                    status = resp.status if resp else "unknown"
+                    print(f"Loaded {URL} (attempt {nav_attempt}, HTTP {status}, title={page.title()!r})")
+                    page.wait_for_selector('select[formcontrolname="jahr"]', timeout=30000)
+                    dismiss_cookie_banner(page)
+                    wait_for_datum_options(page, timeout_ms=15000)
+                    wait_for_winning_numbers(page, timeout_ms=10000)
+                    page.wait_for_timeout(800)
+                    loaded = True
                     break
+                except Exception as exc:
+                    print(f"Load attempt {nav_attempt} failed: {exc}")
+                    if nav_attempt < 2:
+                        page.wait_for_timeout(2000)
+
+            if not loaded:
+                raise RuntimeError("Could not load Eurojackpot year/date dropdowns from page.")
 
             dropdown_years = page.locator('select[formcontrolname="jahr"] option').evaluate_all(
                 """(opts) => opts
                     .map((o) => Number(((o.textContent || o.value || "").trim().match(/\\b(20\\d{2})\\b/) || [])[1]))
                     .filter((y) => Number.isInteger(y))"""
             )
+            print("Dropdown years found:", dropdown_years)
             all_years_desc = sorted(set(dropdown_years) | set(years_dates.keys()), reverse=True)
             years_to_process = parse_years_filter(years_range, all_years_desc)
             print("Years to process:", ", ".join(str(y) for y in years_to_process))
 
             init_nums = read_winning_numbers(page)
-            init_date_match = re.search(r"\b(\d{2}\.\d{2}\.\d{4})\b", get_selected_date_label(page))
+            init_date_label = get_selected_date_label(page)
+            init_date_match = re.search(r"\b(\d{2}\.\d{2}\.\d{4})\b", init_date_label)
+            print(f"Initial page draw: label={init_date_label!r}, nums={init_nums}")
             if init_date_match:
                 init_dt = init_date_match.group(1)
                 init_candidate = {
@@ -235,8 +307,10 @@ def run(years_range: str = "") -> None:
                     print(f"Captured initial draw {init_dt} from page.")
 
             last_key = f"{init_nums['mainNumbers']}|{init_nums['euroNumbers']}"
+            total_site_dates_seen = 0
 
             for yr in years_to_process:
+                cur_yr_label = get_selected_year_label(page)
                 prev_first_opt = ""
                 try:
                     prev_first_opt = page.locator('select[formcontrolname="datum"] option').first.inner_text(timeout=2000)
@@ -247,14 +321,16 @@ def run(years_range: str = "") -> None:
                     print(f"Year {yr} not found in dropdown.")
                     continue
 
-                for _ in range(25):
-                    page.wait_for_timeout(200)
-                    try:
-                        cur_first_opt = page.locator('select[formcontrolname="datum"] option').first.inner_text(timeout=1000)
-                        if cur_first_opt and cur_first_opt != prev_first_opt:
-                            break
-                    except Exception:
-                        pass
+                if str(yr) not in cur_yr_label:
+                    for _ in range(30):
+                        page.wait_for_timeout(200)
+                        try:
+                            cur_first_opt = page.locator('select[formcontrolname="datum"] option').first.inner_text(timeout=1000)
+                            if cur_first_opt and cur_first_opt != prev_first_opt:
+                                break
+                        except Exception:
+                            pass
+                wait_for_datum_options(page, timeout_ms=10000)
                 page.wait_for_timeout(400)
 
                 site_dates = page.locator('select[formcontrolname="datum"] option').evaluate_all(
@@ -266,6 +342,8 @@ def run(years_range: str = "") -> None:
                         })
                         .filter(Boolean)"""
                 )
+                print(f"Year {yr}: site_dates_count={len(site_dates)}, latest_on_site={site_dates[:3]}")
+                total_site_dates_seen += len(site_dates)
 
                 yr_dates_set = years_dates.get(yr, set())
                 for d_str in site_dates:
@@ -285,32 +363,27 @@ def run(years_range: str = "") -> None:
 
                     ok_date = select_option_by_text(page, 'select[formcontrolname="datum"]', dt)
                     if not ok_date:
-                        page.wait_for_timeout(500)
+                        page.wait_for_timeout(600)
                         ok_date = select_option_by_text(page, 'select[formcontrolname="datum"]', dt)
                     if not ok_date:
                         print(f"Date {dt} not found in dropdown for year {yr}.")
                         continue
 
                     parsed = None
-                    for attempt in range(25):
+                    for attempt in range(30):
                         page.wait_for_timeout(200)
                         cur = read_winning_numbers(page)
                         sel_txt = get_selected_date_label(page)
                         key = f"{cur['mainNumbers']}|{cur['euroNumbers']}"
                         if len(cur["mainNumbers"]) == 5 and len(cur["euroNumbers"]) == 2:
-                            if dt in sel_txt or key != last_key:
+                            # Prefer waiting until the displayed numbers actually change
+                            # so we never record stale numbers from the previous draw.
+                            if key != last_key or (dt in sel_txt and attempt >= 18):
                                 last_key = key
                                 parsed = cur
                                 break
-                        if attempt == 10:
+                        if attempt in (10, 20):
                             select_option_by_text(page, 'select[formcontrolname="datum"]', dt)
-
-                    if not parsed:
-                        sel_txt = get_selected_date_label(page)
-                        cur = read_winning_numbers(page)
-                        if dt in sel_txt and len(cur["mainNumbers"]) == 5 and len(cur["euroNumbers"]) == 2:
-                            last_key = f"{cur['mainNumbers']}|{cur['euroNumbers']}"
-                            parsed = cur
 
                     if parsed:
                         candidate = {
@@ -322,11 +395,15 @@ def run(years_range: str = "") -> None:
                         if is_valid_draw(candidate):
                             draws_map[dt] = candidate
                             fetched_count += 1
+                            print(f"Fetched draw {dt}: {candidate['mainNumbers']} + {candidate['euroNumbers']}")
                     else:
                         print(f"Could not read valid numbers for date {dt} (year {yr}).")
 
                 total_draws = save_draws(draws_map)
                 print(f"Year {yr}: fetched={fetched_count}, skipped={skipped_count}, total_draws={total_draws}")
+
+            if total_site_dates_seen == 0:
+                raise RuntimeError("No draw dates found in page dropdowns (possible block or markup change).")
 
         finally:
             browser.close()

@@ -1655,7 +1655,9 @@ export default function App() {
           }
         }
 
-        const fetchOpts = forceNetwork ? { cache: 'reload' as RequestCache } : undefined;
+        const fetchOpts: RequestInit = {
+          cache: forceNetwork ? 'reload' : 'no-cache',
+        };
         let res = await fetch(DRAWS_URL, fetchOpts);
         if (!res.ok) {
           res = await fetch(FALLBACK_DRAWS_URL, fetchOpts);

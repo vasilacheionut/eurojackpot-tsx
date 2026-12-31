@@ -15,6 +15,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: update-eurojackpot-draws
+  cancel-in-progress: false
+
 jobs:
   scrape-and-validate:
     runs-on: ubuntu-latest
@@ -22,6 +26,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -39,8 +45,15 @@ jobs:
           YEARS_RANGE: ${{ github.event.inputs.years }}
         run: |
           if [ -z "$YEARS_RANGE" ]; then
-            YEARS_RANGE="$(date +%Y)"
+            CUR_YEAR="$(date -u +%Y)"
+            CUR_MONTH="$(date -u +%m)"
+            if [ "$CUR_MONTH" = "01" ]; then
+              YEARS_RANGE="$((CUR_YEAR - 1)),${CUR_YEAR}"
+            else
+              YEARS_RANGE="$CUR_YEAR"
+            fi
           fi
+          echo "Running scraper for years: $YEARS_RANGE"
           python scraper.py --years "$YEARS_RANGE"
 
       - name: Validate draws.json
@@ -54,6 +67,9 @@ jobs:
           if git diff --staged --quiet; then
             echo "No new draws found."
           else
-            git commit -m "chore: update Eurojackpot draws ($(date +%Y-%m-%d))"
-            git push
+            git diff --staged --stat
+            git commit -m "chore: update Eurojackpot draws ($(date -u +%Y-%m-%d))"
+            BRANCH="${GITHUB_REF_NAME:-main}"
+            git pull --rebase --autostash origin "$BRANCH"
+            git push origin "HEAD:$BRANCH"
           fi
