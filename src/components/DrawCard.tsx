@@ -1674,10 +1674,43 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             </span>
             <span>Cifre 0–9</span>
           </span>
-          <span className="font-mono-num whitespace-nowrap">
-            Prezente: <strong className="text-slate-900 dark:text-slate-200">{m.distinctDigits}/10</strong>
-            <span className="mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-            Lipsă: <strong className="text-slate-900 dark:text-slate-200">{10 - m.distinctDigits}</strong>
+          <span className="font-mono-num whitespace-nowrap inline-flex items-center gap-1.5">
+            <span>
+              Prezente: <strong className="text-slate-900 dark:text-slate-200">{m.distinctDigits}/10</strong>
+            </span>
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+            {(() => {
+              const missingL4 = 10 - m.distinctDigits;
+              const isMissingL4Active = isAdvExactActive('distinctDigits', m.distinctDigits);
+              const cls = `inline-flex items-center gap-1 pl-1.5 pr-[3px] min-h-[22px] rounded-md border leading-none font-semibold transition-all select-none shadow-2xs ${
+                isMissingL4Active
+                  ? 'bg-emerald-600 text-white border-emerald-500 ring-2 ring-amber-400 shadow-xs'
+                  : 'bg-emerald-50/95 text-emerald-900 border-emerald-400/90 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-500/60 dark:hover:bg-emerald-500/25'
+              }`;
+              const badgeCls = `min-w-[16px] h-[16px] px-1 rounded-[4px] inline-flex items-center justify-center font-bold text-[10.5px] leading-none ${
+                isMissingL4Active
+                  ? 'bg-white/25 text-white'
+                  : 'bg-emerald-500/20 text-emerald-900 dark:bg-emerald-400/25 dark:text-emerald-100'
+              }`;
+              const tip = `Filtrează exact Lipsă: ${missingL4} (Prezente: ${m.distinctDigits}/10 cifre L4)`;
+              return onToggleAdvancedExactRule ? (
+                <button
+                  type="button"
+                  onClick={() => onToggleAdvancedExactRule('distinctDigits', m.distinctDigits)}
+                  aria-pressed={isMissingL4Active}
+                  title={tip}
+                  className={`${cls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400`}
+                >
+                  <span>Lipsă</span>
+                  <span className={badgeCls}>{missingL4}</span>
+                </button>
+              ) : (
+                <span title={tip} className={cls}>
+                  <span>Lipsă</span>
+                  <span className={badgeCls}>{missingL4}</span>
+                </span>
+              );
+            })()}
           </span>
         </div>
 
@@ -1757,34 +1790,68 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
 
       {/* Valoare absolută (1–9 digital root / reducere teosofică) */}
       <div className="mt-1.5 pt-1 sm:mt-2.5 sm:pt-2 border-t border-slate-200/75 dark:border-[#22304a] space-y-0.5 sm:space-y-1.5">
-        <div className="flex items-center justify-between gap-x-2 text-[10.5px] min-[380px]:text-[11px] sm:text-[12.5px] text-slate-600 dark:text-slate-400">
-          <span className="inline-flex items-center gap-1 font-semibold whitespace-nowrap select-none min-w-0">
+        <div className="flex items-center justify-between gap-x-2 text-[10.5px] min-[380px]:text-[11px] sm:text-[12.5px] text-slate-600 dark:text-slate-400 min-w-0">
+          <span className="inline-flex items-center gap-1 font-semibold whitespace-nowrap select-none min-w-0 overflow-hidden">
             <span
               title="Valoare absolută (1–9) — reducerea teosofică a fiecărui număr (ex: 1, 10, 19, 28, 37, 46 → 1)"
               className="w-[21px] h-[18px] sm:h-[20px] rounded-md bg-teal-600/90 dark:bg-teal-600 text-white font-mono-num text-[9.5px] font-bold leading-none inline-flex items-center justify-center select-none shrink-0"
             >
               VA
             </span>
-            <span className="sm:hidden">VA 1–9</span>
-            <span className="hidden sm:inline">Valoare absolută 1–9</span>
-            <span className="hidden sm:inline font-mono-num text-[11px] text-teal-700 dark:text-teal-300 font-semibold truncate">
+            <span className="lg:hidden">VA 1–9</span>
+            <span className="hidden lg:inline truncate">Valoare absolută 1–9</span>
+            <span className="hidden xl:inline font-mono-num text-[11px] text-teal-700 dark:text-teal-300 font-semibold truncate">
               {m.absValues.join('·')}
               {m.euroAbsValues.length > 0 ? ` + ${m.euroAbsValues.join('·')}` : ''}
             </span>
           </span>
-          <span className="font-mono-num whitespace-nowrap shrink-0">
-            <span className="hidden sm:inline">Prezente: </span>
-            <strong className="text-slate-900 dark:text-slate-200">{m.distinctAbs}/9</strong>
-            <span className="mx-1 sm:mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">
+          <span className="font-mono-num whitespace-nowrap shrink-0 inline-flex items-center gap-1 sm:gap-1.5">
+            <span>
+              <span className="hidden xl:inline">Prezente: </span>
+              <strong className="text-slate-900 dark:text-slate-200">{m.distinctAbs}/9</strong>
+            </span>
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
               ·
             </span>
-            Lipsă:{' '}
-            <strong className="text-slate-900 dark:text-slate-200">{9 - m.distinctAbs}</strong>
-            <span className="mx-1 sm:mx-1.5 text-slate-300 dark:text-slate-600" aria-hidden="true">
+            {(() => {
+              const missingAbs = 9 - m.distinctAbs;
+              const isMissingAbsActive = isAdvExactActive('distinctAbs', m.distinctAbs);
+              const cls = `inline-flex items-center gap-1 pl-1.5 pr-[3px] min-h-[22px] rounded-md border leading-none font-semibold transition-all select-none shadow-2xs ${
+                isMissingAbsActive
+                  ? 'bg-teal-600 text-white border-teal-500 ring-2 ring-amber-400 shadow-xs'
+                  : 'bg-teal-50/95 text-teal-900 border-teal-400/90 hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-200 dark:border-teal-500/60 dark:hover:bg-teal-500/25'
+              }`;
+              const badgeCls = `min-w-[16px] h-[16px] px-1 rounded-[4px] inline-flex items-center justify-center font-bold text-[10.5px] leading-none ${
+                isMissingAbsActive
+                  ? 'bg-white/25 text-white'
+                  : 'bg-teal-500/20 text-teal-900 dark:bg-teal-400/25 dark:text-teal-100'
+              }`;
+              const tip = `Filtrează exact Lipsă: ${missingAbs} (Prezente: ${m.distinctAbs}/9 valori VA 1–9)`;
+              return onToggleAdvancedExactRule ? (
+                <button
+                  type="button"
+                  onClick={() => onToggleAdvancedExactRule('distinctAbs', m.distinctAbs)}
+                  aria-pressed={isMissingAbsActive}
+                  title={tip}
+                  className={`${cls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400`}
+                >
+                  <span>Lipsă</span>
+                  <span className={badgeCls}>{missingAbs}</span>
+                </button>
+              ) : (
+                <span title={tip} className={cls}>
+                  <span>Lipsă</span>
+                  <span className={badgeCls}>{missingAbs}</span>
+                </span>
+              );
+            })()}
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
               ·
             </span>
-            Răd. Σ:{' '}
-            <strong className="text-teal-700 dark:text-teal-300">{m.absRoot}</strong>
+            <span>
+              Răd. Σ:{' '}
+              <strong className="text-teal-700 dark:text-teal-300">{m.absRoot}</strong>
+            </span>
           </span>
         </div>
 

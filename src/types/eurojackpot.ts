@@ -93,6 +93,7 @@ export type AdvancedFilterRuleKey =
   | 'rightGap'
   | 'marginBalance'
   | 'distinctDigits'
+  | 'distinctAbs'
   | 'containsDigit'
   | 'digit0'
   | 'digit1'

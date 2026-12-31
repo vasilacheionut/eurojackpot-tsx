@@ -301,6 +301,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
       l13: l1 + l2 + l3,
       l4:
         ((draft.distinctDigits?.val ?? '').trim() !== '' ? 1 : 0) +
+        ((draft.distinctAbs?.val ?? '').trim() !== '' ? 1 : 0) +
         activeDigitNumbers.length,
     };
   }, [draft, activeDigitNumbers.length]);
@@ -1526,6 +1527,18 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
             </div>
 
             {renderRow('distinctDigits', 'Prezente (1–10)', 1, 10, 'ex. 6')}
+            {renderRow(
+              'distinctAbs',
+              <span className="inline-flex items-center gap-1.5">
+                <span className="px-1.5 py-0.5 rounded bg-teal-600 text-white font-mono-num text-[10px] font-bold leading-none">
+                  VA
+                </span>
+                <span>VA 1–9 Prezente (1–9)</span>
+              </span>,
+              1,
+              9,
+              'ex. 5'
+            )}
 
             <div className="space-y-2">
               <span className="block text-[13px] font-medium text-slate-500 dark:text-slate-400">
