@@ -302,6 +302,7 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
       l4:
         ((draft.distinctDigits?.val ?? '').trim() !== '' ? 1 : 0) +
         ((draft.distinctAbs?.val ?? '').trim() !== '' ? 1 : 0) +
+        ((draft.absRoot?.val ?? '').trim() !== '' ? 1 : 0) +
         activeDigitNumbers.length,
     };
   }, [draft, activeDigitNumbers.length]);
@@ -1538,6 +1539,18 @@ export const AdvancedFiltersModal: React.FC<AdvancedFiltersModalProps> = ({
               1,
               9,
               'ex. 5'
+            )}
+            {renderRow(
+              'absRoot',
+              <span className="inline-flex items-center gap-1.5">
+                <span className="px-1.5 py-0.5 rounded bg-teal-600 text-white font-mono-num text-[10px] font-bold leading-none">
+                  Σ
+                </span>
+                <span>Răd. Σ (1–9)</span>
+              </span>,
+              1,
+              9,
+              'ex. 8'
             )}
 
             <div className="space-y-2">

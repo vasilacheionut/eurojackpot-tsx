@@ -454,6 +454,7 @@ interface CompiledMainSolverSpec {
   minDistinctDigits: number;
   maxDistinctDigits: number;
   distinctAbsRule: { op: FilterOperator; num: number } | null;
+  absRootRule: { op: FilterOperator; num: number } | null;
   l1Adv: { op: FilterOperator; num: number; scope: 'any' | 'all'; minCount: number } | null;
   l2Adv: { op: FilterOperator; num: number; scope: 'any' | 'all'; minCount: number } | null;
   l3Adv: { op: FilterOperator; num: number; scope: 'any' | 'all'; minCount: number } | null;
@@ -647,6 +648,7 @@ function compileMainSolverSpec(
     impossible = true;
   }
   const distinctAbsRule = parseSingleRule(adv.distinctAbs);
+  const absRootRule = parseSingleRule(adv.absRoot);
 
   for (let d = 0; d < 10; d++) {
     if (minDigitOcc[d] > maxDigitOcc[d]) {
@@ -886,6 +888,7 @@ function compileMainSolverSpec(
     minDistinctDigits,
     maxDistinctDigits,
     distinctAbsRule,
+    absRootRule,
     l1Adv,
     l2Adv,
     l3Adv,
@@ -1169,30 +1172,40 @@ function runBacktrackPass(
         return null;
       }
 
-      if (spec.searchAbs.length > 0 || spec.distinctAbsRule) {
-        const presentAbs = new Set<number>();
-        for (let idx = 0; idx < 5; idx++) {
-          presentAbs.add(getAbsoluteValue(chosen[idx]));
+      if (spec.searchAbs.length > 0 || spec.distinctAbsRule || spec.absRootRule) {
+        if (spec.absRootRule) {
+          const rootVal = getAbsoluteValue(
+            chosen[0] + chosen[1] + chosen[2] + chosen[3] + chosen[4]
+          );
+          if (!compareOp(rootVal, spec.absRootRule.op, spec.absRootRule.num)) {
+            return null;
+          }
         }
-        if (
-          spec.distinctAbsRule &&
-          !compareOp(presentAbs.size, spec.distinctAbsRule.op, spec.distinctAbsRule.num)
-        ) {
-          return null;
-        }
-        if (spec.searchAbs.length > 0) {
-          if (spec.absExact && spec.absAllowedSet) {
-            if (presentAbs.size !== spec.absAllowedSet.size) return null;
-            for (const v of spec.absAllowedSet) {
-              if (!presentAbs.has(v)) return null;
+        if (spec.searchAbs.length > 0 || spec.distinctAbsRule) {
+          const presentAbs = new Set<number>();
+          for (let idx = 0; idx < 5; idx++) {
+            presentAbs.add(getAbsoluteValue(chosen[idx]));
+          }
+          if (
+            spec.distinctAbsRule &&
+            !compareOp(presentAbs.size, spec.distinctAbsRule.op, spec.distinctAbsRule.num)
+          ) {
+            return null;
+          }
+          if (spec.searchAbs.length > 0) {
+            if (spec.absExact && spec.absAllowedSet) {
+              if (presentAbs.size !== spec.absAllowedSet.size) return null;
+              for (const v of spec.absAllowedSet) {
+                if (!presentAbs.has(v)) return null;
+              }
+            } else {
+              let hits = 0;
+              for (const v of spec.searchAbs) {
+                if (presentAbs.has(v)) hits++;
+              }
+              const need = requiredMainMatchHits(spec.searchAbs.length, spec.absMatchMode);
+              if (hits < need) return null;
             }
-          } else {
-            let hits = 0;
-            for (const v of spec.searchAbs) {
-              if (presentAbs.has(v)) hits++;
-            }
-            const need = requiredMainMatchHits(spec.searchAbs.length, spec.absMatchMode);
-            if (hits < need) return null;
           }
         }
       }
@@ -1849,6 +1862,7 @@ export function generateCombinationsV2(
     !spec.l3UniqAllowed &&
     !spec.bDigitSumAllowed &&
     !spec.distinctAbsRule &&
+    !spec.absRootRule &&
     spec.allowedL1P.size === 6 &&
     spec.allowedML1.size === 6 &&
     spec.allowedML2.size === 6 &&

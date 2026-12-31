@@ -120,6 +120,7 @@ export const DEFAULT_ADVANCED_RULES: AdvancedFilterRules = {
   marginBalance: { op: '<=', val: '' },
   distinctDigits: { op: '>=', val: '' },
   distinctAbs: { op: '>=', val: '' },
+  absRoot: { op: '>=', val: '' },
   containsDigit: { op: '=', val: '' },
   digit0: { op: '>=', val: '' },
   digit1: { op: '>=', val: '' },
@@ -485,6 +486,7 @@ const RULE_LABELS: Record<AdvancedFilterRuleKey, string> = {
   marginBalance: 'Echilibru margini',
   distinctDigits: 'Cifre 0–9',
   distinctAbs: 'VA Prezente',
+  absRoot: 'Răd. Σ (VA)',
   containsDigit: 'Conține cifra',
   digit0: 'Cifra 0',
   digit1: 'Cifra 1',
@@ -627,6 +629,8 @@ export function matchesAdvancedRules(draw: Draw, rules: AdvancedFilterRules): bo
       if (!compareOp(m.distinctDigits, op, num)) return false;
     } else if (key === 'distinctAbs') {
       if (!compareOp(m.distinctAbs, op, num)) return false;
+    } else if (key === 'absRoot') {
+      if (!compareOp(m.absRoot, op, num)) return false;
     } else if (key === 'containsDigit') {
       const digits = parseContainsDigits(rules.containsDigit?.val ?? '');
       if (digits.length === 0 || !digits.every((d) => m.digitCounts[d] > 0)) {

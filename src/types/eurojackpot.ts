@@ -94,6 +94,7 @@ export type AdvancedFilterRuleKey =
   | 'marginBalance'
   | 'distinctDigits'
   | 'distinctAbs'
+  | 'absRoot'
   | 'containsDigit'
   | 'digit0'
   | 'digit1'
