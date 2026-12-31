@@ -220,6 +220,20 @@ def run(years_range: str = "") -> None:
             print("Years to process:", ", ".join(str(y) for y in years_to_process))
 
             init_nums = read_winning_numbers(page)
+            init_date_match = re.search(r"\b(\d{2}\.\d{2}\.\d{4})\b", get_selected_date_label(page))
+            if init_date_match:
+                init_dt = init_date_match.group(1)
+                init_candidate = {
+                    "year": infer_year(init_dt),
+                    "date": init_dt,
+                    "mainNumbers": sorted(init_nums["mainNumbers"]),
+                    "euroNumbers": sorted(init_nums["euroNumbers"]),
+                }
+                if is_valid_draw(init_candidate) and init_dt not in draws_map:
+                    draws_map[init_dt] = init_candidate
+                    save_draws(draws_map)
+                    print(f"Captured initial draw {init_dt} from page.")
+
             last_key = f"{init_nums['mainNumbers']}|{init_nums['euroNumbers']}"
 
             for yr in years_to_process:
@@ -281,11 +295,13 @@ def run(years_range: str = "") -> None:
                     for attempt in range(25):
                         page.wait_for_timeout(200)
                         cur = read_winning_numbers(page)
+                        sel_txt = get_selected_date_label(page)
                         key = f"{cur['mainNumbers']}|{cur['euroNumbers']}"
-                        if len(cur["mainNumbers"]) == 5 and len(cur["euroNumbers"]) == 2 and key != last_key:
-                            last_key = key
-                            parsed = cur
-                            break
+                        if len(cur["mainNumbers"]) == 5 and len(cur["euroNumbers"]) == 2:
+                            if dt in sel_txt or key != last_key:
+                                last_key = key
+                                parsed = cur
+                                break
                         if attempt == 10:
                             select_option_by_text(page, 'select[formcontrolname="datum"]', dt)
 
@@ -316,6 +332,8 @@ def run(years_range: str = "") -> None:
             browser.close()
 
     final_total = save_draws(draws_map)
+    ordered_dates_all = sorted(draws_map.keys(), key=parse_dmy_to_num, reverse=True)
+    print("Latest draws:", ", ".join(ordered_dates_all[:3]))
     print(f"Done. Total draws saved to {DRAWS_FILE}: {final_total}")
 
 
