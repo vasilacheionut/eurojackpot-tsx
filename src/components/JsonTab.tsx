@@ -19,7 +19,7 @@ import { DrawCard } from './DrawCard';
 interface JsonTabProps {
   allDraws: Draw[];
   sourceLabel: string;
-  onReloadNetwork: () => Promise<'github' | 'local' | void>;
+  onReloadNetwork: () => Promise<'registru' | 'github' | 'local' | void>;
   onImportDraws: (draws: Draw[], fileName: string) => void;
   onAddDraw: (draw: Draw) => void;
   onSelectYear: (year: string) => void;
@@ -147,9 +147,11 @@ export const JsonTab: React.FC<JsonTabProps> = ({
       setFeedback({
         type: 'success',
         message:
-          source === 'github'
-            ? 'Baza de date draws.json a fost descărcată de pe GitHub și salvată offline.'
-            : 'Nu s-a putut contacta GitHub; s-a reîncărcat copia locală draws.json.',
+          source === 'registru'
+            ? 'Baza de date draws.json a fost descărcată de pe eurojackpot-registru.ai.studio și salvată offline.'
+            : source === 'github'
+              ? 'Baza de date draws.json a fost descărcată de pe GitHub (rezervă) și salvată offline.'
+              : 'Nu s-au putut contacta sursele online; s-a reîncărcat copia locală draws.json.',
       });
     } catch {
       setFeedback({

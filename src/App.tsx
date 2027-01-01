@@ -139,6 +139,7 @@ const STORAGE_KEY_CUTOFF = 'ej_cutoff_date_v14';
 const STORAGE_KEY_LIVE_CHECK = 'ej_live_draw_check_v14';
 const STORAGE_KEY_REVEAL_TARGET = 'ej_reveal_target_v14';
 const STORAGE_KEY_SIM_JOURNAL = 'ej_simulation_journal_v14';
+const REGISTRU_DRAWS_URL = 'https://eurojackpot-registru.ai.studio/api/draws.json';
 const GITHUB_DRAWS_URL =
   'https://raw.githubusercontent.com/vasilacheionut/eurojackpot-tsx/main/public/draws.json';
 const DRAWS_URL = `${import.meta.env.BASE_URL}draws.json`;
@@ -1643,7 +1644,7 @@ export default function App() {
   ]);
 
   const loadDraws = useCallback(
-    async (forceNetwork = false): Promise<'github' | 'local' | void> => {
+    async (forceNetwork = false): Promise<'registru' | 'github' | 'local' | void> => {
       setIsLoading(true);
       try {
         if (!forceNetwork) {
@@ -1688,35 +1689,50 @@ export default function App() {
         };
 
         let draws: Draw[] | null = null;
-        let source: 'github' | 'local' = 'local';
+        let source: 'registru' | 'github' | 'local' = 'local';
 
-        // 1. Try latest draws.json directly from GitHub
-        try {
-          const controller = new AbortController();
-          const timer = window.setTimeout(() => controller.abort(), 6000);
+        const fetchRemoteDraws = async (baseUrl: string): Promise<Draw[] | null> => {
           try {
-            const remoteUrl = forceNetwork
-              ? `${GITHUB_DRAWS_URL}?t=${Date.now()}`
-              : GITHUB_DRAWS_URL;
-            const ghRes = await fetch(remoteUrl, {
-              ...fetchOpts,
-              signal: controller.signal,
-            });
-            if (ghRes.ok) {
-              const ghData = await ghRes.json();
-              if (isValidDrawsList(ghData?.draws)) {
-                draws = ghData.draws;
-                source = 'github';
+            const controller = new AbortController();
+            const timer = window.setTimeout(() => controller.abort(), 6000);
+            try {
+              const remoteUrl = forceNetwork ? `${baseUrl}?t=${Date.now()}` : baseUrl;
+              const res = await fetch(remoteUrl, {
+                ...fetchOpts,
+                signal: controller.signal,
+              });
+              if (res.ok) {
+                const data = await res.json();
+                if (isValidDrawsList(data?.draws)) {
+                  return data.draws;
+                }
               }
+            } finally {
+              window.clearTimeout(timer);
             }
-          } finally {
-            window.clearTimeout(timer);
+          } catch {
+            // ignore and try next source
           }
-        } catch {
-          // ignore and fall back to local bundled draws.json
+          return null;
+        };
+
+        // 1. Try primary API from eurojackpot-registru.ai.studio
+        const registruDraws = await fetchRemoteDraws(REGISTRU_DRAWS_URL);
+        if (registruDraws) {
+          draws = registruDraws;
+          source = 'registru';
         }
 
-        // 2. Fallback to bundled local draws.json
+        // 2. Fallback to GitHub raw draws.json
+        if (!draws) {
+          const ghDraws = await fetchRemoteDraws(GITHUB_DRAWS_URL);
+          if (ghDraws) {
+            draws = ghDraws;
+            source = 'github';
+          }
+        }
+
+        // 3. Fallback to bundled local draws.json
         if (!draws) {
           let res = await fetch(DRAWS_URL, fetchOpts);
           if (!res.ok) {
@@ -1738,9 +1754,11 @@ export default function App() {
 
         setAllDraws(draws);
         setSourceLabel(
-          source === 'github'
-            ? `Sursă activă: GitHub (${draws.length} extrageri salvate offline în localStorage)`
-            : `Sursă activă: draws.json (${draws.length} extrageri salvate offline în localStorage)`
+          source === 'registru'
+            ? `Sursă activă: Registru (${draws.length} extrageri salvate offline în localStorage)`
+            : source === 'github'
+              ? `Sursă activă: GitHub (${draws.length} extrageri salvate offline în localStorage)`
+              : `Sursă activă: draws.json (${draws.length} extrageri salvate offline în localStorage)`
         );
         try {
           localStorage.setItem(STORAGE_KEY_DRAWS, JSON.stringify(draws));
