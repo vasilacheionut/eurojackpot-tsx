@@ -1654,6 +1654,37 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                 className="w-px h-5 bg-violet-300/80 dark:bg-violet-700/70"
               />
               {bSumNode}
+              {(() => {
+                const isRootActive = isAdvExactActive('absRoot', m.absRoot);
+                const cls = `inline-flex items-center gap-1 pl-2 pr-[4px] min-h-[26px] sm:min-h-[28px] rounded-lg border font-mono-num text-[11.5px] sm:text-[12.5px] leading-none font-semibold transition-all select-none shadow-2xs shrink-0 ${
+                  isRootActive
+                    ? 'bg-teal-600 text-white border-teal-500 ring-2 ring-amber-400 shadow-xs'
+                    : 'bg-teal-50/95 text-teal-900 border-teal-400/90 hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-200 dark:border-teal-500/60 dark:hover:bg-teal-500/25'
+                }`;
+                const badgeCls = `min-w-[18px] h-[18px] px-1 rounded-[5px] inline-flex items-center justify-center font-bold text-[11px] sm:text-[11.5px] leading-none ${
+                  isRootActive
+                    ? 'bg-white/25 text-white'
+                    : 'bg-teal-500/20 text-teal-900 dark:bg-teal-400/25 dark:text-teal-100'
+                }`;
+                const tip = `Filtrează exact Rădăcina sumei (Răd. Σ) = ${m.absRoot} (din B Σ${m.bDigitSum})`;
+                return onToggleAdvancedExactRule ? (
+                  <button
+                    type="button"
+                    onClick={() => onToggleAdvancedExactRule('absRoot', m.absRoot)}
+                    aria-pressed={isRootActive}
+                    title={tip}
+                    className={`${cls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400`}
+                  >
+                    <span>Σ</span>
+                    <span className={badgeCls}>{m.absRoot}</span>
+                  </button>
+                ) : (
+                  <span title={tip} className={cls}>
+                    <span>Σ</span>
+                    <span className={badgeCls}>{m.absRoot}</span>
+                  </span>
+                );
+              })()}
             </div>
           </div>
         );
@@ -1805,12 +1836,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
               {m.euroAbsValues.length > 0 ? ` + ${m.euroAbsValues.join('·')}` : ''}
             </span>
           </span>
-          <span className="font-mono-num whitespace-nowrap shrink-0 inline-flex items-center gap-1 sm:gap-1.5">
+          <span className="font-mono-num whitespace-nowrap shrink-0 inline-flex items-center gap-1.5">
             <span>
-              <span className="hidden xl:inline">Prezente: </span>
-              <strong className="text-slate-900 dark:text-slate-200">{m.distinctAbs}/9</strong>
+              Prezente: <strong className="text-slate-900 dark:text-slate-200">{m.distinctAbs}/9</strong>
             </span>
-            <span className="hidden sm:inline text-slate-300 dark:text-slate-600" aria-hidden="true">
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
               ·
             </span>
             {(() => {
@@ -1842,42 +1872,6 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                 <span title={tip} className={cls}>
                   <span>Lipsă</span>
                   <span className={badgeCls}>{missingAbs}</span>
-                </span>
-              );
-            })()}
-            <span className="hidden sm:inline text-slate-300 dark:text-slate-600" aria-hidden="true">
-              ·
-            </span>
-            {(() => {
-              const isRootActive = isAdvExactActive('absRoot', m.absRoot);
-              const cls = `inline-flex items-center gap-1 pl-1.5 pr-[3px] min-h-[22px] rounded-md border leading-none font-semibold transition-all select-none shadow-2xs ${
-                isRootActive
-                  ? 'bg-teal-600 text-white border-teal-500 ring-2 ring-amber-400 shadow-xs'
-                  : 'bg-teal-50/95 text-teal-900 border-teal-400/90 hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-200 dark:border-teal-500/60 dark:hover:bg-teal-500/25'
-              }`;
-              const badgeCls = `min-w-[16px] h-[16px] px-1 rounded-[4px] inline-flex items-center justify-center font-bold text-[10.5px] leading-none ${
-                isRootActive
-                  ? 'bg-white/25 text-white'
-                  : 'bg-teal-500/20 text-teal-900 dark:bg-teal-400/25 dark:text-teal-100'
-              }`;
-              const tip = `Filtrează exact Rădăcina sumei (Răd. Σ) = ${m.absRoot}`;
-              return onToggleAdvancedExactRule ? (
-                <button
-                  type="button"
-                  onClick={() => onToggleAdvancedExactRule('absRoot', m.absRoot)}
-                  aria-pressed={isRootActive}
-                  title={tip}
-                  className={`${cls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400`}
-                >
-                  <span className="hidden xl:inline">Răd. </span>
-                  <span>Σ</span>
-                  <span className={badgeCls}>{m.absRoot}</span>
-                </button>
-              ) : (
-                <span title={tip} className={cls}>
-                  <span className="hidden xl:inline">Răd. </span>
-                  <span>Σ</span>
-                  <span className={badgeCls}>{m.absRoot}</span>
                 </span>
               );
             })()}
