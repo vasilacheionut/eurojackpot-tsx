@@ -1,6 +1,6 @@
 # CONSTRUIESTE_PARTEA_3.md — Finalizarea proiectului (Scraper Playwright, Modale, Mobil UX, Tipare, Optimizator Local, PWA & Despre)
 
-Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi toate straturile aplicației reale (**43 de fișiere / 50.313 de linii de cod**, **1.016 extrageri** din `23.03.2012 – 25.12.2026`):
+Acesta este ultimul volum al ghidului de construire de la 0 (`CONSTRUIESTE.md` → `CONSTRUIESTE_PARTEA_2.md` → **`CONSTRUIESTE_PARTEA_3.md`**). La finalul acestor etape acoperi straturile aplicației reale (**8 tab-uri** desktop & mobil glisabil orizontal `62px`, incl. **`Reconstrucție`** `ReconstructieTab.tsx` înainte de `Generator`, `GeneratorL2ToolsPanel.tsx`, **`Calibrează`**, un singur **`Reset var.`** lângă `Vezi lista`, card **`DrawCard`** grupat `L1→L2→L3` cu scroll vertical pe ecrane scurte, contururi `Compară` mobile nesuprapuse, toggle-uri mobile `Istoric`/`Filtre` ascunse implicit și active doar când sunt afișate, **`Actualizează pe Registru`** în `JsonTab.tsx` spre `eurojackpot-registru.ai.studio`, arhivă locală **1.017 extrageri** din `23.03.2012 – 29.12.2026`):
 
 1. **Etapa 18:** Scraper-ul real cu **Python + Playwright** (`scraper.py`)
 2. **Etapa 19:** Ferestrele modale (`AdvancedFiltersModal.tsx` și `NumbersSelectorModal.tsx`)

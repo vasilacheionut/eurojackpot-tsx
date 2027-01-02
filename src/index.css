@@ -247,6 +247,24 @@ body.zoom-off .touch-scroll-x * {
     scroll-padding-bottom: 74px !important;
   }
 
+  html.extrageri-snap [data-draw-date] {
+    max-height: calc(100dvh - 216px);
+    overflow-y: auto;
+    overscroll-behavior-y: auto;
+  }
+
+  html.portrait-hide-bars:not(.portrait-hide-history).extrageri-snap [data-draw-date] {
+    max-height: calc(100dvh - 172px);
+  }
+
+  html.portrait-hide-history:not(.portrait-hide-bars).extrageri-snap [data-draw-date] {
+    max-height: calc(100dvh - 169px);
+  }
+
+  html.portrait-hide-bars.portrait-hide-history.extrageri-snap [data-draw-date] {
+    max-height: calc(100dvh - 126px);
+  }
+
   html.portrait-hide-bars .landscape-main-pad {
     padding-top: 0.375rem !important;
     padding-bottom: 74px !important;

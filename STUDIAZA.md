@@ -21,14 +21,15 @@ Acest document este manualul tău complet pentru a înțelege din temelii cum fu
 
 ## 1. Ce este proiectul și ce problemă rezolvă (Pe scurt)
 
-**Lotto 5/50 Eurojackpot** este o aplicație web **PWA (Progressive Web App)**, 100% client-side (rulează direct în browser și funcționează și offline), care analizează istoricul complet al extragerilor Eurojackpot (**1.016 extrageri**, din `23.03.2012` până în `25.12.2026`).
+**Lotto 5/50 Eurojackpot** este o aplicație web **PWA (Progressive Web App)**, 100% client-side (rulează direct în browser și funcționează și offline), care analizează istoricul complet al extragerilor Eurojackpot (**1.017 extrageri locale**, `23.03.2012 – 29.12.2026`, sursă primară remote `https://eurojackpot-registru.ai.studio/api/draws.json` + fallback GitHub / local).
 
-În loc să privească numerele doar ca valori izolate (`1..50` și `Euro 1..12`), aplicația transformă fiecare extragere într-o **amprentă geometrică multi-strat** (paritate pe ambele cifre, distanțe interne, pași între numere, tranziții între cifrele marginale, spectru al cifrelor `0–9` și **valoare absolută `VA 1–9`**) și oferă:
-1. **Explorare și filtrare în timp real** pe toate cele 1.016 extrageri (`Extrageri`), inclusiv căutare neordonată (`Fix OFF`) sau strict pe poziții/coloane (`Fix ON`), bară persistentă **`Marcate (X)`** (`★ X/5`) și mod mobil vertical compact (filtre ascunse implicit).
-2. **Generator combinatoric bazat pe constrângeri (CSP Solver)** cu Backtesting cronologic *walk-forward* fără scurgere de informații din viitor (`Generator` / `Backtest`).
-3. **Analiză statistică** (`Matrice`: `1–50`, `1–25 / 26–50 & Pare / Impare`, `VA 1–9`, `Margini & Anvergură` cu bile nesuprapuse și marcator `2px`) și **Amprente istorice / Excludere 25 din 50** (`Compară` & Optimizator Local).
-4. **Simulare temporală globală („Istoric până la”)** care taie simultan istoricul la orice dată din trecut (`#1 .. #1016`) în toate tab-urile.
-5. **Actualizare automată a bazei JSON** prin scraper Python + validare automată + publicare pe GitHub Pages.
+În loc să privească numerele doar ca valori izolate (`1..50` și `Euro 1..12`), aplicația transformă fiecare extragere într-o **amprentă geometrică multi-strat** grupată cronologic pe card (**L1** violet `Σ/U | dP/dI` → **L2** `Riglă 1–50` `Σ/U/±` și `min/max/lipite` → **L3** portocaliu `Σ/U | B Σ/Σ[N]` → **L4** `0–9` → **VA** `1–9` → **ML**) și oferă:
+1. **Explorare și filtrare în timp real** (`Extrageri`), căutare `Fix OFF / ON`, `Marcate (X)` (`★ X/5`), toggle-uri mobile independente **Istoric** și **Filtre** (ascunse implicit, active/albastre doar când sunt afișate) și scroll vertical pe cardurile înalte pe ecrane scurte.
+2. **Comparație & Reconstrucție inversă**: `Compară` (contururi mobile curate fără suprapunere) și pagina dedicată **`Reconstrucție`** (`d1 d2 d3 d4` → variante `5/50` exacte, înainte de `Generator`).
+3. **Generator combinatoric bazat pe constrângeri (CSP Solver)** cu **`Filtre L2`**, **`Calibrează din Backtest`**, un singur buton **`Reset var.`** lângă `Vezi lista` și Backtesting cronologic *walk-forward* fără scurgere de informații din viitor.
+4. **Analiză statistică** (`Matrice`: `1–50`, `1–25 / 26–50 & Pare / Impare`, `VA 1–9`, `Margini & Anvergură` cu bile nesuprapuse și marcator `2px`) și **Amprente istorice / Excludere 25 din 50**.
+5. **Simulare temporală globală („Istoric până la”)** și **8 tab-uri** disponibile atât pe desktop cât și pe bara fixă de jos de pe mobil (`62px`, scroll orizontal).
+6. **Actualizare date** prin **`eurojackpot-registru.ai.studio`** (link direct **`Actualizează pe Registru`** în `Arhivă`), scraper Python + validare automată + publicare pe GitHub Pages.
 
 ---
 

@@ -24,13 +24,14 @@ Document de referință strict verificat pe codul sursă (fără presupuneri), g
 
 Definite în `TabId` (`src/types/eurojackpot.ts:215–222`) și randate condițional în `src/App.tsx:2512–2778`:
 
-| `TabId` | Etichetă | Componentă | Desktop (`DESKTOP_NAV_ITEMS`, `App.tsx:205–217`) | Mobil (`BOTTOM_NAV_ITEMS`, `App.tsx:219–230`) |
+| `TabId` | Etichetă | Componentă | Desktop (`DESKTOP_NAV_ITEMS`) | Mobil (`BOTTOM_NAV_ITEMS`, scroll orizontal `62px`) |
 |---|---|---|---|---|
 | `extrageri` | Extrageri | `src/components/ExtrageriTab.tsx` | Da | Da |
 | `comparatie` | Compară | `src/components/ComparatieTab.tsx` | Da | Da |
+| `reconstructie` | Reconstrucție | `src/components/ReconstructieTab.tsx` | Da | Da |
 | `generator` | Generator | `src/components/Generator2Tab.tsx` | Da | Da |
 | `matrice` | Matrice | `src/components/MatriceTab.tsx` | Da | Da |
-| `backtest` | Backtest | `src/components/BacktestTab.tsx` | Da | **Nu** (accesibil prin `onOpenBacktest` din `Generator2Tab.tsx:2581–2590`, `2696–2707`, `5043–5054`) |
+| `backtest` | Backtest | `src/components/BacktestTab.tsx` | Da | Da |
 | `despre` | Despre | `src/components/DespreTab.tsx` | Da | Da |
 | `json` | Arhivă | `src/components/JsonTab.tsx` | Da | Da |
 
@@ -98,41 +99,30 @@ Nu presupune că **Extrageri** și **Generator** împart automat aceeași stare 
 
 ## 6. Legătura Backtest ↔ Generator
 
-### Stare actuală (unidirecțională)
-1. **Stare & rulare (`src/App.tsx:507–510`, `1182–1199`):**
+### Stare actuală (actualizată — `Calibrează` și `Reconstrucție` implementate)
+1. **Stare & rulare (`src/App.tsx`):**
    - `btWindow` (implicit `100`), `btTicketsPerDraw` (implicit `5`), `backtestResult`, `isBacktesting`.
    - `handleRunBacktest()` apelează `runHistoricalBacktestV2(generator2Config, scopedDraws, { windowSize: btWindow, ticketsPerDraw: btTicketsPerDraw })`.
-   - `useEffect` la `App.tsx:1182–1184` invalidează automat `backtestResult` (`setBacktestResult(null)`) ori de câte ori se schimbă `generator2Config` sau `scopedDraws`.
-2. **Motor walk-forward (`src/utils/generator2Solver.ts:2602–2757`):**
+   - `handleCalibrateFromBacktest` ajustează acoperirea/strictețea regulilor în `generator2Config` (optimizare acoperire istorică; șansa per bilet rămâne ~`2.85%` aleator Cat. 1–12).
+   - `handleClearGeneratedCombos` golește strict variantele generate (păstrând filtrele), legat de singurul buton **`Reset var.`** lângă `Vezi lista`.
+2. **Motor walk-forward (`src/utils/generator2Solver.ts`):**
    - Fără *look-ahead bias*: iterează cronologic din trecut spre prezent, adăugând în `priorKeys` doar extragerile strict anterioare.
    - Reutilizează exact `matchesGenerator2Draw` (pt. `filterMatchDraws`) și `generateCombinationsV2` (pt. biletele simulate și `unfilledTickets`).
-   - Întoarce `BacktestResult` (`drawsTested`, `ticketsPerDraw`, `totalTickets`, `winningTickets`, `drawsWithAnyPrize`, `filterMatchDraws`, `relaxedTickets`, `unfilledTickets`, `tierCounts[12]`, `bestHit`, `topHits`, `windowStartDate`, `windowEndDate`).
-3. **Generator (`src/components/Generator2Tab.tsx`):**
-   - Primește doar `onOpenBacktest={() => handleTabChange('backtest')}` (`App.tsx:2652`).
-   - Butoane existente în `Generator2Tab.tsx`: sidebar desktop (`2581–2590`), bara mobilă (`2696–2707`), footer (`5043–5054`).
-   - **Nu primește** `backtestResult` și nu poate aplica calibrări înapoi.
-4. **Helper secundar existent (`src/utils/localAdvisor.ts:1946`, `2480–2494`):**
-   - `EUROJACKPOT_RANDOM_BASELINE_PCT = 2.85` (rata aleatorie de bază pt. orice premiu Cat. 1–12).
-   - `evaluateQuickBacktestSummary(cfg, draws, windowSize = 50)` — apelat în prezent doar din `LocalAdvisorModal.tsx:283`, `601`.
-
-### Propunere minimă pentru butonul „Calibrează din Backtest” (3 modificări punctuale)
-1. **Funcție pură nouă** în `src/utils/generator2Solver.ts` (sau `src/utils/localAdvisor.ts`):
-   - `calibrateConfigFromBacktest(config: Generator2Config, result: BacktestResult, scopedDraws: Draw[], windowSize: number)`
-   - Folosește exclusiv fereastra `scopedDraws.slice(0, windowSize)` și metricile din `result` (`unfilledTickets`, `filterMatchDraws / drawsTested`):
-     - Dacă `unfilledTickets > 0` sau rata `filterMatchDraws` e prea mică → relaxează progresiv regulile cele mai restrictive.
-     - Dacă rata de acoperire e prea largă → restrânge spre valorile/intervalele dominante din fereastra istorică analizată.
-2. **Wiring în `src/App.tsx` (lângă linia `2652`):**
-   - Adaugă `handleCalibrateFromBacktest`: dacă `backtestResult === null`, rulează întâi rapid `evaluateQuickBacktestSummary(generator2Config, scopedDraws, btWindow)`, aplică `setGenerator2Config(next)`, golește `lockedCombos2`, și afișează un rezumat clar în `gen2StatusMessage`.
-   - Pasează `backtestResult` și `onCalibrateFromBacktest` în `<Generator2Tab />`.
-3. **UI minim în `src/components/Generator2Tab.tsx`:**
-   - Adaugă butonul compact **„Calibrează din Backtest”** lângă `Testează regulile în Backtest` (sidebar desktop ~`2590` și bara mobilă ~`2707`).
-   - Etichetare onestă obligatorie: ajustarea optimizează **acoperirea / strictețea filtrului pe trecut**, nu modifică probabilitatea matematică intrinsecă per bilet (~`2.85%` aleator pt. Cat. 1–12).
+3. **Generator & Reconstrucție:**
+   - `GeneratorL2ToolsPanel.tsx` găzduiește exclusiv **`Filtre L2 (min / max / lipite)`**; reconstructorul invers a fost mutat în tab-ul dedicat `ReconstructieTab.tsx` (`id: 'reconstructie'`, înainte de `Generator`).
+   - Butoanele duplicate `Reset` din barele `Pag.` (mobil + desktop) au fost eliminate; a rămas **`Reset`** global în bara `VAR:` și **`Reset var.`** (doar variante) lângă `Vezi lista`.
+   - `JsonTab.tsx` include linkul direct **`Actualizează pe Registru`** către `https://eurojackpot-registru.ai.studio/`.
 
 ---
 
-## 7. Note & Constrângeri pentru Modificări Viitoare
+## 7. Note & Constrângeri Confirmate
 
-- **UI recent confirmat în `src/components/DrawCard.tsx`:** butonul selectabil `Σ [N]` (`absRoot`) a fost mutat din antetul `VA 1–9` imediat după `B Σ` pe bara `L1 dP/dI`; antetul `VA 1–9` rămâne simetric cu `L4` (`Prezente: X/9 · Lipsă [Y]`).
-- **Navigare mobilă:** bara de jos (`landscape-slim-nav`) păstrează înălțimea standard `62px` pe portrait în toate tab-urile (inclusiv `Extrageri`); stilurile slim rămân doar pentru compact landscape.
-- **Test preexistent de avut în vedere:** `tests/eurojackpotMath.test.ts` avea o neconcordanță cunoscută legată de câmpul `bDigitSums` într-un obiect așteptat; nu modifica decât dacă se cere explicit.
+- **Grupare cronologică în `src/components/DrawCard.tsx`:** după matricea `B / L1 / L2 / L3`:
+  1. **Grup `L1` (bara violet):** `[L1]`, `Σ`, `U`, divider, `dP`, `dI`.
+  2. **Grup `L2` (panoul albastru `Riglă 1–50`):** antet cu `Σ`, `U`, `±`, margini `←`/`→`, riglă și `min/max/lipite`.
+  3. **Grup `L3` (bara portocalie):** `[L3]`, `Σ`, `U`, divider, `B Σ`, teal `Σ [absRoot]` (păstrat imediat după `B Σ`).
+  4. **`L4` (`0–9`)** → **`VA` (`1–9`)** (antet simetric cu `L4`) → **`ML`**.
+- **Contururi `Compară` pe mobil:** grosime și offset compacte fără inel dublu `ring-2 ring-amber-400` suprapus peste `matchTone`.
+- **Navigare mobilă & toggle-uri `Extrageri`:** bara de jos (`landscape-slim-nav`) păstrează exact `62px` pe portrait cu scroll orizontal pentru toate cele **8 tab-uri**; butoanele `Istoric` și `Filtre` din antetul mobil stau ascunse implicit, cu stare activă/albastră **doar când bara lor este afișată**; cardurile `html.extrageri-snap [data-draw-date]` au `max-height` + `overflow-y: auto` pe ecrane scurte.
+- **Test preexistent de avut în vedere:** `tests/eurojackpotMath.test.ts` nu se modifică fără cerere explicită.
 - **Principiu general:** păstrează `localStorage` fallback-urile compatibile cu versiuni vechi (prin `normalizeAdvancedRules` / `normalizeGenerator2Config`) și nu adăuga date mock.

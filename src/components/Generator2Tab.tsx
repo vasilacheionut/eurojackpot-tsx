@@ -3014,18 +3014,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                     <span className="hidden sm:inline">Înainte</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
-                  {onClearCombos && (
-                    <button
-                      type="button"
-                      onClick={handleClearGeneratedList}
-                      aria-label="Resetează variantele din pagini"
-                      title="Golește variantele generate (păstrează filtrele)"
-                      className="h-[30px] px-2 rounded-lg border border-rose-500/40 bg-rose-50 dark:bg-rose-950/35 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-xs font-semibold text-rose-700 dark:text-rose-300 inline-flex items-center justify-center gap-1 cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                      <span className="hidden sm:inline">Reset</span>
-                    </button>
-                  )}
                 </div>
               </div>
             )}
@@ -4808,11 +4796,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 <button
                   type="button"
                   onClick={handleClearGeneratedList}
-                  title="Golește variantele generate (păstrează filtrele)"
+                  title="Golește doar variantele generate (păstrează filtrele)"
                   className="h-[28px] px-2.5 rounded-lg border border-rose-500/40 bg-rose-50 dark:bg-rose-950/35 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                  <span>Reset</span>
+                  <span>Reset var.</span>
                 </button>
               )}
             </div>
@@ -4882,18 +4870,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                   <span className="hidden min-[390px]:inline">Înainte</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
-                {onClearCombos && (
-                  <button
-                    type="button"
-                    onClick={handleClearGeneratedList}
-                    aria-label="Resetează variantele din pagini"
-                    title="Golește variantele generate (păstrează filtrele)"
-                    className="min-h-[34px] px-2.5 rounded-lg border border-rose-500/40 bg-rose-50 dark:bg-rose-950/35 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-[13px] font-semibold text-rose-700 dark:text-rose-300 inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                    <span>Reset</span>
-                  </button>
-                )}
               </div>
             </div>
           )}

@@ -2266,7 +2266,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setHideHistoryBarPortrait((v) => !v)}
-          aria-pressed={hideHistoryBarPortrait}
+          aria-pressed={!hideHistoryBarPortrait}
           aria-label={
             hideHistoryBarPortrait
               ? 'Arată bara cu extragerile din Istoric'
@@ -2274,7 +2274,7 @@ export default function App() {
           }
           title={hideHistoryBarPortrait ? 'Arată Istoric' : 'Ascunde Istoric'}
           className={`inline-flex md:hidden h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] rounded-lg border items-center justify-center transition-colors shrink-0 cursor-pointer ${
-            hideHistoryBarPortrait
+            !hideHistoryBarPortrait
               ? 'border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300'
               : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
           }`}
@@ -2283,10 +2283,10 @@ export default function App() {
         </button>
       )}
       {activeTab === 'extrageri' && (!isCompactLandscape || hideBarsLandscape) && (() => {
-        const isActive = isCompactLandscape ? showLandscapeBarsTemp : hideBarsPortrait;
         const barsCurrentlyHidden = isCompactLandscape
           ? hideBarsLandscape && !showLandscapeBarsTemp
           : hideBarsPortrait;
+        const isShown = !barsCurrentlyHidden;
         return (
           <button
             type="button"
@@ -2297,7 +2297,7 @@ export default function App() {
                 setHideBarsPortrait((v) => !v);
               }
             }}
-            aria-pressed={isActive}
+            aria-pressed={isShown}
             aria-label={
               isCompactLandscape
                 ? barsCurrentlyHidden
@@ -2317,7 +2317,7 @@ export default function App() {
                   : 'Ascunde Filtre'
             }
             className={`mobile-bars-toggle-btn h-[32px] w-[30px] min-[390px]:h-[34px] min-[390px]:w-[32px] sm:w-[34px] md:h-auto md:w-auto md:min-h-[38px] md:min-w-[38px] md:p-1.5 rounded-lg md:rounded-xl border items-center justify-center transition-colors shrink-0 cursor-pointer ${
-              isActive
+              isShown
                 ? 'border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-300'
                 : 'border-slate-200 dark:border-[#26354f] bg-slate-100 dark:bg-[#1b273d] hover:bg-slate-200 dark:hover:bg-[#243451] text-slate-700 dark:text-slate-200'
             }`}

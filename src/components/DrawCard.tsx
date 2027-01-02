@@ -124,23 +124,29 @@ function resolveOutlineColor(tone: CompareMatchTone | undefined, isActive: boole
 
 const getBallMatchCls = (tone: CompareMatchTone | undefined, isActive: boolean): string => {
   const color = resolveOutlineColor(tone, isActive);
-  return color ? `outline-[2.5px] outline-solid outline-offset-[3.5px] ${color} relative z-10` : '';
+  return color
+    ? `outline-[2px] outline-solid outline-offset-[1.5px] sm:outline-[2.5px] sm:outline-offset-[2.5px] ${color} relative z-10`
+    : '';
 };
 const getPillMatchCls = (tone: CompareMatchTone | undefined, isActive: boolean): string => {
   const color = resolveOutlineColor(tone, isActive);
-  return color ? `outline-2 outline-solid outline-offset-[3px] ${color} relative z-10` : '';
+  return color
+    ? `outline-[1.5px] outline-solid outline-offset-[1px] sm:outline-2 sm:outline-offset-[2px] ${color} relative z-10`
+    : '';
 };
 const getSumMatchCls = (tone: CompareMatchTone | undefined, isActive: boolean): string => {
   const color = resolveOutlineColor(tone, isActive);
-  return color ? `outline-2 outline-solid outline-offset-[2px] ${color} relative z-10` : '';
+  return color
+    ? `outline-[1.5px] outline-solid outline-offset-[1px] sm:outline-2 sm:outline-offset-[1.5px] ${color} relative z-10`
+    : '';
 };
 const getRulerMatchCls = (tone: CompareMatchTone | undefined, isActive: boolean): string => {
   const color = resolveOutlineColor(tone, isActive);
-  return color ? `outline-2 outline-solid outline-offset-[1.5px] ${color} relative z-10` : '';
+  return color ? `outline-[1.5px] outline-solid outline-offset-[1px] ${color} relative z-10` : '';
 };
 const getL4MatchCls = (tone: CompareMatchTone | undefined, isActive: boolean): string => {
   const color = resolveOutlineColor(tone, isActive);
-  return color ? `outline-[2px] outline-solid outline-offset-[1.5px] ${color} relative z-10` : '';
+  return color ? `outline-[1.5px] outline-solid outline-offset-[1px] ${color} relative z-10` : '';
 };
 
 const CATEGORIES: ParityCategory[] = ['PP', 'PI', 'IP', 'II'];
@@ -732,7 +738,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
 
       {/* Line 2: Culori X/4 · Parity category counts (single consistent row) */}
       <div className="flex items-center justify-between gap-2 mt-0.5 pt-0.5 pb-1 mb-1 sm:mt-1 sm:pt-1.5 sm:pb-2.5 sm:mb-3 border-b border-slate-200/75 dark:border-[#22304a] text-xs min-[350px]:text-[13px] font-semibold whitespace-nowrap overflow-x-auto">
-        <div className="flex items-center gap-1.5 px-1.5">
+        <div className="flex items-center gap-2 sm:gap-2.5 px-1.5">
           {(() => {
             const isCuloriHighlighted =
               highlightedCuloriCounts?.includes(m.culori) ?? false;
@@ -741,7 +747,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
               onSelectCuloriCount || isCuloriHighlighted || culoriTone
                 ? `px-1.5 py-0.5 rounded-md border ${
                     isCuloriHighlighted
-                      ? `bg-blue-600 text-white border-blue-600 ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:bg-blue-600 dark:text-white dark:border-blue-500 dark:ring-amber-400 dark:ring-offset-[#131c2e] ${getPillMatchCls(culoriTone, true)}`
+                      ? `bg-blue-600 text-white border-blue-600 ${
+                          culoriTone
+                            ? getPillMatchCls(culoriTone, true)
+                            : 'ring-1 ring-offset-[1px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e]'
+                        }`
                       : `${culoriColorClass} bg-slate-100/90 border-slate-200/90 hover:border-blue-400 dark:bg-[#1a253a]/80 dark:border-[#26354f] dark:hover:border-sky-500/60 ${getPillMatchCls(culoriTone, false)}`
                   }`
                 : culoriColorClass
@@ -773,7 +783,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             ·
           </span>
 
-          <span className="flex items-center gap-1.5 font-mono-num">
+          <span className="flex items-center gap-2 font-mono-num">
             {activeCategories.map((cat) => {
               const countVal = countsMap[cat];
               const isCatHighlighted =
@@ -783,7 +793,11 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
                 onSelectParityCategoryCount || isCatHighlighted || catTone
                   ? `px-1.5 py-0.5 rounded-md border ${
                       isCatHighlighted
-                        ? `${PARITY_META[cat].bgClass} border-transparent ring-2 ring-offset-[1px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e] ${getPillMatchCls(catTone, true)}`
+                        ? `${PARITY_META[cat].bgClass} border-transparent ${
+                            catTone
+                              ? getPillMatchCls(catTone, true)
+                              : 'ring-1 ring-offset-[1px] ring-amber-500 ring-offset-white dark:ring-amber-400 dark:ring-offset-[#131c2e]'
+                          }`
                         : `bg-slate-100/90 text-slate-700 border-slate-200/90 hover:border-slate-300 dark:bg-[#1a253a]/80 dark:text-slate-200 dark:border-[#26354f] dark:hover:border-slate-500 ${getPillMatchCls(catTone, false)}`
                     }`
                   : 'text-slate-700 dark:text-slate-200'
@@ -1007,382 +1021,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         })()}
       </div>
 
-      {/* Compact 1–50 Mini-Ruler with Left/Right Margins & L2 min/max */}
-      {draw.mainNumbers.length === 5 &&
-        (() => {
-          const sortedMain = [...draw.mainNumbers].sort((a, b) => a - b);
-          const leftGap = sortedMain[0] - 1;
-          const rightGap = 50 - sortedMain[4];
-          const marginBalance = Math.abs(leftGap - rightGap);
-          const span = sortedMain[4] - sortedMain[0];
-          const gaps = sortedMain.slice(1).map((n, i) => n - sortedMain[i]);
-          const l2Min = Math.min(...gaps);
-          const l2Max = Math.max(...gaps);
-          const consecPairs = gaps.filter((g) => g === 1).length;
-          const hasConsecutive = consecPairs > 0;
-          const toPct = (v: number) => Math.max(0, Math.min(100, ((v - 1) / 49) * 100));
-          const spreadPct = (rawPcts: number[], minGap = 11.5): number[] => {
-            const lo = 4;
-            const hi = 96;
-            const arr = rawPcts.map((p) => Math.max(lo, Math.min(hi, p)));
-            for (let i = 1; i < arr.length; i++) {
-              if (arr[i] - arr[i - 1] < minGap) arr[i] = arr[i - 1] + minGap;
-            }
-            if (arr.length > 0 && arr[arr.length - 1] > hi) {
-              arr[arr.length - 1] = hi;
-              for (let i = arr.length - 2; i >= 0; i--) {
-                if (arr[i + 1] - arr[i] < minGap) arr[i] = arr[i + 1] - minGap;
-              }
-            }
-            if (arr.length > 0 && arr[0] < lo) {
-              arr[0] = lo;
-              for (let i = 1; i < arr.length; i++) {
-                if (arr[i] - arr[i - 1] < minGap) arr[i] = arr[i - 1] + minGap;
-              }
-            }
-            return arr;
-          };
-          const rawPcts = sortedMain.map((n) => toPct(n));
-          const displayPcts = spreadPct(rawPcts, 11.5);
-          const spanLeft = toPct(sortedMain[0]);
-          const spanWidth = Math.max(0, toPct(sortedMain[4]) - spanLeft);
-
-          const leftActive = isAdvExactActive('leftGap', leftGap);
-          const rightActive = isAdvExactActive('rightGap', rightGap);
-          const balRule = highlightedAdvancedRules?.marginBalance;
-          const balValStr = balRule?.val.trim() ?? '';
-          const balNum = balValStr !== '' ? Number(balValStr) : NaN;
-          const balanceActive = Boolean(
-            balRule &&
-              Number.isFinite(balNum) &&
-              ((balRule.op === '=' && marginBalance === balNum) ||
-                (balRule.op === '<=' && marginBalance <= balNum) ||
-                (balRule.op === '>=' && marginBalance >= balNum))
-          );
-          const spanActive =
-            (highlightedL2Sums?.includes(span) ?? false) || isAdvExactActive('l2Sum', span);
-          const minActive = isAdvExactActive('l2Min', l2Min);
-          const maxActive = isAdvExactActive('l2Max', l2Max);
-          const consecActive = isAdvExactActive('consecutivePairs', consecPairs);
-
-          const capBtnCls = (active: boolean, matched?: CompareMatchTone) =>
-            `font-mono-num text-[10.5px] sm:text-[11px] font-semibold shrink-0 tabular-nums px-1 py-0.5 rounded-md border transition-colors self-end ${
-              active
-                ? `bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400 ${getRulerMatchCls(matched, true)}`
-                : `border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:border-slate-300 dark:hover:bg-[#1a253a] dark:hover:border-slate-600 hover:text-slate-800 dark:hover:text-slate-100 ${getRulerMatchCls(matched, false)}`
-            } cursor-pointer`;
-
-          const spanBtnCls = (active: boolean, tone: 'blue' | 'sky' = 'blue', matched?: CompareMatchTone) =>
-            `font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md border transition-colors select-none ${
-              active
-                ? tone === 'sky'
-                  ? `bg-sky-600 text-white border-sky-600 ring-1 ring-amber-400 shadow-2xs ${getRulerMatchCls(matched, true)}`
-                  : `bg-blue-600 text-white border-blue-600 ring-1 ring-amber-400 shadow-2xs ${getRulerMatchCls(matched, true)}`
-                : tone === 'sky'
-                  ? `border-transparent text-slate-600 dark:text-slate-300 hover:bg-sky-500/10 hover:border-sky-400/40 dark:hover:bg-sky-400/10 ${getRulerMatchCls(matched, false)}`
-                  : `border-transparent text-blue-700 dark:text-sky-300 hover:bg-blue-500/10 hover:border-blue-400/40 dark:hover:bg-sky-400/10 ${getRulerMatchCls(matched, false)}`
-            } cursor-pointer`;
-
-          const statBtnCls = (active: boolean, tone: 'neutral' | 'emerald' = 'neutral', matched?: CompareMatchTone) =>
-            `min-w-[20px] px-1 py-0.5 rounded border text-center leading-none tabular-nums transition-colors cursor-pointer ${
-              active
-                ? tone === 'emerald'
-                  ? `bg-emerald-600 text-white border-emerald-600 ring-1 ring-amber-400 font-bold ${getRulerMatchCls(matched, true)}`
-                  : `bg-blue-600 text-white border-blue-600 ring-1 ring-amber-400 font-bold ${getRulerMatchCls(matched, true)}`
-                : tone === 'emerald'
-                  ? `border-emerald-400/55 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/45 dark:bg-emerald-500/15 dark:text-emerald-300 font-bold hover:bg-emerald-500/20 ${getRulerMatchCls(matched, false)}`
-                  : `border-blue-300/70 bg-white/85 text-slate-700 dark:border-blue-500/35 dark:bg-[#17284a]/80 dark:text-slate-200 font-bold hover:bg-blue-50 dark:hover:bg-[#1e3561] ${getRulerMatchCls(matched, false)}`
-            }`;
-
-          return (
-            <div className="mt-1.5 sm:mt-3 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/45 dark:bg-[#101e3b]/65 px-2 sm:px-2.5 py-1 sm:py-2 space-y-0.5 sm:space-y-1.5">
-              {/* Row 1: Explicit Panel Identity ([L2] Riglă 1–50) + Span & Balance */}
-              <div className="flex items-center justify-between gap-2 leading-none">
-                <span
-                  {...makeLongPress('ruler')}
-                  className="inline-flex items-center gap-1.5 min-w-0 select-none"
-                >
-                  <span
-                    title="Aparține liniei L2 (distanțe și poziție pe rigla 1–50)"
-                    className="w-[21px] h-[18px] rounded-md bg-blue-600/90 dark:bg-blue-600 text-white font-mono-num text-[9.5px] font-bold leading-none inline-flex items-center justify-center shrink-0 select-none"
-                  >
-                    L2
-                  </span>
-                  <span className="text-[11px] font-semibold text-blue-900/85 dark:text-blue-200/90 whitespace-nowrap truncate">
-                    Riglă 1–50
-                    <span className="hidden min-[390px]:inline font-normal text-slate-500 dark:text-slate-400">
-                      {' '}
-                      · B1–B5
-                    </span>
-                  </span>
-                </span>
-                <div className="inline-flex items-center gap-1 shrink-0 leading-none">
-                  {onSelectL2Sum ? (
-                    <button
-                      type="button"
-                      aria-pressed={spanActive}
-                      onClick={() => onSelectL2Sum(span)}
-                      title={`Filtrează după Anvergură (ΣL2) = ${span} (${sortedMain[4]} − ${sortedMain[0]})`}
-                      className={spanBtnCls(spanActive, 'blue', matchedCompare?.l2Sum)}
-                    >
-                      ↔ {span}
-                    </button>
-                  ) : (
-                    <span
-                      title={`Anvergură (ΣL2): ${sortedMain[4]} − ${sortedMain[0]} = ${span}`}
-                      className={`font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
-                        spanActive
-                          ? `bg-blue-600 text-white ring-1 ring-amber-400 ${getRulerMatchCls(matchedCompare?.l2Sum, true)}`
-                          : `text-blue-700 dark:text-sky-300 ${getRulerMatchCls(matchedCompare?.l2Sum, false)}`
-                      }`}
-                    >
-                      ↔ {span}
-                    </span>
-                  )}
-                  <span className="text-[10px] text-slate-300 dark:text-slate-600 select-none">
-                    ·
-                  </span>
-                  {onToggleAdvancedExactRule ? (
-                    <button
-                      type="button"
-                      aria-pressed={balanceActive}
-                      onClick={() => onToggleAdvancedExactRule('marginBalance', marginBalance)}
-                      title={`Filtrează după Echilibru margini = ${marginBalance} (|${leftGap} − ${rightGap}|)`}
-                      className={spanBtnCls(balanceActive, 'sky', matchedCompare?.marginBalance)}
-                    >
-                      ±{marginBalance}
-                    </button>
-                  ) : (
-                    <span
-                      title={`Echilibru margini: |${leftGap} − ${rightGap}| = ${marginBalance}`}
-                      className={`font-mono-num text-[10px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
-                        balanceActive
-                          ? `bg-sky-600 text-white ring-1 ring-amber-400 ${getRulerMatchCls(matchedCompare?.marginBalance, true)}`
-                          : `text-slate-600 dark:text-slate-300 ${getRulerMatchCls(matchedCompare?.marginBalance, false)}`
-                      }`}
-                    >
-                      ±{marginBalance}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Row 2: Left Margin + Non-overlapping Balls + Ruler Bar + Right Margin */}
-              <div className="flex items-end gap-1.5">
-                {onToggleAdvancedExactRule ? (
-                  <button
-                    type="button"
-                    aria-pressed={leftActive}
-                    onClick={() => onToggleAdvancedExactRule('leftGap', leftGap)}
-                    title={`Filtrează după Gol stânga = ${leftGap} (${sortedMain[0]} − 1)`}
-                    className={`${capBtnCls(leftActive, matchedCompare?.leftGap)} mb-[-1px]`}
-                  >
-                    ← {leftGap}
-                  </button>
-                ) : (
-                  <span
-                    title={`Gol stânga: ${sortedMain[0]} − 1 = ${leftGap}`}
-                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums self-end pb-0.5"
-                  >
-                    ← {leftGap}
-                  </span>
-                )}
-                <div className="flex-1 min-w-0">
-                  {/* Spread non-overlapping mini-balls */}
-                  <div className="relative h-[19px]">
-                    {sortedMain.map((n, idx) => {
-                      const origIdx = draw.mainNumbers.indexOf(n);
-                      const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
-                      const meta = PARITY_META[info.category];
-                      const prevGap = idx > 0 ? gaps[idx - 1] : null;
-                      const nextGap = idx < 4 ? gaps[idx] : null;
-                      const tip = [
-                        `Bila ${n} (${info.category})`,
-                        prevGap !== null ? `pas ← ${prevGap}` : `gol stânga ${leftGap}`,
-                        nextGap !== null ? `pas → ${nextGap}` : `gol dreapta ${rightGap}`,
-                      ].join(' · ');
-                      const ballCls = `absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] rounded-full ${meta.bgClass} font-mono-num tabular-nums text-[8.5px] sm:text-[9px] font-bold leading-none inline-flex items-center justify-center shadow-2xs ring-[1px] ring-white/80 dark:ring-[#101e3b]`;
-                      return onSelectNumber && origIdx >= 0 ? (
-                        <button
-                          key={`mini-ball-${n}-${idx}`}
-                          type="button"
-                          onClick={() => onSelectNumber(n, origIdx)}
-                          title={tip}
-                          className={`${ballCls} cursor-pointer hover:scale-110 hover:z-20 transition-transform`}
-                          style={{ left: `${displayPcts[idx]}%`, zIndex: idx + 3 }}
-                        >
-                          {n}
-                        </button>
-                      ) : (
-                        <span
-                          key={`mini-ball-${n}-${idx}`}
-                          title={tip}
-                          className={ballCls}
-                          style={{ left: `${displayPcts[idx]}%`, zIndex: idx + 3 }}
-                        >
-                          {n}
-                        </span>
-                      );
-                    })}
-                  </div>
-                  {/* Thin SVG connectors to exact ruler ticks */}
-                  <svg
-                    viewBox="0 0 100 10"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                    className="w-full h-2 overflow-visible text-slate-400/75 dark:text-slate-400/55 block"
-                  >
-                    {displayPcts.map((dp, idx) => (
-                      <line
-                        key={`mini-conn-${idx}`}
-                        x1={dp}
-                        y1={0}
-                        x2={rawPcts[idx]}
-                        y2={10}
-                        stroke="currentColor"
-                        strokeWidth="0.7"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    ))}
-                  </svg>
-                  {/* Exact 1–50 ruler track with tiny dots at true positions */}
-                  <div className="relative h-2.5 flex items-center min-w-0">
-                    <span
-                      aria-hidden="true"
-                      title="Jumătate: 1–25 | 26–50"
-                      style={{ left: 'calc(50% - 1px)' }}
-                      className="pointer-events-none absolute -top-1.5 -bottom-1.5 w-[2px] rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_0_1px_rgba(255,255,255,0.85)] dark:shadow-[0_0_0_1px_rgba(16,30,59,0.95)] z-[2]"
-                    />
-                    <div className="relative w-full h-1.5 rounded-full bg-slate-300/95 ring-1 ring-inset ring-slate-400/55 dark:bg-slate-600/80 dark:ring-slate-500/45 overflow-hidden z-[1]">
-                      <div
-                        className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85 rounded-full"
-                        style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
-                      />
-                    </div>
-                    {sortedMain.map((n, idx) => {
-                      const origIdx = draw.mainNumbers.indexOf(n);
-                      const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
-                      const meta = PARITY_META[info.category];
-                      return (
-                        <span
-                          key={`mini-dot-${n}-${idx}`}
-                          aria-hidden="true"
-                          className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[5px] h-[5px] rounded-full ${meta.dotBgClass} ring-[1px] ring-white dark:ring-[#101e3b]`}
-                          style={{ left: `${rawPcts[idx]}%`, zIndex: idx + 3 }}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-                {onToggleAdvancedExactRule ? (
-                  <button
-                    type="button"
-                    aria-pressed={rightActive}
-                    onClick={() => onToggleAdvancedExactRule('rightGap', rightGap)}
-                    title={`Filtrează după Gol dreapta = ${rightGap} (50 − ${sortedMain[4]})`}
-                    className={`${capBtnCls(rightActive, matchedCompare?.rightGap)} mb-[-1px]`}
-                  >
-                    {rightGap} →
-                  </button>
-                ) : (
-                  <span
-                    title={`Gol dreapta: 50 − ${sortedMain[4]} = ${rightGap}`}
-                    className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums self-end pb-0.5"
-                  >
-                    {rightGap} →
-                  </span>
-                )}
-              </div>
-
-              {/* Row 3: Scale Bounds (mini-balls 1 & 50) + Clickable L2 min / max / lipite */}
-              <div className="flex items-center justify-between gap-1.5 text-[10px] font-mono-num text-slate-500 dark:text-slate-400 leading-none">
-                <span
-                  title="Capătul minim al intervalului 1–50"
-                  className="w-[20px] h-[20px] sm:w-[22px] sm:h-[22px] rounded-full border border-slate-300/90 dark:border-slate-600/80 bg-white/85 dark:bg-[#131c2e]/85 text-[9.5px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 tabular-nums select-none shadow-2xs"
-                >
-                  1
-                </span>
-                <span className="inline-flex items-center gap-1 flex-wrap justify-center">
-                  <span>min</span>
-                  {onToggleAdvancedExactRule ? (
-                    <button
-                      type="button"
-                      aria-pressed={minActive}
-                      onClick={() => onToggleAdvancedExactRule('l2Min', l2Min)}
-                      title={`Filtrează după Pas min L2 = ${l2Min}`}
-                      className={statBtnCls(minActive, 'neutral', matchedCompare?.l2Min)}
-                    >
-                      {l2Min}
-                    </button>
-                  ) : (
-                    <strong className="text-slate-700 dark:text-slate-200">{l2Min}</strong>
-                  )}
-                  <span>· max</span>
-                  {onToggleAdvancedExactRule ? (
-                    <button
-                      type="button"
-                      aria-pressed={maxActive}
-                      onClick={() => onToggleAdvancedExactRule('l2Max', l2Max)}
-                      title={`Filtrează după Gol max L2 = ${l2Max}`}
-                      className={statBtnCls(maxActive, 'neutral', matchedCompare?.l2Max)}
-                    >
-                      {l2Max}
-                    </button>
-                  ) : (
-                    <strong className="text-slate-700 dark:text-slate-200">{l2Max}</strong>
-                  )}
-                  <span>·</span>
-                  <span
-                    className={
-                      hasConsecutive
-                        ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
-                        : undefined
-                    }
-                  >
-                    lipite
-                  </span>
-                  {onToggleAdvancedExactRule ? (
-                    <button
-                      type="button"
-                      aria-pressed={consecActive}
-                      onClick={() => onToggleAdvancedExactRule('consecutivePairs', consecPairs)}
-                      title={
-                        hasConsecutive
-                          ? `Filtrează după Bile lipite = ${consecPairs}`
-                          : 'Filtrează după extrageri fără bile lipite (0)'
-                      }
-                      className={statBtnCls(
-                        consecActive,
-                        hasConsecutive ? 'emerald' : 'neutral',
-                        matchedCompare?.consecutivePairs
-                      )}
-                    >
-                      {consecPairs}
-                    </button>
-                  ) : (
-                    <strong
-                      className={
-                        hasConsecutive
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-slate-700 dark:text-slate-200'
-                      }
-                    >
-                      {consecPairs}
-                    </strong>
-                  )}
-                </span>
-                <span
-                  title="Capătul maxim al intervalului 1–50"
-                  className="w-[20px] h-[20px] sm:w-[22px] sm:h-[22px] rounded-full border border-slate-300/90 dark:border-slate-600/80 bg-white/85 dark:bg-[#131c2e]/85 text-[9.5px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 tabular-nums select-none shadow-2xs"
-                >
-                  50
-                </span>
-              </div>
-            </div>
-          );
-        })()}
-
-      {/* Compact L1–L3 summary strip: Sum (Σ) & Distinct values (U) */}
+      {/* Grouped Line Controls (L1 → L2 → L3) + Draw Summary (B Σ, Σ [absRoot]) */}
       {(() => {
         const l1Sum = m.line1.reduce((acc, v) => acc + v, 0);
         const l2Sum = m.line2.reduce((acc, v) => acc + v, 0);
@@ -1391,135 +1030,12 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
         const l2Uniq = new Set(m.line2).size;
         const l3Uniq = new Set(m.line3).size;
 
-        const items = [
-          {
-            label: 'L1',
-            sum: l1Sum,
-            uniq: l1Uniq,
-            sumActive: highlightedL1Sums?.includes(l1Sum) ?? false,
-            uniqActive: highlightedL1Uniques?.includes(l1Uniq) ?? false,
-            sumMatched: matchedCompare?.l1Sum,
-            uniqMatched: matchedCompare?.l1Uniq,
-            onSum: onSelectL1Sum,
-            onUniq: onSelectL1Unique,
-            labelCls: 'text-violet-900 dark:text-violet-200',
-            activeCls:
-              'bg-violet-600 text-white border-violet-500 ring-2 ring-amber-400 shadow-xs',
-            inactiveBtnCls:
-              'bg-violet-100 text-violet-900 border-violet-300/90 hover:bg-violet-200/80 dark:bg-violet-500/20 dark:text-violet-200 dark:border-violet-500/45 dark:hover:bg-violet-500/35',
-            cls: 'bg-violet-50/90 border-violet-300/90 dark:bg-[#1e1f38] dark:border-violet-700/70',
-            sumTitle: `Filtrează după Suma L1 = ${l1Sum}`,
-            uniqTitle: `Filtrează după Unice L1 = ${l1Uniq}`,
-          },
-          {
-            label: 'L2',
-            sum: l2Sum,
-            uniq: l2Uniq,
-            sumActive: highlightedL2Sums?.includes(l2Sum) ?? false,
-            uniqActive: highlightedL2Uniques?.includes(l2Uniq) ?? false,
-            sumMatched: matchedCompare?.l2Sum,
-            uniqMatched: matchedCompare?.l2Uniq,
-            onSum: onSelectL2Sum,
-            onUniq: onSelectL2Unique,
-            labelCls: 'text-blue-900 dark:text-blue-200',
-            activeCls:
-              'bg-blue-600 text-white border-blue-500 ring-2 ring-amber-400 shadow-xs',
-            inactiveBtnCls:
-              'bg-blue-100 text-blue-900 border-blue-300/90 hover:bg-blue-200/80 dark:bg-blue-500/20 dark:text-blue-200 dark:border-blue-500/45 dark:hover:bg-blue-500/35',
-            cls: 'bg-blue-50/90 border-blue-300/90 dark:bg-[#122244] dark:border-blue-700/70',
-            sumTitle: `Filtrează după Suma L2 = ${l2Sum} (anvergură b5−b1)`,
-            uniqTitle: `Filtrează după Unice L2 = ${l2Uniq}`,
-          },
-          {
-            label: 'L3',
-            sum: l3Sum,
-            uniq: l3Uniq,
-            sumActive: highlightedL3Sums?.includes(l3Sum) ?? false,
-            uniqActive: highlightedL3Uniques?.includes(l3Uniq) ?? false,
-            sumMatched: matchedCompare?.l3Sum,
-            uniqMatched: matchedCompare?.l3Uniq,
-            onSum: onSelectL3Sum,
-            onUniq: onSelectL3Unique,
-            labelCls: 'text-orange-900 dark:text-orange-200',
-            activeCls:
-              'bg-orange-600 text-white border-orange-500 ring-2 ring-amber-400 shadow-xs',
-            inactiveBtnCls:
-              'bg-orange-100 text-orange-900 border-orange-300/90 hover:bg-orange-200/80 dark:bg-orange-500/20 dark:text-orange-200 dark:border-orange-500/45 dark:hover:bg-orange-500/35',
-            cls: 'bg-orange-50/90 border-orange-300/90 dark:bg-[#2f1a0d] dark:border-orange-700/70',
-            sumTitle: `Filtrează după Suma L3 = ${l3Sum}`,
-            uniqTitle: `Filtrează după Unice L3 = ${l3Uniq}`,
-          },
-        ];
+        const l1SumActive = highlightedL1Sums?.includes(l1Sum) ?? false;
+        const l1UniqActive = highlightedL1Uniques?.includes(l1Uniq) ?? false;
+        const l2UniqActive = highlightedL2Uniques?.includes(l2Uniq) ?? false;
+        const l3SumActive = highlightedL3Sums?.includes(l3Sum) ?? false;
+        const l3UniqActive = highlightedL3Uniques?.includes(l3Uniq) ?? false;
 
-        return (
-          <div className="mt-1.5 sm:mt-3.5 grid grid-cols-3 gap-1.5 md:gap-1 lg:gap-1.5 font-mono-num">
-            {items.map((item) => (
-              <div
-                key={item.label}
-                className={`flex items-center justify-between gap-1 md:gap-0.5 lg:gap-1 pl-1.5 min-[390px]:pl-2 md:pl-1.5 lg:pl-2 pr-1 md:pr-0.5 lg:pr-1 py-0.5 sm:py-1 rounded-xl border text-[11px] min-[380px]:text-[12.5px] md:text-[10.5px] lg:text-[12px] xl:text-[12.5px] leading-none whitespace-nowrap select-none min-w-0 ${item.cls}`}
-              >
-                <span
-                  {...makeLongPress(item.label === 'L1' ? 'l1' : item.label === 'L2' ? 'l2' : 'l3')}
-                  className={`font-bold shrink-0 ${item.labelCls}`}
-                >
-                  {item.label}
-                </span>
-                <div className="flex items-center gap-1 md:gap-0.5 lg:gap-1 shrink-0">
-                  {item.onSum ? (
-                    <button
-                      type="button"
-                      {...makeLongPress('sum', { line: item.label as 'L1' | 'L2' | 'L3' })}
-                      aria-pressed={item.sumActive}
-                      title={`${item.sumTitle} (ține apăsat pentru detalii)`}
-                      onClick={() => item.onSum?.(item.sum)}
-                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 md:px-1 lg:px-1.5 xl:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                        item.sumActive
-                          ? `${item.activeCls} ${getSumMatchCls(item.sumMatched, true)}`
-                          : `${item.inactiveBtnCls} ${getSumMatchCls(item.sumMatched, false)}`
-                      }`}
-                    >
-                      Σ{item.sum}
-                    </button>
-                  ) : (
-                    <span
-                      {...makeLongPress('sum', { line: item.label as 'L1' | 'L2' | 'L3' })}
-                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 md:px-1 lg:px-1.5 xl:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
-                    >
-                      Σ{item.sum}
-                    </span>
-                  )}
-                  {item.onUniq ? (
-                    <button
-                      type="button"
-                      {...makeLongPress('unique', { line: item.label as 'L1' | 'L2' | 'L3' })}
-                      aria-pressed={item.uniqActive}
-                      title={`${item.uniqTitle} (ține apăsat pentru detalii)`}
-                      onClick={() => item.onUniq?.(item.uniq)}
-                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 md:px-1 lg:px-1.5 xl:px-2 rounded-lg border inline-flex items-center justify-center font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                        item.uniqActive
-                          ? `${item.activeCls} ${getSumMatchCls(item.uniqMatched, true)}`
-                          : `${item.inactiveBtnCls} ${getSumMatchCls(item.uniqMatched, false)}`
-                      }`}
-                    >
-                      U{item.uniq}
-                    </button>
-                  ) : (
-                    <span
-                      {...makeLongPress('unique', { line: item.label as 'L1' | 'L2' | 'L3' })}
-                      className={`min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 md:px-1 lg:px-1.5 xl:px-2 rounded-lg border inline-flex items-center justify-center font-bold ${item.inactiveBtnCls}`}
-                    >
-                      U{item.uniq}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        );
-      })()}
-
-      {/* L1 distance parity balls: dP (even) & dI (odd) */}
-      {(() => {
         const evenVals = m.line1.filter((d) => d % 2 === 0);
         const oddVals = m.line1.filter((d) => d % 2 !== 0);
         const dpActive = isAdvExactActive('l1P', m.l1EvenCount);
@@ -1538,15 +1054,13 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           inactivePillCls: string,
           inactiveBallCls: string
         ) => {
-          const pillCls = `inline-flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-full border font-mono-num leading-none select-none transition-all duration-150 ${
+          const pillCls = `inline-flex items-center gap-1 pl-2 pr-0.5 py-0.5 rounded-full border font-mono-num leading-none select-none transition-all duration-150 shrink-0 ${
             active
-              ? `bg-violet-600 text-white border-violet-500 ring-2 ring-amber-400 shadow-xs ${getBallMatchCls(tone, true)}`
+              ? `bg-violet-600 text-white border-violet-500 ${tone ? '' : 'ring-2 ring-amber-400'} shadow-xs ${getBallMatchCls(tone, true)}`
               : `${inactivePillCls} ${tone ? getBallMatchCls(tone, false) : ''}`
           }`;
-          const ballCls = `w-[22px] h-[22px] sm:w-[24px] sm:h-[24px] rounded-full inline-flex items-center justify-center font-mono-num font-bold text-[12px] sm:text-[13px] leading-none border shrink-0 ${
-            active
-              ? 'bg-white/20 text-white border-white/40'
-              : inactiveBallCls
+          const ballCls = `w-[20px] h-[20px] sm:w-[22px] sm:h-[22px] rounded-full inline-flex items-center justify-center font-mono-num font-bold text-[11px] sm:text-[12px] leading-none border shrink-0 ${
+            active ? 'bg-white/20 text-white border-white/40' : inactiveBallCls
           }`;
           const listText = vals.length > 0 ? vals.join(', ') : 'niciuna';
           const title = onToggleAdvancedExactRule
@@ -1555,9 +1069,7 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
 
           const content = (
             <>
-              <span className="text-[11px] sm:text-[11.5px] font-bold tracking-tight">
-                {tag}
-              </span>
+              <span className="text-[10.5px] sm:text-[11px] font-bold tracking-tight">{tag}</span>
               <span className={ballCls}>{count}</span>
             </>
           );
@@ -1584,11 +1096,53 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
           );
         };
 
+        const renderSumUniqBtn = (
+          kind: 'sum' | 'unique',
+          line: 'L1' | 'L3',
+          value: number,
+          active: boolean,
+          tone: CompareMatchTone | undefined,
+          onClick: ((v: number) => void) | undefined,
+          activeCls: string,
+          inactiveCls: string,
+          title: string
+        ) => {
+          const text = kind === 'sum' ? `Σ${value}` : `U${value}`;
+          const baseCls = `min-h-[24px] sm:min-h-[26px] px-1.5 min-[390px]:px-2 rounded-lg border inline-flex items-center justify-center font-mono-num text-[11px] min-[380px]:text-[12px] leading-none font-bold transition-all select-none shrink-0`;
+          if (onClick) {
+            return (
+              <button
+                type="button"
+                {...makeLongPress(kind, { line })}
+                aria-pressed={active}
+                title={`${title} (ține apăsat pentru detalii)`}
+                onClick={() => onClick(value)}
+                className={`${baseCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  active
+                    ? `${activeCls} ${tone ? '' : 'ring-2 ring-amber-400'} ${getSumMatchCls(tone, true)}`
+                    : `${inactiveCls} ${getSumMatchCls(tone, false)}`
+                }`}
+              >
+                {text}
+              </button>
+            );
+          }
+          return (
+            <span
+              {...makeLongPress(kind, { line })}
+              title={`${title} (ține apăsat pentru detalii)`}
+              className={`${baseCls} ${inactiveCls}`}
+            >
+              {text}
+            </span>
+          );
+        };
+
         const bDigitSumActive = highlightedBDigitSums?.includes(m.bDigitSum) ?? false;
         const bDigitSumTone = matchedCompare?.bDigitSum;
-        const bPillCls = `min-h-[26px] sm:min-h-[28px] px-2 sm:px-2.5 gap-1 rounded-lg border inline-flex items-center justify-center font-mono-num text-[11.5px] sm:text-[12.5px] leading-none font-bold whitespace-nowrap select-none transition-all duration-150 shrink-0 ${
+        const bPillCls = `min-h-[24px] sm:min-h-[26px] px-1.5 sm:px-2 gap-1 rounded-lg border inline-flex items-center justify-center font-mono-num text-[11px] sm:text-[12px] leading-none font-bold whitespace-nowrap select-none transition-all duration-150 shrink-0 ${
           bDigitSumActive
-            ? `bg-slate-700 text-white border-slate-500 ring-2 ring-amber-400 shadow-xs dark:bg-sky-600 dark:text-white dark:border-sky-400 ${getSumMatchCls(bDigitSumTone, true)}`
+            ? `bg-slate-700 text-white border-slate-500 ${bDigitSumTone ? '' : 'ring-2 ring-amber-400'} shadow-xs dark:bg-sky-600 dark:text-white dark:border-sky-400 ${getSumMatchCls(bDigitSumTone, true)}`
             : `bg-slate-100/95 text-slate-800 border-slate-300/90 hover:bg-slate-200/80 dark:bg-[#1b273d] dark:text-slate-100 dark:border-slate-500/60 dark:hover:bg-[#233350] ${getSumMatchCls(bDigitSumTone, false)}`
         }`;
         const bTip = onSelectBDigitSum
@@ -1604,89 +1158,570 @@ export const DrawCard: React.FC<DrawCardProps> = React.memo(({
             title={bTip}
             className={`${bPillCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400`}
           >
-            <span className="text-[10px] sm:text-[10.5px] opacity-75">B</span>
+            <span className="text-[10px] opacity-75">B</span>
             <span>Σ{m.bDigitSum}</span>
           </button>
         ) : (
           <span {...makeLongPress('bDigitSum')} title={bTip} className={bPillCls}>
-            <span className="text-[10px] sm:text-[10.5px] opacity-75">B</span>
+            <span className="text-[10px] opacity-75">B</span>
             <span>Σ{m.bDigitSum}</span>
           </span>
         );
 
+        const isRootActive = isAdvExactActive('absRoot', m.absRoot);
+        const rootCls = `inline-flex items-center gap-1 pl-1.5 pr-[3px] min-h-[24px] sm:min-h-[26px] rounded-lg border font-mono-num text-[11px] sm:text-[12px] leading-none font-semibold transition-all select-none shadow-2xs shrink-0 ${
+          isRootActive
+            ? 'bg-teal-600 text-white border-teal-500 ring-2 ring-amber-400 shadow-xs'
+            : 'bg-teal-50/95 text-teal-900 border-teal-400/90 hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-200 dark:border-teal-500/60 dark:hover:bg-teal-500/25'
+        }`;
+        const rootBadgeCls = `min-w-[17px] h-[17px] px-1 rounded-[5px] inline-flex items-center justify-center font-bold text-[10.5px] sm:text-[11px] leading-none ${
+          isRootActive
+            ? 'bg-white/25 text-white'
+            : 'bg-teal-500/20 text-teal-900 dark:bg-teal-400/25 dark:text-teal-100'
+        }`;
+        const rootTip = `Filtrează exact Rădăcina sumei (Răd. Σ) = ${m.absRoot} (din B Σ${m.bDigitSum})`;
+
         return (
-          <div className="mt-1.5 sm:mt-2 flex items-center justify-between gap-1.5 sm:gap-2 px-1.5 py-1 rounded-xl border border-violet-200/80 bg-violet-50/55 dark:border-violet-800/50 dark:bg-[#191a30]/80">
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-              <span
-                {...makeLongPress('l1')}
-                title="Paritatea distanțelor L1 (număr de valori pare dP și impare dI)"
-                className="w-[21px] h-[20px] rounded-md bg-violet-600/90 dark:bg-violet-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center shrink-0 select-none"
-              >
-                L1
-              </span>
-              {renderDistBall(
-                'l1P',
-                'dP',
-                m.l1EvenCount,
-                evenVals,
-                dpActive,
-                dpTone,
-                'pare',
-                'bg-violet-100/75 border-violet-300/90 text-violet-900 dark:bg-[#23243b] dark:border-violet-700/80 dark:text-violet-200',
-                'bg-white text-violet-900 border-violet-300 dark:bg-[#2d2f4d] dark:text-violet-200 dark:border-violet-500/80'
-              )}
-              {renderDistBall(
-                'l1I',
-                'dI',
-                m.l1OddCount,
-                oddVals,
-                diActive,
-                diTone,
-                'impare',
-                'bg-fuchsia-100/75 border-fuchsia-300/90 text-fuchsia-900 dark:bg-[#2e1b36] dark:border-fuchsia-700/75 dark:text-fuchsia-200',
-                'bg-white text-fuchsia-900 border-fuchsia-300 dark:bg-[#3f2449] dark:text-fuchsia-200 dark:border-fuchsia-500/80'
-              )}
+          <>
+            {/* Grup L1: [L1] Σ U | dP dI */}
+            <div className="mt-1.5 sm:mt-3 flex items-center justify-between gap-1.5 sm:gap-2 px-1.5 py-1 rounded-xl border border-violet-200/80 bg-violet-50/55 dark:border-violet-800/55 dark:bg-[#191a30]/80">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                <span
+                  {...makeLongPress('l1')}
+                  title="Linia 1 — sumă (Σ), valori unice (U) și paritatea distanțelor (dP / dI)"
+                  className="w-[21px] h-[20px] rounded-md bg-violet-600/90 dark:bg-violet-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center shrink-0 select-none"
+                >
+                  L1
+                </span>
+                {renderSumUniqBtn(
+                  'sum',
+                  'L1',
+                  l1Sum,
+                  l1SumActive,
+                  matchedCompare?.l1Sum,
+                  onSelectL1Sum,
+                  'bg-violet-600 text-white border-violet-500 shadow-xs',
+                  'bg-violet-100 text-violet-900 border-violet-300/90 hover:bg-violet-200/80 dark:bg-violet-500/20 dark:text-violet-200 dark:border-violet-500/45 dark:hover:bg-violet-500/35',
+                  `Filtrează după Suma L1 = ${l1Sum}`
+                )}
+                {renderSumUniqBtn(
+                  'unique',
+                  'L1',
+                  l1Uniq,
+                  l1UniqActive,
+                  matchedCompare?.l1Uniq,
+                  onSelectL1Unique,
+                  'bg-violet-600 text-white border-violet-500 shadow-xs',
+                  'bg-violet-100 text-violet-900 border-violet-300/90 hover:bg-violet-200/80 dark:bg-violet-500/20 dark:text-violet-200 dark:border-violet-500/45 dark:hover:bg-violet-500/35',
+                  `Filtrează după Unice L1 = ${l1Uniq}`
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span
+                  aria-hidden="true"
+                  className="w-px h-5 bg-violet-300/80 dark:bg-violet-700/70"
+                />
+                {renderDistBall(
+                  'l1P',
+                  'dP',
+                  m.l1EvenCount,
+                  evenVals,
+                  dpActive,
+                  dpTone,
+                  'pare',
+                  'bg-violet-100/75 border-violet-300/90 text-violet-900 dark:bg-[#23243b] dark:border-violet-700/80 dark:text-violet-200',
+                  'bg-white text-violet-900 border-violet-300 dark:bg-[#2d2f4d] dark:text-violet-200 dark:border-violet-500/80'
+                )}
+                {renderDistBall(
+                  'l1I',
+                  'dI',
+                  m.l1OddCount,
+                  oddVals,
+                  diActive,
+                  diTone,
+                  'impare',
+                  'bg-fuchsia-100/75 border-fuchsia-300/90 text-fuchsia-900 dark:bg-[#2e1b36] dark:border-fuchsia-700/75 dark:text-fuchsia-200',
+                  'bg-white text-fuchsia-900 border-fuchsia-300 dark:bg-[#3f2449] dark:text-fuchsia-200 dark:border-fuchsia-500/80'
+                )}
+              </div>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <span
-                aria-hidden="true"
-                className="w-px h-5 bg-violet-300/80 dark:bg-violet-700/70"
-              />
-              {bSumNode}
-              {(() => {
-                const isRootActive = isAdvExactActive('absRoot', m.absRoot);
-                const cls = `inline-flex items-center gap-1 pl-2 pr-[4px] min-h-[26px] sm:min-h-[28px] rounded-lg border font-mono-num text-[11.5px] sm:text-[12.5px] leading-none font-semibold transition-all select-none shadow-2xs shrink-0 ${
-                  isRootActive
-                    ? 'bg-teal-600 text-white border-teal-500 ring-2 ring-amber-400 shadow-xs'
-                    : 'bg-teal-50/95 text-teal-900 border-teal-400/90 hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-200 dark:border-teal-500/60 dark:hover:bg-teal-500/25'
-                }`;
-                const badgeCls = `min-w-[18px] h-[18px] px-1 rounded-[5px] inline-flex items-center justify-center font-bold text-[11px] sm:text-[11.5px] leading-none ${
-                  isRootActive
-                    ? 'bg-white/25 text-white'
-                    : 'bg-teal-500/20 text-teal-900 dark:bg-teal-400/25 dark:text-teal-100'
-                }`;
-                const tip = `Filtrează exact Rădăcina sumei (Răd. Σ) = ${m.absRoot} (din B Σ${m.bDigitSum})`;
-                return onToggleAdvancedExactRule ? (
+            {/* Grup L2: Compact 1–50 Mini-Ruler with Σ, U, Left/Right Margins & L2 min/max/lipite */}
+            {draw.mainNumbers.length === 5 &&
+              (() => {
+                const sortedMain = [...draw.mainNumbers].sort((a, b) => a - b);
+                const leftGap = sortedMain[0] - 1;
+                const rightGap = 50 - sortedMain[4];
+                const marginBalance = Math.abs(leftGap - rightGap);
+                const span = sortedMain[4] - sortedMain[0];
+                const gaps = sortedMain.slice(1).map((n, i) => n - sortedMain[i]);
+                const l2Min = Math.min(...gaps);
+                const l2Max = Math.max(...gaps);
+                const consecPairs = gaps.filter((g) => g === 1).length;
+                const hasConsecutive = consecPairs > 0;
+                const toPct = (v: number) => Math.max(0, Math.min(100, ((v - 1) / 49) * 100));
+                const spreadPct = (rawPcts: number[], minGap = 11.5): number[] => {
+                  const lo = 4;
+                  const hi = 96;
+                  const arr = rawPcts.map((p) => Math.max(lo, Math.min(hi, p)));
+                  for (let i = 1; i < arr.length; i++) {
+                    if (arr[i] - arr[i - 1] < minGap) arr[i] = arr[i - 1] + minGap;
+                  }
+                  if (arr.length > 0 && arr[arr.length - 1] > hi) {
+                    arr[arr.length - 1] = hi;
+                    for (let i = arr.length - 2; i >= 0; i--) {
+                      if (arr[i + 1] - arr[i] < minGap) arr[i] = arr[i + 1] - minGap;
+                    }
+                  }
+                  if (arr.length > 0 && arr[0] < lo) {
+                    arr[0] = lo;
+                    for (let i = 1; i < arr.length; i++) {
+                      if (arr[i] - arr[i - 1] < minGap) arr[i] = arr[i - 1] + minGap;
+                    }
+                  }
+                  return arr;
+                };
+                const rawPcts = sortedMain.map((n) => toPct(n));
+                const displayPcts = spreadPct(rawPcts, 11.5);
+                const spanLeft = toPct(sortedMain[0]);
+                const spanWidth = Math.max(0, toPct(sortedMain[4]) - spanLeft);
+
+                const leftActive = isAdvExactActive('leftGap', leftGap);
+                const rightActive = isAdvExactActive('rightGap', rightGap);
+                const balRule = highlightedAdvancedRules?.marginBalance;
+                const balValStr = balRule?.val.trim() ?? '';
+                const balNum = balValStr !== '' ? Number(balValStr) : NaN;
+                const balanceActive = Boolean(
+                  balRule &&
+                    Number.isFinite(balNum) &&
+                    ((balRule.op === '=' && marginBalance === balNum) ||
+                      (balRule.op === '<=' && marginBalance <= balNum) ||
+                      (balRule.op === '>=' && marginBalance >= balNum))
+                );
+                const spanActive =
+                  (highlightedL2Sums?.includes(span) ?? false) || isAdvExactActive('l2Sum', span);
+                const minActive = isAdvExactActive('l2Min', l2Min);
+                const maxActive = isAdvExactActive('l2Max', l2Max);
+                const consecActive = isAdvExactActive('consecutivePairs', consecPairs);
+
+                const capBtnCls = (active: boolean, matched?: CompareMatchTone) =>
+                  `font-mono-num text-[10.5px] sm:text-[11px] font-semibold shrink-0 tabular-nums px-1 py-0.5 rounded-md border transition-colors self-end ${
+                    active
+                      ? `bg-sky-600 text-white border-sky-600 ${matched ? '' : 'ring-1 ring-amber-400'} ${getRulerMatchCls(matched, true)}`
+                      : `border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:border-slate-300 dark:hover:bg-[#1a253a] dark:hover:border-slate-600 hover:text-slate-800 dark:hover:text-slate-100 ${getRulerMatchCls(matched, false)}`
+                  } cursor-pointer`;
+
+                const spanBtnCls = (
+                  active: boolean,
+                  tone: 'blue' | 'sky' = 'blue',
+                  matched?: CompareMatchTone
+                ) =>
+                  `font-mono-num text-[10px] sm:text-[10.5px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md border transition-colors select-none ${
+                    active
+                      ? tone === 'sky'
+                        ? `bg-sky-600 text-white border-sky-600 ${matched ? '' : 'ring-1 ring-amber-400'} shadow-2xs ${getRulerMatchCls(matched, true)}`
+                        : `bg-blue-600 text-white border-blue-600 ${matched ? '' : 'ring-1 ring-amber-400'} shadow-2xs ${getRulerMatchCls(matched, true)}`
+                      : tone === 'sky'
+                        ? `border-blue-300/60 bg-white/60 text-slate-700 dark:border-blue-600/35 dark:bg-sky-500/10 dark:text-slate-200 hover:bg-sky-500/15 hover:border-sky-400/50 ${getRulerMatchCls(matched, false)}`
+                        : `border-blue-300/70 bg-blue-100/80 text-blue-900 dark:border-blue-500/45 dark:bg-blue-500/20 dark:text-blue-200 hover:bg-blue-200/75 dark:hover:bg-blue-500/30 ${getRulerMatchCls(matched, false)}`
+                  } cursor-pointer`;
+
+                const statBtnCls = (
+                  active: boolean,
+                  tone: 'neutral' | 'emerald' = 'neutral',
+                  matched?: CompareMatchTone
+                ) =>
+                  `min-w-[20px] px-1 py-0.5 rounded border text-center leading-none tabular-nums transition-colors cursor-pointer ${
+                    active
+                      ? tone === 'emerald'
+                        ? `bg-emerald-600 text-white border-emerald-600 ${matched ? '' : 'ring-1 ring-amber-400'} font-bold ${getRulerMatchCls(matched, true)}`
+                        : `bg-blue-600 text-white border-blue-600 ${matched ? '' : 'ring-1 ring-amber-400'} font-bold ${getRulerMatchCls(matched, true)}`
+                      : tone === 'emerald'
+                        ? `border-emerald-400/55 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/45 dark:bg-emerald-500/15 dark:text-emerald-300 font-bold hover:bg-emerald-500/20 ${getRulerMatchCls(matched, false)}`
+                        : `border-blue-300/70 bg-white/85 text-slate-700 dark:border-blue-500/35 dark:bg-[#17284a]/80 dark:text-slate-200 font-bold hover:bg-blue-50 dark:hover:bg-[#1e3561] ${getRulerMatchCls(matched, false)}`
+                  }`;
+
+                return (
+                  <div className="mt-1.5 sm:mt-2 rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/45 dark:bg-[#101e3b]/65 px-2 sm:px-2.5 py-1 sm:py-2 space-y-0.5 sm:space-y-1.5">
+                    {/* Row 1: Panel Identity ([L2] Riglă 1–50) + Σ (Anvergură), U (Unice) & ± (Echilibru) */}
+                    <div className="flex items-center justify-between gap-2 leading-none">
+                      <span
+                        {...makeLongPress('ruler')}
+                        className="inline-flex items-center gap-1.5 min-w-0 select-none"
+                      >
+                        <span
+                          {...makeLongPress('l2')}
+                          title="Aparține liniei L2 (distanțe, unice și poziție pe rigla 1–50)"
+                          className="w-[21px] h-[18px] rounded-md bg-blue-600/90 dark:bg-blue-600 text-white font-mono-num text-[9.5px] font-bold leading-none inline-flex items-center justify-center shrink-0 select-none"
+                        >
+                          L2
+                        </span>
+                        <span className="text-[11px] font-semibold text-blue-900/85 dark:text-blue-200/90 whitespace-nowrap truncate">
+                          Riglă 1–50
+                          <span className="hidden min-[390px]:inline font-normal text-slate-500 dark:text-slate-400">
+                            {' '}
+                            · B1–B5
+                          </span>
+                        </span>
+                      </span>
+                      <div className="inline-flex items-center gap-1.5 shrink-0 leading-none">
+                        {onSelectL2Sum ? (
+                          <button
+                            type="button"
+                            {...makeLongPress('sum', { line: 'L2' })}
+                            aria-pressed={spanActive}
+                            onClick={() => onSelectL2Sum(span)}
+                            title={`Filtrează după Suma L2 / Anvergură (ΣL2) = ${span} (${sortedMain[4]} − ${sortedMain[0]})`}
+                            className={spanBtnCls(spanActive, 'blue', matchedCompare?.l2Sum)}
+                          >
+                            Σ{span}
+                          </button>
+                        ) : (
+                          <span
+                            {...makeLongPress('sum', { line: 'L2' })}
+                            title={`Anvergură (ΣL2): ${sortedMain[4]} − ${sortedMain[0]} = ${span}`}
+                            className={`font-mono-num text-[10px] sm:text-[10.5px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
+                              spanActive
+                                ? `bg-blue-600 text-white ${matchedCompare?.l2Sum ? '' : 'ring-1 ring-amber-400'} ${getRulerMatchCls(matchedCompare?.l2Sum, true)}`
+                                : `text-blue-700 dark:text-sky-300 ${getRulerMatchCls(matchedCompare?.l2Sum, false)}`
+                            }`}
+                          >
+                            Σ{span}
+                          </span>
+                        )}
+                        {onSelectL2Unique ? (
+                          <button
+                            type="button"
+                            {...makeLongPress('unique', { line: 'L2' })}
+                            aria-pressed={l2UniqActive}
+                            onClick={() => onSelectL2Unique(l2Uniq)}
+                            title={`Filtrează după Unice L2 = ${l2Uniq}`}
+                            className={spanBtnCls(l2UniqActive, 'blue', matchedCompare?.l2Uniq)}
+                          >
+                            U{l2Uniq}
+                          </button>
+                        ) : (
+                          <span
+                            {...makeLongPress('unique', { line: 'L2' })}
+                            title={`Valori unice L2: ${l2Uniq}`}
+                            className={`font-mono-num text-[10px] sm:text-[10.5px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
+                              l2UniqActive
+                                ? `bg-blue-600 text-white ${matchedCompare?.l2Uniq ? '' : 'ring-1 ring-amber-400'} ${getRulerMatchCls(matchedCompare?.l2Uniq, true)}`
+                                : `text-blue-700 dark:text-sky-300 ${getRulerMatchCls(matchedCompare?.l2Uniq, false)}`
+                            }`}
+                          >
+                            U{l2Uniq}
+                          </span>
+                        )}
+                        {onToggleAdvancedExactRule ? (
+                          <button
+                            type="button"
+                            aria-pressed={balanceActive}
+                            onClick={() =>
+                              onToggleAdvancedExactRule('marginBalance', marginBalance)
+                            }
+                            title={`Filtrează după Echilibru margini = ${marginBalance} (|${leftGap} − ${rightGap}|)`}
+                            className={spanBtnCls(
+                              balanceActive,
+                              'sky',
+                              matchedCompare?.marginBalance
+                            )}
+                          >
+                            ±{marginBalance}
+                          </button>
+                        ) : (
+                          <span
+                            title={`Echilibru margini: |${leftGap} − ${rightGap}| = ${marginBalance}`}
+                            className={`font-mono-num text-[10px] sm:text-[10.5px] leading-none font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
+                              balanceActive
+                                ? `bg-sky-600 text-white ${matchedCompare?.marginBalance ? '' : 'ring-1 ring-amber-400'} ${getRulerMatchCls(matchedCompare?.marginBalance, true)}`
+                                : `text-slate-600 dark:text-slate-300 ${getRulerMatchCls(matchedCompare?.marginBalance, false)}`
+                            }`}
+                          >
+                            ±{marginBalance}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Row 2: Left Margin + Non-overlapping Balls + Ruler Bar + Right Margin */}
+                    <div className="flex items-end gap-1.5">
+                      {onToggleAdvancedExactRule ? (
+                        <button
+                          type="button"
+                          aria-pressed={leftActive}
+                          onClick={() => onToggleAdvancedExactRule('leftGap', leftGap)}
+                          title={`Filtrează după Gol stânga = ${leftGap} (${sortedMain[0]} − 1)`}
+                          className={`${capBtnCls(leftActive, matchedCompare?.leftGap)} mb-[-1px]`}
+                        >
+                          ← {leftGap}
+                        </button>
+                      ) : (
+                        <span
+                          title={`Gol stânga: ${sortedMain[0]} − 1 = ${leftGap}`}
+                          className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums self-end pb-0.5"
+                        >
+                          ← {leftGap}
+                        </span>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        {/* Spread non-overlapping mini-balls */}
+                        <div className="relative h-[19px]">
+                          {sortedMain.map((n, idx) => {
+                            const origIdx = draw.mainNumbers.indexOf(n);
+                            const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
+                            const meta = PARITY_META[info.category];
+                            const prevGap = idx > 0 ? gaps[idx - 1] : null;
+                            const nextGap = idx < 4 ? gaps[idx] : null;
+                            const tip = [
+                              `Bila ${n} (${info.category})`,
+                              prevGap !== null ? `pas ← ${prevGap}` : `gol stânga ${leftGap}`,
+                              nextGap !== null ? `pas → ${nextGap}` : `gol dreapta ${rightGap}`,
+                            ].join(' · ');
+                            const ballCls = `absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] rounded-full ${meta.bgClass} font-mono-num tabular-nums text-[8.5px] sm:text-[9px] font-bold leading-none inline-flex items-center justify-center shadow-2xs ring-[1px] ring-white/80 dark:ring-[#101e3b]`;
+                            return onSelectNumber && origIdx >= 0 ? (
+                              <button
+                                key={`mini-ball-${n}-${idx}`}
+                                type="button"
+                                onClick={() => onSelectNumber(n, origIdx)}
+                                title={tip}
+                                className={`${ballCls} cursor-pointer hover:scale-110 hover:z-20 transition-transform`}
+                                style={{ left: `${displayPcts[idx]}%`, zIndex: idx + 3 }}
+                              >
+                                {n}
+                              </button>
+                            ) : (
+                              <span
+                                key={`mini-ball-${n}-${idx}`}
+                                title={tip}
+                                className={ballCls}
+                                style={{ left: `${displayPcts[idx]}%`, zIndex: idx + 3 }}
+                              >
+                                {n}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        {/* Thin SVG connectors to exact ruler ticks */}
+                        <svg
+                          viewBox="0 0 100 10"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                          className="w-full h-2 overflow-visible text-slate-400/75 dark:text-slate-400/55 block"
+                        >
+                          {displayPcts.map((dp, idx) => (
+                            <line
+                              key={`mini-conn-${idx}`}
+                              x1={dp}
+                              y1={0}
+                              x2={rawPcts[idx]}
+                              y2={10}
+                              stroke="currentColor"
+                              strokeWidth="0.7"
+                              vectorEffect="non-scaling-stroke"
+                            />
+                          ))}
+                        </svg>
+                        {/* Exact 1–50 ruler track with tiny dots at true positions */}
+                        <div className="relative h-2.5 flex items-center min-w-0">
+                          <span
+                            aria-hidden="true"
+                            title="Jumătate: 1–25 | 26–50"
+                            style={{ left: 'calc(50% - 1px)' }}
+                            className="pointer-events-none absolute -top-1.5 -bottom-1.5 w-[2px] rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_0_1px_rgba(255,255,255,0.85)] dark:shadow-[0_0_0_1px_rgba(16,30,59,0.95)] z-[2]"
+                          />
+                          <div className="relative w-full h-1.5 rounded-full bg-slate-300/95 ring-1 ring-inset ring-slate-400/55 dark:bg-slate-600/80 dark:ring-slate-500/45 overflow-hidden z-[1]">
+                            <div
+                              className="absolute top-0 bottom-0 bg-blue-500/85 dark:bg-sky-400/85 rounded-full"
+                              style={{ left: `${spanLeft}%`, width: `${spanWidth}%` }}
+                            />
+                          </div>
+                          {sortedMain.map((n, idx) => {
+                            const origIdx = draw.mainNumbers.indexOf(n);
+                            const info = origIdx >= 0 ? m.mainInfo[origIdx] : m.mainInfo[idx];
+                            const meta = PARITY_META[info.category];
+                            return (
+                              <span
+                                key={`mini-dot-${n}-${idx}`}
+                                aria-hidden="true"
+                                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[5px] h-[5px] rounded-full ${meta.dotBgClass} ring-[1px] ring-white dark:ring-[#101e3b]`}
+                                style={{ left: `${rawPcts[idx]}%`, zIndex: idx + 3 }}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                      {onToggleAdvancedExactRule ? (
+                        <button
+                          type="button"
+                          aria-pressed={rightActive}
+                          onClick={() => onToggleAdvancedExactRule('rightGap', rightGap)}
+                          title={`Filtrează după Gol dreapta = ${rightGap} (50 − ${sortedMain[4]})`}
+                          className={`${capBtnCls(rightActive, matchedCompare?.rightGap)} mb-[-1px]`}
+                        >
+                          {rightGap} →
+                        </button>
+                      ) : (
+                        <span
+                          title={`Gol dreapta: 50 − ${sortedMain[4]} = ${rightGap}`}
+                          className="font-mono-num text-[10.5px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums self-end pb-0.5"
+                        >
+                          {rightGap} →
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Row 3: Scale Bounds (mini-balls 1 & 50) + Clickable L2 min / max / lipite */}
+                    <div className="flex items-center justify-between gap-1.5 text-[10px] font-mono-num text-slate-500 dark:text-slate-400 leading-none">
+                      <span
+                        title="Capătul minim al intervalului 1–50"
+                        className="w-[20px] h-[20px] sm:w-[22px] sm:h-[22px] rounded-full border border-slate-300/90 dark:border-slate-600/80 bg-white/85 dark:bg-[#131c2e]/85 text-[9.5px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 tabular-nums select-none shadow-2xs"
+                      >
+                        1
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 flex-wrap justify-center">
+                        <span>min</span>
+                        {onToggleAdvancedExactRule ? (
+                          <button
+                            type="button"
+                            aria-pressed={minActive}
+                            onClick={() => onToggleAdvancedExactRule('l2Min', l2Min)}
+                            title={`Filtrează după Pas min L2 = ${l2Min}`}
+                            className={statBtnCls(minActive, 'neutral', matchedCompare?.l2Min)}
+                          >
+                            {l2Min}
+                          </button>
+                        ) : (
+                          <strong className="text-slate-700 dark:text-slate-200">{l2Min}</strong>
+                        )}
+                        <span>· max</span>
+                        {onToggleAdvancedExactRule ? (
+                          <button
+                            type="button"
+                            aria-pressed={maxActive}
+                            onClick={() => onToggleAdvancedExactRule('l2Max', l2Max)}
+                            title={`Filtrează după Gol max L2 = ${l2Max}`}
+                            className={statBtnCls(maxActive, 'neutral', matchedCompare?.l2Max)}
+                          >
+                            {l2Max}
+                          </button>
+                        ) : (
+                          <strong className="text-slate-700 dark:text-slate-200">{l2Max}</strong>
+                        )}
+                        <span>·</span>
+                        <span
+                          className={
+                            hasConsecutive
+                              ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                              : undefined
+                          }
+                        >
+                          lipite
+                        </span>
+                        {onToggleAdvancedExactRule ? (
+                          <button
+                            type="button"
+                            aria-pressed={consecActive}
+                            onClick={() =>
+                              onToggleAdvancedExactRule('consecutivePairs', consecPairs)
+                            }
+                            title={
+                              hasConsecutive
+                                ? `Filtrează după Bile lipite = ${consecPairs}`
+                                : 'Filtrează după extrageri fără bile lipite (0)'
+                            }
+                            className={statBtnCls(
+                              consecActive,
+                              hasConsecutive ? 'emerald' : 'neutral',
+                              matchedCompare?.consecutivePairs
+                            )}
+                          >
+                            {consecPairs}
+                          </button>
+                        ) : (
+                          <strong
+                            className={
+                              hasConsecutive
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-slate-700 dark:text-slate-200'
+                            }
+                          >
+                            {consecPairs}
+                          </strong>
+                        )}
+                      </span>
+                      <span
+                        title="Capătul maxim al intervalului 1–50"
+                        className="w-[20px] h-[20px] sm:w-[22px] sm:h-[22px] rounded-full border border-slate-300/90 dark:border-slate-600/80 bg-white/85 dark:bg-[#131c2e]/85 text-[9.5px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center justify-center shrink-0 tabular-nums select-none shadow-2xs"
+                      >
+                        50
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+
+            {/* Grup L3: [L3] Σ U | B Σ Σ[absRoot] */}
+            <div className="mt-1.5 sm:mt-2 flex items-center justify-between gap-1.5 sm:gap-2 px-1.5 py-1 rounded-xl border border-orange-200/85 bg-orange-50/55 dark:border-orange-800/55 dark:bg-[#2a180d]/70">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                <span
+                  {...makeLongPress('l3')}
+                  title="Linia 3 — sumă (Σ) și valori unice (U) ale punților dintre numere"
+                  className="w-[21px] h-[20px] rounded-md bg-orange-600/90 dark:bg-orange-600 text-white font-mono-num text-[10px] font-bold leading-none inline-flex items-center justify-center shrink-0 select-none"
+                >
+                  L3
+                </span>
+                {renderSumUniqBtn(
+                  'sum',
+                  'L3',
+                  l3Sum,
+                  l3SumActive,
+                  matchedCompare?.l3Sum,
+                  onSelectL3Sum,
+                  'bg-orange-600 text-white border-orange-500 shadow-xs',
+                  'bg-orange-100 text-orange-900 border-orange-300/90 hover:bg-orange-200/80 dark:bg-orange-500/20 dark:text-orange-200 dark:border-orange-500/45 dark:hover:bg-orange-500/35',
+                  `Filtrează după Suma L3 = ${l3Sum}`
+                )}
+                {renderSumUniqBtn(
+                  'unique',
+                  'L3',
+                  l3Uniq,
+                  l3UniqActive,
+                  matchedCompare?.l3Uniq,
+                  onSelectL3Unique,
+                  'bg-orange-600 text-white border-orange-500 shadow-xs',
+                  'bg-orange-100 text-orange-900 border-orange-300/90 hover:bg-orange-200/80 dark:bg-orange-500/20 dark:text-orange-200 dark:border-orange-500/45 dark:hover:bg-orange-500/35',
+                  `Filtrează după Unice L3 = ${l3Uniq}`
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span
+                  aria-hidden="true"
+                  className="w-px h-5 bg-orange-300/80 dark:bg-orange-700/70"
+                />
+                {bSumNode}
+                {onToggleAdvancedExactRule ? (
                   <button
                     type="button"
                     onClick={() => onToggleAdvancedExactRule('absRoot', m.absRoot)}
                     aria-pressed={isRootActive}
-                    title={tip}
-                    className={`${cls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400`}
+                    title={rootTip}
+                    className={`${rootCls} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400`}
                   >
                     <span>Σ</span>
-                    <span className={badgeCls}>{m.absRoot}</span>
+                    <span className={rootBadgeCls}>{m.absRoot}</span>
                   </button>
                 ) : (
-                  <span title={tip} className={cls}>
+                  <span title={rootTip} className={rootCls}>
                     <span>Σ</span>
-                    <span className={badgeCls}>{m.absRoot}</span>
+                    <span className={rootBadgeCls}>{m.absRoot}</span>
                   </span>
-                );
-              })()}
+                )}
+              </div>
             </div>
-          </div>
+          </>
         );
       })()}
 
