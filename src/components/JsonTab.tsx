@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronUp,
   FileSpreadsheet,
+  ExternalLink,
 } from 'lucide-react';
 import type { Draw } from '../types/eurojackpot';
 import { getDrawMetrics, validateDrawsPayload } from '../utils/eurojackpotMath';
@@ -380,55 +381,69 @@ export const JsonTab: React.FC<JsonTabProps> = ({
           </div>
 
           {/* Primary Actions */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={handleReload}
-              disabled={isReloading}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 whitespace-nowrap cursor-pointer"
-            >
-              <RefreshCw className={`w-4 h-4 shrink-0 ${isReloading ? 'animate-spin' : ''}`} />
-              <span>Reîncarcă draws.json</span>
-            </button>
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleReload}
+                disabled={isReloading}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13px] sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 whitespace-nowrap cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 shrink-0 ${isReloading ? 'animate-spin' : ''}`} />
+                <span>Reîncarcă draws.json</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={handleExportJson}
-              disabled={allDraws.length === 0}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
-            >
-              <Download className="w-4 h-4 shrink-0" />
-              <span>Descarcă JSON</span>
-            </button>
+              <a
+                href="https://eurojackpot-registru.ai.studio/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-emerald-500/50 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/35 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[13px] sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+              >
+                <ExternalLink className="w-4 h-4 shrink-0" />
+                <span>Actualizează pe Registru</span>
+              </a>
+            </div>
 
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              disabled={allDraws.length === 0}
-              className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
-            >
-              <FileSpreadsheet className="w-4 h-4 shrink-0" />
-              <span>Export CSV (Excel)</span>
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={handleExportJson}
+                disabled={allDraws.length === 0}
+                className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-4 h-4 shrink-0" />
+                <span>Descarcă JSON</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={handleCopyJson}
-              disabled={allDraws.length === 0}
-              className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
-            >
-              {copiedJson ? (
-                <>
-                  <Check className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>JSON copiat</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-4 h-4 shrink-0" />
-                  <span>Copiază JSON</span>
-                </>
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={allDraws.length === 0}
+                className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              >
+                <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                <span>Export CSV (Excel)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopyJson}
+                disabled={allDraws.length === 0}
+                className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-[#2a3b58] bg-slate-50 dark:bg-[#1b273d] hover:bg-slate-100 dark:hover:bg-[#233350] text-[13px] sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              >
+                {copiedJson ? (
+                  <>
+                    <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <span>JSON copiat</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 shrink-0" />
+                    <span>Copiază JSON</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Local JSON Upload */}

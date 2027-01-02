@@ -21,6 +21,8 @@ import {
   History,
   Rows3,
   Ruler,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import type {
   AdvancedFilterRules,
@@ -236,13 +238,17 @@ const BOTTOM_NAV_ITEMS: Array<{
   { id: 'reconstructie', label: 'Reconstrucție', Icon: Ruler },
   { id: 'generator', label: 'Generator', Icon: Sparkles },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
+  { id: 'backtest', label: 'Backtest', Icon: FlaskConical },
   { id: 'despre', label: 'Despre', Icon: BookOpen },
   { id: 'json', label: 'Arhivă', Icon: Database },
 ];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('extrageri');
+  const bottomNavScrollRef = useRef<HTMLDivElement | null>(null);
   const bottomNavRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
+  const [bottomNavCanScrollLeft, setBottomNavCanScrollLeft] = useState(false);
+  const [bottomNavCanScrollRight, setBottomNavCanScrollRight] = useState(false);
   const tabScrollPositionsRef = useRef<Partial<Record<TabId, number>>>({});
   const pendingScrollRestoreRef = useRef<TabId | null>(null);
   const lastActiveTabTapRef = useRef<{ tab: TabId; time: number } | null>(null);
@@ -1165,6 +1171,15 @@ export default function App() {
     setLockedCombos2({});
   }, []);
 
+  const handleClearGeneratedCombos = useCallback(() => {
+    setLockedCombos2({});
+    setGeneratedCombos2([]);
+    setGen2StatusMessage('');
+    setGen2Impossible(false);
+    setGen2UnfilledCount(0);
+    setGen2SamplingStats(null);
+  }, []);
+
   const handleResetGeneratorAll = useCallback(() => {
     huntCancelRef.current = true;
     if (huntTimerRef.current !== null) {
@@ -1990,12 +2005,27 @@ export default function App() {
     };
   }, [activeTab]);
 
+  const updateBottomNavScrollState = useCallback(() => {
+    const el = bottomNavScrollRef.current;
+    if (!el) return;
+    setBottomNavCanScrollLeft(el.scrollLeft > 4);
+    setBottomNavCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateBottomNavScrollState();
+    const handleResize = () => updateBottomNavScrollState();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [updateBottomNavScrollState]);
+
   useEffect(() => {
     const btn = bottomNavRefs.current[activeTab];
     if (btn) {
       btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      window.setTimeout(updateBottomNavScrollState, 220);
     }
-  }, [activeTab]);
+  }, [activeTab, updateBottomNavScrollState]);
 
   const handleTabChange = (tab: TabId) => {
     if (tab === activeTab) {
@@ -2418,7 +2448,7 @@ export default function App() {
 
           <nav
             aria-label="Navigație principală"
-            className="hidden md:flex items-center gap-3.5 lg:gap-5 h-full min-w-0 overflow-x-auto no-scrollbar touch-scroll-x overscroll-x-contain"
+            className="hidden md:flex items-center gap-2.5 lg:gap-4 h-full min-w-0 overflow-x-auto no-scrollbar touch-scroll-x overscroll-x-contain"
           >
             {DESKTOP_NAV_ITEMS.map(({ id, label }) => {
               const isActive = activeTab === id;
@@ -2427,7 +2457,7 @@ export default function App() {
                   key={id}
                   type="button"
                   onClick={() => handleTabChange(id)}
-                  className={`h-full inline-flex items-center text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`h-full inline-flex items-center text-[13px] lg:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
                       ? 'border-blue-600 text-blue-600 dark:border-sky-400 dark:text-sky-400'
                       : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
@@ -2661,6 +2691,7 @@ export default function App() {
               hasActiveExtrageriFilters={hasActiveExtrageriFilters}
               onChangeConfig={handleChangeGenerator2Config}
               onClearLocks={handleClearGeneratorLocks}
+              onClearCombos={handleClearGeneratedCombos}
               onResetAll={handleResetGeneratorAll}
               fixMode={fixMode}
               onOpenNumbersModal={handleOpenGen2NumbersModal}
@@ -2849,32 +2880,71 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile Bottom Tab Bar (Thumb Zone) */}
+      {/* Mobile Bottom Tab Bar (Thumb Zone, horizontal scroll with all tabs) */}
       <nav
         aria-label="Meniu mobil"
-        className="landscape-slim-nav md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none flex flex-nowrap items-center overflow-x-auto no-scrollbar touch-scroll-x overscroll-x-contain px-1"
+        className="landscape-slim-nav md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none"
       >
-        {BOTTOM_NAV_ITEMS.map(({ id, label, Icon }) => {
-          const isActive = activeTab === id;
-          return (
-            <button
-              key={id}
-              ref={(el) => {
-                bottomNavRefs.current[id] = el;
-              }}
-              type="button"
-              onClick={() => handleTabChange(id)}
-              className={`min-h-[50px] flex-grow shrink-0 min-w-[66px] px-2 flex flex-col items-center justify-center gap-0.5 text-[10px] min-[390px]:text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                isActive
-                  ? 'text-blue-600 dark:text-sky-400'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <Icon className="w-[20px] h-[20px]" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
+        <div
+          ref={bottomNavScrollRef}
+          onScroll={updateBottomNavScrollState}
+          onWheel={(e) => {
+            const el = bottomNavScrollRef.current;
+            if (!el || el.scrollWidth <= el.clientWidth) return;
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              el.scrollLeft += e.deltaY;
+            }
+          }}
+          className="w-full h-full flex flex-nowrap items-center overflow-x-auto no-scrollbar touch-scroll-x overscroll-x-contain px-2"
+        >
+          {BOTTOM_NAV_ITEMS.map(({ id, label, Icon }) => {
+            const isActive = activeTab === id;
+            return (
+              <button
+                key={id}
+                ref={(el) => {
+                  bottomNavRefs.current[id] = el;
+                }}
+                type="button"
+                onClick={() => handleTabChange(id)}
+                className={`min-h-[50px] flex-grow shrink-0 min-w-[64px] px-2.5 flex flex-col items-center justify-center gap-0.5 text-[10px] min-[390px]:text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  isActive
+                    ? 'text-blue-600 dark:text-sky-400'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <Icon className="w-[20px] h-[20px]" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {bottomNavCanScrollLeft && (
+          <button
+            type="button"
+            aria-label="Derulează meniul la stânga"
+            onClick={() =>
+              bottomNavScrollRef.current?.scrollBy({ left: -160, behavior: 'smooth' })
+            }
+            className="absolute left-0 top-0 bottom-0 w-7 bg-gradient-to-r from-white via-white/90 to-transparent dark:from-[#0b1220] dark:via-[#0b1220]/90 dark:to-transparent flex items-center justify-start pl-0.5 text-slate-600 dark:text-slate-300 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4 shrink-0" />
+          </button>
+        )}
+
+        {bottomNavCanScrollRight && (
+          <button
+            type="button"
+            aria-label="Derulează meniul la dreapta"
+            onClick={() =>
+              bottomNavScrollRef.current?.scrollBy({ left: 160, behavior: 'smooth' })
+            }
+            className="absolute right-0 top-0 bottom-0 w-7 bg-gradient-to-l from-white via-white/90 to-transparent dark:from-[#0b1220] dark:via-[#0b1220]/90 dark:to-transparent flex items-center justify-end pr-0.5 text-slate-600 dark:text-slate-300 cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4 shrink-0" />
+          </button>
+        )}
       </nav>
 
       {filterModalTarget !== null && (
