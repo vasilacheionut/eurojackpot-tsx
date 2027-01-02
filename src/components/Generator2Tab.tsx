@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import type {
   AdvancedFilterRuleKey,
+  BacktestResult,
   Draw,
   Generator2Config,
   HeaderQuickFilters,
@@ -88,7 +89,9 @@ import {
   DrawLabelInfoModal,
   type DrawLabelInfoPayload,
 } from './DrawLabelInfoModal';
+import { GeneratorL2ToolsPanel } from './GeneratorL2ToolsPanel';
 import { MobileFilterSheet } from './MobileFilterSheet';
+import { EUROJACKPOT_RANDOM_BASELINE_PCT } from '../utils/localAdvisor';
 
 interface Generator2TabProps {
   allDraws: Draw[];
@@ -145,6 +148,15 @@ interface Generator2TabProps {
   onChangeLiveViewFilter: (next: 'default' | 'best' | 'winners') => void;
   verifyView?: 'live' | 'target' | 'both';
   onChangeVerifyView?: React.Dispatch<React.SetStateAction<'live' | 'target' | 'both'>>;
+  samplingStats?: {
+    attempts: number;
+    accepted: number;
+    acceptRatePct: number;
+  } | null;
+  backtestResult?: BacktestResult | null;
+  isCalibratingBacktest?: boolean;
+  onCalibrateFromBacktest?: () => void;
+  onOpenComparatie?: () => void;
   onOpenBacktest?: () => void;
   savedJournalEntryForTarget?: SimulationJournalEntry | null;
   onSaveSimulationStep?: (entry: SimulationJournalEntry) => void;
@@ -198,6 +210,11 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
   onChangeLiveViewFilter,
   verifyView: verifyViewProp,
   onChangeVerifyView,
+  samplingStats = null,
+  backtestResult = null,
+  isCalibratingBacktest = false,
+  onCalibrateFromBacktest,
+  onOpenComparatie,
   onOpenBacktest,
   savedJournalEntryForTarget = null,
   onSaveSimulationStep,
@@ -2382,6 +2399,18 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
             Nicio regulă activă — toate filtrele sunt libere (Oricare).
           </p>
         )}
+
+        {/* 8. Statistical L2 Filters (min/max/lipite) + L2 → Variante Reconstruction */}
+        <GeneratorL2ToolsPanel
+          config={config}
+          generatedCombos={generatedCombos}
+          samplingStats={samplingStats}
+          onChangeConfig={onChangeConfig}
+          onCopyOne={handleCopyOne}
+          onCopyAll={handleCopy}
+          onOpenComparatie={onOpenComparatie}
+          onCloseParentSheet={() => setIsMobileFiltersOpen(false)}
+        />
       </div>
 
       {/* Simulation Auto-Stop Controls (only when Simulare istorică is active) */}
@@ -2578,15 +2607,40 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           <div className="flex-1 min-h-0 overflow-y-auto thin-scrollbar pr-1 -mr-1 space-y-3 pt-3 border-t border-slate-100 dark:border-[#22304a]">
             {generatorFilterBody}
 
-            {onOpenBacktest && (
-              <button
-                type="button"
-                onClick={onOpenBacktest}
-                className="w-full min-h-[38px] px-3 rounded-xl border border-sky-500/35 bg-sky-50/70 hover:bg-sky-100/80 dark:border-sky-500/40 dark:bg-sky-950/35 dark:hover:bg-sky-950/60 text-sky-800 dark:text-sky-300 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <FlaskConical className="w-4 h-4 shrink-0" />
-                <span>Testează regulile în Backtest</span>
-              </button>
+            {(onOpenBacktest || onCalibrateFromBacktest) && (
+              <div className="space-y-1.5">
+                <div className={`grid gap-1.5 ${onOpenBacktest && onCalibrateFromBacktest ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  {onOpenBacktest && (
+                    <button
+                      type="button"
+                      onClick={onOpenBacktest}
+                      className="w-full min-h-[38px] px-2.5 rounded-xl border border-sky-500/35 bg-sky-50/70 hover:bg-sky-100/80 dark:border-sky-500/40 dark:bg-sky-950/35 dark:hover:bg-sky-950/60 text-sky-800 dark:text-sky-300 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Backtest</span>
+                    </button>
+                  )}
+                  {onCalibrateFromBacktest && (
+                    <button
+                      type="button"
+                      disabled={allDraws.length === 0 || isCalibratingBacktest}
+                      onClick={onCalibrateFromBacktest}
+                      title={`Ajustează acoperirea / strictețea filtrelor pe baza ferestrei istorice (reper aleator Cat. 1–12: ~${EUROJACKPOT_RANDOM_BASELINE_PCT}%)`}
+                      className="w-full min-h-[38px] px-2.5 rounded-xl border border-emerald-500/40 bg-emerald-50/75 hover:bg-emerald-100/85 dark:border-emerald-500/45 dark:bg-emerald-950/35 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">
+                        {isCalibratingBacktest ? 'Calibrare...' : 'Calibrează'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+                {onCalibrateFromBacktest && (
+                  <p className="text-[10.5px] leading-snug text-slate-500 dark:text-slate-400">
+                    Calibrează acoperirea istorică{backtestResult ? ` (${backtestResult.filterMatchDraws}/${backtestResult.drawsTested} ext.)` : ''} · șansa aleatorie rămâne ~{EUROJACKPOT_RANDOM_BASELINE_PCT}% Cat. 1–12.
+                  </p>
+                )}
+              </div>
             )}
 
             {(isImpossible || unfilledCount > 0) && (
@@ -2703,6 +2757,22 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
                 >
                   <FlaskConical className="w-4 h-4 shrink-0" />
                   <span className="hidden sm:inline">Backtest</span>
+                </button>
+              )}
+
+              {onCalibrateFromBacktest && (
+                <button
+                  type="button"
+                  disabled={allDraws.length === 0 || isCalibratingBacktest}
+                  onClick={onCalibrateFromBacktest}
+                  aria-label="Calibrează din Backtest"
+                  title={`Calibrează din Backtest (acoperire istorică · reper ~${EUROJACKPOT_RANDOM_BASELINE_PCT}% aleator Cat. 1–12)`}
+                  className="min-h-[40px] min-w-[38px] min-[390px]:min-w-[40px] sm:px-2.5 rounded-xl border border-emerald-500/45 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-950/45 dark:hover:bg-emerald-950/70 dark:text-emerald-300 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">
+                    {isCalibratingBacktest ? 'Calibrare...' : 'Calibrează'}
+                  </span>
                 </button>
               )}
 
@@ -5040,19 +5110,44 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
         <div className="space-y-3">
           {generatorFilterBody}
 
-          {onOpenBacktest && (
-            <div className="pt-2 border-t border-slate-200/80 dark:border-[#22304a]">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMobileFiltersOpen(false);
-                  onOpenBacktest();
-                }}
-                className="w-full min-h-[40px] px-3 rounded-xl border border-sky-500/40 bg-sky-50/75 hover:bg-sky-100/85 dark:border-sky-500/45 dark:bg-sky-950/40 dark:hover:bg-sky-950/65 text-sky-800 dark:text-sky-300 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <FlaskConical className="w-4 h-4 shrink-0" />
-                <span>Testează regulile în Backtest</span>
-              </button>
+          {(onOpenBacktest || onCalibrateFromBacktest) && (
+            <div className="pt-2 border-t border-slate-200/80 dark:border-[#22304a] space-y-1.5">
+              <div className={`grid gap-2 ${onOpenBacktest && onCalibrateFromBacktest ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                {onOpenBacktest && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileFiltersOpen(false);
+                      onOpenBacktest();
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-sky-500/40 bg-sky-50/75 hover:bg-sky-100/85 dark:border-sky-500/45 dark:bg-sky-950/40 dark:hover:bg-sky-950/65 text-sky-800 dark:text-sky-300 text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <FlaskConical className="w-4 h-4 shrink-0" />
+                    <span className="truncate">Backtest</span>
+                  </button>
+                )}
+                {onCalibrateFromBacktest && (
+                  <button
+                    type="button"
+                    disabled={allDraws.length === 0 || isCalibratingBacktest}
+                    onClick={() => {
+                      setIsMobileFiltersOpen(false);
+                      onCalibrateFromBacktest();
+                    }}
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-emerald-500/45 bg-emerald-50/75 hover:bg-emerald-100/85 dark:border-emerald-500/45 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/65 text-emerald-800 dark:text-emerald-300 text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                    <span className="truncate">
+                      {isCalibratingBacktest ? 'Calibrare...' : 'Calibrează din Backtest'}
+                    </span>
+                  </button>
+                )}
+              </div>
+              {onCalibrateFromBacktest && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center">
+                  Optimizează acoperirea istorică (reper aleator ~{EUROJACKPOT_RANDOM_BASELINE_PCT}% Cat. 1–12).
+                </p>
+              )}
             </div>
           )}
         </div>

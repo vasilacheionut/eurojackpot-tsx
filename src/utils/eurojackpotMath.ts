@@ -9,6 +9,8 @@ import type {
   FilterRule,
   FilterScope,
   HeaderQuickFilters,
+  L2StatFilters,
+  LipiteFilterMode,
   NumberAnalysis,
   ParityCategory,
   PositionalFilters,
@@ -17,6 +19,8 @@ import type {
 export type {
   EuroSearchMatchMode,
   HeaderQuickFilters,
+  L2StatFilters,
+  LipiteFilterMode,
   PositionalFilters,
   SearchMatchMode,
 };
@@ -1117,6 +1121,101 @@ export function matchesPositionalFilters(
       return false;
     }
   }
+  return true;
+}
+
+export const DEFAULT_L2_STAT_FILTERS: L2StatFilters = {
+  spanMin: null,
+  spanMax: null,
+  minLow: null,
+  minHigh: null,
+  maxLow: null,
+  maxHigh: null,
+  lipiteMode: 'all',
+};
+
+function normalizeOptionalBound(
+  raw: unknown,
+  minAllowed: number,
+  maxAllowed: number
+): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return null;
+  const intVal = Math.round(n);
+  if (intVal < minAllowed || intVal > maxAllowed) {
+    return Math.max(minAllowed, Math.min(maxAllowed, intVal));
+  }
+  return intVal;
+}
+
+export function normalizeL2StatFilters(
+  raw?: Partial<L2StatFilters> | null
+): L2StatFilters {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_L2_STAT_FILTERS };
+  }
+  const lipiteMode: LipiteFilterMode =
+    raw.lipiteMode === '0' ||
+    raw.lipiteMode === '1' ||
+    raw.lipiteMode === '2' ||
+    raw.lipiteMode === '0-1'
+      ? raw.lipiteMode
+      : 'all';
+  return {
+    spanMin: normalizeOptionalBound(raw.spanMin, 4, 49),
+    spanMax: normalizeOptionalBound(raw.spanMax, 4, 49),
+    minLow: normalizeOptionalBound(raw.minLow, 1, 49),
+    minHigh: normalizeOptionalBound(raw.minHigh, 1, 49),
+    maxLow: normalizeOptionalBound(raw.maxLow, 1, 49),
+    maxHigh: normalizeOptionalBound(raw.maxHigh, 1, 49),
+    lipiteMode,
+  };
+}
+
+export function hasActiveL2StatFilters(
+  f?: Partial<L2StatFilters> | null
+): boolean {
+  if (!f) return false;
+  return (
+    f.spanMin !== null && f.spanMin !== undefined ||
+    f.spanMax !== null && f.spanMax !== undefined ||
+    f.minLow !== null && f.minLow !== undefined ||
+    f.minHigh !== null && f.minHigh !== undefined ||
+    f.maxLow !== null && f.maxLow !== undefined ||
+    f.maxHigh !== null && f.maxHigh !== undefined ||
+    (f.lipiteMode !== undefined && f.lipiteMode !== 'all')
+  );
+}
+
+export function matchesLipiteMode(pairs: number, mode: LipiteFilterMode): boolean {
+  if (mode === 'all') return true;
+  if (mode === '0') return pairs === 0;
+  if (mode === '1') return pairs === 1;
+  if (mode === '2') return pairs === 2;
+  if (mode === '0-1') return pairs === 0 || pairs === 1;
+  return true;
+}
+
+export function matchesL2StatFilters(
+  draw: Draw,
+  filters?: Partial<L2StatFilters> | null
+): boolean {
+  if (!hasActiveL2StatFilters(filters)) return true;
+  const f = normalizeL2StatFilters(filters);
+  const m = getDrawMetrics(draw);
+  if (m.line2.length < 4) return false;
+  const span = m.line2[0] + m.line2[1] + m.line2[2] + m.line2[3];
+  if (f.spanMin !== null && span < f.spanMin) return false;
+  if (f.spanMax !== null && span > f.spanMax) return false;
+  const l2Min = Math.min(...m.line2);
+  if (f.minLow !== null && l2Min < f.minLow) return false;
+  if (f.minHigh !== null && l2Min > f.minHigh) return false;
+  const l2Max = Math.max(...m.line2);
+  if (f.maxLow !== null && l2Max < f.maxLow) return false;
+  if (f.maxHigh !== null && l2Max > f.maxHigh) return false;
+  const lipite = m.line2.filter((g) => g === 1).length;
+  if (!matchesLipiteMode(lipite, f.lipiteMode)) return false;
   return true;
 }
 

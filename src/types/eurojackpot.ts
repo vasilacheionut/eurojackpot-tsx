@@ -182,6 +182,18 @@ export interface SavedFilterPreset {
 
 export type Generator2Mode = 'batch' | 'all';
 
+export type LipiteFilterMode = 'all' | '0' | '1' | '2' | '0-1';
+
+export interface L2StatFilters {
+  spanMin: number | null;
+  spanMax: number | null;
+  minLow: number | null;
+  minHigh: number | null;
+  maxLow: number | null;
+  maxHigh: number | null;
+  lipiteMode: LipiteFilterMode;
+}
+
 export interface Generator2Config {
   count: number;
   generateMode?: Generator2Mode;
@@ -210,6 +222,7 @@ export interface Generator2Config {
   posFilters: PositionalFilters;
   headerFilters: HeaderQuickFilters;
   advancedRules: AdvancedFilterRules;
+  l2StatFilters?: L2StatFilters;
 }
 
 export type TabId =

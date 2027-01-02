@@ -53,6 +53,7 @@ import {
   type SearchMatchMode,
 } from './utils/eurojackpotMath';
 import {
+  calibrateConfigFromBacktest,
   checkSimulationTargetCompatibility,
   createDefaultGenerator2Config,
   DEFAULT_GENERATOR2_CONFIG,
@@ -65,6 +66,10 @@ import {
   runHistoricalBacktestV2,
   type SimulationTargetPattern,
 } from './utils/generator2Solver';
+import {
+  EUROJACKPOT_RANDOM_BASELINE_PCT,
+  evaluateQuickBacktestSummary,
+} from './utils/localAdvisor';
 import {
   loadSavedFilterPresets,
   loadSavedNumberPresets,
@@ -503,11 +508,17 @@ export default function App() {
   const [gen2StatusMessage, setGen2StatusMessage] = useState('');
   const [gen2Impossible, setGen2Impossible] = useState(false);
   const [gen2UnfilledCount, setGen2UnfilledCount] = useState(0);
+  const [gen2SamplingStats, setGen2SamplingStats] = useState<{
+    attempts: number;
+    accepted: number;
+    acceptRatePct: number;
+  } | null>(null);
 
   const [btWindow, setBtWindow] = useState<number>(100);
   const [btTicketsPerDraw, setBtTicketsPerDraw] = useState<number>(5);
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
   const [isBacktesting, setIsBacktesting] = useState(false);
+  const [isCalibratingBacktest, setIsCalibratingBacktest] = useState(false);
 
   const [isLiveCheckOpen, setIsLiveCheckOpen] = useState(false);
   const [liveMain, setLiveMain] = useState<number[]>(() => {
@@ -1105,7 +1116,7 @@ export default function App() {
             }
           : cfg;
 
-      const { combos, impossible, unfilledCount } = generateCombinationsV2(
+      const { combos, impossible, unfilledCount, samplingStats } = generateCombinationsV2(
         effectiveCfg,
         drawsData,
         lockedMap
@@ -1113,6 +1124,7 @@ export default function App() {
       setGeneratedCombos2(combos);
       setGen2Impossible(impossible);
       setGen2UnfilledCount(unfilledCount);
+      setGen2SamplingStats(samplingStats);
       setGen2StatusMessage(
         `${combos.length} variante · Fără duplicate din istoric · Reguli respectate strict`
       );
@@ -1172,6 +1184,7 @@ export default function App() {
     setGen2StatusMessage('');
     setGen2Impossible(false);
     setGen2UnfilledCount(0);
+    setGen2SamplingStats(null);
     setGenerator2Config(createDefaultGenerator2Config());
     setLiveMain([]);
     setLiveEuro([]);
@@ -1197,6 +1210,34 @@ export default function App() {
       }
     }, 15);
   }, [generator2Config, scopedDraws, btWindow, btTicketsPerDraw]);
+
+  const handleCalibrateFromBacktest = useCallback(() => {
+    if (scopedDraws.length === 0) return;
+    setIsCalibratingBacktest(true);
+    window.setTimeout(() => {
+      try {
+        const effectiveWindow = btWindow > 0 ? btWindow : Math.min(100, scopedDraws.length);
+        const effectiveResult =
+          backtestResult ??
+          evaluateQuickBacktestSummary(generator2Config, scopedDraws, effectiveWindow).bt;
+        const cal = calibrateConfigFromBacktest(
+          generator2Config,
+          effectiveResult,
+          scopedDraws,
+          btWindow > 0 ? btWindow : undefined
+        );
+        if (cal.action !== 'balanced') {
+          setLockedCombos2({});
+          setGenerator2Config(cal.config);
+        }
+        setGen2StatusMessage(
+          `${cal.summary} (Reper aleator Cat. 1–12: ~${EUROJACKPOT_RANDOM_BASELINE_PCT}%.)`
+        );
+      } finally {
+        setIsCalibratingBacktest(false);
+      }
+    }, 15);
+  }, [backtestResult, btWindow, generator2Config, scopedDraws]);
 
   const handleApplyAdvisorConfig = useCallback(
     (nextCfg: Generator2Config) => {
@@ -2649,6 +2690,11 @@ export default function App() {
               onChangeLiveViewFilter={setLiveViewFilter}
               verifyView={genVerifyView}
               onChangeVerifyView={setGenVerifyView}
+              samplingStats={gen2SamplingStats}
+              backtestResult={backtestResult}
+              isCalibratingBacktest={isCalibratingBacktest}
+              onCalibrateFromBacktest={handleCalibrateFromBacktest}
+              onOpenComparatie={() => handleTabChange('comparatie')}
               onOpenBacktest={() => handleTabChange('backtest')}
               savedJournalEntryForTarget={
                 cutoffSlice.nextTargetDraw

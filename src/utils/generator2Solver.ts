@@ -11,6 +11,8 @@ import type {
   FilterRule,
   Generator2Config,
   HeaderQuickFilters,
+  L2StatFilters,
+  LipiteFilterMode,
   ParityCategory,
   PositionalFilters,
   SearchMatchMode,
@@ -19,6 +21,7 @@ import {
   analyzeNumber,
   DEFAULT_ADVANCED_RULES,
   DEFAULT_HEADER_QUICK_FILTERS,
+  DEFAULT_L2_STAT_FILTERS,
   DEFAULT_POSITIONAL_FILTERS,
   EUROJACKPOT_PRIZE_TIERS,
   evaluateEurojackpotTier,
@@ -32,12 +35,15 @@ import {
   getMarginalStartDigit,
   getNormalizedLineMinCount,
   hasActiveHeaderQuickFilters,
+  hasActiveL2StatFilters,
   hasActivePositionalFilters,
   matchesAdvancedRules,
   matchesEuroLine1Diffs,
   matchesEuroLine2Diffs,
   matchesEuroSearchNumbers,
   matchesHeaderQuickFilters,
+  matchesL2StatFilters,
+  matchesLipiteMode,
   matchesMainLine1Diffs,
   matchesMainLine2Diffs,
   matchesMainLine3Diffs,
@@ -47,6 +53,7 @@ import {
   normalizeAdvancedRules,
   normalizeEuroSearchMatchMode,
   normalizeHeaderQuickFilters,
+  normalizeL2StatFilters,
   getAbsoluteValue,
   matchesMainAbsValues,
   normalizePositionalFilters,
@@ -88,6 +95,7 @@ export const DEFAULT_GENERATOR2_CONFIG: Generator2Config = {
   posFilters: normalizePositionalFilters(DEFAULT_POSITIONAL_FILTERS),
   headerFilters: { ...DEFAULT_HEADER_QUICK_FILTERS },
   advancedRules: { ...DEFAULT_ADVANCED_RULES },
+  l2StatFilters: { ...DEFAULT_L2_STAT_FILTERS },
 };
 
 export function createDefaultGenerator2Config(
@@ -101,6 +109,7 @@ export function createDefaultGenerator2Config(
     posFilters: normalizePositionalFilters(null),
     headerFilters: normalizeHeaderQuickFilters(null),
     advancedRules: normalizeAdvancedRules(DEFAULT_ADVANCED_RULES),
+    l2StatFilters: { ...DEFAULT_L2_STAT_FILTERS },
   };
 }
 
@@ -113,6 +122,7 @@ export function normalizeGenerator2Config(
       posFilters: normalizePositionalFilters(null),
       headerFilters: normalizeHeaderQuickFilters(null),
       advancedRules: normalizeAdvancedRules(DEFAULT_ADVANCED_RULES),
+      l2StatFilters: { ...DEFAULT_L2_STAT_FILTERS },
     };
   }
   const rawCount = Number(raw.count);
@@ -165,6 +175,7 @@ export function normalizeGenerator2Config(
       raw.advancedRules && typeof raw.advancedRules === 'object'
         ? normalizeAdvancedRules(raw.advancedRules)
         : normalizeAdvancedRules(DEFAULT_ADVANCED_RULES),
+    l2StatFilters: normalizeL2StatFilters(raw.l2StatFilters),
   };
 }
 
@@ -234,7 +245,8 @@ export function matchesGenerator2Draw(
     matchesMainAbsValues(draw, searchAbs, cfg.absMatchMode ?? 'all', Boolean(cfg.absExact)) &&
     matchesPositionalFilters(draw, pos) &&
     matchesHeaderQuickFilters(draw, cfg.headerFilters) &&
-    matchesAdvancedRules(draw, cfg.advancedRules)
+    matchesAdvancedRules(draw, cfg.advancedRules) &&
+    matchesL2StatFilters(draw, cfg.l2StatFilters)
   );
 }
 
@@ -267,7 +279,8 @@ export function countGenerator2HistoricalMatches(
       matchesMainAbsValues(draw, searchAbs, cfg.absMatchMode ?? 'all', Boolean(cfg.absExact)) &&
       matchesPositionalFilters(draw, pos) &&
       matchesHeaderQuickFilters(draw, cfg.headerFilters) &&
-      matchesAdvancedRules(draw, cfg.advancedRules)
+      matchesAdvancedRules(draw, cfg.advancedRules) &&
+      matchesL2StatFilters(draw, cfg.l2StatFilters)
     ) {
       count++;
     }
@@ -477,6 +490,8 @@ interface CompiledMainSolverSpec {
   l2UniqAllowed: Set<number> | null;
   l3UniqAllowed: Set<number> | null;
   bDigitSumAllowed: Set<number> | null;
+  l2Stat: L2StatFilters;
+  hasL2Stat: boolean;
 }
 
 function getNumberDigits(n: number): [number] | [number, number] {
@@ -695,6 +710,15 @@ function compileMainSolverSpec(
   const l3UniqAllowed = header.l3Uniques.length > 0 ? new Set(header.l3Uniques) : null;
   const bDigitSumAllowed =
     header.bDigitSums.length > 0 ? new Set(header.bDigitSums) : null;
+  const l2Stat = normalizeL2StatFilters(cfg.l2StatFilters);
+  const hasL2Stat = hasActiveL2StatFilters(l2Stat);
+  if (
+    (l2Stat.spanMin !== null && l2Stat.spanMax !== null && l2Stat.spanMin > l2Stat.spanMax) ||
+    (l2Stat.minLow !== null && l2Stat.minHigh !== null && l2Stat.minLow > l2Stat.minHigh) ||
+    (l2Stat.maxLow !== null && l2Stat.maxHigh !== null && l2Stat.maxLow > l2Stat.maxHigh)
+  ) {
+    impossible = true;
+  }
 
   const onlyLowHalf = allowedLow.size === 1 && allowedLow.has(5);
   const onlyHighHalf = allowedLow.size === 1 && allowedLow.has(0);
@@ -911,6 +935,8 @@ function compileMainSolverSpec(
     l2UniqAllowed,
     l3UniqAllowed,
     bDigitSumAllowed,
+    l2Stat,
+    hasL2Stat,
   };
 }
 
@@ -1060,7 +1086,8 @@ function runBacktrackPass(
         spec.l3SumAllowed ||
         spec.l1UniqAllowed ||
         spec.l2UniqAllowed ||
-        spec.l3UniqAllowed
+        spec.l3UniqAllowed ||
+        spec.hasL2Stat
       ) {
         const l1Vals = [
           analyzeNumber(chosen[0]).digitDiff,
@@ -1083,19 +1110,22 @@ function runBacktrackPass(
           }
           if (spec.l1UniqAllowed && !spec.l1UniqAllowed.has(u1)) return null;
         }
-        if (spec.l2SumRule || spec.l2SumAllowed) {
+        if (spec.l2SumRule || spec.l2SumAllowed || spec.hasL2Stat) {
           const s2 = chosen[4] - chosen[0];
           if (spec.l2SumRule && !compareOp(s2, spec.l2SumRule.op, spec.l2SumRule.num)) {
             return null;
           }
           if (spec.l2SumAllowed && !spec.l2SumAllowed.has(s2)) return null;
+          if (spec.l2Stat.spanMin !== null && s2 < spec.l2Stat.spanMin) return null;
+          if (spec.l2Stat.spanMax !== null && s2 > spec.l2Stat.spanMax) return null;
         }
         if (
           spec.l2DistinctRule ||
           spec.l2UniqAllowed ||
           spec.l2MinRule ||
           spec.l2MaxRule ||
-          spec.consecutivePairsRule
+          spec.consecutivePairsRule ||
+          spec.hasL2Stat
         ) {
           const l2Vals = [
             chosen[1] - chosen[0],
@@ -1110,20 +1140,30 @@ function runBacktrackPass(
             }
             if (spec.l2UniqAllowed && !spec.l2UniqAllowed.has(u2)) return null;
           }
-          if (spec.l2MinRule) {
+          if (spec.l2MinRule || spec.l2Stat.minLow !== null || spec.l2Stat.minHigh !== null) {
             const minG = Math.min(...l2Vals);
-            if (!compareOp(minG, spec.l2MinRule.op, spec.l2MinRule.num)) return null;
+            if (spec.l2MinRule && !compareOp(minG, spec.l2MinRule.op, spec.l2MinRule.num)) return null;
+            if (spec.l2Stat.minLow !== null && minG < spec.l2Stat.minLow) return null;
+            if (spec.l2Stat.minHigh !== null && minG > spec.l2Stat.minHigh) return null;
           }
-          if (spec.l2MaxRule) {
+          if (spec.l2MaxRule || spec.l2Stat.maxLow !== null || spec.l2Stat.maxHigh !== null) {
             const maxG = Math.max(...l2Vals);
-            if (!compareOp(maxG, spec.l2MaxRule.op, spec.l2MaxRule.num)) return null;
+            if (spec.l2MaxRule && !compareOp(maxG, spec.l2MaxRule.op, spec.l2MaxRule.num)) return null;
+            if (spec.l2Stat.maxLow !== null && maxG < spec.l2Stat.maxLow) return null;
+            if (spec.l2Stat.maxHigh !== null && maxG > spec.l2Stat.maxHigh) return null;
           }
-          if (spec.consecutivePairsRule) {
+          if (spec.consecutivePairsRule || spec.l2Stat.lipiteMode !== 'all') {
             let pairs = 0;
             for (let gIdx = 0; gIdx < 4; gIdx++) {
               if (l2Vals[gIdx] === 1) pairs++;
             }
-            if (!compareOp(pairs, spec.consecutivePairsRule.op, spec.consecutivePairsRule.num)) {
+            if (
+              spec.consecutivePairsRule &&
+              !compareOp(pairs, spec.consecutivePairsRule.op, spec.consecutivePairsRule.num)
+            ) {
+              return null;
+            }
+            if (!matchesLipiteMode(pairs, spec.l2Stat.lipiteMode)) {
               return null;
             }
           }
@@ -1288,10 +1328,25 @@ function runBacktrackPass(
       let nextL2AdvMatches = l2AdvMatches;
       let nextL3AdvMatches = l3AdvMatches;
 
-      // Early feasibility pruning for distance & margin rules
+      // Early feasibility pruning for distance, span & margin rules
+      if (pos === 0 && spec.l2Stat.spanMin !== null && n + spec.l2Stat.spanMin > 50) {
+        continue;
+      }
+      if (pos === 0 && spec.l2Stat.spanMax !== null && n + 4 > 50) {
+        continue;
+      }
+      if (pos > 0 && spec.l2Stat.spanMax !== null && n - chosen[0] + rem > spec.l2Stat.spanMax) {
+        continue;
+      }
+      if (pos === 4 && spec.l2Stat.spanMin !== null && n - chosen[0] < spec.l2Stat.spanMin) {
+        continue;
+      }
       if (spec.l2MinRule && (spec.l2MinRule.op === '>=' || spec.l2MinRule.op === '=')) {
         const minGap = spec.l2MinRule.num;
         if (n + rem * minGap > 50) continue;
+      }
+      if (spec.l2Stat.minLow !== null && n + rem * spec.l2Stat.minLow > 50) {
+        continue;
       }
       if (pos === 4 && spec.marginBalanceRule) {
         const leftG = chosen[0] - 1;
@@ -1308,10 +1363,16 @@ function runBacktrackPass(
             continue;
           }
         }
+        if (spec.l2Stat.minLow !== null && d2 < spec.l2Stat.minLow) {
+          continue;
+        }
         if (spec.l2MaxRule) {
           if ((spec.l2MaxRule.op === '<=' || spec.l2MaxRule.op === '=') && d2 > spec.l2MaxRule.num) {
             continue;
           }
+        }
+        if (spec.l2Stat.maxHigh !== null && d2 > spec.l2Stat.maxHigh) {
+          continue;
         }
         if (
           spec.consecutivePairsRule &&
@@ -1319,6 +1380,9 @@ function runBacktrackPass(
           (spec.consecutivePairsRule.op === '=' || spec.consecutivePairsRule.op === '<=') &&
           d2 === 1
         ) {
+          continue;
+        }
+        if (spec.l2Stat.lipiteMode === '0' && d2 === 1) {
           continue;
         }
         if (
@@ -1772,6 +1836,11 @@ export function generateCombinationsV2(
   combos: Draw[];
   impossible: boolean;
   unfilledCount: number;
+  samplingStats: {
+    attempts: number;
+    accepted: number;
+    acceptRatePct: number;
+  };
 } {
   const norm = normalizeGenerator2Config(config);
   const validEuroPairs =
@@ -1789,6 +1858,11 @@ export function generateCombinationsV2(
       combos: lockedOnly,
       impossible: true,
       unfilledCount: norm.count - lockedOnly.length,
+      samplingStats: {
+        attempts: 0,
+        accepted: lockedOnly.length,
+        acceptRatePct: 0,
+      },
     };
   }
 
@@ -1827,6 +1901,7 @@ export function generateCombinationsV2(
 
   const results: Draw[] = [];
   let unfilledCount = 0;
+  let totalAttempts = 0;
 
   // Use random fast-path only when strict positional/L2/L3/L4-exact constraints aren't active
   const searchL2 = parseLine2MainDiffs(norm.searchLine2);
@@ -1863,6 +1938,7 @@ export function generateCombinationsV2(
     !spec.bDigitSumAllowed &&
     !spec.distinctAbsRule &&
     !spec.absRootRule &&
+    !spec.hasL2Stat &&
     spec.allowedL1P.size === 6 &&
     spec.allowedML1.size === 6 &&
     spec.allowedML2.size === 6 &&
@@ -1896,6 +1972,7 @@ export function generateCombinationsV2(
       let bestScore = Infinity;
 
       for (let guard = 0; guard < sampleLimit; guard++) {
+        totalAttempts++;
         const candMain = pickRandomMainSample(spec, usedFreq, norm.diverseSpread);
         if (!candMain) break;
         const key = candMain.join(',');
@@ -1928,6 +2005,7 @@ export function generateCombinationsV2(
     }
 
     if (!main) {
+      totalAttempts++;
       main = solveMainBacktrackingV2(
         spec,
         norm,
@@ -1965,10 +2043,20 @@ export function generateCombinationsV2(
     results.push(finalDraw);
   }
 
+  const accepted = results.length;
+  const attemptsSafe = Math.max(totalAttempts, accepted);
+  const acceptRatePct =
+    attemptsSafe > 0 ? Math.min(100, (accepted / attemptsSafe) * 100) : 0;
+
   return {
     combos: results,
     impossible: results.length === 0 && unfilledCount > 0,
     unfilledCount,
+    samplingStats: {
+      attempts: totalAttempts,
+      accepted,
+      acceptRatePct,
+    },
   };
 }
 
@@ -2487,6 +2575,81 @@ export function getGenerator2ActiveChips(
     });
   }
 
+  const l2s = normalizeL2StatFilters(cfg.l2StatFilters);
+  if (l2s.spanMin !== null || l2s.spanMax !== null) {
+    const label =
+      l2s.spanMin !== null && l2s.spanMax !== null
+        ? `L2 Σ: ${l2s.spanMin}–${l2s.spanMax}`
+        : l2s.spanMin !== null
+          ? `L2 Σ ≥ ${l2s.spanMin}`
+          : `L2 Σ ≤ ${l2s.spanMax}`;
+    chips.push({
+      id: 'l2s_span',
+      label,
+      clear: (c) => ({
+        ...c,
+        l2StatFilters: {
+          ...normalizeL2StatFilters(c.l2StatFilters),
+          spanMin: null,
+          spanMax: null,
+        },
+      }),
+    });
+  }
+  if (l2s.minLow !== null || l2s.minHigh !== null) {
+    const label =
+      l2s.minLow !== null && l2s.minHigh !== null
+        ? `L2 min: ${l2s.minLow}–${l2s.minHigh}`
+        : l2s.minLow !== null
+          ? `L2 min ≥ ${l2s.minLow}`
+          : `L2 min ≤ ${l2s.minHigh}`;
+    chips.push({
+      id: 'l2s_min',
+      label,
+      clear: (c) => ({
+        ...c,
+        l2StatFilters: {
+          ...normalizeL2StatFilters(c.l2StatFilters),
+          minLow: null,
+          minHigh: null,
+        },
+      }),
+    });
+  }
+  if (l2s.maxLow !== null || l2s.maxHigh !== null) {
+    const label =
+      l2s.maxLow !== null && l2s.maxHigh !== null
+        ? `L2 max: ${l2s.maxLow}–${l2s.maxHigh}`
+        : l2s.maxLow !== null
+          ? `L2 max ≥ ${l2s.maxLow}`
+          : `L2 max ≤ ${l2s.maxHigh}`;
+    chips.push({
+      id: 'l2s_max',
+      label,
+      clear: (c) => ({
+        ...c,
+        l2StatFilters: {
+          ...normalizeL2StatFilters(c.l2StatFilters),
+          maxLow: null,
+          maxHigh: null,
+        },
+      }),
+    });
+  }
+  if (l2s.lipiteMode !== 'all') {
+    chips.push({
+      id: 'l2s_lipite',
+      label: `Lipite: ${l2s.lipiteMode}`,
+      clear: (c) => ({
+        ...c,
+        l2StatFilters: {
+          ...normalizeL2StatFilters(c.l2StatFilters),
+          lipiteMode: 'all',
+        },
+      }),
+    });
+  }
+
   return chips;
 }
 
@@ -2517,6 +2680,7 @@ export function isGenerator2Modified(cfg: Generator2Config): boolean {
     Boolean(cfg.absExact) ||
     hasActivePositionalFilters(cfg.posFilters) ||
     hasActiveHeaderQuickFilters(cfg.headerFilters) ||
+    hasActiveL2StatFilters(cfg.l2StatFilters) ||
     getActiveRuleEntries(cfg.advancedRules).length > 0
   );
 }
@@ -2972,5 +3136,426 @@ export function prepareSimulationHuntContext(
     spec,
   };
 }
+
+export interface L2ReconstructFilters {
+  bDigitSum?: number | null;
+  absRoot?: number | null;
+  l1Sum?: number | null;
+  l3Sum?: number | null;
+}
+
+export interface L2ReconstructedVariant {
+  mainNumbers: [number, number, number, number, number];
+  line1: number[];
+  line2: [number, number, number, number];
+  line3: number[];
+  bDigitSum: number;
+  absRoot: number;
+  l1Sum: number;
+  l2Sum: number;
+  l3Sum: number;
+  l2Min: number;
+  l2Max: number;
+  lipite: number;
+}
+
+export interface L2ReconstructResult {
+  validInput: boolean;
+  error?: string;
+  totalByL2: number;
+  variants: L2ReconstructedVariant[];
+}
+
+export function reconstructVariantsFromL2(
+  distances: number[],
+  filters?: L2ReconstructFilters
+): L2ReconstructResult {
+  if (
+    !Array.isArray(distances) ||
+    distances.length !== 4 ||
+    distances.some((d) => !Number.isInteger(d) || d <= 0)
+  ) {
+    return {
+      validInput: false,
+      error: 'Introdu exact 4 distanțe L2 întregi pozitive (ex: 1 14 14 12).',
+      totalByL2: 0,
+      variants: [],
+    };
+  }
+  const [d1, d2, d3, d4] = distances as [number, number, number, number];
+  const totalSpan = d1 + d2 + d3 + d4;
+  if (totalSpan > 49) {
+    return {
+      validInput: false,
+      error: `Suma distanțelor L2 este ${totalSpan} (maxim posibil pentru 5/50 este 49).`,
+      totalByL2: 0,
+      variants: [],
+    };
+  }
+
+  const l2Min = Math.min(d1, d2, d3, d4);
+  const l2Max = Math.max(d1, d2, d3, d4);
+  const lipite = distances.filter((g) => g === 1).length;
+  const maxStart = 50 - totalSpan;
+  const variants: L2ReconstructedVariant[] = [];
+
+  for (let n1 = 1; n1 <= maxStart; n1++) {
+    const n2 = n1 + d1;
+    const n3 = n2 + d2;
+    const n4 = n3 + d3;
+    const n5 = n4 + d4;
+    const mainNumbers: [number, number, number, number, number] = [n1, n2, n3, n4, n5];
+    const m = getDrawMetrics({
+      year: 2026,
+      date: 'reconstruct',
+      mainNumbers,
+      euroNumbers: [1, 2],
+    });
+    const l1Sum = m.line1[0] + m.line1[1] + m.line1[2] + m.line1[3] + m.line1[4];
+    const l3Sum = m.line3[0] + m.line3[1] + m.line3[2] + m.line3[3];
+
+    if (
+      filters?.bDigitSum !== null &&
+      filters?.bDigitSum !== undefined &&
+      m.bDigitSum !== filters.bDigitSum
+    ) {
+      continue;
+    }
+    if (
+      filters?.absRoot !== null &&
+      filters?.absRoot !== undefined &&
+      m.absRoot !== filters.absRoot
+    ) {
+      continue;
+    }
+    if (
+      filters?.l1Sum !== null &&
+      filters?.l1Sum !== undefined &&
+      l1Sum !== filters.l1Sum
+    ) {
+      continue;
+    }
+    if (
+      filters?.l3Sum !== null &&
+      filters?.l3Sum !== undefined &&
+      l3Sum !== filters.l3Sum
+    ) {
+      continue;
+    }
+
+    variants.push({
+      mainNumbers,
+      line1: m.line1,
+      line2: [d1, d2, d3, d4],
+      line3: m.line3,
+      bDigitSum: m.bDigitSum,
+      absRoot: m.absRoot,
+      l1Sum,
+      l2Sum: totalSpan,
+      l3Sum,
+      l2Min,
+      l2Max,
+      lipite,
+    });
+  }
+
+  return {
+    validInput: true,
+    totalByL2: maxStart,
+    variants,
+  };
+}
+
+function getPercentile(sorted: number[], p: number): number {
+  if (sorted.length === 0) return 0;
+  const idx = Math.max(0, Math.min(sorted.length - 1, Math.round((sorted.length - 1) * p)));
+  return sorted[idx];
+}
+
+export interface BacktestCalibrationResult {
+  config: Generator2Config;
+  action: 'relaxed' | 'tightened' | 'balanced';
+  coveragePct: number;
+  windowCount: number;
+  unfilledTickets: number;
+  changes: string[];
+  summary: string;
+}
+
+/**
+ * Calibrează acoperirea / strictețea filtrelor folosind strict fereastra vizibilă
+ * scopedDraws.slice(0, windowSize) și rezultatul walk-forward Backtest (fără look-ahead).
+ * Nu modifică șansa matematică intrinsecă per bilet (~2.85% aleator Cat. 1–12).
+ */
+export function calibrateConfigFromBacktest(
+  config: Generator2Config,
+  result: BacktestResult,
+  scopedDraws: Draw[],
+  windowSize?: number
+): BacktestCalibrationResult {
+  const norm = normalizeGenerator2Config(config);
+  const effectiveWindow =
+    windowSize && windowSize > 0
+      ? Math.min(scopedDraws.length, windowSize)
+      : scopedDraws.length;
+  const windowDraws = scopedDraws.slice(0, effectiveWindow);
+  const coveragePct =
+    result.drawsTested > 0
+      ? (result.filterMatchDraws / result.drawsTested) * 100
+      : 0;
+  const unfilledTickets = result.unfilledTickets ?? 0;
+
+  if (windowDraws.length === 0) {
+    return {
+      config: norm,
+      action: 'balanced',
+      coveragePct,
+      windowCount: 0,
+      unfilledTickets,
+      changes: [],
+      summary: 'Nu există extrageri disponibile în fereastra selectată pentru calibrare.',
+    };
+  }
+
+  const spans: number[] = [];
+  const mins: number[] = [];
+  const maxs: number[] = [];
+  const bSums: number[] = [];
+  const l1Sums: number[] = [];
+  const l3Sums: number[] = [];
+  let lipite01Count = 0;
+
+  for (const d of windowDraws) {
+    const m = getDrawMetrics(d);
+    if (m.line2.length < 4) continue;
+    spans.push(m.line2[0] + m.line2[1] + m.line2[2] + m.line2[3]);
+    mins.push(Math.min(...m.line2));
+    maxs.push(Math.max(...m.line2));
+    bSums.push(m.bDigitSum);
+    l1Sums.push(m.line1.reduce((a, b) => a + b, 0));
+    l3Sums.push(m.line3.reduce((a, b) => a + b, 0));
+    const lip = m.line2.filter((g) => g === 1).length;
+    if (lip <= 1) lipite01Count++;
+  }
+
+  spans.sort((a, b) => a - b);
+  mins.sort((a, b) => a - b);
+  maxs.sort((a, b) => a - b);
+  bSums.sort((a, b) => a - b);
+  l1Sums.sort((a, b) => a - b);
+  l3Sums.sort((a, b) => a - b);
+
+  const nextL2: L2StatFilters = { ...normalizeL2StatFilters(norm.l2StatFilters) };
+  const nextHeader: HeaderQuickFilters = normalizeHeaderQuickFilters(norm.headerFilters);
+  const nextAdv: AdvancedFilterRules = normalizeAdvancedRules(norm.advancedRules);
+  const changes: string[] = [];
+
+  const tooRestrictive = unfilledTickets > 0 || coveragePct < 15;
+  const tooBroad = unfilledTickets === 0 && coveragePct > 65;
+
+  if (tooRestrictive) {
+    const p05Span = getPercentile(spans, 0.05);
+    const p95Span = getPercentile(spans, 0.95);
+    const p05Min = getPercentile(mins, 0.05);
+    const p95Min = getPercentile(mins, 0.95);
+    const p05Max = getPercentile(maxs, 0.05);
+    const p95Max = getPercentile(maxs, 0.95);
+
+    if (nextL2.spanMin !== null && nextL2.spanMin > p05Span) {
+      const target = Math.max(4, Math.min(nextL2.spanMin - 3, p05Span));
+      changes.push(`L2 Σ min: ${nextL2.spanMin} → ${target}`);
+      nextL2.spanMin = target;
+    }
+    if (nextL2.spanMax !== null && nextL2.spanMax < p95Span) {
+      const target = Math.min(49, Math.max(nextL2.spanMax + 3, p95Span));
+      changes.push(`L2 Σ max: ${nextL2.spanMax} → ${target}`);
+      nextL2.spanMax = target;
+    }
+    if (nextL2.minLow !== null && nextL2.minLow > p05Min) {
+      const target = Math.max(1, Math.min(nextL2.minLow - 1, p05Min));
+      changes.push(`L2 min (jos): ${nextL2.minLow} → ${target}`);
+      nextL2.minLow = target;
+    }
+    if (nextL2.minHigh !== null && nextL2.minHigh < p95Min) {
+      const target = Math.min(49, Math.max(nextL2.minHigh + 1, p95Min));
+      changes.push(`L2 min (sus): ${nextL2.minHigh} → ${target}`);
+      nextL2.minHigh = target;
+    }
+    if (nextL2.maxLow !== null && nextL2.maxLow > p05Max) {
+      const target = Math.max(1, Math.min(nextL2.maxLow - 2, p05Max));
+      changes.push(`L2 max (jos): ${nextL2.maxLow} → ${target}`);
+      nextL2.maxLow = target;
+    }
+    if (nextL2.maxHigh !== null && nextL2.maxHigh < p95Max) {
+      const target = Math.min(49, Math.max(nextL2.maxHigh + 2, p95Max));
+      changes.push(`L2 max (sus): ${nextL2.maxHigh} → ${target}`);
+      nextL2.maxHigh = target;
+    }
+    if (nextL2.lipiteMode !== 'all') {
+      const relaxedMode: LipiteFilterMode =
+        nextL2.lipiteMode === '0-1' ? 'all' : '0-1';
+      changes.push(`Lipite: ${nextL2.lipiteMode} → ${relaxedMode}`);
+      nextL2.lipiteMode = relaxedMode;
+    }
+
+    // Relax narrow header sum selections progressively (without touching explicit ball locks)
+    const relaxHeaderSums = (
+      field: 'bDigitSums' | 'l1Sums' | 'l2Sums' | 'l3Sums',
+      label: string,
+      minBound: number,
+      maxBound: number
+    ) => {
+      const arr = nextHeader[field];
+      if (arr.length === 0) return;
+      if (unfilledTickets > 0 && arr.length === 1) {
+        nextHeader[field] = [];
+        changes.push(`${label} eliberat (blocaj strict)`);
+        return;
+      }
+      const lo = Math.max(minBound, arr[0] - 2);
+      const hi = Math.min(maxBound, arr[arr.length - 1] + 2);
+      const expanded = new Set<number>(arr);
+      expanded.add(lo);
+      expanded.add(hi);
+      for (let v = arr[0]; v <= arr[arr.length - 1]; v++) {
+        expanded.add(v);
+      }
+      const nextArr = Array.from(expanded).sort((a, b) => a - b);
+      if (nextArr.length > arr.length) {
+        nextHeader[field] = nextArr;
+        changes.push(`${label}: ${arr.length} → ${nextArr.length} valori`);
+      }
+    };
+    relaxHeaderSums('l2Sums', 'L2 Σ', 4, 49);
+    relaxHeaderSums('bDigitSums', 'B Σ', 9, 59);
+    relaxHeaderSums('l1Sums', 'L1 Σ', 0, 45);
+    relaxHeaderSums('l3Sums', 'L3 Σ', 0, 36);
+
+    // Relax advanced sum / L2 rules progressively if present
+    const relaxAdvRule = (
+      key: 'l2Sum' | 'l1Sum' | 'l3Sum' | 'l2Min' | 'l2Max' | 'consecutivePairs',
+      label: string,
+      step: number,
+      floorVal: number,
+      ceilVal: number
+    ) => {
+      const r = nextAdv[key];
+      const raw = r.val.trim();
+      if (!raw) return;
+      const num = Number(raw);
+      if (!Number.isFinite(num)) return;
+      if (r.op === '=' && (unfilledTickets > 0 || coveragePct < 10)) {
+        nextAdv[key] = { ...DEFAULT_ADVANCED_RULES[key] };
+        changes.push(`${label} (= ${num}) eliberat`);
+      } else if (r.op === '>=' && num > floorVal) {
+        const nextNum = Math.max(floorVal, num - step);
+        nextAdv[key] = { ...r, val: String(nextNum) };
+        changes.push(`${label}: ≥ ${num} → ≥ ${nextNum}`);
+      } else if (r.op === '<=' && num < ceilVal) {
+        const nextNum = Math.min(ceilVal, num + step);
+        nextAdv[key] = { ...r, val: String(nextNum) };
+        changes.push(`${label}: ≤ ${num} → ≤ ${nextNum}`);
+      }
+    };
+    relaxAdvRule('l2Sum', 'Suma L2', 3, 4, 49);
+    relaxAdvRule('l1Sum', 'Suma L1', 2, 0, 45);
+    relaxAdvRule('l3Sum', 'Suma L3', 2, 0, 36);
+    relaxAdvRule('l2Min', 'Pas min L2', 1, 1, 12);
+    relaxAdvRule('l2Max', 'Gol max L2', 2, 1, 49);
+    relaxAdvRule('consecutivePairs', 'Bile lipite', 1, 0, 4);
+
+    if (changes.length === 0) {
+      return {
+        config: norm,
+        action: 'balanced',
+        coveragePct,
+        windowCount: windowDraws.length,
+        unfilledTickets,
+        changes: [],
+        summary: `Acoperire ${coveragePct.toFixed(1)}% (n=${windowDraws.length}): regulile L2/Σ sunt deja libere; eventualele blocaje vin din selecții fixe păstrate intenționat.`,
+      };
+    }
+
+    return {
+      config: normalizeGenerator2Config({
+        ...norm,
+        l2StatFilters: nextL2,
+        headerFilters: nextHeader,
+        advancedRules: nextAdv,
+      }),
+      action: 'relaxed',
+      coveragePct,
+      windowCount: windowDraws.length,
+      unfilledTickets,
+      changes,
+      summary: `Calibrare relaxată (${coveragePct.toFixed(1)}% acoperire, ${unfilledTickets} necompletate pe ${windowDraws.length} ext.): ${changes.slice(0, 4).join(' · ')}.`,
+    };
+  }
+
+  if (tooBroad) {
+    const p10Span = getPercentile(spans, 0.1);
+    const p90Span = getPercentile(spans, 0.9);
+    const p10Min = getPercentile(mins, 0.1);
+    const p90Min = getPercentile(mins, 0.9);
+    const p10Max = getPercentile(maxs, 0.1);
+    const p90Max = getPercentile(maxs, 0.9);
+
+    if (nextL2.spanMin !== p10Span || nextL2.spanMax !== p90Span) {
+      nextL2.spanMin = p10Span;
+      nextL2.spanMax = p90Span;
+      changes.push(`L2 Σ: ${p10Span}–${p90Span}`);
+    }
+    if (nextL2.minLow !== p10Min || nextL2.minHigh !== p90Min) {
+      nextL2.minLow = p10Min;
+      nextL2.minHigh = p90Min;
+      changes.push(`L2 min: ${p10Min}–${p90Min}`);
+    }
+    if (nextL2.maxLow !== p10Max || nextL2.maxHigh !== p90Max) {
+      nextL2.maxLow = p10Max;
+      nextL2.maxHigh = p90Max;
+      changes.push(`L2 max: ${p10Max}–${p90Max}`);
+    }
+    if (windowDraws.length > 0 && lipite01Count / windowDraws.length >= 0.85 && nextL2.lipiteMode === 'all') {
+      nextL2.lipiteMode = '0-1';
+      changes.push('Lipite: 0-1');
+    }
+
+    if (changes.length === 0) {
+      return {
+        config: norm,
+        action: 'balanced',
+        coveragePct,
+        windowCount: windowDraws.length,
+        unfilledTickets,
+        changes: [],
+        summary: `Acoperire ${coveragePct.toFixed(1)}% pe ${windowDraws.length} ext. — intervalele L2 sunt deja aliniate la percentilele dominante (P10–P90).`,
+      };
+    }
+
+    return {
+      config: normalizeGenerator2Config({
+        ...norm,
+        l2StatFilters: nextL2,
+      }),
+      action: 'tightened',
+      coveragePct,
+      windowCount: windowDraws.length,
+      unfilledTickets,
+      changes,
+      summary: `Calibrare restrânsă spre P10–P90 (de la ${coveragePct.toFixed(1)}% acoperire pe ${windowDraws.length} ext.): ${changes.join(' · ')}.`,
+    };
+  }
+
+  return {
+    config: norm,
+    action: 'balanced',
+    coveragePct,
+    windowCount: windowDraws.length,
+    unfilledTickets,
+    changes: [],
+    summary: `Acoperire echilibrată (${coveragePct.toFixed(1)}%, 0 necompletate pe ${windowDraws.length} ext.). Nicio ajustare necesară.`,
+  };
+}
+
 
 
