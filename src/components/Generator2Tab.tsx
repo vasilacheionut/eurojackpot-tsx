@@ -2400,7 +2400,7 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           </p>
         )}
 
-        {/* 8. Statistical L2 Filters (min/max/lipite) + L2 → Variante Reconstruction */}
+        {/* 8. Statistical L2 Filters (min/max/lipite) */}
         <GeneratorL2ToolsPanel
           config={config}
           generatedCombos={generatedCombos}
@@ -2408,8 +2408,6 @@ export const Generator2Tab: React.FC<Generator2TabProps> = ({
           onChangeConfig={onChangeConfig}
           onCopyOne={handleCopyOne}
           onCopyAll={handleCopy}
-          onOpenComparatie={onOpenComparatie}
-          onCloseParentSheet={() => setIsMobileFiltersOpen(false)}
         />
       </div>
 

@@ -227,6 +227,7 @@ export interface Generator2Config {
 
 export type TabId =
   | 'extrageri'
+  | 'reconstructie'
   | 'generator'
   | 'comparatie'
   | 'matrice'

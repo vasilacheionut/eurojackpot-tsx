@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reconstructor 5/50 L2 Avansat</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0c111a] text-slate-100 p-4 flex justify-center">
+  <div class="w-full max-w-2xl space-y-4">
+    <div class="bg-[#131b29] border border-[#26344d] rounded-2xl p-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h1 class="text-xl font-extrabold text-cyan-400">Reconstructor 5/50 · Analiză L2</h1>
+          <p class="text-xs text-slate-400">Reconstrucție completă, limite matematice și export rapid</p>
+        </div>
+        <div class="flex gap-1.5">
+          <button data-preset="1 14 14 12" class="preset-btn px-2.5 py-1 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">1 14 14 12</button>
+          <button data-preset="1 1 1 1" class="preset-btn px-2.5 py-1 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">1 1 1 1 (max 46)</button>
+          <button data-preset="46 1 1 1" class="preset-btn px-2.5 py-1 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">Ultima (46 1 1 1)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-6 gap-3">
+        <div class="sm:col-span-6">
+          <label for="l2-input" class="block text-xs text-slate-400 mb-1">Secvența L2 (4 distanțe întregi pozitive, max 50 - S)</label>
+          <div class="flex gap-2">
+            <button id="btn-prev-l2" type="button" title="Secvența L2 anterioară" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-[#26344d] font-mono font-bold text-cyan-300">←</button>
+            <input id="l2-input" type="text" value="1 1 1 1" class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#090d14] border border-[#26344d] font-mono font-bold text-cyan-200 focus:outline-none focus:border-cyan-400">
+            <button id="btn-next-l2" type="button" title="Secvența L2 următoare" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-[#26344d] font-mono font-bold text-cyan-300">→</button>
+          </div>
+        </div>
+
+        <div class="sm:col-span-2">
+          <label for="f-bsum" class="block text-xs text-slate-400 mb-1">B Σ (opțional)</label>
+          <input id="f-bsum" type="number" placeholder="ex: 35" class="w-full px-3 py-2 rounded-xl bg-[#090d14] border border-[#26344d] font-mono text-sm">
+        </div>
+        <div class="sm:col-span-2">
+          <label for="f-va" class="block text-xs text-slate-400 mb-1">VA Σ 1–9 (opțional)</label>
+          <input id="f-va" type="number" min="1" max="9" placeholder="ex: 8" class="w-full px-3 py-2 rounded-xl bg-[#090d14] border border-[#26344d] font-mono text-sm">
+        </div>
+        <div class="sm:col-span-2">
+          <label for="f-l3" class="block text-xs text-slate-400 mb-1">L3 Σ (opțional)</label>
+          <input id="f-l3" type="number" placeholder="ex: 9" class="w-full px-3 py-2 rounded-xl bg-[#090d14] border border-[#26344d] font-mono text-sm">
+        </div>
+      </div>
+
+      <div id="l2-stats" class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-4 text-xs font-mono"></div>
+
+      <div class="flex flex-wrap gap-2 mt-4">
+        <button id="btn-run" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-sm">Generează variante</button>
+        <button id="btn-clear" class="py-2.5 px-3.5 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-sm">Curăță filtre</button>
+        <button id="btn-copy-all" class="py-2.5 px-3.5 rounded-xl bg-cyan-700 hover:bg-cyan-600 font-bold text-sm">Copiază tot</button>
+        <button id="btn-download" class="py-2.5 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 font-bold text-sm">Descarcă .txt</button>
+      </div>
+    </div>
+
+    <div class="bg-[#131b29] border border-[#26344d] rounded-2xl p-5 shadow-xl">
+      <div class="flex items-center justify-between text-sm text-slate-300 mb-3">
+        <span>Rezultate afișate: <strong id="res-count" class="text-emerald-400">0</strong></span>
+        <span id="res-cap" class="text-xs text-slate-400 font-mono"></span>
+      </div>
+      <div id="results" class="space-y-2 max-h-[60vh] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-emerald-400 text-slate-950 font-extrabold text-xs px-4 py-2 rounded-xl shadow-lg hidden"></div>
+
+  <script>
+    let currentVariants = [];
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => el.classList.add('hidden'), 1500);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); toast('Copiat în clipboard'); } catch { toast('Copiere indisponibilă'); }
+      document.body.removeChild(ta);
+    }
+
+    function calcBSum(nums) {
+      return nums.join('').split('').reduce((s, c) => s + Number(c), 0);
+    }
+    function calcVA(bSum) {
+      return bSum === 0 ? 0 : 1 + ((bSum - 1) % 9);
+    }
+    function calcL3(nums) {
+      let sum = 0;
+      for (let i = 0; i < nums.length - 1; i++) {
+        const a = String(nums[i]);
+        const b = String(nums[i + 1]);
+        sum += Math.abs(Number(a[a.length - 1]) - Number(b[0]));
+      }
+      return sum;
+    }
+
+    function parseL2() {
+      return document.getElementById('l2-input').value
+        .trim()
+        .split(/[\s,;]+/)
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && n >= 1 && n <= 46);
+    }
+
+    function renderStats(l2, maxPossible, matched) {
+      const statsEl = document.getElementById('l2-stats');
+      if (l2.length !== 4) {
+        statsEl.innerHTML = '<div class="col-span-5 text-amber-300">Introdu exact 4 distanțe întregi între 1 și 46.</div>';
+        return;
+      }
+      const sum = l2.reduce((a, b) => a + b, 0);
+      const minD = Math.min(...l2);
+      const maxD = Math.max(...l2);
+      const lipite = l2.filter((d) => d === 1).length;
+      const cards = [
+        ['Suma S', sum],
+        ['Max teoretic', maxPossible],
+        ['Min / Max', `${minD} / ${maxD}`],
+        ['Lipite', lipite],
+        ['Potrivite', matched],
+      ];
+      statsEl.innerHTML = cards.map(([k, v]) => `
+        <div class="bg-[#090d14] border border-[#26344d] rounded-xl px-3 py-2">
+          <div class="text-[10px] text-slate-400 uppercase">${k}</div>
+          <div class="text-sm font-extrabold text-cyan-300">${v}</div>
+        </div>
+      `).join('');
+    }
+
+    function run() {
+      const l2 = parseL2();
+      const resEl = document.getElementById('results');
+      const countEl = document.getElementById('res-count');
+      const capEl = document.getElementById('res-cap');
+
+      if (l2.length !== 4) {
+        currentVariants = [];
+        countEl.textContent = '0';
+        capEl.textContent = '';
+        renderStats(l2, 0, 0);
+        resEl.innerHTML = '<div class="text-sm text-slate-400 py-4 text-center">Secvență L2 invalidă.</div>';
+        return;
+      }
+
+      const sum = l2.reduce((a, b) => a + b, 0);
+      const maxPossible = Math.max(0, 50 - sum);
+      const bFilter = document.getElementById('f-bsum').value.trim();
+      const vaFilter = document.getElementById('f-va').value.trim();
+      const l3Filter = document.getElementById('f-l3').value.trim();
+
+      const all = [];
+      for (let n1 = 1; n1 <= 50; n1++) {
+        const n2 = n1 + l2[0];
+        const n3 = n2 + l2[1];
+        const n4 = n3 + l2[2];
+        const n5 = n4 + l2[3];
+        if (n5 > 50) break;
+
+        const nums = [n1, n2, n3, n4, n5];
+        const bSum = calcBSum(nums);
+        const va = calcVA(bSum);
+        const l3 = calcL3(nums);
+
+        if (bFilter !== '' && bSum !== Number(bFilter)) continue;
+        if (vaFilter !== '' && va !== Number(vaFilter)) continue;
+        if (l3Filter !== '' && l3 !== Number(l3Filter)) continue;
+
+        all.push({ nums, bSum, va, l3 });
+      }
+
+      currentVariants = all;
+      countEl.textContent = String(all.length);
+      capEl.textContent = `Limită L2: ${maxPossible} (50 - ${sum})`;
+      renderStats(l2, maxPossible, all.length);
+
+      if (!all.length) {
+        resEl.innerHTML = '<div class="text-sm text-slate-400 py-4 text-center">Nicio variantă nu trece filtrele selectate.</div>';
+        return;
+      }
+
+      resEl.innerHTML = all.map((item, idx) => {
+        const line = item.nums.join(' ');
+        return `
+          <div class="flex items-center justify-between gap-3 bg-[#090d14] border border-[#26344d] rounded-xl px-3.5 py-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-mono text-slate-500 w-6">#${idx + 1}</span>
+              <span class="font-mono font-extrabold text-sm text-white">${line}</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300">B Σ${item.bSum} · VA ${item.va} · L3 ${item.l3}</span>
+            </div>
+            <button onclick="copyText('${line}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-700 text-xs font-bold">Copiază</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('btn-run').addEventListener('click', run);
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      document.getElementById('f-bsum').value = '';
+      document.getElementById('f-va').value = '';
+      document.getElementById('f-l3').value = '';
+      run();
+    });
+    document.getElementById('btn-copy-all').addEventListener('click', () => {
+      if (!currentVariants.length) return toast('Nimic de copiat');
+      copyText(currentVariants.map((x) => x.nums.join(' ')).join('\n'));
+    });
+    document.getElementById('btn-download').addEventListener('click', () => {
+      if (!currentVariants.length) return toast('Nimic de exportat');
+      const blob = new Blob([currentVariants.map((x) => x.nums.join(' ')).join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'variante_l2_5_50.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Fișier .txt descărcat');
+    });
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('l2-input').value = btn.dataset.preset;
+        run();
+      });
+    });
+
+    function stepL2(delta) {
+      const l2 = parseL2();
+      const base = l2.length === 4 ? [...l2] : [1, 1, 1, 1];
+      let sum = base.reduce((a, b) => a + b, 0);
+
+      if (delta > 0) {
+        // Crește ultima distanță dacă S < 49, altfel propagă spre stânga
+        for (let i = 3; i >= 0; i--) {
+          if (sum < 49) {
+            base[i] += 1;
+            sum += 1;
+            break;
+          }
+          if (base[i] > 1) {
+            base[i] -= 1;
+            sum -= 1;
+          }
+        }
+      } else {
+        for (let i = 3; i >= 0; i--) {
+          if (base[i] > 1) {
+            base[i] -= 1;
+            break;
+          }
+        }
+      }
+
+      document.getElementById('l2-input').value = base.join(' ');
+      run();
+    }
+
+    document.getElementById('btn-prev-l2').addEventListener('click', () => stepL2(-1));
+    document.getElementById('btn-next-l2').addEventListener('click', () => stepL2(1));
+
+    run();
+  </script>
+</body>
+</html>

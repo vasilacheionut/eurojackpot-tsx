@@ -102,6 +102,7 @@ interface ChatMessage {
 
 const TAB_LABELS: Record<TabId, string> = {
   extrageri: 'Extrageri',
+  reconstructie: 'Reconstrucție',
   generator: 'Generator',
   comparatie: 'Compară',
   matrice: 'Matrice',

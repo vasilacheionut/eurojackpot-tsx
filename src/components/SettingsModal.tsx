@@ -108,6 +108,8 @@ const SETTINGS_TABS: SettingsTabDef[] = [
 const EMPTY_TAB_NOTES: Record<Exclude<TabId, 'extrageri'>, string> = {
   comparatie:
     'Tabul Compară nu are momentan opțiuni suplimentare aici. Controalele de selecție și regulile Fix se ajustează direct în pagină.',
+  reconstructie:
+    'Tabul Reconstrucție nu are momentan opțiuni suplimentare aici. Distanțele L2, preseturile și filtrele opționale (B Σ, VA Σ, L1 Σ, L3 Σ) se setează direct în pagină.',
   generator:
     'Tabul Generator nu are momentan opțiuni suplimentare aici. Filtrele, modul de afișare (Detaliat / Doar nr.) și ținta de simulare sunt direct în tab.',
   matrice:

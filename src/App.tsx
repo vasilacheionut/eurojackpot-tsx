@@ -20,6 +20,7 @@ import {
   SlidersHorizontal,
   History,
   Rows3,
+  Ruler,
 } from 'lucide-react';
 import type {
   AdvancedFilterRules,
@@ -88,6 +89,9 @@ import {
   type RulerType,
 } from './components/SettingsModal';
 
+const ReconstructieTab = React.lazy(() =>
+  import('./components/ReconstructieTab').then((m) => ({ default: m.ReconstructieTab }))
+);
 const Generator2Tab = React.lazy(() =>
   import('./components/Generator2Tab').then((m) => ({ default: m.Generator2Tab }))
 );
@@ -214,6 +218,7 @@ const DESKTOP_NAV_ITEMS: Array<{
 }> = [
   { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
   { id: 'comparatie', label: 'Compară', Icon: Columns2 },
+  { id: 'reconstructie', label: 'Reconstrucție', Icon: Ruler },
   { id: 'generator', label: 'Generator', Icon: Sparkles },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'backtest', label: 'Backtest', Icon: FlaskConical },
@@ -228,6 +233,7 @@ const BOTTOM_NAV_ITEMS: Array<{
 }> = [
   { id: 'extrageri', label: 'Extrageri', Icon: CalendarDays },
   { id: 'comparatie', label: 'Compară', Icon: Columns2 },
+  { id: 'reconstructie', label: 'Reconstrucție', Icon: Ruler },
   { id: 'generator', label: 'Generator', Icon: Sparkles },
   { id: 'matrice', label: 'Matrice', Icon: Grid3X3 },
   { id: 'despre', label: 'Despre', Icon: BookOpen },
@@ -236,6 +242,7 @@ const BOTTOM_NAV_ITEMS: Array<{
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('extrageri');
+  const bottomNavRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
   const tabScrollPositionsRef = useRef<Partial<Record<TabId, number>>>({});
   const pendingScrollRestoreRef = useRef<TabId | null>(null);
   const lastActiveTabTapRef = useRef<{ tab: TabId; time: number } | null>(null);
@@ -1983,6 +1990,13 @@ export default function App() {
     };
   }, [activeTab]);
 
+  useEffect(() => {
+    const btn = bottomNavRefs.current[activeTab];
+    if (btn) {
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+  }, [activeTab]);
+
   const handleTabChange = (tab: TabId) => {
     if (tab === activeTab) {
       const now = Date.now();
@@ -2404,7 +2418,7 @@ export default function App() {
 
           <nav
             aria-label="Navigație principală"
-            className="hidden md:flex items-center gap-3.5 lg:gap-6 h-full"
+            className="hidden md:flex items-center gap-3.5 lg:gap-5 h-full min-w-0 overflow-x-auto no-scrollbar touch-scroll-x overscroll-x-contain"
           >
             {DESKTOP_NAV_ITEMS.map(({ id, label }) => {
               const isActive = activeTab === id;
@@ -2620,6 +2634,17 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'reconstructie' && (
+          <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
+            <ReconstructieTab
+              config={generator2Config}
+              onChangeConfig={handleChangeGenerator2Config}
+              onOpenGenerator={() => handleTabChange('generator')}
+              onOpenComparatie={() => handleTabChange('comparatie')}
+            />
+          </Suspense>
+        )}
+
         {activeTab === 'generator' && (
           <Suspense fallback={<div className="h-48 rounded-2xl bg-white dark:bg-[#131c2e] animate-pulse" />}>
             <Generator2Tab
@@ -2827,16 +2852,19 @@ export default function App() {
       {/* Mobile Bottom Tab Bar (Thumb Zone) */}
       <nav
         aria-label="Meniu mobil"
-        className="landscape-slim-nav md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none grid grid-cols-6 items-center"
+        className="landscape-slim-nav md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-200/90 dark:border-[#26354f] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] dark:shadow-none flex flex-nowrap items-center overflow-x-auto no-scrollbar touch-scroll-x overscroll-x-contain px-1"
       >
         {BOTTOM_NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
           return (
             <button
               key={id}
+              ref={(el) => {
+                bottomNavRefs.current[id] = el;
+              }}
               type="button"
               onClick={() => handleTabChange(id)}
-              className={`min-h-[50px] flex flex-col items-center justify-center gap-0.5 text-[10px] min-[390px]:text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[50px] flex-grow shrink-0 min-w-[66px] px-2 flex flex-col items-center justify-center gap-0.5 text-[10px] min-[390px]:text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'text-blue-600 dark:text-sky-400'
                   : 'text-slate-500 dark:text-slate-400'
